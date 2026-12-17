@@ -326,6 +326,9 @@ jobs:
             throw 'The PostgreSQL image must match the native runner.'
           }
           Write-Output "PostgreSQL compatibility target: $platform"
+          $targetPackage = @{ X64 = 'x86-64-linux-gnu'; ARM64 = 'aarch64-linux-gnu' }[$env:RUNNER_ARCH]
+          dpkg-query --show '--showformat=${Package} ${Version} ${Architecture} ${Status}\n' "gcc-13-$targetPackage" "binutils-$targetPackage" libc6 libc6-dev
+          if ($LASTEXITCODE) { throw 'Cannot identify the native build packages.' }
           $manifest = 'crates/postgres-check/driver/Cargo.toml'
           $digest = (Get-FileHash -LiteralPath 'crates/postgres-check/driver/Cargo.lock' -Algorithm SHA256).Hash
           if ($digest -cne '3589757DB8BCB6CEA3CCB1F7338C46AA0780427397038C53F3B556E42C8967B4') { throw 'Review the driver lock.' }

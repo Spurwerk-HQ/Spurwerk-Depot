@@ -5,6 +5,16 @@
 [PostgreSQL test tools](i0.md#postgresql-test-tools) · [Database trials](i0-postgres.md) ·
 [BUILD-01–04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
 
+## Native compiler inventory
+
+The [native checks](../.github/workflows/check.yml) report the installed native
+GCC 13, binutils, libc6 and development package records for the proposed
+separate TLS trial. The Ubuntu 24.04 [amd64](https://github.com/actions/runner-images/blob/869a8c5bac4db14fb1aa56a3a3aa28db5b23e253/images/ubuntu/Ubuntu2404-Readme.md)
+and [arm64](https://github.com/actions/runner-images/blob/d5dc013e438e1d1ab1aea0b28888875be066469c/images/ubuntu/Ubuntu2404-Arm64-Readme.md)
+inventories checked on 17 December 2026 list the compiler selector package.
+Use the architecture-specific package revision for review. The inventory
+does not run a C compilation or approve any new tool.
+
 ## Approved scope
 
 On 17 December 2026 @greluc approved the following exceptions for this disposable
