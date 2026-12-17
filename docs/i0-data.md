@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 field dictionary and storage lifecycle
 
-> **Doc type:** Living reference — proposed model for owner review. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — agreed units and allocation, remaining model under review. Last reviewed: 2026-12-17.
 
 [Inventory requirements](plan/01-product-and-inventory.md) · [Decisions](adr/README.md) · [I0 evidence](i0.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -26,10 +26,12 @@ configuration even if the numeric value is identical.
 
 ## Values and units
 
-The [equipment sample](i0.md#equipment-sample) and [byte count](../crates/units/src/api.rs)
-implement a subset. Units without an implemented type below are working conventions for
-fixtures. They set no new release precision or range. Preserve the recorded unit and
-precision through editing, import, display and export.
+On 17 December 2026 @greluc confirmed whole micrometres for linear dimensions
+and exact decimal prices with an explicit currency. Preserve the recorded unit
+and precision through editing, import, display and export. The
+[equipment sample](i0.md#equipment-sample), [purchase allocation](#purchase-allocation)
+and [byte count](../crates/units/src/api.rs) implement a subset. Other fixture
+conventions and trial ranges remain subject to review.
 
 | Value | Meaning and test convention |
 |---|---|
@@ -79,6 +81,30 @@ separate a product definition, what is owned, how it was acquired and where it i
 | Set, train and fitment | Original set membership, current ordered train members, host, component position, installation and removal events | Preserve set history through train changes. Prevent circular containment and double counting of installed components. Empty packaging can remain a separate object. |
 | Maintenance and custody | Object, work date and detail, parts fitted or removed, cost, interval and due date. Loan, return and sale events identify the object, date and change of custody or ownership. | A loan suspends availability. A return ends the loan and records placement. Sale removes the item from owned and available stock while retaining service and sale history. |
 | Custom definition and value | Stable field and choice IDs, definition version, category or record applicability, type, unit, validation, translated labels, visibility, order, searchability and optional default | Support text, number, money, date, yes/no/unknown, single and multiple choices and references. Bind each value to a definition version. Preview type migrations, preserve earlier values and archive used definitions. No custom field bypasses access checks. |
+
+### Purchase allocation
+
+On 17 December 2026 @greluc confirmed the following rule for INV-05 and T01.
+Record a set price once. Only an explicit request calculates shares. Each share
+retains the original currency and number of decimal places. Start with the whole
+units of each proportional share. Give the remaining units to the positions with
+the largest fractional remainders, one unit per position. Break ties in ascending
+order of stable position ID. Reordering the list cannot change who receives a unit.
+
+For EUR 10.00 divided equally among positions 21, 42 and 8, each starts with
+333 cents. The remaining cent goes to ID 8. The three shares of EUR 3.34,
+EUR 3.33 and EUR 3.33 account for the original EUR 10.00 in full. Adding them
+to the purchase total would double count the charge.
+
+The [in-memory trial](../crates/purchase/src/api.rs) takes a known price and
+non-negative integer weights. It rejects duplicate IDs and requests with no
+positive weight. A zero weight receives zero. The calculation widens products
+and weight sums to 128 bits. The [synthetic tests](../crates/purchase/tests/allocation.rs)
+check the example in both orders, unequal weights, free items and full-width
+inputs. Across 6,324 combinations of totals and weights each share fell between
+the rounded-down and rounded-up proportional values and the shares always
+summed to the original. The example currencies and integer widths are test
+choices. Storage, receipt entry and currency validation remain outside this trial.
 
 ## Technical records
 
@@ -198,9 +224,8 @@ The linked trials cover only the stated subsets.
 
 ## Review still required
 
-- Confirm this logical model, unit conventions, numeric and date precision, input
-  bounds and rounding behaviour for allocations before defining persistent types.
-  Test a fractional amount that cannot be divided exactly between three objects.
+- Confirm the remaining logical model and unit conventions, input bounds, date
+  precision and representation of exact amounts before defining persistent types.
 - Confirm delegation for custom fields, treatment of stored history on account
   closure and the [open retention windows](i0-trust.md#retention-and-deletion).
   Backup counts supply no duration for audit, staging, reclamation or retry data.

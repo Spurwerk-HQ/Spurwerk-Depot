@@ -67,6 +67,13 @@ changed. Two fresh inventories matched with 44 components and 58 edges.
 The SHA-256 was `27b320d82b6f289b2cb8c43d390389688517127f802f656d531a0351caedb5b6`.
 The four verified 1.7.2 schema files below accepted the document.
 
+### Purchase trial
+
+On 17 December 2026 two runs including the [allocation trial](i0-data.md#purchase-allocation)
+matched with 45 components and 58 edges. The 31 registry packages were unchanged.
+Both inventories passed the four-file schema check below. SHA-256 was
+`3971ad96176f64148bf2840d76ba1ede8a48ee0b2653d6a7077e27e37c8c508d`.
+
 ## Repeat the schema check
 
 The [current specification](https://cyclonedx.org/specification/overview/) uses

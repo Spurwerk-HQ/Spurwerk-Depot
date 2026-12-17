@@ -236,6 +236,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-depot-purchase"
+version = "0.1.0"
+
+[[package]]
 name = "spwk-depot-signature-check"
 version = "0.1.0"
 
