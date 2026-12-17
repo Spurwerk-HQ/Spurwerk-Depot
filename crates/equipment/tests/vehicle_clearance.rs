@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Synthetic RAIL-01 vehicle for the T03 and T08 scenarios.
+
+#![cfg(test)]
+
+use spwk_depot_equipment::api::{
+    Bend, ClearanceError, LateralProfile, Length, Margin, Measurement, Pantograph, Position,
+    Source, Track, VehicleDimensions,
+};
+
+fn mm(value: u32) -> Length {
+    Length::from_millimetres(value).unwrap()
+}
+
+fn measured(value: u32) -> Measurement {
+    Measurement::Known {
+        length: mm(value),
+        source: Source::Measured,
+    }
+}
+
+fn locomotive() -> VehicleDimensions {
+    VehicleDimensions {
+        over_buffers: measured(200),
+        over_couplings: measured(208),
+        maximum_width: measured(36),
+        running_height: measured(48),
+        pantograph: Pantograph::Fitted {
+            working_height: measured(63),
+            contact_wire_height: measured(63),
+            fully_extended_height: measured(70),
+        },
+    }
+}
+
+#[test]
+fn dimensions_retain_sub_millimetre_precision_and_reject_invalid_lengths() {
+    let measured = Length::from_micrometres(208_125).unwrap();
+    assert_eq!(measured.as_micrometres(), 208_125);
+    assert_eq!(
+        Length::from_millimetres(208),
+        Length::from_micrometres(208_000)
+    );
+    assert_eq!(Length::from_micrometres(0), None);
+    assert_eq!(Length::from_millimetres(u32::MAX), None);
+}
+
+#[test]
+fn coupling_change_preserves_sibling_and_other_measurements() {
+    let sibling = locomotive();
+    let mut modified = locomotive();
+    modified.over_couplings = measured(212);
+    assert_eq!(sibling.over_couplings, measured(208));
+    assert_eq!(modified.over_couplings, measured(212));
+    assert_eq!(modified.over_buffers, measured(200));
+    assert_eq!(modified.maximum_width, measured(36));
+    assert_eq!(modified.height(Position::Lowered), measured(48));
+    assert_eq!(modified.height(Position::Working), measured(63));
+    assert_eq!(modified.height(Position::FullyExtended), measured(70));
+}
+
+#[test]
+fn required_heights_add_the_upper_margin_once_and_keep_physical_heights() {
+    let vehicle = locomotive();
+    for (position, expected) in [
+        (Position::Lowered, 50),
+        (Position::Working, 65),
+        (Position::FullyExtended, 72),
+    ] {
+        assert_eq!(
+            vehicle.required_height(position, Margin::Extra(mm(2))),
+            Ok(mm(expected)),
+        );
+    }
+    assert_eq!(
+        vehicle.required_height(Position::Working, Margin::None),
+        Ok(mm(63))
+    );
+}
+
+#[test]
+fn track_profiles_preserve_each_side_and_only_apply_to_the_recorded_curve() {
+    let straight = LateralProfile {
+        track: Track::Straight,
+        left: mm(20),
+        right: mm(20),
+    };
+    let curve = LateralProfile {
+        track: Track::Curve {
+            radius: mm(500),
+            direction: Bend::Left,
+        },
+        left: mm(24),
+        right: mm(22),
+    };
+    assert_eq!(straight.width_for(Track::Straight), Ok(mm(40)));
+    assert_eq!(curve.width_for(curve.track), Ok(mm(46)));
+    assert_eq!(
+        straight.width_for(curve.track),
+        Err(ClearanceError::Unknown)
+    );
+    for track in [
+        Track::Straight,
+        Track::Curve {
+            radius: mm(500),
+            direction: Bend::Right,
+        },
+        Track::Curve {
+            radius: mm(501),
+            direction: Bend::Left,
+        },
+    ] {
+        assert_eq!(curve.width_for(track), Err(ClearanceError::Unknown));
+    }
+}
+
+#[test]
+fn unfitted_and_unknown_pantographs_do_not_imply_a_raised_height() {
+    let wagon = VehicleDimensions {
+        over_buffers: Measurement::Inapplicable,
+        over_couplings: measured(124),
+        maximum_width: Measurement::Unknown,
+        running_height: measured(38),
+        pantograph: Pantograph::NoneFitted,
+    };
+    assert_eq!(wagon.height(Position::Lowered), measured(38));
+    assert_eq!(
+        wagon.required_height(Position::Working, Margin::Extra(mm(2))),
+        Err(ClearanceError::Inapplicable),
+    );
+    let uninspected = VehicleDimensions {
+        pantograph: Pantograph::Unknown,
+        ..wagon
+    };
+    assert_eq!(
+        uninspected.required_height(Position::FullyExtended, Margin::None),
+        Err(ClearanceError::Unknown),
+    );
+}
+
+#[test]
+fn contact_wire_height_never_substitutes_for_the_working_measurement() {
+    let vehicle = VehicleDimensions {
+        pantograph: Pantograph::Fitted {
+            working_height: Measurement::Unknown,
+            contact_wire_height: measured(63),
+            fully_extended_height: measured(70),
+        },
+        ..locomotive()
+    };
+    assert_eq!(
+        vehicle.required_height(Position::Working, Margin::None),
+        Err(ClearanceError::Unknown),
+    );
+    assert_eq!(vehicle.height(Position::FullyExtended), measured(70));
+}
+
+#[test]
+fn unrepresentable_openings_fail_in_both_axes() {
+    let maximum = Length::from_micrometres(u32::MAX).unwrap();
+    let profile = LateralProfile {
+        track: Track::Straight,
+        left: maximum,
+        right: mm(1),
+    };
+    assert_eq!(
+        profile.width_for(Track::Straight),
+        Err(ClearanceError::Overflow)
+    );
+    assert_eq!(
+        locomotive().required_height(Position::Lowered, Margin::Extra(maximum)),
+        Err(ClearanceError::Overflow),
+    );
+}
+
+#[test]
+fn side_offsets_sum_exactly_up_to_the_largest_representable_width() {
+    for left in [1, 21_875, 24_000, u32::MAX / 2, u32::MAX - 1] {
+        let profile = LateralProfile {
+            track: Track::Straight,
+            left: Length::from_micrometres(left).unwrap(),
+            right: Length::from_micrometres(u32::MAX - left).unwrap(),
+        };
+        let width = profile.width_for(Track::Straight).unwrap();
+        assert_eq!(width.as_micrometres(), u32::MAX);
+    }
+}

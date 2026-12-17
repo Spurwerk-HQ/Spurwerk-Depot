@@ -5,7 +5,7 @@
 [Planning index](README.md) · [Agent instructions](../AGENTS.md) · [Decision register](adr/README.md)
 
 Apply the current [Spurwerk development rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/AGENTS.md)
-to Depot. This mapping was checked against [Spurwerk main at e5f1f40](https://github.com/Spurwerk-HQ/Spurwerk/tree/e5f1f40b063afca4fe4a91a87b8b74dd54a0ec7c2fec19898af3c87009d8de65)
+to Depot. This mapping was checked against [Spurwerk main at d3ca615](https://github.com/Spurwerk-HQ/Spurwerk/tree/d3ca61534b654fcbe91587314f0633654b4917519ab991ca396d1d51c5bc8c18)
 on 17 December 2026. Recheck the relevant rules when the baseline changes. Keep shared rules
 in Spurwerk and record how Depot meets them here. The approved Depot architecture and the
 [release conditions](plan/04-roadmap.md) govern Depot's implementation.
@@ -44,10 +44,10 @@ about 400 lines. Split by responsibility earlier where appropriate.
 
 ### Toolchain and lints
 
-- Use edition 2024 and stable features only. At I0 verify the [stable release](https://blog.rust-lang.org/releases/)
-  meets the 1.101 minimum (Spurwerk O-76). Set the workspace `rust-version` to that floor and
-  pin the latest verified stable compiler in `rust-toolchain.toml`. No nightly or bootstrap
-  override. Resolve versions under [BUILD-01 to BUILD-04](plan/03-security-and-deployment.md).
+- Use edition 2024 and stable features only. Apply the [I0 exception](adr/0004-i0-toolchain.md)
+  to the 1.101 minimum (Spurwerk O-76). Recheck [stable releases](https://blog.rust-lang.org/releases/)
+  before each toolchain change. Update `rust-version` and `rust-toolchain.toml` together
+  when the exception expires. No nightly or bootstrap override. Resolve versions under [BUILD-01 to BUILD-04](plan/03-security-and-deployment.md).
 - Adopt the full rustc, rustdoc and Clippy list from
   [Spurwerk architecture §12](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/04-architecture.md#12-build-and-ci-from-m0).
   Declare it once in `[workspace.lints]`. Every member opts in with `workspace = true`
@@ -150,8 +150,8 @@ The dated feasibility table lists candidates. It grants no dependency approval.
 
 ## Tests and delivery
 
-The following checks are requirements for I0 and later implementation. No Cargo commands
-or workflows exist in the planning repository. Establish them before relying on them.
+The following checks are requirements for I0 and later implementation. See the [I0 evidence
+register](i0.md) for what has actually been exercised.
 
 ### Per change
 

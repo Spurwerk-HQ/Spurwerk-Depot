@@ -7,13 +7,15 @@
 These records use Depot's own numbering. References to Spurwerk ADRs and open points
 belong to the [main project](https://github.com/Spurwerk-HQ/Spurwerk). The owner confirmed
 the planning baseline on 17 December 2026 and clarified account linking during that review.
-Implementation, release publication and the actual Spurwerk connection have separate gates.
+The owner authorised I0 implementation on 17 December 2026. Release publication and the
+Spurwerk connection retain separate gates.
 
 | Depot ADR | Decision | Status |
 |---|---|---|
 | [0001](0001-service-and-storage.md) | PostgreSQL, separate web and media containers, browser architecture and recovery | Accepted |
 | [0002](0002-accounts-and-trust.md) | Local authority, federated sign-in, transport and release verification | Accepted |
 | [0003](0003-spurwerk-exchange.md) | Inventory exchange and retention in the first version | Accepted for Depot scope. Spurwerk ADR-0029 remains proposed. |
+| [0004](0004-i0-toolchain.md) | Temporary stable Rust compiler for I0 development and tests | Accepted until Rust 1.101 is stable or I0 ends, whichever comes first |
 
 ## Owner review
 

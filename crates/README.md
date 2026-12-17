@@ -1,0 +1,8 @@
+# Depot components
+
+Each Cargo package declares its layer and kind in `package.metadata.spwk`.
+[Development rules](../docs/development.md#domain-and-api-boundaries) apply to all members.
+
+| Package | Layer | Responsibility |
+|---|---|---|
+| [equipment](equipment/src/lib.rs) | 1 · domain | Vehicle measurements and operating clearances without I/O |

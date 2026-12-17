@@ -2,7 +2,20 @@
 
 A self-hosted web application for model railway collections, from a single wagon to the stock
 of a whole club. The owner has confirmed the [planning decisions](docs/adr/README.md).
-Implementation requires a separate instruction. There is no software release yet.
+[I0 feasibility work](docs/i0.md) is in progress. There is no software release yet.
+
+## Development
+
+The [temporary I0 toolchain](docs/adr/0004-i0-toolchain.md) is Rust 1.100.1 with rustfmt
+and Clippy. Use the checked-in lock file. Run the synthetic vehicle clearance example
+as an integration test from the repository root.
+
+```text
+cargo test --locked -p spwk-depot-equipment --test vehicle_clearance
+```
+
+This runs entirely offline once the toolchain and dependencies are available. It needs no
+database, railway connection, accounts or real inventory.
 
 Record a purchase once, then follow each locomotive, coach, decoder or spare part separately.
 Keep interchangeable stock in quantities until a piece needs its own record. Scan a box
