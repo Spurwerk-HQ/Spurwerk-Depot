@@ -1,6 +1,6 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — I0 mapping 1 for review. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-17.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
@@ -9,8 +9,9 @@
 UI-01 maps [Spurwerk design system 1c](https://github.com/Spurwerk-HQ/Spurwerk/tree/2b8eb85f80bfdc66f8d668946132059519ddb11dfb2663ee9d28d0ef10c14a55/docs/design/system)
 to Rust-rendered HTML. Chapter numbers below refer to that revision, including chapters
 carried forward from earlier editions. Recheck the upstream revision before UI work.
-Record any changed mappings, affected gallery cases and results together. This review
-defines the comparison for I0. It records no browser test results or production UI approval.
+Record any changed mappings, affected gallery cases and results together. On
+17 December 2026 @greluc approved this mapping as the basis for Depot web forms.
+Actual browser and assistive technology coverage remains a separate check.
 
 Follow [Depot’s development rules](development.md) for assets, localisation and testing.
 Keep fonts, styles and icons local. Only published, licensed assets or approved specifications
@@ -182,13 +183,25 @@ On 17 December 2026 @greluc approved this LOC-05 and UI-01 interaction for I2.
    selects the matching printer and confirms each print. Cancellation leaves the
    label identity, stock and saved settings intact. Depot never contacts a printer.
 
-### Remaining patterns
+## Conflict review
+
+On 17 December 2026 @greluc approved this UI-03 interaction. Show the saved
+base, the pending local edit and the current Depot value side by side on wide
+screens. Stack the same three labelled values in that order on phones. Group
+them by field and keep units, source and access restrictions visible where
+permitted. Make the same comparison available by keyboard and screen reader.
+
+For conflicting stock movements, start with no choice selected. Show both
+destinations only to authorised users. Require an explicit decision, recheck
+the current revision, occupancy and rights and confirm the movement separately.
+If the record changed again, refresh the comparison. Cancelling leaves the
+movement unposted and keeps the unsent edit available while access permits.
+
+## Remaining patterns
 
 Before implementing a missing pattern, agree its interaction, states, accessibility and
 tests using chapter 08. Extend the design system first where a new component is needed.
 
-- Agree the comparison of the original value and both edits, including the decision for
-  competing movements. A confirmation dialog alone does not describe that workflow.
 - Check the web equivalents of chapter 11’s unit conversion and stepping and chapter 12’s
   interactive row navigation. A read-only table or a labelled input demonstrates only
   part of those contracts. Agree any differences before adopting them.

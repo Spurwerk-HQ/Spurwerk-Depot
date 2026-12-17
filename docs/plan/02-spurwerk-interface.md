@@ -45,6 +45,12 @@ creation and editing separately. Each additional category below needs its own pe
 with reading and writing granted independently wherever both directions are available.
 The exact field list for each direction remains open under O-87.
 
+The [Spurwerk draft field rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/bcb67d1a2d9838bb89ae8aaa73f7f51cb1f68ca6c1d3525f483335e8f04b8303/docs/spec/depot/0.1.0-draft.1/fields.md)
+checked on 17 December 2026 carry full dates only. Retain the [recorded precision](../i0-data.md#purchase-date-precision)
+in Depot. Omit a purchase date with an unknown day from that draft representation.
+Never invent a day or interpret omission as an instruction to erase an existing
+value. Decide any richer representation in the versioned contract under O-87.
+
 | Data | Depot to Spurwerk | Spurwerk to Depot | Authority and limits |
 |---|---|---|---|
 | Articles and variants | Read factual details, identifiers and source. | Create and edit permitted factual fields. | Confirm each match. Keep provenance, geometry and licence rules in the Spurwerk Catalogue. No prices in the Catalogue or redistribution of third-party definitions. |

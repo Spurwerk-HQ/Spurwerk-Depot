@@ -1,12 +1,15 @@
 # Spurwerk Depot | I0 field dictionary and storage lifecycle
 
-> **Doc type:** Living reference — agreed units and allocation, remaining model under review. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2026-12-17.
 
 [Inventory requirements](plan/01-product-and-inventory.md) · [Decisions](adr/README.md) · [I0 evidence](i0.md) · [Acceptance tests](plan/04-roadmap.md)
 
 ## Reading this dictionary
 
-The tables translate the approved requirements into logical records for synthetic tests.
+On 17 December 2026 @greluc approved this logical model as the basis for Depot.
+Separate catalogue articles, individual physical objects and quantity lots. Preserve
+measurement sources and limit each object's overrides to that object. Keep codes
+as text and distinguish unknown values from zero and explicit negative answers.
 They describe quantities, identity, relationships and expected behaviour. Physical column
 types, production limits, migrations and the exchange representation remain open.
 The [security register](i0-trust.md#data-flows-and-approvals) tracks separate approvals
@@ -30,8 +33,7 @@ On 17 December 2026 @greluc confirmed whole micrometres for linear dimensions
 and exact decimal prices with an explicit currency. Preserve the recorded unit
 and precision through editing, import, display and export. The
 [equipment sample](i0.md#equipment-sample), [purchase allocation](#purchase-allocation)
-and [byte count](../crates/units/src/api.rs) implement a subset. Other fixture
-conventions and trial ranges remain subject to review.
+and [byte count](../crates/units/src/api.rs) implement a subset. Trial limits do not define production ranges.
 
 | Value | Meaning and test convention |
 |---|---|
@@ -43,12 +45,21 @@ conventions and trial ranges remain subject to review.
 | Other physical values | Fixtures use exact decimals in g for mass, degrees for angles, V for voltage, mA for current and Ω for resistance. Use signed offsets for relative elevations. State the reference and direction. Keep zero resistance or elevation representable independently of positive lengths. |
 | Scale and gauge | Record a dimensionless scale ratio as two positive numbers, a nominal size as a separate designation and each physical gauge in mm. One scale can contain several gauges. |
 | Money | Exact decimal amount and explicit currency per financial value. Preserve source precision. Distinguish an unknown price from a free item. Group totals by currency. Keep price, discount, shipping and cost allocations distinguishable. |
-| Date, event time and interval | Calendar dates for purchase, cover and maintenance. Record event instants separately for edits, moves and grants. Preserve the precision supplied. Leave missing dates unknown. Intervals carry their own unit. A service interval and a next due date are separate facts. |
+| Date, event time and interval | Calendar dates for purchase, cover and maintenance. Record event instants separately for edits, moves and grants. Preserve the precision supplied. Allow a purchase year, year and month, or full date. Leave missing dates unknown. Intervals carry their own unit. A service interval and a next due date are separate facts. |
 | Bytes and image size | Non-negative integer bytes, with MiB or GiB for display. Record integer pixel dimensions, frames or pages and decoded size independently of upload size. Check per-job and cumulative limits before publication. |
 
 The decimal separator belongs to the selected locale. Showing 208.125 mm in en-GB
 and 208,125 mm in de-DE keeps the same model value. The number of stored digits
 alone says nothing about measurement accuracy.
+
+### Purchase date precision
+
+For INV-05, keep a purchase recorded as May 2024 at month precision when the
+language changes, the record is edited or the inventory is restored. Do not
+substitute 1 May or calculate an exact warranty expiry from an unknown day.
+A separate warranty date can be known exactly. Keep a year alone distinct from
+an unknown date. The [exchange plan](plan/02-spurwerk-interface.md#51-data-ownership-and-planned-permissions)
+covers the narrower draft representation.
 
 ### Presence and provenance
 
@@ -228,8 +239,8 @@ The linked trials cover only the stated subsets.
 
 ## Review still required
 
-- Confirm the remaining logical model and unit conventions, input bounds, date
-  precision and representation of exact amounts before defining persistent types.
+- Verify input bounds, unit conversions, exact decimal representation and storage
+  of each supported date precision before defining persistent types.
 - Follow the [delegation rules](i0-trust.md#inventory-role-trial) for custom fields.
   Confirm treatment of stored history on account
   closure and the [open retention windows](i0-trust.md#retention-and-deletion).
