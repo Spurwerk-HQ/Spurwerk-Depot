@@ -1,0 +1,180 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Image metadata, confinement and output checks for the native archive trial.
+
+use serde_json::json;
+
+use super::identity::Identity;
+use super::{Engine, Role, run};
+
+const CONFIG: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+const TAG: &str = "localhost/depot-i0:trial";
+
+fn sample() -> Identity {
+    Identity {
+        tag: TAG.to_owned(),
+        role: Role::Gallery,
+        layer: format!("sha256:{CONFIG}"),
+    }
+}
+
+#[test]
+fn accepts_only_a_single_saved_image_and_a_local_config_member() {
+    let identity = sample();
+    let mut entry = json!({
+        "RepoTags": [TAG],
+        "Config": format!("blobs/sha256/{CONFIG}"),
+        "Layers": ["layer.tar"]
+    });
+    let encoded = |item: &serde_json::Value| json!([item]).to_string();
+    for path in [format!("{CONFIG}.json"), format!("blobs/sha256/{CONFIG}")] {
+        entry["Config"] = json!(path);
+        assert_eq!(identity.config_member(&encoded(&entry)).unwrap(), path);
+    }
+    for path in [
+        "../config.json",
+        "/config.json",
+        "blobs/sha256/short",
+        "--to-command",
+    ] {
+        let mut bad = entry.clone();
+        bad["Config"] = json!(path);
+        assert!(identity.config_member(&encoded(&bad)).is_err(), "{path}");
+    }
+    for (field, invalid) in [
+        ("RepoTags", json!(["different"])),
+        ("RepoTags", json!([TAG, TAG])),
+        ("Layers", json!([])),
+        ("Layers", json!(["one", "two"])),
+    ] {
+        let mut bad = entry.clone();
+        bad[field] = invalid;
+        assert!(identity.config_member(&encoded(&bad)).is_err(), "{field}");
+    }
+    for invalid in [json!([]), json!([entry, entry])] {
+        assert!(identity.config_member(&invalid.to_string()).is_err());
+    }
+}
+
+#[test]
+fn compares_each_engine_with_the_saved_configuration() {
+    let identity = sample();
+    let startup = json!({"User":"65532:65532","Entrypoint":["/spwk-depot-gallery"]});
+    let config = json!({
+        "architecture": "amd64", "os": "linux", "config": startup,
+        "rootfs": {"type":"layers","diff_ids":[identity.layer]}
+    });
+    let docker_id = format!("sha256:{CONFIG}");
+    let mut inspect = json!([{
+        "Id": docker_id, "RepoTags": [TAG],
+        "Architecture":"amd64", "Os":"linux", "Config":startup,
+        "RootFS":{"Type":"layers","Layers":[identity.layer]}
+    }]);
+    let platform = "linux/amd64";
+    let raw = inspect.to_string();
+    let encoded = config.to_string();
+    identity.check_config(encoded.as_bytes(), platform).unwrap();
+    identity.check_image(&raw, platform, &docker_id).unwrap();
+    inspect[0]["Id"] = json!(CONFIG);
+    identity
+        .check_image(&inspect.to_string(), platform, CONFIG)
+        .unwrap();
+    assert!(
+        identity
+            .check_image(&raw, "linux/arm64", &docker_id)
+            .is_err()
+    );
+    assert!(identity.check_image(&raw, platform, CONFIG).is_err());
+    assert!(
+        identity
+            .check_image(&raw.replace(TAG, "unexpected"), platform, &docker_id)
+            .is_err()
+    );
+    for (valid, invalid) in [
+        ("linux", "windows"),
+        ("65532:65532", "0:0"),
+        ("amd64", "arm64"),
+        ("/spwk-depot-gallery", "/bin/sh"),
+        ("sha256:", "sha512:"),
+    ] {
+        let changed = encoded.replace(valid, invalid);
+        assert!(identity.check_config(changed.as_bytes(), platform).is_err());
+        assert!(
+            identity
+                .check_image(&raw.replace(valid, invalid), platform, &docker_id)
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn keeps_both_roles_isolated_and_runs_by_id_without_an_entrypoint_override() {
+    for engine in [Engine::Docker, Engine::Podman] {
+        for role in [Role::Gallery, Role::Preview] {
+            let cmd = run::command(engine, role, CONFIG);
+            let args: Vec<_> = cmd.get_args().map(|arg| arg.to_str().unwrap()).collect();
+            assert!(args.contains(&"create"));
+            assert!(!args.contains(&"--rm"));
+            for flag in [
+                "--pull=never",
+                "--network=none",
+                "--read-only",
+                "--cap-drop=ALL",
+                "--security-opt=no-new-privileges",
+                "--user=65532:65532",
+                "--cgroupns=private",
+                "--cpus=0.1",
+                "--memory=64m",
+                "--memory-swap=64m",
+                "--pids-limit=16",
+            ] {
+                assert!(args.contains(&flag), "{flag}");
+            }
+            assert!(!args.iter().any(|arg| arg.starts_with("--entrypoint")));
+            match role {
+                Role::Gallery => {
+                    assert!(args.ends_with(&[CONFIG, "--render", "de-DE-fitted.html"]));
+                }
+                Role::Preview => {
+                    assert!(args.ends_with(&[CONFIG, "--limits-trial"]));
+                    assert!(
+                        args.contains(&"--tmpfs=/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777")
+                    );
+                    if engine == Engine::Podman {
+                        assert!(args.contains(&"--annotation=run.oci.systemd.subgroup="));
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn refuses_additional_gallery_records_and_modified_worker_reports() {
+    assert!(run::verify(Role::Gallery, "H0-001").is_ok());
+    for page in ["", "H0-002", "H0-001 H0-002"] {
+        assert!(run::verify(Role::Gallery, page).is_err());
+    }
+    let report = run::REPORT;
+    assert!(run::verify(Role::Preview, report).is_ok());
+    for changed in [
+        format!("{report}\n"),
+        report.replace("disabled", "accepted"),
+        report.replace("root=ro ", ""),
+        report.repeat(2),
+    ] {
+        assert!(run::verify(Role::Preview, &changed).is_err());
+    }
+}
+
+#[test]
+fn refuses_oversized_manifest_and_config_streams() {
+    let limit = super::MAX_MEMBER_BYTES;
+    let input = |size| std::io::Read::take(std::io::repeat(0), size);
+    assert!(super::bounded_member(input(0)).is_err());
+    assert!(super::bounded_member(input(limit)).is_ok());
+    let mut large = input(limit * 2);
+    assert!(super::bounded_member(&mut large).is_err());
+    assert_eq!(large.limit(), limit - 1);
+}

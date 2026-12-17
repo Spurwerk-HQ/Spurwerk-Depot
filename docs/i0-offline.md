@@ -1,0 +1,129 @@
+# Offline installation plan and I0 probe configuration
+
+> **Doc type:** Living plan — isolated example validated, installation pending. Last reviewed: 2026-12-17.
+
+[OPS-01 and OPS-03](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment) ·
+[Internal archive results](i0-oci.md) · [Acceptance matrix](plan/04-roadmap.md#technical-evidence-and-approvals-for-i0)
+
+## What goes into an offline delivery
+
+Prepare separate inventories by release, profile and supported Linux architecture.
+Each lists the exact archive length, SHA-256, image index, platform manifest, config
+and layer digests for every image. Bind the profile, migration compatibility, default
+configuration, operator instructions, licence notices, SBOM and verification tools
+to that release. Carry the standard detached proofs, offline trust evidence and
+[ML-DSA manifest](i0-signatures.md). Provision trusted roots and key status through
+an independent channel. Never trust a new root merely because it arrived with the files.
+
+| Profile | Required images | State to provision on site |
+|---|---|---|
+| Bundled | Depot web, Depot worker and verified PostgreSQL | Separate persistent database storage, service data and restricted local secrets. No published database port. |
+| Provided | Depot web and Depot worker | Existing supported database, dedicated roles and grants, server identity and backup agreement. No local database container or cluster lifecycle commands. |
+
+Both profiles need a local data directory, storage budget and reserve, certificate
+and key references, a backup destination and separate recovery key custody. Ship no
+keys, database credentials, pairings, private names or filled production settings.
+Keep the worker isolated from the network and persistent originals. Limit the
+job exchange to the authorised input and result of one job. Do not mount the engine
+socket. Refuse previews until all [worker controls](i0-containers.md#worker-admission)
+are verified. The website and inventory remain usable independently.
+
+## Verification and loading order
+
+1. On a disconnected, clean host check the expected release, profile, architecture,
+   supported database version, space for both loaded and packed images, data, temporary
+   storage, backup and recovery. Reject missing, unexpected or duplicate members
+   and unsafe paths before extraction. Check both proofs and independently reproduce
+   all inventory digests before loading a single image. Verify redistribution rights
+   before creating the bundle.
+2. Select a local engine. Check that the target names are free. Use only a verified
+   local archive path. For each member use one of the following commands in PowerShell
+   after setting `$archive` to that file. Do not import a filesystem tar as an image.
+   Check the output against the expected image identity before starting anything.
+
+   ```powershell
+   docker image load --input $archive
+   if ($LASTEXITCODE) { throw 'Docker load failed' }
+   ```
+
+   ```powershell
+   podman load --input $archive
+   if ($LASTEXITCODE) { throw 'Rootless Podman load failed' }
+   ```
+
+3. Inspect the selected local image with `docker image inspect` or `podman image inspect`.
+   Confirm platform, entry point, layers and the identity from the signed inventory.
+   Refuse an unavailable platform, digest mismatch, unexpected user or tag collision.
+   Use native hosts for acceptance. Leave other images and existing data alone.
+4. For the disposable I0 images only, run the [gallery and worker](#isolated-compose-example).
+   For the database use the [separate disposable profile rehearsal](i0-postgres.md#profile-rehearsal).
+   It uses the preloaded approved PostgreSQL image and fixture databases on a private
+   socket. It cannot attach to an operator's database.
+5. The future installer must verify both real service roles, authenticated database
+   access, schema state, health, encrypted access, storage and recovery. Record which
+   checks passed, which files were installed and how to remove only that installation.
+   Preserve data by default. Never retry by silently pulling an image.
+
+Checked on 17 December 2026 against
+[Docker load](https://docs.docker.com/reference/cli/docker/image/load/),
+[Docker run](https://docs.docker.com/reference/cli/docker/container/run/),
+[Podman load](https://docs.podman.io/en/latest/markdown/podman-load.1.html)
+and [Podman run](https://docs.podman.io/en/latest/markdown/podman-run.1.html).
+The [signed archive exercise](i0-oci.md#local-load-and-execution) used Docker.
+The [native installation trial](i0-native-install.md#installation-results) verified both
+synthetic roles on both engines and architectures after signing each host’s local inventory. Full product installation
+on a clean host remains unverified.
+
+## Isolated Compose example
+
+The [JSON example](../crates/xtask/fixtures/compose.i0.json) describes two
+short-lived debug probes. Neither opens a port or persists state. It has no volume,
+build context or database access. It requires two distinct verified local image
+references in `SPWK_I0_GALLERY` and `SPWK_I0_WORKER`. Use the image identities
+from the inventory after loading. Both archives must provide their own entry point.
+Run in a private directory with a clean environment and no proxy, implicit override
+or environment files. Use the local Linux engine. Resolve the file explicitly.
+
+```powershell
+docker compose -f compose.i0.json config --quiet
+if ($LASTEXITCODE) { throw 'Invalid probe configuration' }
+docker compose -f compose.i0.json run --pull never --rm --no-deps gallery
+if ($LASTEXITCODE) { throw 'Gallery probe failed' }
+docker compose -f compose.i0.json run --pull never --rm --no-deps worker
+if ($LASTEXITCODE) { throw 'Worker probe failed' }
+```
+
+Require the German fitted filter to show only `H0-001`. The worker should report
+CPU throttling and withhold previews because memory enforcement has yet to be
+demonstrated within that run. Use the [native engine trials](i0-containers.md#worker-limit-experiment)
+to verify controls independently on rootless Podman and Docker. Never infer effective
+limits from successful configuration parsing.
+
+The [Compose services](https://docs.docker.com/reference/compose-file/services/),
+[required substitutions](https://docs.docker.com/reference/compose-file/interpolation/),
+[config](https://docs.docker.com/reference/cli/docker/compose/config/) and
+[run](https://docs.docker.com/reference/cli/docker/compose/run/) references were
+checked on 17 December 2026. PowerShell `Test-Json` accepted this file against the
+[Compose schema](https://github.com/compose-spec/compose-spec/blob/2109aa20513b6aa60c40c994b7b1496911734187/schema/compose-spec.json)
+with SHA-256 `49eb9a1e1de41315949f302f8e6221bb42acd6038977f7c0974e38596ec4cdf6`.
+It rejected an unknown pull policy and an invalid cgroup namespace separately.
+[Two Rust tests](../crates/xtask/tests/offline.rs) require the fixed commands, mandatory
+image references, resource limits and isolation settings. No Compose provider ran.
+
+## Reference workload
+
+On 17 December 2026 the local Docker 29.10.2 Linux x86-64 engine reported 32 logical
+CPUs, 4,160,290,816 bytes of RAM, overlayfs and cgroup v2. Test the probes on one
+native architecture at a time. The example allows 0.1 CPU, 64 MiB with no swap
+and 16 tasks per probe. These budgets exercise controls and do not size a codec.
+The [PostgreSQL check](i0-postgres.md) uses one CPU, 512 MiB of memory, 192 MiB of
+temporary database storage, a 1 MiB socket directory and no network. Ten sessions
+check 100 lookups each at 40,000 and 80,000 photo references across 10,000 objects
+and 100,000 movements. The timings cover metadata and local process streams only.
+
+For OPS-07 record physical CPU model and core allocation, available RAM, disk model,
+filesystem, available bytes, database placement, link speed and round-trip latency
+before testing ten real LAN clients. Measure search, move and visibility separately.
+Repeat cold and warm runs with real file sizes represented by synthetic images,
+concurrent imports, backup, clean restoration and byte verification at both archive
+sizes. No physical disk or LAN performance conclusion follows from the tmpfs trial.

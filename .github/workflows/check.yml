@@ -1,0 +1,472 @@
+name: Check Depot
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read # Checkout needs the commit history for gitleaks.
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  check:
+    outputs: &probe-digests
+      digests: ${{ steps.cold.outputs.digests }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - &depot-checkout
+        name: Check out the full history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - &verify-format
+        name: Verify the Git object format
+        run: |
+          $format = git rev-parse --show-object-format=storage
+          if ($LASTEXITCODE -ne 0 -or $format -cne 'sha256') {
+            throw 'Depot requires a SHA-256 checkout.'
+          }
+
+      - name: Check DCO and organisation CLA
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          $roster = Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/Spurwerk-HQ/Spurwerk/refs/heads/main/docs/cla-signatures.md' -MaximumRedirection 0 -TimeoutSec 30
+          $addresses = @{}
+          foreach ($line in ($roster.Content -split '\r?\n')) {
+            if ($line -notmatch '^\|\s*[^|]+\|\s*\[@(?<user>[\w-]+)\]\(https://github\.com/\k<user>\)\s*\|\s*(?<email>[^|\s]+@[^|\s]+)\s*\|\s*\d{4}-\d{2}-\d{2}\s*\|\s*(?<version>\d+\.\d+)\s*\|\s*$') {
+              continue
+            }
+            if ([version]$Matches.version -ge [version]'1.1') {
+              $addresses[$Matches.email] = $Matches.user
+            }
+          }
+          if ($addresses.Values -notcontains $env:PR_AUTHOR) { throw 'PR author missing from the individual CLA roster.' }
+          $commits = git rev-list "$env:BASE_SHA..$env:HEAD_SHA"
+          if ($LASTEXITCODE -ne 0 -or !$commits) { throw 'Cannot determine PR commits.' }
+          foreach ($commit in $commits) {
+            $identity = git show -s --no-notes --format='%an <%ae>%n%ae%n%(trailers:key=Signed-off-by,valueonly,unfold)' $commit
+            if ($LASTEXITCODE -ne 0 -or $identity.Count -lt 3) { throw "Cannot read author and sign-off on $commit." }
+            if (!$addresses.ContainsKey($identity[1])) { throw "Missing CLA on $commit." }
+            if (($identity | Select-Object -Skip 2) -cnotcontains $identity[0]) { throw "Missing matching DCO sign-off on $commit." }
+          }
+          Write-Output "Validated $(@($commits).Count) commits against the central individual CLA roster and DCO."
+
+      - name: Verify and install the Linux x86-64 checks
+        run: |
+          function Install-DepotCheck($Asset, $Digest, $Member, $Strip = 0) {
+            $archive = Join-Path $env:RUNNER_TEMP 'check.tar.gz'
+            Invoke-WebRequest "https://github.com/$Asset" -OutFile $archive
+            if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $Digest) {
+              throw "SHA-256 mismatch for $Asset"
+            }
+            tar -xzf $archive -C "$HOME/.cargo/bin" "--strip-components=$Strip" $Member
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+          Install-DepotCheck `
+            'gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz' `
+            '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' `
+            'gitleaks'
+          Install-DepotCheck `
+            'rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz' `
+            '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' `
+            'actionlint'
+          Install-DepotCheck `
+            'zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz' `
+            '3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43' `
+            'zizmor'
+          $bundle = 'cargo-deny-0.22.3-x86_64-unknown-linux-musl'
+          Install-DepotCheck `
+            "EmbarkStudios/cargo-deny/releases/download/0.22.3/$bundle.tar.gz" `
+            'f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c' `
+            "$bundle/cargo-deny" 1
+
+      - name: Scan Git history for secrets
+        run: gitleaks git --redact --no-banner
+
+      - name: Verify redaction and workflow rejection with public examples
+        run: |
+          $rules = Join-Path $env:RUNNER_TEMP 'history-check.toml'
+          $phrase = 'The project is in planning'
+          @(
+            '[[rules]]'
+            'id = "depot-history-example"'
+            'path = "^README[.]md$"'
+            "regex = `"$phrase`""
+          ) | Set-Content -LiteralPath $rules -Encoding utf8NoBOM
+          $log = gitleaks git --config $rules --redact=100 --no-banner --no-color --verbose --exit-code 23 2>&1
+          if ($LASTEXITCODE -ne 23 -or !($log -match 'REDACTED') -or ($log -match $phrase)) {
+            throw 'The scan must find and redact the public sentence in the original README.'
+          }
+          $invalid = Join-Path $env:RUNNER_TEMP 'invalid-workflow.yml'
+          @(
+            'on: push'
+            'jobs:'
+            '  example:'
+            '    runs-on: ubuntu-24.04'
+            '    steps:'
+            '      - run: echo example'
+            '        unknown-step-key: false'
+          ) | Set-Content -LiteralPath $invalid -Encoding utf8NoBOM
+          $lint = actionlint $invalid 2>&1
+          if ($LASTEXITCODE -ne 1 -or !($lint -match 'unknown-step-key')) {
+            throw 'The linter must report the unsupported workflow key.'
+          }
+          Write-Output 'Confirmed historical redaction and invalid workflow rejection.'
+          exit 0
+
+      - name: Lint workflows
+        run: actionlint
+
+      - name: Audit GitHub Actions offline
+        run: zizmor --offline --strict-collection .
+
+      - &install-toolchain
+        name: Install the project toolchain
+        run: rustup toolchain install --no-self-update
+
+      - name: Check the workspace
+        run: cargo xtask check
+
+      - name: Check the minimum Rust version separately when it differs
+        run: |
+          $metadata = cargo metadata --format-version 1 --no-deps --locked
+          if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata failed.' }
+          $versions = @(($metadata | ConvertFrom-Json).packages.rust_version | Sort-Object -Unique)
+          if ($versions.Count -ne 1 -or $versions[0] -notmatch '^\d+\.\d+(\.\d+)?$') {
+            throw 'Every workspace member must declare the same stable minimum.'
+          }
+          $minimum = [version]$versions[0]
+          if ($minimum.Build -lt 0) { $minimum = [version]"$minimum.0" }
+          $compiler = rustc --version
+          if ($LASTEXITCODE -ne 0 -or $compiler -notmatch '^rustc (\d+\.\d+\.\d+) ') { throw 'Expected stable rustc.' }
+          if ([version]$Matches[1] -lt $minimum) { throw 'Pinned Rust is below the declared minimum.' }
+          if ([version]$Matches[1] -gt $minimum) {
+            rustup toolchain install "$minimum" --profile minimal --no-self-update
+            if ($LASTEXITCODE -ne 0) { throw 'Minimum toolchain unavailable.' }
+            cargo "+$minimum" build --locked --workspace --all-targets
+            if ($LASTEXITCODE -ne 0) { throw 'Minimum Rust build failed.' }
+          } else {
+            Write-Output "The workspace checks use the minimum Rust version $minimum."
+          }
+
+      - &cold-probes
+        name: Build four isolated debug probes for comparison
+        id: cold
+        run: |
+          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+          if ($LASTEXITCODE -ne 0) { throw 'Both pinned musl targets are required.' }
+          $env:CARGO_INCREMENTAL = '0'
+          $env:CARGO_TARGET_DIR = Join-Path $env:RUNNER_TEMP 'cold-probes'
+          if (Test-Path -LiteralPath $env:CARGO_TARGET_DIR) { throw 'Expected an empty build location.' }
+          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_ENCODED_RUSTFLAGS = @('-D', 'warnings', "--remap-path-prefix=$PWD=/depot") -join [char]31
+          $digests = foreach ($target in 'x86_64-unknown-linux-musl', 'aarch64-unknown-linux-musl') {
+            cargo build --locked --offline --target $target -p spwk-depot-preview-probe -p spwk-depot-jxl-check
+            if ($LASTEXITCODE -ne 0) { throw "Cannot build cold probes for $target." }
+            foreach ($tool in 'preview-probe', 'jxl-check') {
+              $binary = Join-Path $env:CARGO_TARGET_DIR "$target/debug/spwk-depot-$tool"
+              $hash = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash
+              Write-Host "Cold build $target $tool $hash"
+              $hash
+            }
+          }
+          "digests=$($digests -join ',')" >> $env:GITHUB_OUTPUT
+
+      - &prepare-scratch
+        name: Check Docker and build the native scratch executables
+        run: |
+          $version = docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}'
+          if ($LASTEXITCODE -ne 0) { throw 'Local Docker engine unavailable.' }
+          if ($version -cnotin @('29.10.2', '28.0.4')) {
+            throw 'Review the hosted Docker version and rerun compatibility checks.'
+          }
+          Write-Output "Docker compatibility target: $version"
+          $machine = uname -m
+          if ($LASTEXITCODE -ne 0 -or
+              (@{ X64 = 'x86_64'; ARM64 = 'aarch64' })[$env:RUNNER_ARCH] -cne $machine) {
+            throw 'Expected a native Linux target.'
+          }
+          $target = "$machine-unknown-linux-musl"
+          foreach ($part in 'gallery', 'preview-probe') {
+            $binary = "spwk-depot-$part"
+            cargo build --locked --offline --target $target -p $binary
+            if ($LASTEXITCODE -ne 0) { throw "Cannot build $binary." }
+            tar -cf "$env:RUNNER_TEMP/$part.tar" --format=ustar --blocking-factor=1 --mode=0555 --owner=0 --group=0 -C "target/$target/debug" $binary
+            if ($LASTEXITCODE -ne 0) { throw "Cannot stage $binary." }
+          }
+
+      - &check-scratch
+        name: Test isolated rendering and worker limits on Docker and rootless Podman
+        run: |
+          function Test-DepotWorkerLimits($Engine, $Connection, $Options, $Image, $Binary) {
+            if ($Engine -ceq 'podman') { $Options += '--annotation=run.oci.systemd.subgroup=' }
+            $absent = & $Engine $Connection run @Options $Image $Binary --limits-trial 2>&1
+            if ($LASTEXITCODE -ne 1 -or !($absent -cmatch 'missing private /scratch tmpfs')) {
+              throw "$Engine did not reject missing storage. $absent"
+            }
+            Write-Output "Confirmed $Engine rejected missing scratch storage."
+            $Options += '--tmpfs=/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777'
+            $other = $Options -creplace '^--user=65532:65532$', '--user=65531:65531'
+            $identity = & $Engine $Connection run @other $Image $Binary --limits-trial 2>&1
+            if ($LASTEXITCODE -ne 1 -or !($identity -cmatch 'unexpected worker identity')) {
+              throw "$Engine did not reject a different account. $identity"
+            }
+            Write-Output "Confirmed $Engine rejected the wrong worker account."
+            $result = @(& $Engine $Connection run @Options $Image $Binary --limits-trial)
+            if ($LASTEXITCODE -ne 0) { throw "$Engine worker limits unverified." }
+            $expected = @(Get-Content -LiteralPath 'crates/preview-probe/limits-trial.txt')
+            if ($expected.Count -ne 1 -or $result.Count -ne 1 -or
+                ![string]::Equals($result[0], $expected[0], [StringComparison]::Ordinal)) {
+              throw "Unexpected $Engine limits. $result"
+            }
+            Write-Output $result
+            Write-Output "Verified $Engine memory enforcement at 64 MiB."
+          }
+
+          function Test-DepotImage($Engine, $Connection, $Part) {
+            $archive = Join-Path $env:RUNNER_TEMP "$Part.tar"
+            $id = & $Engine $Connection import --change 'USER 65532:65532' $archive
+            if ($LASTEXITCODE -ne 0 -or @($id).Count -ne 1 -or $id -cnotmatch '^(sha256:)?[0-9a-f]{64}$') {
+              throw "Cannot import the local $Part image on $Engine."
+            }
+            try {
+              $limits = @('--rm', '--network=none', '--pull=never', '--read-only', '--cap-drop=ALL',
+                '--security-opt=no-new-privileges', '--user=65532:65532', '--cgroupns=private',
+                '--cpus=0.1', '--memory=64m', '--memory-swap=64m', '--pids-limit=16')
+              if ($Engine -ceq 'podman') {
+                $limits += '--read-only-tmpfs=false', '--http-proxy=false'
+              } else {
+                foreach ($proxy in 'HTTP_PROXY','HTTPS_PROXY','FTP_PROXY','ALL_PROXY','NO_PROXY') {
+                  $limits += "--env=$proxy=", "--env=$($proxy.ToLowerInvariant())="
+                }
+              }
+              $binary = "/spwk-depot-$Part"
+              if ($Part -ceq 'gallery') {
+                $page = & $Engine $Connection run @limits $id $binary --render de-DE-fitted.html
+                if ($LASTEXITCODE -ne 0 -or !($page -cmatch 'H0-001') -or ($page -cmatch 'H0-002')) {
+                  throw "$Engine failed the gallery filter."
+                }
+                return
+              }
+              $expected = @('10000', '100000', '67108864', '16')
+              $cpu = & $Engine $Connection run @limits $id $binary @expected
+              if ($LASTEXITCODE -ne 0 -or $cpu -cnotcontains 'previews disabled: unverified preview control Memory') {
+                throw "$Engine CPU evidence incomplete or policy mismatch. Keep previews disabled."
+              }
+              Write-Output $cpu
+              Test-DepotWorkerLimits $Engine $Connection $limits $id $binary
+              $omissions = @{ 'cpu.max' = '^--cpus='; 'memory.max' = '^--memory'; 'pids.max' = '^--pids-limit=' }
+              foreach ($field in $omissions.Keys) {
+                $options = $limits -cnotmatch $omissions[$field]
+                if ($field -ceq 'pids.max') { $options += '--pids-limit=-1' }
+                $log = & $Engine $Connection run @options $id $binary @expected 2>&1
+                $exit = $LASTEXITCODE
+                $reason = $log -join ' '
+                $missing = $reason.Contains("$field requires a finite positive value")
+                $inherited = $field -ceq 'pids.max' -and $reason -cmatch 'pids\.max expected 16, observed [1-9][0-9]*\b'
+                if ($exit -ne 1 -or !($missing -or $inherited)) {
+                  throw "Expected $Engine to reject $field (exit $exit). $reason"
+                }
+                Write-Output "Verified $Engine refusal for $field. $reason"
+              }
+            } finally {
+              & $Engine $Connection rmi --no-prune $id
+              if ($LASTEXITCODE -ne 0) { throw "Cannot remove the $Engine test image." }
+            }
+          }
+
+          foreach ($part in 'gallery', 'preview-probe') {
+            Test-DepotImage docker '--host=unix:///var/run/docker.sock' $part
+          }
+          if (!(Get-Command podman -CommandType Application -ErrorAction SilentlyContinue)) {
+            Write-Warning 'Podman unavailable on this runner. Rootless support remains unverified.'
+            return
+          }
+          $version = podman --remote=false version --format '{{.Client.Version}}'
+          if ($LASTEXITCODE -ne 0 -or $version -cnotin @('6.2.1', '4.9.3')) {
+            throw 'Review the hosted Podman version before use.'
+          }
+          $rootless = podman --remote=false info --format '{{.Host.Security.Rootless}}'
+          if ($LASTEXITCODE -ne 0 -or $rootless -cne 'true') { throw 'Expected rootless Podman.' }
+          Write-Output "Rootless Podman compatibility target: $version"
+          foreach ($part in 'gallery', 'preview-probe') {
+            Test-DepotImage podman '--remote=false' $part
+          }
+
+      - &check-postgres
+        name: Check PostgreSQL profiles, transactions, recovery and TLS inside the isolated container
+        run: |
+          $image = (Get-Content crates/postgres-check/postgres-image.txt -Raw).Trim()
+          if ($image -cnotmatch '^docker\.io/library/postgres:19\.0-trixie@sha256:[0-9a-f]{64}$') {
+            throw 'Expected the approved PostgreSQL image with a full digest.'
+          }
+          $engine = 'unix:///var/run/docker.sock'
+          docker --host $engine pull --quiet $image
+          if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL image unavailable.' }
+          $expected = @{ X64 = 'linux/amd64'; ARM64 = 'linux/arm64' }[$env:RUNNER_ARCH]
+          $platform = docker --host $engine image inspect --format '{{.Os}}/{{.Architecture}}' $image
+          if ($LASTEXITCODE -ne 0 -or !$expected -or $platform -cne $expected) {
+            throw 'The PostgreSQL image must match the native runner.'
+          }
+          Write-Output "PostgreSQL compatibility target: $platform"
+          function Build-TlsDriver {
+            $platforms = @{
+              X64 = @('x86_64', 'amd64', '13.3.0-6ubuntu2~24.04.1', '2.39-0ubuntu8.12')
+              ARM64 = @('aarch64', 'arm64', '13.3.0-6ubuntu2~24.04.2', '2.39-0ubuntu8.13')
+            }
+            $cpu, $arch, $gcc, $libc = $platforms[$env:RUNNER_ARCH]
+            if (!$cpu -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted') { throw 'Expected a native hosted builder.' }
+            $triple = "$cpu-unknown-linux-gnu"
+            $compiler = rustc -vV
+            if ($LASTEXITCODE -or $compiler -cnotcontains "host: $triple") { throw 'Wrong native Rust host.' }
+            $gnu = "$cpu-linux-gnu"
+            $suffix = $gnu.Replace('_', '-')
+            $packages = @{
+              "gcc-13-$suffix" = $gcc
+              "binutils-$suffix" = '2.42-4ubuntu2.11'
+              'libc6' = $libc
+              'libc6-dev' = $libc
+            }
+            foreach ($package in $packages.Keys) {
+              $actual = dpkg-query --show '--showformat=${Package} ${Version} ${Architecture} ${Status}' $package
+              if ($LASTEXITCODE -or $actual -cne "$package $($packages[$package]) $arch install ok installed") {
+                throw "Review native package $package before building."
+              }
+              Write-Host $actual
+            }
+            $cc = "/usr/bin/$gnu-gcc-13"
+            $ar = "/usr/bin/$gnu-ar"
+            foreach ($file in $cc, $ar, "/usr/bin/$gnu-as") {
+              $expectedOwner = if ($file -ceq $cc) { "gcc-13-$suffix" } else { "binutils-$suffix" }
+              $owned = dpkg-query --listfiles $expectedOwner
+              if ($LASTEXITCODE -or $owned -cnotcontains $file) { throw "Unexpected owner for $file." }
+            }
+            [Environment]::SetEnvironmentVariable("CC_$triple", $cc)
+            [Environment]::SetEnvironmentVariable("AR_$triple", $ar)
+            $linker = "CARGO_TARGET_$($triple.Replace('-', '_').ToUpperInvariant())_LINKER"
+            [Environment]::SetEnvironmentVariable($linker, $cc)
+            $dir = 'crates/postgres-check/tls-driver'
+            $digest = (Get-FileHash -LiteralPath "$dir/Cargo.lock" -Algorithm SHA256).Hash
+            if ($digest -cne '68DD400D30BCCB2656B47150C248BC03061D899EF9B19E0C76671F23C6C7777C') { throw 'Review the TLS driver lock.' }
+            $locked = @('--locked', '--manifest-path', "$dir/Cargo.toml", '--target', $triple)
+            cargo fetch @locked 1> $null
+            if ($LASTEXITCODE) { throw 'TLS driver dependency fetch failed.' }
+            cargo clippy @locked --offline --features native-trial --tests -- -D warnings 1> $null
+            if ($LASTEXITCODE) { throw 'TLS driver lint failed.' }
+            $reports = cargo test @locked --offline --features native-trial --lib --no-run --message-format=json-render-diagnostics
+            if ($LASTEXITCODE) { throw 'TLS driver build failed.' }
+            $executables = @($reports | ConvertFrom-Json | Where-Object { $_.profile.test -and $_.target.name -ceq 'depot_i0_tls_driver_review' -and $_.executable })
+            if ($executables.Count -ne 1) { throw 'Expected one native TLS test executable.' }
+            return $executables[0].executable
+          }
+          $tlsDriver = Build-TlsDriver
+          $manifest = 'crates/postgres-check/driver/Cargo.toml'
+          $digest = (Get-FileHash -LiteralPath 'crates/postgres-check/driver/Cargo.lock' -Algorithm SHA256).Hash
+          if ($digest -cne '3589757DB8BCB6CEA3CCB1F7338C46AA0780427397038C53F3B556E42C8967B4') { throw 'Review the driver lock.' }
+          $target = @{ X64 = 'x86_64-unknown-linux-musl'; ARM64 = 'aarch64-unknown-linux-musl' }[$env:RUNNER_ARCH]
+          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          cargo clippy --locked --manifest-path $manifest --tests --target $target -- -D warnings
+          if ($LASTEXITCODE) { throw 'Driver lint failed.' }
+          $reports = cargo test --locked --offline --manifest-path $manifest --target $target --lib --no-run --message-format=json-render-diagnostics
+          if ($LASTEXITCODE) { throw 'Driver build failed.' }
+          $driver = @($reports | ConvertFrom-Json | Where-Object { $_.profile.test -and $_.target.name -ceq 'depot_i0_driver_review' -and $_.executable })
+          if ($driver.Count -ne 1) { throw 'Expected a single test executable.' }
+          function Test-Cluster($EngineName) {
+            cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName --driver ($driver[0].executable)
+            if ($LASTEXITCODE) { throw 'Isolated Rust driver trial failed.' }
+            cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName
+            if ($LASTEXITCODE) { throw 'Isolated PostgreSQL trial failed.' }
+            cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName --tls $tlsDriver
+            if ($LASTEXITCODE) { throw 'PostgreSQL reference or Rust TLS trial failed.' }
+          }
+          Test-Cluster docker
+          if (!(Get-Command podman -CommandType Application -ErrorAction SilentlyContinue)) {
+            Write-Warning 'Podman unavailable. PostgreSQL coverage is limited to Docker.'
+            return
+          }
+          $archive = Join-Path $env:RUNNER_TEMP 'postgres-trial.tar'
+          try {
+            docker --host $engine image save --platform $expected --output $archive $image
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the pinned local image.' }
+            podman --remote=false load --input $archive
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot load the local database image.' }
+          } finally {
+            if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive }
+          }
+          Test-Cluster podman
+
+      - &offline-images
+        name: Verify the signed native archives and install them on both local engines
+        run: cargo run --locked --offline -p spwk-depot-xtask -- offline-images
+
+  arm64:
+    outputs: *probe-digests
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - *depot-checkout
+      - *verify-format
+      - *install-toolchain
+      - name: Verify the native Linux arm64 host
+        run: |
+          $machine = uname -m
+          if ($LASTEXITCODE -ne 0 -or $env:RUNNER_ARCH -cne 'ARM64' -or $machine -cne 'aarch64') {
+            throw 'Expected an arm64 runner and kernel.'
+          }
+          $compiler = rustc -vV
+          if ($LASTEXITCODE -ne 0 -or $compiler -cnotcontains 'host: aarch64-unknown-linux-gnu') {
+            throw 'Expected native Linux arm64 Rust.'
+          }
+          Write-Output $compiler
+      - name: Lint native arm64 targets
+        run: cargo clippy --locked --workspace --all-targets --target aarch64-unknown-linux-gnu -- -D warnings
+      - name: Build and test each application separately on arm64
+        run: cargo xtask check-apps
+      - name: Run native arm64 workspace tests
+        run: |
+          cargo test --locked --workspace --target aarch64-unknown-linux-gnu
+          if ($LASTEXITCODE) { throw 'Workspace tests failed.' }
+          foreach ($trial in 'postgres-check/driver', 'postgres-check/tls-driver', 'jxl-check/independent',
+            'preview-probe/raster', 'preview-probe/jxl', 'preview-probe/heif') {
+            cargo test --locked --manifest-path "crates/$trial/Cargo.toml" --target aarch64-unknown-linux-gnu
+            if ($LASTEXITCODE) { throw "Guard tests failed for $trial." }
+          }
+      - *cold-probes
+      - *prepare-scratch
+      - *check-scratch
+      - *check-postgres
+      - *offline-images
+
+  compare-probes:
+    needs: [check, arm64]
+    permissions: {}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Compare both native builders without executing their output
+        env:
+          AMD64: ${{ needs.check.outputs.digests }}
+          ARM64: ${{ needs.arm64.outputs.digests }}
+        run: |
+          if ($env:AMD64 -cnotmatch '^[A-F0-9]{64}(,[A-F0-9]{64}){3}$' -or $env:AMD64 -cne $env:ARM64) {
+            throw 'Missing or different cold probe digests.'
+          }
+          Write-Output 'All four cross-host probe digests match.'

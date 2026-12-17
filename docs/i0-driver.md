@@ -1,0 +1,201 @@
+# I0 PostgreSQL driver trial
+
+> **Doc type:** Living reference — isolated native Linux checks complete. Last reviewed: 2026-12-17.
+
+[PostgreSQL test tools](i0.md#postgresql-test-tools) · [Database trials](i0-postgres.md) ·
+[BUILD-01–04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
+
+The [driver guard](../crates/postgres-check/driver/src/isolation.rs) checks
+consent before reading the Linux network namespace. The only active
+interface must be loopback. Apply the same guard to both Rust trials.
+
+## Native compiler inventory
+
+The [native checks](../.github/workflows/check.yml) report the installed native
+GCC 13, binutils, libc6 and development package records for the proposed
+separate TLS trial. The Ubuntu 24.04 [amd64](https://github.com/actions/runner-images/blob/869a8c5bac4db14fb1aa56a3a3aa28db5b23e253/images/ubuntu/Ubuntu2404-Readme.md)
+and [arm64](https://github.com/actions/runner-images/blob/d5dc013e438e1d1ab1aea0b28888875be066469c/images/ubuntu/Ubuntu2404-Arm64-Readme.md)
+inventories checked on 17 December 2026 list the compiler selector package.
+Use the architecture-specific package revision for review. Before compiling the TLS client, compare these records to the
+[approved package versions](i0-driver-tls.md#native-toolchain).
+
+## Approved scope
+
+On 17 December 2026 @greluc approved the following exceptions for this disposable
+I0 driver trial only. Each expires at the next compatible update or the end of I0,
+whichever comes first. Review any change before rerunning. Use synthetic data, the
+[pinned PostgreSQL 19.0 image](../crates/postgres-check/postgres-image.txt), local
+[peer authentication](https://www.postgresql.org/docs/19/auth-peer.html) inside
+that container and no networking. No deployed service, real database, TLS provider,
+Spurwerk adapter, release build or change to Depot’s dependency graph.
+The separate [psql TLS reference check](i0-postgres-tls.md) runs only in the
+`--tls` profile trial. The peer client never joins that container or uses its keys.
+The [separate Rust TLS trial](i0-driver-tls.md) has its own lock, tool
+approvals and native Linux restrictions.
+
+### BUILD-01 version exceptions
+
+The latest stable driver still requires earlier release lines for iterators, locks and
+perfect hashing. The lock also records packages for targets excluded from the trial.
+Recheck the constraints, checksums, licences, advisories and both target graphs at
+the next compatible update. Repeat the socket and transaction tests on any change.
+
+| Dependency | Approved version | Latest stable on 17 December 2026 | Scope |
+|---|---|---|---|
+| fallible-iterator | 0.2.0 | 0.3.0 | PostgreSQL protocol |
+| lock_api | 0.4.14 | 0.5.0 | parking_lot |
+| parking_lot | 0.12.5 | 0.13.0 | Driver locks |
+| parking_lot_core | 0.9.12 | 0.10.0 | parking_lot |
+| phf, phf_shared | 0.13.1 | 0.14.0 | Driver lookup tables |
+| libredox | 0.1.25 | 0.2.2 | Lock only |
+| redox_syscall | 0.5.18 | 0.10.0 | Lock only |
+| wasi | 0.11.1+wasi-snapshot-preview1 | 0.14.7+wasi-0.2.4 | Lock only |
+| wasip2 | 1.0.4+wasi-0.2.12 | 2.0.2+wasi-0.2.12 | Lock only |
+| windows-link | 0.2.1 | 0.101.0 | Lock only |
+| windows-sys | 0.61.2 | 0.101.0 | Lock only |
+| wit-bindgen | 0.57.1 | 0.64.1 | Lock only |
+
+### BUILD-02 native-code register
+
+The following packages permit MIT or Apache-2.0. The source review covers the
+Windows amd64 and Linux amd64 and arm64 GNU build hosts and both Linux musl
+targets. On Linux the proc-macro2 probe also cleans up its temporary files. Keep
+the excluded assembly paths disabled. A build for a new target or with a different
+backend needs a fresh review.
+
+| Package | Approved behaviour and limits |
+|---|---|
+| [cmov 0.5.4](https://docs.rs/crate/cmov/0.5.4/source/src/backends.rs) | Inline conditional moves on x86-64 and AArch64. A dependency of ctutils through digest in postgres-protocol. |
+| [libc 0.2.191](https://docs.rs/crate/libc/0.2.191/source/build.rs) | Rust bindings to the target’s musl and OS interfaces for the runtime, sockets and entropy. Checks compiler configuration. No separate C library build. |
+| [proc-macro2 1.0.107](https://github.com/dtolnay/proc-macro2/blob/ed8a5497669cd63db33bf24646f261b012bbbc4a/build.rs) | Host compiler probe for async-trait, quote and syn. Emits Rust metadata and dependency information only. |
+| cpufeatures 0.3.2 and md-5 0.11.0 | LoongArch assembly excluded. cpufeatures checks the compiler’s target features. |
+| sha2 0.11.3 | LoongArch and RISC-V assembly excluded. Standard Rust intrinsics can still be active. |
+| parking_lot 0.12.5 | Keep hardware lock elision off. |
+| getrandom 0.4.4 | Default Linux musl backend only. Leave raw Linux and RNDR assembly backends disabled. |
+
+## Source and dependency checks
+
+On 17 December 2026 the [registry](https://index.crates.io/to/ki/tokio-postgres)
+and [upstream source](https://github.com/rust-postgres/rust-postgres/tree/187fa1a7ace846f87269fa1587cf96af88578e73/tokio-postgres)
+agreed on tokio-postgres 0.7.19. With [Tokio 1.54.2](https://crates.io/crates/tokio/1.54.2)
+the driver resolved postgres-protocol 0.6.13 and postgres-types 0.2.15.
+A disposable Cargo 1.100.1 workspace resolved 82 registry packages. All checksums
+matched the published archives and none was yanked. The temporary lock file had
+SHA-256 `3589757db8bcb6cea3ccb1f7338c46aa0780427397038c53f3b556e42c8967b4`.
+
+Both Linux musl targets selected the same 57 packages. Of the original package
+manifests, 56 matched their reported upstream revisions. The remaining archive,
+percent-encoding 2.3.2, marked its source checkout dirty. Only the category spelling
+differed. Both source files matched the [upstream tree](https://github.com/servo/rust-url/tree/91377f48bf35011d042aa5abef9e7f2a0a625aaa/percent_encoding/src)
+by Git blob ID. The active packages provide MIT terms, with Unicode-3.0 additionally
+required for unicode-ident, unicode-normalization and unicode-properties.
+
+With [Depot’s rules](../deny.toml), cargo-deny 0.22.3 passed both the two-target and
+unfiltered checks against [RustSec revision 51b4144](https://github.com/RustSec/advisory-db/commit/51b4144b036b7a6835dc93ae733588df8cae1667).
+Only the unfiltered check warned about two wasi versions. No active `-sys` package,
+libpq, C/C++ build, independent download or native TLS library was identified. The
+additional build scripts in quote and parking_lot_core inspect compiler or environment
+settings. The driver includes password-authentication dependencies even in a peer-only
+test. No password is supplied.
+
+## Repeatable driver check
+
+The [test workspace](../crates/postgres-check/driver/README.md) retains the original
+lock bytes and puts both direct dependencies behind the Linux musl test target.
+It does not contribute dependencies to the root build. The [version review](i0-updates.md)
+verifies both locks separately. The 13 exceptions above apply only to the exact driver lock.
+The regular test run exercises the guards without starting a database.
+
+On 17 December 2026 cargo-deny 0.22.3 checked the complete lock for advisories,
+sources and licences against [RustSec 79da0be](https://github.com/RustSec/advisory-db/commit/79da0be5562ad9d0ef2455b2ec0144c376375db4).
+Include [development dependencies](https://embarkstudios.github.io/cargo-deny/checks/licenses/cfg.html)
+and check [duplicate versions](https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html)
+on both musl targets. The two-target licence list contained 57 dependencies and the
+harness. A separate policy copy without MIT and Apache-2.0 rejected the driver.
+The unfiltered duplicate report still identifies the two inactive wasi versions.
+
+The [host launcher](../crates/postgres-check/src/driver.rs) passes one Cargo-built
+test file through a read-only mount. It creates a separate cluster and requires one
+successful named test before checking the balance with psql. The trial passed on
+Docker Desktop Engine 29.10.2 on amd64. With networking disabled this kernel exposes
+disabled tunnel devices and a bonding control alongside loopback. Before opening
+the socket, verify [interface flags](../crates/postgres-check/driver/src/isolation.rs)
+and require exactly one enabled loopback, no other enabled device and complete data.
+
+## Original disposable build
+
+Create a disposable library package named `depot-i0-driver-review` version 0.1.0,
+Rust edition 2024, with its own resolver 3 workspace, the [Depot lint tables](../Cargo.toml)
+and [Clippy configuration](../clippy.toml). Use only these two direct dependencies.
+
+```toml
+[dependencies]
+tokio-postgres = { version = "=0.7.19", default-features = false }
+tokio = { version = "=1.54.2", default-features = false, features = ["rt", "net"] }
+```
+
+1. Resolve and verify the graph before compiling. Check the actual feature sets with
+   `cargo tree --locked --offline --target <target>`. The alternative with the driver's
+   `runtime` feature and Tokio’s `rt` selected the same packages but also enabled
+   Tokio's time support. The smaller feature set accepts an already opened socket.
+2. On Windows amd64 select [Rust 1.100.1](adr/0004-i0-toolchain.md) for Cargo, rustfmt
+   and Clippy. Use the bundled rust-lld as target linker. Run `cargo fmt --all --check`,
+   `cargo test --locked --offline --lib --no-run --target <target>` and
+   `cargo clippy --locked --offline --lib --tests --target <target> -- -D warnings`.
+   Both `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl` built in the test
+   profile and passed these checks with unchanged lock and feature graphs.
+3. For the native amd64 run, [save](https://docs.docker.com/reference/cli/docker/image/save/)
+   only the local pinned PostgreSQL platform image. Verify its manifest, configuration,
+   and all 12 layer sizes and SHA-256 values. The observed manifest was
+   `sha256:daf0de86e8e4383cbd4ed02785a77d0e86968feb0610c6e928720394a5d1f372`,
+   with configuration `sha256:a74a5e6d9036770350c0f8083ffe5f4b21381453146a1cdde097f41f5572d657`.
+   Append a single temporary layer containing the test executable at `/depot` with
+   mode 0555. Use a unique label and local tag. Verify the derived ID, user, platform
+   and root filesystem layer IDs after [loading](https://docs.docker.com/reference/cli/docker/image/load/).
+4. Use the [same Docker limits and peer-only initialisation](i0-postgres.md#run-the-experiment).
+   Start by image ID, verify the container before initialisation and run the test via
+   `/depot --test-threads=1` inside it. The current-thread Tokio runtime drives two
+   connections. Pass each fixed Unix stream at `/var/run/postgresql/.s.PGSQL.5432` to
+   [Config::connect_raw](https://docs.rs/tokio-postgres/0.7.19/tokio_postgres/config/struct.Config.html#method.connect_raw)
+   with `NoTls` and SSL mode disabled for this socket only. Use explicit user and
+   database `postgres`. Accept no external address, credentials or runtime configuration.
+5. Check the results with an independent psql session over that same socket. Stop
+   PostgreSQL, stop the test container by full ID and remove only the labelled test
+   image and temporary files. Leave the pinned image unchanged.
+
+## Results and limits
+
+On 17 December 2026 the single test passed on Docker 29.10.2, Linux amd64,
+kernel 7.0.14-linuxkit. The container ran as postgres with networking disabled,
+read-only root, no host mounts, no capabilities, no privilege escalation, one CPU,
+512 MiB of memory with no additional swap and 64 tasks. The server reported version
+190000, an empty listener list and a null client IP for both sessions.
+
+The disposable fixture created one stock row and a movement table. After setup both
+sessions switched to `depot_runtime`, a role without login or schema creation rights.
+The test used parameterised statements, typed row reads and the driver's
+[SQLSTATE](https://www.postgresql.org/docs/19/errcodes-appendix.html) constants.
+
+| Check | Observation |
+|---|---|
+| Rollback and visibility | A trial withdrawal of three changed 12 to nine only in the writing transaction. The other session still read 12. Rollback restored 12 and removed the trial movement. |
+| Competing writes | Both serialisable transactions started from 12. The second session committed a withdrawal of four. The stale update failed with `40001`. A fresh transaction read eight, withdrew three and committed. |
+| Duplicate movement | Reusing operation 2 failed with `23505`. Explicit rollback undid the preceding balance update. |
+| Runtime privileges | Creating a table in the protected schema failed with `42501`. The session remained usable. |
+| Independent confirmation | psql read five remaining, two movements totalling seven and exactly operation IDs 1 and 2. |
+
+The initial arm64 binary was cross-built only.
+
+## Native Linux execution
+
+On 17 December 2026 [Check Depot at 7424453](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50076233750)
+ran the locked test on native Ubuntu 24.04 amd64 (20261129.29.1) and arm64
+(20261213.212.1). On each architecture Docker 28.0.4 and rootless Podman 4.9.3
+each passed the named transaction test and independent psql assertion for
+`5|2|7|1,2` in a fresh container. Both hosts passed 142 tests including the seven
+host guards. The two regular database profiles ran separately on all four pairs.
+
+Both the initial and hosted experiments used role switching within
+peer-authenticated sessions. They did not test separate login identities, a complete
+retry and replay algorithm, application migrations, a network endpoint, TLS, a
+connection pool or the final installation profiles. No production driver is selected. The test workspace remains separate. The containers are disposable.

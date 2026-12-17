@@ -1,0 +1,50 @@
+{
+  "services": {
+    "gallery": {
+      "image": "${SPWK_I0_GALLERY:?Verified local image required}",
+      "command": [
+        "--render",
+        "de-DE-fitted.html"
+      ],
+      "pull_policy": "never",
+      "network_mode": "none",
+      "user": "65532:65532",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "cgroup": "private",
+      "cpus": 0.1,
+      "mem_limit": "64m",
+      "memswap_limit": "64m",
+      "pids_limit": 16
+    },
+    "worker": {
+      "image": "${SPWK_I0_WORKER:?Verified local image required}",
+      "command": [
+        "10000",
+        "100000",
+        "67108864",
+        "16"
+      ],
+      "pull_policy": "never",
+      "network_mode": "none",
+      "user": "65532:65532",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "cgroup": "private",
+      "cpus": 0.1,
+      "mem_limit": "64m",
+      "memswap_limit": "64m",
+      "pids_limit": 16
+    }
+  }
+}

@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Inventory-local record identifiers and trusted membership evidence.
+
+/// A synthetic account within one Depot instance.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+pub struct AccountId(pub u32);
+
+/// An inventory within the instance.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct InventoryId(pub u32);
+
+/// An article within the requested inventory.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ArticleId(pub u32);
+
+/// A storage slot within the requested inventory.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SlotId(pub u32);
+
+/// An inventory preset independent of instance administration.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum Role {
+    /// Browse permitted records.
+    Viewer,
+    /// Check stock at assigned slots.
+    Storekeeper,
+    /// Maintain permitted articles.
+    Editor,
+    /// Manage this inventory and its grants.
+    Owner,
+}
+
+/// A trusted membership with record scopes local to its inventory.
+#[derive(Clone, Copy, Debug)]
+pub struct Member<'a> {
+    /// Account holding this membership.
+    pub account: AccountId,
+    /// Inventory preset.
+    pub role: Role,
+    /// Articles whose available quantities the member may check.
+    pub articles: &'a [ArticleId],
+    /// Slots assigned for stocktaking as a storekeeper.
+    pub assigned_slots: &'a [SlotId],
+    /// Separate permission to see exact locations.
+    pub exact_locations: &'a [SlotId],
+    /// Separate permission to read movement histories.
+    pub movement_histories: &'a [SlotId],
+}
+
+/// One field or operation in the T07 trial.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum Action {
+    /// Read the available quantity of an article.
+    Availability(ArticleId),
+    /// Check a slot's short number during a stocktake.
+    Number(SlotId),
+    /// Check a slot's occupancy during a stocktake.
+    Occupancy(SlotId),
+    /// Check a slot's expected stock during a stocktake.
+    ExpectedStock(SlotId),
+    /// See an exact storage location.
+    ExactLocation(SlotId),
+    /// Read movement history at a slot.
+    MovementHistory(SlotId),
+    /// Define custom fields in the inventory.
+    DefineFields,
+}
+
+/// Outcome of a single check without disclosing the reason for refusal.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[must_use]
+pub enum Decision {
+    /// The requested operation is in scope.
+    Allow,
+    /// Authority for this operation is missing.
+    Deny,
+}

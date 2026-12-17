@@ -1,0 +1,110 @@
+# I0 debug build reproducibility
+
+> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-17.
+
+[BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
+[T12](plan/04-roadmap.md#9-verification-plan) · [I0 evidence](i0.md)
+
+## Result
+
+Two cold builds from different source directories produced different executables in all
+four comparisons. Mapping each workspace root to `/depot` produced byte-identical pairs
+for both tools on both Linux musl targets. The setting applied only to this experiment.
+
+The ordinary column shows the sizes of the two differing files in bytes. Each remapped
+pair shares the listed size and SHA-256 digest. Tool names omit the `spwk-depot-` prefix.
+
+| Target | Tool | Ordinary bytes A / B | Remapped bytes | Remapped SHA-256 |
+|---|---|---:|---:|---|
+| AMD64 | `preview-probe` | 5370920 / 5370928 | 5370864 | `ba9ca388e0357cd94b9905870212ef2bda7f01141a12b7acac41af88bda81652` |
+| AMD64 | `jxl-check` | 6868000 / 6868008 | 6867936 | `6b9d2f6176589ed95b97becca82bd6a8eeb8254ac9294e7a042bcbb3f963dd43` |
+| ARM64 | `preview-probe` | 5555008 / 5555016 | 5554944 | `20967d36d69567ffbff95d04a253fecd954b419960a56cd1ab0e7f18a481d585` |
+| ARM64 | `jxl-check` | 7057408 / 7057416 | 7057352 | `1612e0c4a7ecde59da168ace093aadca34e2f0d04476b8f83701e9f34f72958a` |
+
+All eight ordinary binaries contained their absolute source directory. In all eight
+remapped binaries the same ASCII string search found `/depot` and no source directory
+with either slash convention. This check covers only those specific strings.
+
+## Inputs
+
+- Windows x86-64 MSVC host, PowerShell 7.6.9, Git 2.56.1.windows.2 and bsdtar 3.8.9.
+- [Git archive](https://git-scm.com/docs/git-archive) in tar format from commit
+  `e4c9e351ed63422a7dbf0e2e00c6323586f30824110067b6c3f9de8f3a802c73`.
+  Archive SHA-256 `aff5d965c3ac7395c095c12ea4bb6759887bb278ecce3bfeaaab8a5c1cfdf798`.
+- Full workspace with `Cargo.lock` SHA-256
+  `690f8e22c89d530cc0eeb0d6f879ed980caaa903a8a7897c573333b3949ceadd`,
+  checked before and after each build.
+- [I0 toolchain](adr/0004-i0-toolchain.md) with rustc 1.100.1 (`20ddd0171`),
+  Cargo 1.100.1 (`3acc79c0c`), bundled LLD 23.1.5 and installed standard libraries for
+  [both targets](https://doc.rust-lang.org/rustc/platform-support.html).
+
+## Procedure
+
+1. Extract the same archive into two fresh directories of different lengths per target
+   and flag set. Give each invocation its own empty `CARGO_TARGET_DIR` and temporary
+   directory (`TMP` and `TEMP`) outside the extracted tree.
+2. Seed each fresh [Cargo home](https://doc.rust-lang.org/cargo/guide/cargo-home.html)
+   with only the public crates.io index configuration and the 28 local sparse index records
+   matching the lockfile. Check each record for the locked checksum. With an empty index
+   Cargo failed to resolve the gallery's `fluent-bundle` dependency offline. Only Depot
+   crates were compiled. The trials used no credentials, crate archives or registry sources.
+3. Select Cargo and rustc from the same `rustc +1.100.1 --print sysroot`. Set both
+   [target linkers](https://doc.rust-lang.org/cargo/reference/config.html#targettuplelinker)
+   (`CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER` and
+   `CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER`) to
+   `lib/rustlib/x86_64-pc-windows-msvc/bin/rust-lld.exe` under that root.
+4. Set `CARGO_INCREMENTAL=0` and `CARGO_NET_OFFLINE=true`.
+   [Encode compiler arguments](https://doc.rust-lang.org/cargo/reference/environment-variables.html)
+   in `CARGO_ENCODED_RUSTFLAGS` with ASCII `0x1f` between arguments. Use `-D` and `warnings`
+   in every build. For the remapped pair append
+   [`--remap-path-prefix=<source>=/depot`](https://doc.rust-lang.org/rustc/remap-source-paths.html)
+   with the absolute native path of that extracted workspace in place of `<source>`.
+5. Run the following [development build](https://doc.rust-lang.org/cargo/commands/cargo-build.html)
+   from each workspace with `<target>` set to `x86_64-unknown-linux-musl` or
+   `aarch64-unknown-linux-musl`. Check the exit code after every invocation.
+
+```text
+cargo build --locked --offline --target <target> -p spwk-depot-preview-probe -p spwk-depot-jxl-check
+```
+
+Compare the two copies of each executable under `<target>/debug` in the output
+directories by length, SHA-256 and full byte content. The eight builds produced sixteen
+executables. The primary references above were checked on 17 December 2026.
+
+## Cross-host comparison
+
+For each [CI run](../.github/workflows/check.yml) the two native Linux builders
+independently build both targets above with Rust's bundled linker. Each job
+uses an empty target directory, a locked offline Cargo invocation, a remapped
+source directory and no incremental compilation. Neither shares a build cache.
+The checks cover the Rust programs. They do not execute external codec tools.
+
+Each job exports four SHA-256 values as [job outputs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs).
+Use target order x86-64 then arm64, probe order preview then JPEG XL.
+A third job without checkout or token permissions requires four complete
+digests and an exact match between the two sets. It treats the outputs
+as data. No executable, archive or key passes between jobs.
+
+On 17 December 2026 two local builds in independent output directories
+produced matching digests. The comparison refused empty, truncated, malformed
+and well-formed but different inputs. Hosted evidence belongs to the exact
+commit tested. These development builds do not prove release reproducibility.
+
+On 17 December 2026 both [hosted builders](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50065803397)
+reported the following values at [4a32e8b](https://github.com/Spurwerk-HQ/Spurwerk-Depot/commit/4a32e8b6ed1c0d26ba1acb1389c26e079b9f96b714833be1fb550fe37fe63841).
+The comparison job accepted all four pairs.
+
+| Linux musl target | Rust tool | SHA-256 on both Linux hosts |
+|---|---|---|
+| x86_64 | `preview-probe` | `f91227504e58ffd2962cbf0f667b9afec4b0736bdd2805c91d2c158e956a0fd5` |
+| x86_64 | `jxl-check` | `4a97debb8d8cd77db1185693c4bad1bdb7d96d07467cd782d75b2861b5e1c01f` |
+| aarch64 | `preview-probe` | `5c1bc6ae83c976d4bc9dd4bb2739d99a7359c7c5d259937ca13b76f1d526ab5f` |
+| aarch64 | `jxl-check` | `f0b3856cca57f87ddd8baa7234061ad603af165859ef0dd09a257dd0bd25c57f` |
+
+## Limits
+
+The initial Windows trials shared one host and one toolchain installation. The Linux executables were
+compared without running them. The external JPEG XL tools, service and worker binaries,
+container layers and distribution archives were outside the trial. BUILD-03 and T12
+still require independent release builds and checks of the actual distribution artefacts
+once the temporary compiler exception ends.

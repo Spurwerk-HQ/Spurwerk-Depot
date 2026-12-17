@@ -1,0 +1,18 @@
+[package]
+name = "spwk-depot-preview-policy"
+description = "Attachment size limits and preview worker isolation policy for Spurwerk Depot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 1
+kind = "domain"
+
+[lints]
+workspace = true
+
+[dependencies]
+spwk-depot-units = { path = "../units", version = "0.1.0" }

@@ -1,0 +1,292 @@
+# I0 PostgreSQL transaction and recovery checks
+
+> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-17.
+
+[Deployment decision](adr/0001-service-and-storage.md) · [Test tool register](i0.md#postgresql-test-tools) · [Transaction rules](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment)
+
+## Run the experiment
+
+Use the approved Docker engine with a local Linux socket or Docker Desktop's local
+Linux pipe. Review the [pinned image](../crates/postgres-check/postgres-image.txt)
+before pulling it. In PowerShell from the workspace root use
+
+```powershell
+$image = (Get-Content crates/postgres-check/postgres-image.txt -Raw).Trim()
+$engine = if ($IsWindows) {
+    'npipe:////./pipe/dockerDesktopLinuxEngine'
+} else {
+    'unix:///var/run/docker.sock'
+}
+docker --host $engine pull $image
+if ($LASTEXITCODE) { throw 'PostgreSQL image unavailable' }
+cargo run --locked -p spwk-depot-postgres-check -- docker
+if ($LASTEXITCODE) { throw 'PostgreSQL trial failed' }
+```
+
+The [test executable](../crates/postgres-check/src/main.rs) never pulls an image,
+accepts database endpoints or mounts a host directory. The dedicated container runs
+as the image's postgres user with no capabilities, no privilege escalation, read-only
+root, one CPU, 512 MiB of memory and a process limit of 64. Data and both dumps share
+192 MiB of tmpfs. The socket directory has 1 MiB. These are synthetic test budgets.
+[Docker networking is disabled](https://docs.docker.com/engine/network/drivers/none/).
+Clear both cases of the [client proxy variables](https://docs.docker.com/engine/cli/proxy/)
+when creating the container. The default checks use only Unix sockets with peer
+authentication. The [TLS reference check](i0-postgres-tls.md) requires a separate
+`--tls` invocation. It creates its own cluster and ephemeral role certificates
+in tmpfs. The harness stops only the new container by its full ID and the engine
+removes it. A five-minute lifetime also bounds abandoned runs.
+The separate [driver invocation](i0-driver.md#repeatable-driver-check) permits one
+read-only file mount for the test executable. The [native TLS client](i0-driver-tls.md)
+uses the same single-file rule with its own executable on the two authorised
+Linux CI runners. The regular profiles run without it.
+
+## Hosted platforms
+
+On 17 December 2026 the [official tag](https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/19.0-trixie)
+matched the [approved index](i0.md#postgresql-test-tools).
+The hosted Docker checks use that index, then inspect the local image against
+the native runner before starting either profile.
+
+| Linux target | Platform manifest SHA-256 |
+|---|---|
+| amd64 | `daf0de86e8e4383cbd4ed02785a77d0e86968feb0610c6e928720394a5d1f372` |
+| arm64 v8 | `753a971de9fba819bd67966456a66811da1c5365a14e220f6ae74f85df35184c` |
+
+The [engine selector](../crates/postgres-check/src/engine.rs) accepts only
+`docker` or `podman`. The latter requires a local rootless Linux engine. The
+workflow [saves the native platform](https://docs.docker.com/reference/cli/docker/image/save/)
+from Docker and [loads the archive](https://docs.podman.io/en/v4.9.3/markdown/podman-load.1.html)
+without a second pull. Use the full configuration digest as the local image
+identity with `--pull=never`. After checking each manifest above byte for byte
+against its SHA-256 on 17 December 2026, the configuration SHA-256 values were
+
+| Target | Image configuration SHA-256 |
+|---|---|
+| amd64 | `a74a5e6d9036770350c0f8083ffe5f4b21381453146a1cdde097f41f5572d657` |
+| arm64 | `9dbfaba38a0368181e5bb6189e40ad8d87c66b8901070948c007384ff9313028` |
+
+On local Docker the exported amd64 configuration matched. For Podman disable
+[automatic writable mounts, image volumes and proxy forwarding](https://docs.podman.io/en/v4.9.3/markdown/podman-run.1.html).
+Give the database a separate 64 MiB shared memory filesystem as well as the
+bounded data and socket directories. Do not mount engine sockets, pass an
+external host, publish ports or configure access to another database.
+
+Corrected 2026-12-17. [Both rootless runners](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50063421299)
+loaded the expected configuration but refused Docker's `uid=999` mount option.
+For the two private tmpfs mounts only, use [Podman's U option](https://github.com/containers/podman/blob/v4.9.3/libpod/container_internal_common.go#L354-L357)
+to map ownership to the container user. Keep mode 0700 and the same sizes and
+execution restrictions. Never apply this option to a host path.
+
+On 17 December 2026 the [hosted profile trial](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50064201399)
+passed with Docker 28.0.4 and rootless Podman 4.9.3 on native Linux amd64
+and arm64. Both imported configurations matched. Each of the four runs
+checked the two profiles, restricted migration, snapshot references, restart
+and 200 lookups. The binary file check below was a separate extension.
+
+## Profile rehearsal
+
+The [profile harness](../crates/postgres-check/src/profiles.rs) provisions
+two source databases in one disposable cluster. Each has a separate recovery
+target. Before either migration the operator
+[creates two login roles](../crates/postgres-check/sql/peer-logins.sql) without
+passwords. The [psql client](https://www.postgresql.org/docs/19/app-psql.html)
+writes fixed peer rules and a name map inside the cluster’s private tmpfs.
+Restart the server to activate both files before opening any Depot session.
+The independent driver trial keeps the original empty cluster and peer rules.
+
+[PostgreSQL 19 peer authentication](https://www.postgresql.org/docs/19/auth-peer.html)
+identifies the existing container user `postgres`. A [user name map](https://www.postgresql.org/docs/19/auth-username-maps.html)
+allows this user to request either `depot_owner` or `depot_runtime` only for
+`provided`, `provided_recovery`, `inventory` and `restored`. The operator keeps its own
+local peer login. The
+[authentication rules](https://www.postgresql.org/docs/19/auth-pg-hba-conf.html)
+reject all other logins. This tests separate PostgreSQL session identities
+under one operating-system identity. It provides no isolation between processes
+that can request these logins through the same socket.
+
+The operator [assigns each schema](https://www.postgresql.org/docs/19/sql-createschema.html)
+to the migration login. Each [restricted session](../crates/postgres-check/src/session.rs)
+must report the requested login as both `session_user` and `current_user` after
+[RESET ROLE](https://www.postgresql.org/docs/19/sql-set-role.html), with
+[system_user](https://www.postgresql.org/docs/19/functions-info.html) equal to
+`peer:postgres` and superuser status off. Each migration must report version 1.
+Both creating a table and assuming the migration role must fail with SQLSTATE
+42501 for the runtime login in each database.
+
+- In the pre-provisioned database a separate session reads a marker from
+  an unrelated schema before migration and again after the Depot sessions
+  close. Both reads must produce 17 on that same session. Neither Depot role
+  may read the marker. The runtime can read the two test items.
+- In the bundled database the operator fixture prepares a fresh database.
+  The stock conflict, restart and binary snapshot checks apply to this profile.
+  Only the disposable cluster harness controls the server.
+
+Corrected 2026-12-17. The combined setup failed with SQLSTATE 42501 under
+the restricted migration role. Separating provisioning from schema migration
+let both cases pass on the local amd64 engine. The same run verified all 200
+metadata lookups. The pre-provisioned case simulates ownership boundaries
+using a local socket. Real external systems, network access and credentials
+are outside this experiment.
+
+On 17 December 2026 the added login check rejected the earlier role-switch
+fixture. Its initial session user was still `postgres`. With the two direct
+PostgreSQL logins mapped to this one container OS peer, the complete trial passed
+on local Linux amd64 Docker 29.10.2. It checked the marker, stock conflicts,
+snapshot, restoration, restart and all 200 metadata lookups. The [hosted direct-login checks at 0b11b34](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50081259820)
+passed both profiles on native amd64 and arm64 with Docker and rootless Podman.
+They used a single operating-system peer in each container. Independent client
+credentials and server authentication require separate tests.
+
+### Recovery of the provided profile
+
+The [provided profile](../crates/postgres-check/src/profiles.rs) restores into
+`provided_recovery`, a separate database in the same disposable cluster. Source
+and target share the two pre-existing roles and the private socket.
+
+1. As `depot_owner`, use [pg_dump](https://www.postgresql.org/docs/19/app-pgdump.html)
+   with `--schema=depot` in custom format. The unrelated `neighbour` schema must
+   stay outside the archive. The source lot has two items and no reservations.
+   After the dump, the runtime reserves one item and advances the revision to one.
+2. Seed `provided_recovery` with its own `neighbour.sentinel` holding 29. Confirm
+   there is no `depot` schema. The operator [restores](../crates/postgres-check/src/cluster.rs)
+   the complete archive with [pg_restore](https://www.postgresql.org/docs/19/app-pgrestore.html)
+   in a single transaction. A duplicate `neighbour` schema would cause the restore to fail.
+3. Check version 1 and the migration role's ownership of the schema and lot table.
+   The runtime can reserve one item and roll back. After rollback, the reserved
+   quantity and revision must both be zero. The live source must still show one
+   reservation and revision one.
+4. At the target, require SQLSTATE 42501 when the runtime tries to change the
+   owned quantity, create a table or switch to the migration role. Both Depot
+   logins must be denied access to each neighbour. Independent observer sessions
+   must read unchanged markers, 17 at the source and 29 at the target.
+
+On 17 December 2026 the negative control omitted restoration. Reading the
+schema version failed with SQLSTATE 42P01. With the archive restored, the
+local amd64 Docker 29.10.2 trial passed all checks including 200 metadata lookups.
+The [hosted runs at 2d3e027](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50085308468)
+passed the same checks on native Linux amd64 and arm64 with Docker and rootless Podman.
+The schema filter covers
+the self-contained test tables and their contents. It does not back up cluster
+roles, unrelated schemas, large objects or external originals.
+
+### Recovery of the bundled profile
+
+After the server restart, the [stock rehearsal](../crates/postgres-check/src/scenarios.rs)
+repeats the [role checks](../crates/postgres-check/src/profiles.rs) on the restored
+bundled database. A peer rule limited to the other three databases stopped the
+test at login. With all four database names listed, both recovery targets must
+preserve the schema owner, table owner, version and runtime restrictions.
+Neither runtime may change the owned quantity, create a table or assume
+the migration role. Require SQLSTATE 42501 for each attempt.
+
+In `restored`, [reserve](https://www.postgresql.org/docs/19/sql-update.html)
+one of the twelve straight track pieces. Require one reservation and revision
+one, then [roll back](https://www.postgresql.org/docs/19/sql-rollback.html).
+Both values must return to zero. The live lot must still have three installed
+pieces, one reservation and revision two. These PostgreSQL 19 checks use
+existing cluster roles and the private peer socket throughout.
+
+On 17 December 2026 both restored databases passed these checks on local
+Linux amd64 with Docker 29.10.2. The same run completed all 200 metadata
+lookups across the two populations. It did not recreate missing server roles
+or exercise an external operator's recovery procedure.
+
+## Evidence and limits
+
+On 17 December 2026 the Windows x86-64 harness used Rust 1.100.1, Docker Desktop 4.103.0,
+engine [29.10.2](https://github.com/moby/moby/releases/tag/docker-v29.10.2), Linux amd64
+and PostgreSQL 19.0. The official index digest matched the
+[registry comparison](i0-containers.md#registry-observations-on-17-december-2026).
+The initial test rejected the missing schema. The following cases passed after migration.
+
+| Case | Expected and observed result |
+|---|---|
+| Migration | [Schema 1](../crates/postgres-check/sql/001-stock.sql) uses pre-provisioned owner and runtime roles. Runtime DDL is refused with SQLSTATE 42501. A second inventory keeps the same article number with unchanged quantity and revision. |
+| T02 last turnout | After both sessions start from the same state, one claim succeeds. The other sees [40001](https://www.postgresql.org/docs/19/mvcc-serialization-failure-handling.html), repeats the complete transaction and returns a stock or revision conflict. The history and event share one operation ID. |
+| T02 cancellation | A concurrent update after each snapshot forces two consecutive serialisation failures. The trial stops after two attempts. With a revoked grant on the second attempt it stops with access denied. An occupied slot gives a uniqueness conflict both on the first attempt and after a forced retry. No rejected claim changes the balance. |
+| T02 and T09 replay | The [claim](../crates/postgres-check/sql/move.sql) changes a lot, records history and emits an event in one transaction. An identical retry recognises the committed movement and writes nothing. A different payload under the same ID conflicts. |
+| T02 restart | Four of twelve straights are reserved, then three installed. After restart the live data has twelve owned, nine in storage, three installed, one reserved and eight free. There are exactly three movements and three events including the turnout. |
+| T11 snapshot | While an [exported snapshot](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION) remains open, another session changes stock and an attachment reference. [pg_dump](https://www.postgresql.org/docs/19/app-pgdump.html) imports that snapshot. A [single-transaction restore](https://www.postgresql.org/docs/19/app-pgrestore.html) to another database has version 1, all twelve straights free, one event and the original reference. The live database has the updated reference. |
+
+The SQL is a disposable fixture. Stock claims and indexed lookups use the runtime login.
+The [isolated Rust client trial](i0-driver.md) checks two transactions and their
+failure outcomes on [both native Linux targets](i0-driver.md#native-linux-execution). Replaying a full saved response, acknowledgement loss,
+membership enforcement, independent client credentials, production driver selection,
+TLS, external PostgreSQL, realistic original sizes, encryption and clean-host recovery
+remain open. The retry ceiling of two is specific to these tests. No deployed schema
+or compatibility promise is created here.
+
+## Binary snapshot check
+
+On 17 December 2026 the local amd64 Docker trial verified the contents of
+an external synthetic attachment alongside the database snapshot. A run
+without the archive failed at file open. The complete experiment passed.
+
+1. [Stage two files](../crates/postgres-check/sql/stage-originals.sql) outside
+   the database directory in the same disposable tmpfs. The seven-byte
+   fixtures include a zero, line endings and a non-UTF-8 byte. They differ
+   only in their last byte. Check each expected SHA-256 independently.
+2. Hold the exported snapshot for file 100. In another session commit the
+   [replacement and its digest](../crates/postgres-check/sql/replace-original.sql)
+   with reference 101. Re-read the reference under the open snapshot. Require
+   100 and [copy that file](../crates/postgres-check/sql/archive-original.sql)
+   before releasing the snapshot. Keep both immutable sources until teardown.
+3. After restoration and restart, [verify both files](../crates/postgres-check/sql/verify-original.sql)
+   byte for byte against the expected fixtures. Compare the
+   [SHA-256](https://www.postgresql.org/docs/19/functions-binarystring.html)
+   of each file and their shared six-byte prefix with each stored digest.
+   Only the replacement may match live reference 101. Only the archive may
+   match restored reference 100. Neither may accept the truncated file.
+
+Only the test harness uses the [psql client transfer commands](https://www.postgresql.org/docs/19/app-psql.html)
+and [temporary large objects](https://www.postgresql.org/docs/19/lo-funcs.html)
+to transfer fixed fixtures inside this networkless container. Roll back each
+transfer transaction and verify zero retained large objects in the staging,
+live and restored databases.
+
+Corrected 2026-12-17. The [native hosted checks](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50065803397)
+on amd64 and arm64 with Docker and rootless Podman verified the archive
+against the restored digest. They checked only the live reference number.
+The [regression test](../crates/postgres-check/src/scenarios.rs) failed when
+the query returned no match for the live replacement. The revised check
+passed on local amd64 Docker 29.10.2 with PostgreSQL 19.0. Both databases
+matched only the expected file and all three databases retained zero large
+objects.
+
+Automated retention, configuration, independent
+media storage, encryption and recovery on another machine remain open.
+
+## Metadata workloads
+
+After the recovery checks the [workload](../crates/postgres-check/src/volume.rs)
+creates a separate [synthetic schema](../crates/postgres-check/sql/volume.sql).
+On 17 December 2026 the same Docker Desktop engine ran it on Linux amd64 with one
+CPU, 512 MiB of memory, 192 MiB of tmpfs database storage and Unix sockets only.
+The initial missing-table run failed with SQLSTATE 42P01. With the fixture loaded,
+both populations passed.
+
+Use [series generation](https://www.postgresql.org/docs/19/functions-srf.html)
+for 10,000 indexed object references, ten movement revisions each and four then eight
+photo references per object. Each digest represents a synthetic label, not a photo.
+Only these disposable workload tables are [unlogged](https://www.postgresql.org/docs/19/sql-createtable.html).
+Their results provide no durability evidence.
+
+The operator fixture uses a transaction-local role switch when preparing the
+synthetic workload tables. Open ten direct runtime sessions, prepare an indexed
+lookup on each and confirm its role.
+In each of ten batches submit one lookup per session before reading the responses.
+Check the returned object and both related counts. Time a batch from the first request
+until all ten responses are checked. The upper median is the sixth ordered duration.
+
+| Metadata population | Verified lookups | Upper median batch | Slowest batch |
+|---|---:|---:|---:|
+| 40,000 photo references | 100 | 1,641 µs | 3,270 µs |
+| 80,000 photo references | 100 | 1,611 µs | 2,710 µs |
+
+The table records the initial role-switch run. With direct runtime logins the
+upper median and slowest batch were 1,821 and 3,620 µs for 40,000 references
+and 1,918 and 4,565 µs for 80,000 references.
+The timings include the local Docker process streams and exclude connection setup.
+Do not compare them with LAN p95 targets. T11 and OPS-07 still require concurrent
+users of the real service, original files, full backups, verified restoration,
+cold and warm measurements and reference hardware.

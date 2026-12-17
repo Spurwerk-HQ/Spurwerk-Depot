@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Fluent messages for the bilingual equipment gallery.
+
+use fluent_bundle::{FluentArgs, FluentBundle, FluentResource};
+use unic_langid::LanguageIdentifier;
+
+use super::GalleryResult;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Language {
+    English,
+    German,
+}
+
+impl Language {
+    pub(super) const ALL: [Self; 2] = [Self::English, Self::German];
+
+    pub(super) const fn tag(self) -> &'static str {
+        match self {
+            Self::English => "en-GB",
+            Self::German => "de-DE",
+        }
+    }
+
+    pub(super) const fn name(self) -> Message {
+        match self {
+            Self::English => Message::ENGLISH,
+            Self::German => Message::GERMAN,
+        }
+    }
+
+    const fn resource(self) -> &'static str {
+        match self {
+            Self::English => include_str!("../locales/en-GB.ftl"),
+            Self::German => include_str!("../locales/de-DE.ftl"),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Message(&'static str);
+
+impl Message {
+    pub(super) const SCHEME: Self = Self("scheme");
+    pub(super) const DARK: Self = Self("scheme-dark");
+    pub(super) const LIGHT: Self = Self("scheme-light");
+    pub(super) const SYSTEM: Self = Self("scheme-system");
+    pub(super) const SCAN_START: Self = Self("scan-start");
+    pub(super) const SCAN_STOP: Self = Self("scan-stop");
+    pub(super) const SCAN_ACTIVE: Self = Self("scan-active");
+    pub(super) const SCAN_REFUSED: Self = Self("scan-refused");
+    pub(super) const SCAN_MANUAL: Self = Self("scan-manual");
+    pub(super) const SCAN_CANCELLED: Self = Self("scan-cancelled");
+    pub(super) const BOX_AREA: Self = Self("box-area");
+    pub(super) const BOX_TITLE: Self = Self("box-title");
+    pub(super) const BOX_INTRO: Self = Self("box-intro");
+    pub(super) const BOX_FIELD: Self = Self("box-field");
+    pub(super) const BOX_SUBMIT: Self = Self("box-submit");
+    pub(super) const BOX_HINT: Self = Self("box-hint");
+    pub(super) const BOX_FOUND: Self = Self("box-found");
+    pub(super) const BOX_NOTE: Self = Self("box-note");
+    pub(super) const BOX_ERROR: Self = Self("box-error");
+    pub(super) const MOVE_WAGON: Self = Self("move-wagon");
+    pub(super) const MOVE_SAMPLE: Self = Self("move-sample");
+    pub(super) const MOVE_PENDING: Self = Self("move-pending");
+    pub(super) const MOVE_REVIEW: Self = Self("move-review");
+    pub(super) const MOVE_RESULT: Self = Self("move-result");
+    pub(super) const MOVE_LOCATION: Self = Self("move-location");
+    pub(super) const MOVE_BASE: Self = Self("move-base");
+    pub(super) const MOVE_LOCAL: Self = Self("move-local");
+    pub(super) const MOVE_CURRENT: Self = Self("move-current");
+    pub(super) const MOVE_BOX: Self = Self("move-box");
+    pub(super) const MOVE_LAYOUT: Self = Self("move-layout");
+    pub(super) const MOVE_WORKSHOP: Self = Self("move-workshop");
+    pub(super) const MOVE_QUESTION: Self = Self("move-question");
+    pub(super) const MOVE_CONFLICT: Self = Self("move-conflict");
+    pub(super) const MOVE_REVIEW_LAYOUT: Self = Self("move-review-layout");
+    pub(super) const MOVE_REVIEW_WORKSHOP: Self = Self("move-review-workshop");
+    pub(super) const MOVE_TO_LAYOUT: Self = Self("move-to-layout");
+    pub(super) const MOVE_KEEP_WORKSHOP: Self = Self("move-keep-workshop");
+    pub(super) const MOVE_LAYOUT_EFFECT: Self = Self("move-layout-effect");
+    pub(super) const MOVE_WORKSHOP_EFFECT: Self = Self("move-workshop-effect");
+    pub(super) const MOVE_CANCEL: Self = Self("move-cancel");
+    pub(super) const MOVE_CONFIRM_LAYOUT: Self = Self("move-confirm-layout");
+    pub(super) const MOVE_CONFIRM_WORKSHOP: Self = Self("move-confirm-workshop");
+    pub(super) const MOVE_OUTCOME: Self = Self("move-outcome");
+    pub(super) const MOVE_MOVED: Self = Self("move-moved");
+    pub(super) const MOVE_KEPT: Self = Self("move-kept");
+    pub(super) const MOVE_RESET: Self = Self("move-reset");
+    pub(super) const COUNT: Self = Self("vehicle-count");
+    pub(super) const FILTER_DRIVE: Self = Self("vehicle-filter-drive");
+    pub(super) const CLEAR_FILTER: Self = Self("vehicle-clear-filter");
+    pub(super) const FITTED: Self = Self("vehicle-fitted");
+    pub(super) const PREPARED: Self = Self("vehicle-prepared");
+    pub(super) const INDIVIDUAL: Self = Self("vehicle-individual");
+    pub(super) const INHERITED: Self = Self("vehicle-inherited");
+    pub(super) const COUPLING_SOURCE: Self = Self("vehicle-coupling-source");
+    pub(super) const BRAND: Self = Self("vehicle-brand");
+    pub(super) const LANGUAGES: Self = Self("vehicle-languages");
+    pub(super) const ENGLISH: Self = Self("vehicle-english");
+    pub(super) const GERMAN: Self = Self("vehicle-german");
+    pub(super) const EYEBROW: Self = Self("vehicle-eyebrow");
+    pub(super) const TITLE: Self = Self("vehicle-title");
+    pub(super) const INTRO: Self = Self("vehicle-intro");
+    pub(super) const MEASUREMENTS: Self = Self("vehicle-measurements");
+    pub(super) const BUFFERS: Self = Self("vehicle-buffers");
+    pub(super) const COUPLINGS: Self = Self("vehicle-couplings");
+    pub(super) const WIDTH: Self = Self("vehicle-width");
+    pub(super) const WIRE: Self = Self("vehicle-wire");
+    pub(super) const MARGIN: Self = Self("vehicle-margin");
+    pub(super) const HINT: Self = Self("vehicle-hint");
+    pub(super) const OPENINGS: Self = Self("vehicle-openings");
+    pub(super) const HEIGHTS: Self = Self("vehicle-heights");
+    pub(super) const POSITION: Self = Self("vehicle-position");
+    pub(super) const MEASURED: Self = Self("vehicle-measured");
+    pub(super) const REQUIRED: Self = Self("vehicle-required");
+    pub(super) const LOWERED: Self = Self("vehicle-lowered");
+    pub(super) const WORKING: Self = Self("vehicle-working");
+    pub(super) const EXTENDED: Self = Self("vehicle-extended");
+    pub(super) const WIDTHS: Self = Self("vehicle-widths");
+    pub(super) const TRACK: Self = Self("vehicle-track");
+    pub(super) const LEFT: Self = Self("vehicle-left");
+    pub(super) const RIGHT: Self = Self("vehicle-right");
+    pub(super) const TOTAL: Self = Self("vehicle-total");
+    pub(super) const STRAIGHT: Self = Self("vehicle-straight");
+    pub(super) const CURVE: Self = Self("vehicle-curve");
+    pub(super) const NOTE: Self = Self("vehicle-note");
+    pub(super) const FOOTER: Self = Self("vehicle-footer");
+    pub(super) const MILLIMETRES: Self = Self("vehicle-millimetres");
+}
+
+pub(super) struct Catalogue(FluentBundle<FluentResource>);
+
+impl Catalogue {
+    pub(super) fn load(language: Language) -> GalleryResult<Self> {
+        let locale = language.tag().parse::<LanguageIdentifier>()?;
+        let mut bundle = FluentBundle::new(vec![locale]);
+        let resource = FluentResource::try_new(language.resource().to_owned())
+            .map_err(|(_, errors)| format!("{}: {errors:?}", language.tag()))?;
+        bundle
+            .add_resource(resource)
+            .map_err(|errors| format!("{}: {errors:?}", language.tag()))?;
+        Ok(Self(bundle))
+    }
+
+    pub(super) fn text(&self, message: Message) -> GalleryResult<String> {
+        self.format(message, None)
+    }
+
+    pub(super) fn with_value(&self, message: Message, value: u32) -> GalleryResult<String> {
+        let mut args = FluentArgs::new();
+        args.set("value", value);
+        self.format(message, Some(&args))
+    }
+
+    fn format(&self, message: Message, args: Option<&FluentArgs<'_>>) -> GalleryResult<String> {
+        let key = message.0;
+        let pattern = self
+            .0
+            .get_message(key)
+            .and_then(|entry| entry.value())
+            .ok_or_else(|| format!("missing message {key}"))?;
+        let mut errors = Vec::new();
+        let value = self.0.format_pattern(pattern, args, &mut errors);
+        if !errors.is_empty() {
+            return Err(format!("{key}: {errors:?}").into());
+        }
+        Ok(escape_html(&value))
+    }
+}
+
+pub(super) fn escape_html(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => escaped.push_str("&amp;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            '"' => escaped.push_str("&quot;"),
+            '\'' => escaped.push_str("&#39;"),
+            other => escaped.push(other),
+        }
+    }
+    escaped
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::Language;
+
+    #[test]
+    fn catalogues_have_matching_keys_and_context_for_translators() {
+        let keys = Language::ALL.map(|language| {
+            let mut messages = BTreeSet::new();
+            let mut previous = "";
+            for line in language.resource().lines() {
+                if let Some((id, _)) = line.split_once(" = ")
+                    && !id.starts_with(char::is_whitespace)
+                    && !id.starts_with('#')
+                {
+                    if language == Language::English {
+                        assert!(previous.starts_with("# "), "missing context for {id}");
+                    }
+                    assert!(messages.insert(id));
+                }
+                previous = line;
+            }
+            messages
+        });
+        let [english, german] = keys;
+        assert!(!english.is_empty());
+        assert_eq!(english, german);
+    }
+
+    #[test]
+    fn text_cannot_supply_markup_or_attributes() {
+        assert_eq!(super::escape_html("<&>\"'"), "&lt;&amp;&gt;&quot;&#39;");
+    }
+}

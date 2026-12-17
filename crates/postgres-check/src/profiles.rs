@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Migration and recovery of bundled and pre-provisioned disposable databases.
+
+use super::Trial;
+use super::cluster::{Cluster, ServerAction};
+use super::session::{Login, Response, Session};
+
+const PROVIDED: &str = "provided";
+const RECOVERY: &str = "provided_recovery";
+const ARCHIVE: &str = "/var/lib/postgresql/provided.dump";
+const SENTINEL: &str = "SELECT marker FROM neighbour.sentinel;";
+const PROVIDED_LOT: &str = "\\set inventory 9\n\\set article 1";
+const RESERVE: &str = "UPDATE depot.lot SET reserved = reserved + 1, revision = revision + 1
+    WHERE inventory = :inventory AND article = :article RETURNING owned, reserved, revision;";
+const BALANCE: &str = "SELECT owned, reserved, revision FROM depot.lot;";
+
+pub(super) fn run(cluster: &Cluster) -> Trial {
+    cluster.expect("postgres", include_str!("../sql/peer-logins.sql"), "")?;
+    cluster.control(ServerAction::Restart)?;
+    cluster.expect("postgres", "CREATE DATABASE provided;", "")?;
+    provision(cluster, PROVIDED)?;
+    existing_database(cluster)?;
+
+    cluster.expect("postgres", "CREATE DATABASE inventory;", "")?;
+    provision(cluster, "inventory")?;
+    migrate(cluster, "inventory")
+}
+
+fn provision(cluster: &Cluster, database: &str) -> Trial {
+    cluster.expect(
+        database,
+        "REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+        CREATE SCHEMA depot AUTHORIZATION depot_owner;",
+        "",
+    )
+}
+
+fn migrate(cluster: &Cluster, database: &str) -> Trial {
+    let mut migration = cluster.login(database, Login::Migration)?;
+    migration.write(include_str!("../sql/001-stock.sql"))?;
+    verify_schema(cluster, database, migration)
+}
+
+fn verify_schema(cluster: &Cluster, database: &str, mut owner: Session) -> Trial {
+    owner.write(
+        "SELECT session_user, current_user, system_user, version,
+                pg_get_userbyid(nspowner), pg_get_userbyid(relowner)
+         FROM depot.schema_version CROSS JOIN pg_class
+         JOIN pg_namespace ON pg_namespace.oid = relnamespace
+         WHERE pg_class.oid = 'depot.lot'::regclass;",
+    )?;
+    if owner.finish()? != "depot_owner|depot_owner|peer:postgres|1|depot_owner|depot_owner" {
+        return Err("unexpected migration login, schema version or ownership".into());
+    }
+    require_denial(cluster, database, Login::Runtime, "SET ROLE depot_owner;")?;
+    require_denial(
+        cluster,
+        database,
+        Login::Runtime,
+        "CREATE TABLE depot.forbidden (id int);",
+    )
+}
+
+fn require_denial(cluster: &Cluster, database: &str, login: Login, statement: &str) -> Trial {
+    let mut restricted = cluster.login(database, login)?;
+    restricted.write(statement)?;
+    if !matches!(restricted.response()?, Response::PermissionDenied) {
+        return Err("expected a permission refusal".into());
+    }
+    Ok(())
+}
+
+fn observe_neighbour(cluster: &Cluster, database: &str, marker: u32) -> Trial<Session> {
+    let mut observer = cluster.session(database)?;
+    observer.write(&format!(
+        "CREATE SCHEMA neighbour;
+         CREATE TABLE neighbour.sentinel (marker integer PRIMARY KEY);
+         INSERT INTO neighbour.sentinel VALUES ({marker});"
+    ))?;
+    observer.write(SENTINEL)?;
+    if observer.row()? != marker.to_string() {
+        return Err("missing unrelated fixture".into());
+    }
+    Ok(observer)
+}
+
+fn verify_neighbour(
+    cluster: &Cluster,
+    database: &str,
+    mut observer: Session,
+    marker: u32,
+) -> Trial {
+    for login in [Login::Migration, Login::Runtime] {
+        require_denial(cluster, database, login, SENTINEL)?;
+    }
+    observer.write(SENTINEL)?;
+    if observer.finish()? != marker.to_string() {
+        return Err("unrelated fixture changed".into());
+    }
+    Ok(())
+}
+
+fn existing_database(cluster: &Cluster) -> Trial {
+    const SOURCE_MARKER: u32 = 17;
+    let observer = observe_neighbour(cluster, PROVIDED, SOURCE_MARKER)?;
+    migrate(cluster, PROVIDED)?;
+    let mut migration = cluster.login(PROVIDED, Login::Migration)?;
+    migration.write("INSERT INTO depot.lot (inventory, article, owned) VALUES (9, 1, 2);")?;
+    migration.finish()?;
+    super::verified(
+        cluster
+            .command("pg_dump")
+            .args([
+                "--username=depot_owner",
+                "--no-password",
+                "--format=custom",
+                "--schema=depot",
+                "--file",
+                ARCHIVE,
+                PROVIDED,
+            ])
+            .output()?,
+    )?;
+    let mut runtime = cluster.login(PROVIDED, Login::Runtime)?;
+    runtime.write(PROVIDED_LOT)?;
+    runtime.write(RESERVE)?;
+    if runtime.finish()? != "2|1|1" {
+        return Err("unexpected live reservation after the dump".into());
+    }
+    restore_provided(cluster)?;
+    cluster.expect(PROVIDED, BALANCE, "2|1|1")?;
+    verify_neighbour(cluster, PROVIDED, observer, SOURCE_MARKER)
+}
+
+fn restore_provided(cluster: &Cluster) -> Trial {
+    const TARGET_MARKER: u32 = 29;
+    cluster.expect("postgres", "CREATE DATABASE provided_recovery;", "")?;
+    let observer = observe_neighbour(cluster, RECOVERY, TARGET_MARKER)?;
+    cluster.expect(RECOVERY, "SELECT to_regnamespace('depot') IS NULL;", "t")?;
+    cluster.restore(RECOVERY, ARCHIVE)?;
+    verify_recovery(cluster, Profile::Provided)?;
+    cluster.expect(RECOVERY, BALANCE, "2|0|0")?;
+    verify_neighbour(cluster, RECOVERY, observer, TARGET_MARKER)
+}
+
+/// Installation profile whose snapshot is under test.
+#[derive(Clone, Copy)]
+pub(super) enum Profile {
+    Provided,
+    Bundled,
+}
+
+/// Checks schema ownership and a reversible reservation through the restored role grants.
+///
+/// # Errors
+/// Returns an error if either login, its privileges or the recovered balance differs.
+pub(super) fn verify_recovery(cluster: &Cluster, profile: Profile) -> Trial {
+    let (database, lot, expected) = match profile {
+        Profile::Provided => (RECOVERY, PROVIDED_LOT, "2|1|1\n2|0|0"),
+        Profile::Bundled => (
+            "restored",
+            "\\set inventory 1\n\\set article 2",
+            "12|1|1\n12|0|0",
+        ),
+    };
+    verify_schema(
+        cluster,
+        database,
+        cluster.login(database, Login::Migration)?,
+    )?;
+    let mut runtime = cluster.login(database, Login::Runtime)?;
+    runtime.write(lot)?;
+    runtime.write("BEGIN;")?;
+    runtime.write(RESERVE)?;
+    runtime.write("ROLLBACK;")?;
+    runtime.write(
+        "SELECT owned, reserved, revision FROM depot.lot
+         WHERE inventory = :inventory AND article = :article;",
+    )?;
+    if runtime.finish()? != expected {
+        return Err(format!("unexpected recovered balance or runtime grants in {database}").into());
+    }
+    require_denial(
+        cluster,
+        database,
+        Login::Runtime,
+        "BEGIN; UPDATE depot.lot SET owned = owned + 1;",
+    )
+}

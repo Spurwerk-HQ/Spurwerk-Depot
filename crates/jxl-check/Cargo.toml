@@ -1,0 +1,19 @@
+[package]
+name = "spwk-depot-jxl-check"
+description = "Reversible JPEG comparison on isolated synthetic files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 4
+kind = "support"
+
+[lints]
+workspace = true
+
+[dependencies]
+spwk-depot-media-study = { path = "../media-study", version = "0.1.0" }
+spwk-depot-preview-policy = { path = "../preview-policy", version = "0.1.0" }

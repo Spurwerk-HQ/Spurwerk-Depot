@@ -1,0 +1,151 @@
+# I0 signed archive installation on native Linux
+
+> **Doc type:** Living reference — both native hosts passed. Last reviewed: 2026-12-17.
+
+[Installation plan](i0-offline.md) · [Earlier two-platform OCI archives](i0-oci.md) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
+
+## Approval and limits
+
+On 17 December 2026 @greluc approved internal native archive tests on the
+two Linux CI hosts with Docker 28.0.4 and rootless Podman 4.9.3 under the
+[hosted compatibility exceptions](i0-ci.md#hosted-container-approval). The
+temporary BUILD-01 and BUILD-02 approval also covers the reviewed Debian
+`openssl` and `libssl3t64` pair from the [pinned PostgreSQL image](i0.md#postgresql-test-tools)
+only as a networkless test tool for the two archives. No database runs in
+the signing containers. Review any change of tool, platform, input, version
+or scope first. These approvals end with I0.
+
+The [native workflow](../.github/workflows/check.yml) builds the two musl
+executables and prepares the local tool image before running
+`cargo run --locked --offline -p spwk-depot-xtask -- offline-images`.
+The [trial](../crates/xtask/src/offline.rs) requires the native Linux runner
+and a local Docker socket and checks rootless mode independently. Require
+[GitHub-hosted](https://docs.github.com/en/actions/reference/workflows-and-actions/variables)
+execution and the exact two compatibility versions. No archive,
+signature or key goes to a registry, workflow artefact or other host.
+
+## Archive preparation
+
+1. Start with one local file system tar per role. The only payload in each is
+   the corresponding gallery or worker binary. Check the 256 MiB limit before
+   copying it into a fresh mode-0700 directory in runner temporary storage. Check [image names](../crates/xtask/src/offline/images.rs)
+   for collisions. Use a unique local name per role.
+   Create a single [ustar member](https://www.gnu.org/software/tar/manual/html_node/Standard.html)
+   with a [blocking factor](https://www.gnu.org/software/tar/manual/html_node/Blocking.html)
+   of one. Require a 512-byte header followed by the file, zero padding
+   up to the block boundary and exactly two 512-byte zero blocks.
+   Corrected 2026-12-17. GNU tar can read a complete member without the
+   end marker. The independent length and padding check rejects this case.
+   Before the offline trial imports the copy, the [seed check](../crates/xtask/src/offline/images/seed.rs)
+   lists it with [GNU tar](https://www.gnu.org/software/tar/manual/html_node/Option-Summary.html)
+   on [Ubuntu 24.04](https://manpages.ubuntu.com/manpages/noble/en/man1/tar.1.html)
+   (options checked on 17 December 2026). Read past zero blocks so an appended
+   second entry is visible. Require a single regular file with mode 0555,
+   numeric owner and group 0, and the expected name and size. Compare the
+   streamed file contents byte for byte with the native musl build. Refuse
+   additional entries, changed contents, truncation or trailing payload.
+   This checks local trial inputs against their build, without unpacking to
+   the host. It cannot establish the provenance of the compiler or its inputs.
+2. [Import](https://docs.docker.com/reference/cli/docker/image/import/) the
+   synthetic seed with numeric user and group 65532 and the exact binary as
+   its entry point. Record and check the platform, Docker ID and [single layer
+   digest](https://github.com/opencontainers/image-spec/blob/v1.1.1/config.md).
+   The uncompressed layer digest must match the input tar.
+3. [Save](https://docs.docker.com/reference/cli/docker/image/save/) each
+   named image. Inspect the single manifest entry, tag and configuration
+   path. Read only the manifest and the validated configuration member to
+   stdout with the existing runner tar. Stop reading each at the first byte
+   beyond 64 KiB. Recompute the configuration hash and
+   check the [startup settings](../crates/xtask/src/offline/images/identity.rs).
+   Remove only the new local tag and verify its absence before loading.
+
+## Signing and verification
+
+The [isolated tools](../crates/xtask/src/offline/tool.rs) run with no network,
+capabilities, host mounts or published ports. Use a read-only root, a private
+1 MiB scratch tmpfs, no additional swap allowance, 64 MiB of memory, one CPU
+and 16 tasks. Verify the two installed package records, exact version and
+architecture before the first OpenSSL invocation in each container. Only
+the public package record is copied for this check. Remove it after reading.
+Use [SHA-256](https://docs.openssl.org/3.5/man1/openssl-dgst/) on each archive
+of at most 256 MiB and its configuration of at most 64 KiB.
+
+The synthetic listing binds the native platform, tool image reference, both
+archive names, lengths, SHA-256 values and image configuration digests.
+Use a [disposable ML-DSA-44 key](https://github.com/openssl/openssl/blob/openssl-3.5.10/apps/genpkey.c#L285-L290)
+for this one listing. Only its public key and signature may leave the signer.
+Check the [public key encoding and lengths](https://www.rfc-editor.org/rfc/rfc9881.html#section-4).
+The public files pass through [OpenSSL's byte copy mode](https://docs.openssl.org/3.5/man1/openssl-enc/)
+using a fixed list of names. Stop the signer before starting a fresh verifier.
+Require [successful verification](https://docs.openssl.org/3.5/man1/openssl-pkeyutl/)
+of the original, the exact [signature refusal](https://github.com/openssl/openssl/blob/openssl-3.5.10/apps/pkeyutl.c#L557-L570)
+for a changed listing and a changed signature separately, then success again.
+The [proof checks](../crates/xtask/src/offline/proof.rs) reject tool errors.
+A rejection requires exit code 1, the refusal on standard output and one
+[OpenSSL provider diagnostic](https://github.com/openssl/openssl/blob/openssl-3.5.10/crypto/evp/m_sigver.c#L767-L785)
+for ML-DSA-44 verification. Check its reason code, operation and algorithm.
+An extra error or a silent failure stops installation. A successful check
+requires exit code 0, the success line and empty standard error.
+
+## Offline installation
+
+Before each individual load, reconstruct the listing from the two
+local archives and require equality with the authenticated bytes. Use
+[Docker load](https://docs.docker.com/reference/cli/docker/image/load/) and
+[rootless Podman load](https://docs.podman.io/en/v4.9.3/markdown/podman-load.1.html)
+without any fallback import. Require the original Docker ID or the saved
+configuration digest on Podman. Check the user, entry point, layer, platform
+and tag again. Create by local ID with pulls and networking disabled.
+Require the [stopped container checks](#stopped-container-checks) before attaching.
+[Exercise](../crates/xtask/src/offline/images/run.rs) the fitted-drive filter
+and the entire [limit report](../crates/preview-probe/limits-trial.txt).
+Remove the temporary tags, archives and private staging directory.
+
+The two engines install the same archive bytes on each host. Each host builds
+its own files. This is a local round trip of synthetic debug images. It does
+not attest the earlier multi-platform archive, establish an independently
+provisioned trust root or authorise a release. Keep final profile installation,
+release signatures, registry provenance, SBOM reconciliation and operator
+key custody under [T12](plan/04-roadmap.md#9-verification-plan).
+
+## Stopped container checks
+
+The [preflight](../crates/xtask/src/offline/container.rs) checks the engine's
+configuration for the full container ID before either offline trial starts.
+The same check precedes the [supervised preview trials](../crates/xtask/src/offline/watch.rs).
+Use a narrow [Docker](https://docs.docker.com/reference/cli/docker/container/inspect/)
+or [Podman](https://docs.podman.io/en/v4.9.3/markdown/podman-container-inspect.1.html)
+projection. Keep environment values and host paths out of the report.
+The [Docker 28.0.4](https://github.com/moby/moby/blob/v28.0.4/api/types/container/hostconfig.go)
+and [Podman 4.9.3](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go)
+fields were reviewed on 17 December 2026.
+
+Require the expected image ID, a stopped process, user and group 65532,
+network mode `none`, unprivileged mode, a read-only root and the sole
+security option `no-new-privileges`. Refuse added capabilities, published
+ports, devices, bind mounts and volumes. Only the limit trial may request
+a tmpfs, at `/scratch`. The [worker probe](i0-worker-identity.md) separately
+checks effective kernel controls. These settings alone cannot admit a job.
+
+Start the inspected ID with [Docker](https://docs.docker.com/reference/cli/docker/container/start/)
+or [Podman](https://docs.podman.io/en/v4.9.3/markdown/podman-start.1.html)
+attached. Remove the trial container and check for leftovers even when
+inspection or execution fails.
+
+## Installation results
+
+On 17 December 2026 the [first run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50124666645)
+stopped on the altered listing. The test required empty standard error even
+for a rejected signature. After checking the precise provider refusal, both
+native hosts at `5c7ec4d` accepted the intact proof twice and rejected each
+modified input. No test archive was transferred between runners.
+
+| Host | Docker 28.0.4 | Rootless Podman 4.9.3 |
+|---|---|---|
+| [Linux amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50126354116/job/154561614548) | Both roles passed | Both roles passed |
+| [Linux arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50126354116/job/154561615053) | Both roles passed | Both roles passed |
+
+Each of the eight loads checked the signed inventory again, then verified
+the installed image and ran the role-specific check with networking off.
+Both engines removed the trial tags. These results cover the two synthetic
+images and temporary keys only.

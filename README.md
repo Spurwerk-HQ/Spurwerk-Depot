@@ -2,7 +2,65 @@
 
 A self-hosted web application for model railway collections, from a single wagon to the stock
 of a whole club. The owner has confirmed the [planning decisions](docs/adr/README.md).
-Implementation requires a separate instruction. There is no software release yet.
+[I0 feasibility work](docs/i0.md#feasibility-review) is in progress. There is no software release yet.
+
+## Development
+
+The [temporary I0 toolchain](docs/adr/0004-i0-toolchain.md) is Rust 1.100.1 with rustfmt
+and Clippy. Use the checked-in lock file. Run the synthetic vehicle clearance example
+as an integration test from the repository root.
+
+```text
+cargo test --locked -p spwk-depot-equipment --test vehicle_clearance
+```
+
+This runs entirely offline once the toolchain and dependencies are available. It needs no
+database, railway connection, accounts or real inventory.
+
+For the standard workspace checks, install [cargo-deny](docs/i0.md#local-checks) and run
+`cargo xtask check`. The toolchain includes the WebAssembly target used by domain checks.
+
+Run the additional experiments separately with synthetic data only. Each needs its
+own verified tools and isolation settings.
+
+| Experiment | Reproduction and limits |
+|---|---|
+| Concurrent stock claims, recovery and transport | [Private socket checks](docs/i0-postgres.md) and [PostgreSQL TLS on container loopback](docs/i0-postgres-tls.md) |
+| Preview isolation | [CPU and memory trials in disposable containers](docs/i0-containers.md#worker-limit-experiment) |
+| Photo previews | [Nine formats, synthetic inputs and limits](docs/i0.md#preview-admission) |
+| JPEG XL reconstruction | [Synthetic image pilot](docs/i0-jxl.md#reproducing-the-pilot) |
+| QR and Code 128 | [Print the same synthetic box identifier on A4, 60 mm or 62 mm roll stock](docs/i0-labels.md) |
+| TLS 1.3 | [Loopback negotiation and trust rotation](docs/i0-tls.md) |
+| Independent debug builds | [Four digests on two Linux hosts](docs/i0-reproducibility.md#cross-host-comparison) |
+| Cargo dependency inventory | [Generate and validate a CycloneDX document](docs/i0-sbom.md) |
+| Synthetic deployment inventory | [Check platform images, libraries, base images and a font](docs/i0-deployment-sbom.md) |
+| ML-DSA verification | [Offline synthetic signing trial](docs/i0-signatures.md#synthetic-format-trial) |
+
+### Offline vehicle gallery
+
+Generate [the sample inspector](docs/i0.md#offline-control-gallery) in a new directory.
+
+```text
+cargo run --locked -p spwk-depot-gallery -- out
+```
+
+Open `out/en-GB.html` or `out/de-DE.html` in a browser. The gallery starts in Dark.
+Use the [appearance control](docs/i0-web-design.md#colour-scheme) to choose Light or
+follow the system for the current page. Filter by fitted pantograph
+drive or compare the two locomotives. Select the extra space above the locomotive to compare required heights for three pantograph positions. The gallery
+uses synthetic data and starts no server. Choose a different directory for another run.
+
+Open `out/en-GB-move.html` or `out/de-DE-move.html` to [review a conflicting
+wagon move](docs/i0-conflict.md). Compare the box, layout and workshop, then cancel
+or confirm the proposed outcome. The simulation changes no stock.
+
+Render the [camera-free box form](docs/i0-labels.md#camera-free-box-lookup) with
+`cargo run --locked -p spwk-depot-gallery -- --box-form en-GB`. This writes HTML
+to standard output. The browser trial uses an offline test adapter for submissions.
+The separate [video trial](docs/i0-camera.md) exercises both symbols with synthetic
+streams. No real camera access or generated browser assets are included.
+
+## Planned workflows
 
 Record a purchase once, then follow each locomotive, coach, decoder or spare part separately.
 Keep interchangeable stock in quantities until a piece needs its own record. Scan a box

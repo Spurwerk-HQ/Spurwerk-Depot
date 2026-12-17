@@ -1,0 +1,240 @@
+# Spurwerk Depot | I0 security register
+
+> **Doc type:** Living reference — initial review, verification pending. Last reviewed: 2026-12-17.
+
+[Decisions](adr/README.md) · [Security and deployment](plan/03-security-and-deployment.md) · [Exchange](plan/02-spurwerk-interface.md) · [Acceptance tests](plan/04-roadmap.md)
+
+## Scope and trust boundaries
+
+This register starts SEC-08. It records intended controls, tests and open decisions.
+The [I0 evidence](i0.md) covers synthetic, offline work. No live destination, storage of
+user data, cryptographic provider, production key or release is approved here. Use separate
+synthetic inventories and data roots throughout verification.
+
+Depot owns access decisions and committed stock. Trust the host operator at machine level.
+An application administrator has a separate role. Treat the LAN, proxy, identity providers,
+paired installations, other members, database, submitted content and worker output as
+distinct trust boundaries. A compromised host can defeat application permissions. A person
+with an authorised local copy may retain it after revocation.
+
+## Threats and expected outcomes
+
+| Risk | Control and observable result | Evidence due |
+|---|---|---|
+| Someone claims the first account or takes over an existing identity | Local bootstrap only, with a private short-lived single-use secret. Reject public claims and reuse. Keep a second issuer pending until the existing user confirms once. Reassigned or unverified mail confers no rights. | SEC-01, SEC-03 · T07 |
+| A browser submits an unintended change or displays active content | Validate host, origin and anti-CSRF evidence. Encode output and apply the restrictive content policy. Block the scanner and complete manual entry. A scan neither follows a URL nor moves stock. | SEC-04, LOC-06 · T05, T07 |
+| A member learns another collection’s contents through a secondary view | Enforce the matrix below in the service. Repeat the same inventory number in two inventories. Check search, counts, filters, history, errors, feeds, caches, previews, originals and exports for disclosures. | SEC-02, INV-08 · T01, T07, T08 |
+| A queue replays a movement or applies stale rights | Recheck the actor, grant, revision, quantity and placement. Commit change, history, event and operation outcome together. After a lost reply return the same authorised result once reconciled. A changed payload cannot reuse the operation ID. | SYNC-04–08 · T02, T09 |
+| An article changes or access expires while the camera is open | Bind the submission and its retry to the inventory, article and operation. Recheck the target and current attachment rights before committing. Refuse a stale or substituted target, release staged bytes and never redirect to another article. | MED-05, SEC-04 · T06 |
+| An upload exhausts resources or a derivative exposes other files | Enforce byte, pixel, frame, time and memory limits. Stage one bounded job per worker. Reject invalid output. Remove either effective CPU or memory limit and verify previews stop with an alert while inventory work continues. | MED-03–04, OPS-03 · T06 |
+| A wrong peer or weaker handshake is accepted | Test each hop and renewal against the cryptographic inventory. Keep local work and the virtual layout usable on refusal or outage. No path reaches railway control. | SEC-06, SYNC-10 · T10, T11 |
+| A restore revives revoked access or a substituted build changes the service | Verify release evidence before use. Restore on an isolated target and reconcile permissions, files and stock before reactivation. Old sessions, grants and queued movements must not resume. | OPS-04–05, BUILD-03 · T09, T11, T12 |
+
+## Role and action checks
+
+The [I0 role trial](#inventory-role-trial) covers a subset of the
+[approved presets](plan/03-security-and-deployment.md#61-access-model).
+Verify the complete matrix in the service in I1.
+Test each action first with that preset alone. **Yes** applies only within the assigned
+inventory and permitted records. **Grant** means denied until the exact additional right
+is present. It gives no entitlement to receive that grant. **No** means this preset supplies no such authority. **Own** covers the owner's
+inventory only. A separate inventory role is needed for an instance administrator.
+
+| Action | Viewer | Storekeeper | Editor | Inventory owner | Instance administrator |
+|---|---|---|---|---|---|
+| Read available quantities of permitted articles | Yes | Yes | Yes | Own | No |
+| Browse permitted objects | Yes | Yes | Within editing scope | Own | No |
+| Maintain articles, objects and equipment | No | No | Yes | Own | No |
+| Stocktake and move within assigned locations | No | Yes | Grant | Own | No |
+| Check the assigned slot's number, occupancy and expected stock during stocktake | No | Yes | Grant | Own | No |
+| See exact locations | Grant | Grant | Grant | Own | No |
+| See restricted movement history | Grant | Grant | Grant | Own | No |
+| Define custom fields | Grant | Grant | Grant | Own | No |
+| Grant a member permission to define custom fields | No | No | No | Own | No |
+| Maintain permitted media | No | No | Yes | Own | No |
+| Read an original, receipt or warranty file | Grant | Grant | Grant | Own | No |
+| Read financial details or warranties | Grant | Grant | Grant | Own | No |
+| Change financial or warranty fields in Depot | No | Grant | Grant | Own | No |
+| Export permitted records or approve device pairing | Grant | Grant | Grant | Own | No |
+| Manage inventory membership, grants and recovery | No | No | No | Own | No |
+| Manage local users, instance configuration, backups and updates | No | No | No | No | Yes |
+
+Rows grouping several rights require **separate tests for each right**. A document grant
+does not include receipts or warranty files. A movement never grants unrestricted location
+search. Custom fields inherit the restrictions of their data. Check each positive case
+against a second inventory, another object, an omitted permission and a revoked membership.
+The [original retrieval tests](../crates/media-study/tests/delivery.rs) omit each of the
+photo and original grants in turn, then both. An incomplete pairing prevents storage reads
+through the API while the authorised website request still succeeds.
+Test read and write independently. No grant permits removal of the last administrator by
+accident. Deny any unspecified access.
+
+A paired installation is an additional restriction on the current user. Intersect instance,
+destination, inventory, user, installation, record, field, operation and direction on every
+request. Start read-only. Add create, edit, stock operations, locations, maintenance, media
+and custom rights separately. Use the complete [direction matrix](plan/02-spurwerk-interface.md#51-data-ownership-and-planned-permissions).
+Even an owner cannot write financial, warranty or related evidence fields through Spurwerk.
+A maintenance edit cannot change a cost. Revoke one grant during a pending send and check
+that its reads, writes and subscription stop while the second user continues.
+
+## Inventory role trial
+
+Run `cargo test --locked -p spwk-depot-inventory-policy` for the
+[synthetic T07 cases](../crates/inventory-policy/tests/roles.rs). Each fixture represents
+one inventory within a single instance. A request must match that inventory and a unique
+current member. Instance administration alone gives no inventory access.
+
+- Editors see available quantities only for permitted articles.
+- Storekeepers can check the number, occupancy and expected stock at an assigned slot.
+  Other locations need explicit access. A movement history needs its own grant even at
+  an assigned slot. Location and history grants apply to individual slots.
+- Only the inventory owner can define custom fields by default or grant that right
+  to a specific member of the same inventory under EXT-01. The recipient cannot pass
+  the right on. Defining a field gives no access to its values.
+
+The six tests vary membership, record, inventory and grant independently. They include
+ambiguous membership, a different inventory with the same record number and a fresh
+snapshot without a previous grant. The trial makes decisions in memory. I1 still needs
+trusted membership loading, live revocation, per-field checks on returned values and
+enforcement across all service routes. Device restrictions remain separate under SEC-05.
+
+## Identity trial
+
+Run `cargo test --locked -p spwk-depot-identity-policy` for the
+[synthetic account cases](../crates/identity-policy/tests/linking.rs) in T07. Each local
+account starts with an independent local sign-in method. The evidence represents the
+output of a trusted verifier. Opaque identifiers denote exact comparisons within one
+fixture. Never pass a browser claim directly to this policy.
+
+A known issuer and subject identify one local account, even if its address changes.
+A new pair with a matching verified address gets a pending proposal and no access.
+Confirm once with a separately verified existing method on that same account. Resolve
+both identities again before recording the link. A second confirmation, disabled method,
+suspended account or mixed issuer fails. Local rights stay on the original account.
+
+Checked [claim stability](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability),
+[verified addresses](https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims),
+[provider validation](https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfigurationValidation)
+and [issuer checks](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.4.2) on 17 December 2026.
+Competing confirmations run in sequence in memory. Issuer configuration, protocol verification,
+freshness, invitations, database uniqueness, session revocation and role enforcement still
+need their own checks. No external provider, real address or credential is used.
+
+## Data flows and approvals
+
+[Development rules](development.md#dependencies-and-trust) require owner approval before
+new user storage, destinations, additional categories or independently connecting dependencies.
+**Planned** describes accepted scope with that approval outstanding. **Reserved** also needs a
+Spurwerk decision. Record the deployment profile, exact peer and initiator, trigger, permitted
+fields in each direction, permissions, credentials and trust, retention, revocation and approval
+reference before enabling a flow. Record secret references only. Separate ordinary
+inventory records from restricted prices, warranties, addresses on receipts, precise
+storage positions and originals. Treat authentication and recovery material as secrets.
+
+| Initiator and destination | Trigger, data and restrictions | Status |
+|---|---|---|
+| OpenSSL 4.1.1 test client to temporary test server at `127.0.0.1` on a dynamic port | Explicit I0 trial only. Synthetic TLS 1.3 credentials, group policy, certificate checks and rotation. No inventory or application requests. Remove test files and close the listener after the trial. | Approved 2026-12-17 by @greluc for the [registered package](i0.md#native-code-register) until I0 ends |
+| [Synthetic video source](i0-camera.md) | Only in-memory test canvas tracks and the fixed label payload. Stop all tracks before checking visibility. No physical device access, frame persistence or transfer. | Approved 2026-12-17 by @greluc for the isolated I0 scanner and failure trial |
+| Offline browser and [binding fixture](i0-bindings.md#browser-results) | Intercepted synthetic forms, stylesheet, reviewed generated module and WebAssembly only. No listener, proxy connection, device access or user data. | Approved 2026-12-17 by @greluc for the isolated I0 label and failure trial |
+| Isolated browser to OpenSSL on `127.0.0.1` | Synthetic gallery and label GET requests over HTTPS on temporary ports. No camera, credentials, trust installation or external hosts. Delete ephemeral keys and profiles. | Approved 2026-12-17 by @greluc through I0 only |
+| Isolated I0 browser harness to temporary test proxy and OpenSSL origin | Two TLS 1.3 legs on `127.0.0.1`, both ports dynamic. Allow only known synthetic gallery, stylesheet and label GET requests. Independent temporary trust, swapped certificates and origin rotation. No credentials, real records, camera, external hosts, system trust changes or deployment. | Approved 2026-12-17 by @greluc for the [registered tools](i0.md#native-code-register). Two OpenSSL 4.1.1 endpoints for I0. The one-time Node 26.12.1 proxy permission is spent. See the [result](i0-tls.md#two-https-legs-on-loopback). |
+| Local gallery to local browser | Open generated files or intercept synthetic form requests offline and render the response locally. No sign-in, user storage or remote assets. | I0 offline fixture |
+| Administrator to local setup and host storage | Configure loopback, trusted name, certificates, secret mounts, initial user, private inventory and backup destination. Explicit LAN publication only. | Planned · OPS-02 |
+| Browser print dialogue | The user selects a printer and confirms the test or label output. Use a user-chosen profile name for calibration. No printer discovery, network address, automatic job or direct printer connection from Depot. | Planned · LOC-05, UI-01 |
+| Browser to web service, directly or through configured proxy | User actions send authentication evidence, forms, uploads or an opaque label identifier. Return authorised pages, counts, files and exports. Keep scanner frames local. Only a confirmed article photo enters the upload flow (MED-05). Trust forwarded headers only from the configured proxy. | Planned · SEC-01–04 |
+| Browser and Depot to each configured OIDC issuer | Optional sign-in, code exchange and key refresh. Record issuer, client ID, exact return URI, permitted HTTPS endpoints, minimum claims and renewal rules per provider. Keep inventory data and local roles in Depot. | Planned · SEC-03 |
+| Isolated Rust client to PostgreSQL 19.0 | Fixed `127.0.0.1:5432` inside the same disposable networkless cluster. Both profiles, ephemeral authorities, synthetic role certificates, login and session metadata, rotation and refusals only. No DNS, external connections, host ports or private key export. | Approved 2026-12-17 by @greluc only for the [isolated Rust TLS trial](i0-driver-tls.md) on both hosted Linux architectures and both reviewed CI engines until the end of I0. |
+| Isolated I0 psql and OpenSSL clients to PostgreSQL 19.0 | Both profiles on `127.0.0.1:5432` inside the same disposable container with networking disabled. Synthetic role certificates, login and privilege checks, transport diagnostics, renewal and refusal controls only. No published ports, external resolver, existing database or access to actual inventory. Keep private keys in the container's temporary memory file system. | Approved 2026-12-17 by @greluc on local Docker and both [native CI hosts](i0-postgres-tls.md). No Rust TLS implementation selected. |
+| Web service to private or existing PostgreSQL | Authentication, inventory, history, permissions, session and synchronisation state. Record database, service and migration roles, backup access and secret mounts separately. No public database port. | Planned · OPS-01 |
+| Web service to local originals and job staging, then worker and back | Immutable uploads, bounded job input and candidate preview. Validate output before publication. No worker network, account, database, signing key, engine socket or library access. | Planned · MED-01–05 |
+| Service to host logs, encrypted backups and restore target | Local bounded diagnostics and separately protected history. Scheduled, manual and pre-upgrade copies of the consistent database, referenced originals, configuration and manifest. Review any network backup destination separately. | Planned · SEC-07, OPS-04–06 |
+| Spurwerk desktop or protected headless installation to confirmed Depot | User-enabled pairing, authorised reads and change retrieval, explicitly marked changes after successful manual Collection save. No reverse connection, listener in Spurwerk, Project data, local Collection ID, operational data or hardware. | Reserved · D7, O-87 |
+| Certificate verifier or dependency to additional hosts | Check for certificate, status or other network requests. Prevent undeclared access or obtain a separate approved row. | No destination approved · O-54 for Spurwerk |
+
+Keep telemetry, remote fonts, remote QR services, background catalogue
+downloads and automatic updates out of the application. Build-time checks and publication
+have their own [CI controls](development.md#development-environments-and-ci).
+
+Before implementing D7, obtain the owner's decision on [Spurwerk ADR-0029](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/adr/0029-spurwerk-depot-inventory-interface.md)
+and [O-87](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/open-points.md).
+Resolve O-14 and O-54 before Spurwerk's first TLS connection. Check both installations
+against the versioned Spurwerk contract. The pre-1.0 deadline remains binding.
+
+## Retention and deletion
+
+| Data | Lifecycle and verification |
+|---|---|
+| Sessions and linked identities | Keep rights local. Bind a confirmed identity to issuer and subject. Rotate the session on sign-in or privilege change. End affected sessions when a link or provider is disabled. Guard the last usable sign-in method. Verify inactivity and absolute expiry, suspension and immediate revocation. |
+| Stock and audit records | Preserve actor, time, origin, revision and authorised changes. Archive without reusing IDs. Undo by a checked compensating change. Preserve sale and service history. Redact restricted values on all historical surfaces. |
+| Originals, previews and jobs | Keep immutable originals and rebuildable previews separate. Check access to both. Clean up interrupted jobs. Reclaim unreferenced bytes only after crash recovery and the retention interval, never during a backup holding those files. |
+| Logs and health | Keep logs local and bounded. Exclude secrets, document content, private notes and tokens. Expose no personal data in health output. Check application, proxy, database and worker output with synthetic markers. |
+| Spurwerk copies | Unlinking stops pending sends and keeps both records. On logout, disconnection or detected revocation stop affected exchange and clear credentials and preview caches. Only deliberate import and explicit save retain sensitive values in a Collection. Offer deletion on disconnect. Warn that offline copies and existing backups cannot be recalled. |
+| Backups and removal | Default to seven daily, four weekly and six monthly encrypted restore points with editable retention. Verify the archive before expiring older points. Test uninstall with retention separately from explicit purge. Check restored permissions against changes since the snapshot. |
+
+**Open policy details.** Record the approved session, grant and recovery time limits,
+audit and diagnostic retention, account closure and history treatment, staging and file
+reclamation intervals, and the retry, cursor and reconciliation windows before relying on
+them. No default duration for these items is inferred from backup retention.
+
+## Cryptographic inventory and checks
+
+For each use record the provider and version, algorithm and parameters, applicable keys or
+certificates, purpose, custodian, storage, renewal, expiry, revocation and test result.
+Keep private keys outside images and ordinary backups. Recheck on advisories and before
+each release. The profiles below are requirements. Provider, parameter and custody choices
+remain open where the plans do not specify them.
+
+| Use | Required profile and negative test |
+|---|---|
+| Network peers | Verified [TLS 1.3](https://www.rfc-editor.org/rfc/rfc9846.html) and [service identity](https://www.rfc-editor.org/rfc/rfc9525.html) on every hop. Reject wrong names, untrusted or expired chains, plaintext, early data and downgrade retries. Test renewal. Require fresh exchange on resumption or disable it. |
+| Browsers and Spurwerk | Prefer [X25519MLKEM768](https://www.rfc-editor.org/rfc/rfc10024.html) with [ML-KEM](https://www.nist.gov/publications/module-lattice-based-key-encapsulation-mechanism-standard). Report negotiated groups. Test documented classical TLS 1.3 browser compatibility and hybrid-only mode. Both adapters require hybrid. In proxy mode test a separate strict endpoint and both TLS legs. A classical handshake on either strict leg must fail. Keep conventional trusted certificate chains. |
+| PostgreSQL and issuers | Verify TLS 1.3 and host identity including internal hops. Test both profiles against [PostgreSQL 19 full verification](https://www.postgresql.org/docs/19/libpq-ssl.html). Record negotiated groups and exercise renewal without disabling verification. |
+| Local authentication | Prefer [WebAuthn Level 3](https://www.w3.org/TR/webauthn-3/) passkeys with user verification. Test rejection of a wrong origin or missing verification. For passwords use salted [Argon2id](https://www.rfc-editor.org/rfc/rfc9106.html) plus a second factor, including [TOTP](https://datatracker.ietf.org/doc/html/rfc6238). Verify rate limits, additional verification for administration and recovery, and single use of protected recovery codes. |
+| Federation | Use [OpenID Connect Core 1.0, errata set 2](https://openid.net/specs/openid-connect-core-1_0.html) and [OAuth security BCP](https://www.rfc-editor.org/rfc/rfc9700.html). Check code flow with PKCE, state, intended issuer, nonce, audience, signature and timing. Reject mismatches and replay. Test equal subjects across issuers, concurrent links, key rotation and complete provider outage. |
+| Sessions and pairing | Keep only the opaque ID in a Secure, HttpOnly, SameSite session cookie. Test browser approval for desktop and device authorisation from the protected console. Protect short-lived access and rotating renewal credentials in a secret store. Check rate limits, revocation and expiry. Sender constraints and exact flows remain under O-87. |
+| Storage and recovery | Encrypt host volumes and backups separately. Keep recovery keys separate. Verify integrity before restoring. Test missing keys and changed archives. Select the reviewed backup format and document recovery of each secret class before deployment. |
+| Release integrity | Verify each artefact signature and, from the first stable release, a separate [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) signature over the [complete manifest](plan/03-security-and-deployment.md). Use independently trusted keys and detached signatures. In I0 test key custody with synthetic material, offline verification and rotation. Reject a missing signature, file substitution or changed platform digest. |
+
+## Incident and recovery exercises
+
+1. **Lost device or issuer.** Revoke affected grants and sessions. Check the other user and
+   independent providers still work. Exercise audited host-owner recovery with additional
+   verification. Confirm the old session and used recovery evidence no longer work.
+2. **Interrupted movement or full volume.** Check quantity, placement, history and event
+   consistency. For [PostgreSQL 19 serialisation failure](https://www.postgresql.org/docs/19/mvcc-serialization-failure-handling.html)
+   repeat the entire transaction within the retry limit using the same operation ID. Recheck
+   permissions on every attempt. Stop for a real placement conflict or exhausted retries.
+3. **Failed upgrade or damaged archive.** Record the data loss window. Use the matching
+   verified image and consistent safety copy on a clean, isolated target. Verify manifest,
+   hashes, schema, files, quantities, labels and rights. Test missing media, corrupt archives
+   and unavailable keys. Keep other databases untouched. A lost key can prevent recovery.
+4. **Return to service.** Invalidate all restored sessions and grants. Change the sync
+   generation. Require administrator reactivation, fresh pairing, a reconciled snapshot and
+   conflict review before considering pending operations. Confirm no stale movement runs.
+
+## ASVS level 2 checklist and limits
+
+Checked the primary sources linked above and the [OWASP stable release](https://asvs.owasp.org/downloads/)
+on 2026-12-17. These are selected references from the [ASVS 5.0.0 requirements](https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv).
+Each number below has the prefix `v5.0.0-`. The checklist identifies evidence to collect
+for applicable level 1 and 2 controls. All rows await implementation and independent review.
+
+| ASVS references | Evidence to collect |
+|---|---|
+| 1.2.1, 3.3.2, 3.3.4, 5.2.1 | T05–T07 · output encoding, cookie behaviour, file limits and rejected input |
+| 2.3.3, 2.3.4 | T02, T09 · atomic stock updates and concurrent claims |
+| 6.4.4, 6.8.1, 7.1.1, 7.2.4, 7.4.2 | T07 · recovery, identity separation, session lifetime, rotation and suspension |
+| 8.1.2, 8.2.1–8.2.3, 8.3.1, 8.4.1 | T01, T07, T08 · service-side action, record, field and inventory decisions |
+| 10.2.2, 10.5.1, 10.5.2, 10.5.4 | T07 · provider binding, replay, identity and audience |
+| 11.1.1, 11.1.2, 11.4.2, 13.3.2 | T07, T11, T12 · key lifecycle, inventory, password storage and secret access |
+| 12.2.1, 12.3.1–12.3.4, 13.1.1 | T10, T11 · permitted destinations, negotiated protection and trust for each hop |
+| 14.1.1, 14.2.2, 14.2.4, 14.3.1, 15.3.1, 15.3.3 | T07–T09 · sensitive data categories, cache clearing and field filtering in both directions |
+| 16.1.1, 16.4.2, 16.4.3 | T07, T11 · event inventory, access to logs and isolation of log analysis |
+
+**Open assessment.** Evaluate whether locally isolated log processing can meet 16.4.3
+within SEC-07 and OPS-06. No new log destination or additional category is authorised.
+Expand the checklist to all applicable requirements with a reason for each exclusion,
+evidence location, tested version, result and reviewer. Review each parser and network
+service in its delivery milestone with the owner and an independent agent session.
+Keep findings private until fixed. The I5 review also covers recovery, signing and deployment.
+This initial mapping establishes no ASVS conformance.

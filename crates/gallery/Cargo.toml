@@ -1,0 +1,21 @@
+[package]
+name = "spwk-depot-gallery"
+description = "Offline vehicle and storage gallery for Spurwerk Depot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 4
+kind = "app"
+
+[lints]
+workspace = true
+
+[dependencies]
+fluent-bundle = "0.16.0"
+unic-langid = "0.9.6"
+spwk-depot-label-check = { path = "../label-check", version = "0.1.0" }
+spwk-depot-equipment = { path = "../equipment", version = "0.1.0" }

@@ -1,0 +1,86 @@
+# Spurwerk Depot | Offline movement review
+
+> **Doc type:** Living reference — I0 trial. Last reviewed: 2026-12-17.
+
+[Offline gallery](i0.md#offline-control-gallery) · [Conflict review](i0-web-design.md#conflict-review) · [T09](plan/04-roadmap.md#9-verification-plan)
+
+The gallery uses the [workshop example](plan/02-spurwerk-interface.md#saving-and-recovery)
+to exercise UI-01 and UI-03–05. A desktop user marked wagon H0-003 for the H0 layout
+while offline. A phone user recorded the workshop. The last shared location was box H0-017.
+Both destinations are visible to the fictional reviewer.
+
+## Try both decisions
+
+Generate the [gallery](i0.md#offline-control-gallery) in a new directory. Keep its HTML files
+and `theme.css` together. Open `en-GB-move.html` or `de-DE-move.html`.
+
+1. Read the three labelled locations in order. At 320 CSS px the columns stack in the same
+   order. Tab past the language links and appearance group to the two review links. Neither location is selected.
+2. Open either review with Enter. Check the proposed outcome against the comparison.
+   Changing language keeps the decision and step. Tab to cancel and press Enter.
+   Focus returns to the link for that choice. The local edit stays pending and the workshop
+   remains the recorded location.
+3. Review again. Tab past cancellation and press Space on the confirmation button.
+   Check the simulated result. Choosing the layout moves the example wagon from the workshop.
+   Keeping the workshop discards the proposed move and leaves the location unchanged.
+4. Restart the example to restore the initial comparison. Repeat for the other destination.
+
+## Renderer checks
+
+The [renderer](../crates/gallery/src/movement.rs) generates five pages in each language.
+Each review uses a separate page with a native GET form and no data fields. The button opens
+a fixed result page. The files need no scripts, service, network or saved browser state.
+To inspect one HTML response, run the following command from the workspace root.
+
+```text
+cargo run --locked --offline -p spwk-depot-gallery -- --render de-DE-move.html
+```
+
+On 17 December 2026, the 15 gallery tests passed on Windows x86-64 with Rust 1.100.1,
+including the [movement tests](../crates/gallery/src/movement_tests.rs). They cover the
+label order, absence of defaults, language links, separate confirmation, cancellation
+targets and outcomes. All ten movement responses matched the directory output byte for
+byte. The six vehicle pages and two empty box forms matched their earlier HTML.
+
+## Browser checks
+
+On 17 December 2026 Playwright 1.66.0 exercised local files in fresh offline profiles
+in Chrome 159.0.8154.59 and Edge 159.0.4402.55 on Windows x86-64. The initial German
+320 × 720 trial clipped the keyboard focus outline at the viewport edge when returning
+to the language links or advancing to confirmation. Reserving one spacing unit with
+[scroll padding](https://drafts.csswg.org/css-scroll-snap-1/#scroll-padding) kept both
+edges visible. The 32 repeated workflows crossed both languages, both browsers,
+320 × 720 and 1280 × 800 CSS px, light and dark schemes, and emulated forced colours
+on and off. Service workers were blocked.
+
+All 1,472 focus checks passed across 672 visits, including 320 language changes,
+64 cancellations, 64 explicit confirmations and 64 resets. Cancellation restored
+the chosen link and pending values. Neither destination was preselected. No page
+overflowed horizontally or requested an external resource. The accessibility tree
+exposed the three terms and definitions in order, named navigation, headings, links,
+form and button, the effect description and result status. The smallest controls
+measured 40 CSS px at narrow width and 24 at wide width. Real phones, assistive
+technology, operating system high contrast and 400% browser zoom remain separate.
+
+## Colour scheme checks
+
+On 17 December 2026 the same 32 workflows exercised [Dark, Light and System](i0-web-design.md#colour-scheme).
+On the narrow German page, tabbing back from a decision to Light clipped the
+label despite the visible radio. The [scroll margin](https://drafts.csswg.org/css-scroll-snap-1/#scroll-margin)
+now includes half the difference between the touch target and the radio height.
+
+The repeat passed all 4,896 focus checks and 2,272 accessibility tree checks.
+All 672 visits started with Dark selected. Across 160 cycles on the five pages,
+640 keyboard choices and 960 live device preference changes, System followed
+the device, explicit themes stayed fixed and forced colours prevailed.
+Computed minimum contrast ratios were 6.12 for text, 3.78 for resting control
+edges and 3.89 for outer focus rings, rounded down. No focus outline was clipped.
+The only 1,344 requests were for local HTML and CSS.
+
+## Remaining checks
+
+The simulation has no stock transaction or access check. The service must recheck the
+revision, occupancy and movement rights before committing. A further change requires a
+fresh comparison. Test denial and revocation without disclosing restricted locations.
+Recovery, retries and real client exchange remain part of T09 under the
+[separate connection approvals](adr/0003-spurwerk-exchange.md).

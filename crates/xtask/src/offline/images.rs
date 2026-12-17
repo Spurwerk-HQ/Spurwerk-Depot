@@ -1,0 +1,222 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Round-trip individual native scratch images through a signed archive trial.
+
+mod identity;
+mod run;
+mod seed;
+#[cfg(test)]
+mod tests;
+
+use std::fs::File;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::process::{self, ChildStdout, Command, Stdio};
+use std::time::SystemTime;
+
+use identity::Identity;
+
+use super::tool::{MAX_MEMBER_BYTES, require_archive};
+use super::{Engine, Tool, checked, docker, platform};
+use crate::CheckResult;
+
+pub(super) fn validate_id(value: &str) -> CheckResult {
+    identity::validate_digest(value)
+}
+
+pub(super) const USER: &str = "65532:65532";
+
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Role {
+    Gallery,
+    Preview,
+}
+
+impl Role {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Gallery => "gallery",
+            Self::Preview => "preview-probe",
+        }
+    }
+
+    fn executable(self) -> &'static str {
+        match self {
+            Self::Gallery => "spwk-depot-gallery",
+            Self::Preview => "spwk-depot-preview-probe",
+        }
+    }
+}
+
+#[derive(Debug)]
+pub(super) struct Archive {
+    path: PathBuf,
+    identity: Identity,
+    docker_id: String,
+    config: String,
+}
+
+impl Archive {
+    pub(super) fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub(super) fn config(&self) -> &str {
+        &self.config
+    }
+
+    /// The caller verifies the signed digest immediately before each load.
+    pub(super) fn exercise(&self, engine: Engine) -> CheckResult {
+        with_new_tag(engine, &self.identity.tag, || {
+            checked(engine.command().args(["load", "--input"]).arg(&self.path))?;
+            let id = match engine {
+                Engine::Docker => &self.docker_id,
+                Engine::Podman => &self.config,
+            };
+            inspect(engine, &self.identity, id)?;
+            run::exercise(engine, self.identity.role, id)
+        })
+    }
+}
+
+/// Saves one new, named image in a private trial directory.
+pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive> {
+    let part = role.name();
+    let input = root.join(format!("{part}.tar"));
+    seed::verify(&input, role)?;
+    let path = root.join(format!("{part}.image.tar"));
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)?
+        .as_nanos();
+    let tag = format!("localhost/depot-i0-{part}:{}-{stamp}", process::id());
+    let layer = format!("sha256:{}", tool.sha256(&input)?);
+    let identity = Identity { tag, role, layer };
+    drop(File::create_new(&path)?);
+    let (docker_id, config) = with_new_tag(Engine::Docker, &identity.tag, || {
+        let id = checked(
+            docker()
+                .args(["import", "--change"])
+                .arg(format!("USER {USER}"))
+                .arg("--change")
+                .arg(format!("ENTRYPOINT [\"/{}\"]", role.executable()))
+                .arg(&input)
+                .arg(&identity.tag),
+        )?;
+        validate_id(
+            id.strip_prefix("sha256:")
+                .ok_or("missing Docker image digest")?,
+        )?;
+        inspect(Engine::Docker, &identity, &id)?;
+        checked(
+            docker()
+                .args(["image", "save", "--output"])
+                .arg(&path)
+                .arg(&identity.tag),
+        )?;
+        let config = verify_archive(&identity, &path, tool)?;
+        Ok((id, config))
+    })?;
+    Ok(Archive {
+        path,
+        identity,
+        docker_id,
+        config,
+    })
+}
+
+fn inspect(engine: Engine, identity: &Identity, id: &str) -> CheckResult {
+    let json = checked(engine.command().args(["image", "inspect", &identity.tag]))?;
+    identity.check_image(&json, platform()?, id)
+}
+
+fn verify_archive(identity: &Identity, path: &Path, tool: &Tool) -> CheckResult<String> {
+    require_archive(path)?;
+    let manifest = read_member(path, "manifest.json")?;
+    let member = identity.config_member(str::from_utf8(&manifest)?)?;
+    let config = read_member(path, &member)?;
+    let digest = tool.hash_bytes(&config)?;
+    if digest != identity::config_digest(&member)? {
+        return Err("saved image configuration digest mismatch".into());
+    }
+    identity.check_config(&config, platform()?)?;
+    Ok(digest)
+}
+
+fn read_member(path: &Path, member: &str) -> CheckResult<Vec<u8>> {
+    with_tar_output(
+        path,
+        &["--extract", "--to-stdout"],
+        &[member],
+        bounded_member,
+    )
+}
+
+fn with_tar_output<T>(
+    path: &Path,
+    options: &[&str],
+    members: &[&str],
+    read: impl FnOnce(ChildStdout) -> CheckResult<T>,
+) -> CheckResult<T> {
+    let mut child = Command::new("tar")
+        .env("LC_ALL", "C")
+        .env_remove("TAR_OPTIONS")
+        .args(options)
+        .arg("--file")
+        .arg(path)
+        .arg("--")
+        .args(members)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let result = child
+        .stdout
+        .take()
+        .ok_or_else(|| "missing tar output".into())
+        .and_then(read);
+    let status = child.wait()?;
+    if !status.success() {
+        return Err(format!("cannot inspect trial archive: {status}").into());
+    }
+    result
+}
+
+fn bounded_member(input: impl Read) -> CheckResult<Vec<u8>> {
+    let mut bytes = Vec::new();
+    let size = input.take(MAX_MEMBER_BYTES + 1).read_to_end(&mut bytes)?;
+    if !(1..=MAX_MEMBER_BYTES).contains(&u64::try_from(size)?) {
+        return Err("expected a bounded image metadata member".into());
+    }
+    Ok(bytes)
+}
+
+fn tag_exists(engine: Engine, tag: &str) -> CheckResult<bool> {
+    let found = checked(
+        engine
+            .command()
+            .args(["image", "ls", "--all", "--quiet", "--filter"])
+            .arg(format!("reference={tag}")),
+    )?;
+    Ok(!found.is_empty())
+}
+
+fn remove_tag(engine: Engine, tag: &str) -> CheckResult {
+    if tag_exists(engine, tag)? {
+        checked(engine.command().args(["rmi", "--no-prune", tag]))?;
+        if tag_exists(engine, tag)? {
+            return Err(format!("{engine:?} retained the test tag {tag}").into());
+        }
+    }
+    Ok(())
+}
+
+fn with_new_tag<T>(
+    engine: Engine,
+    tag: &str,
+    operation: impl FnOnce() -> CheckResult<T>,
+) -> CheckResult<T> {
+    if tag_exists(engine, tag)? {
+        return Err(format!("refusing to replace {tag}").into());
+    }
+    super::finish(operation(), remove_tag(engine, tag))
+}

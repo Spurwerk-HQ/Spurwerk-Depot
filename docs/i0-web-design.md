@@ -1,0 +1,241 @@
+# Spurwerk Depot | Web design mapping
+
+> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-17.
+
+[Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
+
+## Scope and baseline
+
+UI-01 maps [Spurwerk design system 1c](https://github.com/Spurwerk-HQ/Spurwerk/tree/2b8eb85f80bfdc66f8d668946132059519ddb11dfb2663ee9d28d0ef10c14a55/docs/design/system)
+to Rust-rendered HTML. Chapter numbers below refer to that revision, including chapters
+carried forward from earlier editions. Recheck the upstream revision before UI work.
+Record any changed mappings, affected gallery cases and results together. On
+17 December 2026 @greluc approved this mapping as the basis for Depot web forms.
+Actual browser and assistive technology coverage remains a separate check.
+
+Follow [Depot’s development rules](development.md) for assets, localisation and testing.
+Keep fonts, styles and icons local. Only published, licensed assets or approved specifications
+may be used. The references below name design roles and do not supply assets.
+
+## Visual mapping
+
+Follow chapters 01–09. Resolve typed component identifiers through semantic roles in the
+selected theme. Keep values in theme data. Chapter 03 §10 provides the colour reference.
+On 17 December 2026 @greluc chose Dark as the default. The [colour scheme control](#colour-scheme)
+lets the reader override it. The figures below are logical sizes at baseline scale. Allow controls to grow with text.
+
+| Surface or state | Spurwerk tokens and web use |
+|---|---|
+| Application and details | Use `surface.window` for the page and `component.panel.fill` → `surface.panel` for the inspector. Use `border.hairline` for decorative dividers and `border.control` for control boundaries. Keep panels flat with `radius.none`. |
+| Headings and labels | Use Noto Sans with `type.title` (20/28), `type.subtitle` (16/24), `type.body` (14/20) and `type.caption-strong` (12/16 for table headings). Use `text.primary` for content and `text.secondary` for supporting text. Underline `text.link`. |
+| Measurements | Use Noto Sans Mono for identifiers and numeric columns. Align `type.number` (14/20) to the end and use `component.field.unit` → `text.secondary` for units. Keep a value and its unit together. |
+| Spacing and density | Use the four-unit grid. Apply `space.2` (8) between related controls, `space.3` (12) inside panels, `space.4` (16) between groups and `space.6` (24) inside dialogs. Use `radius.control` (2) on controls. |
+| Targets | Read-mostly rows use `size.row-dense` (24), editable rows and buttons use `size.control` (28). Keep targets at least `size.target-min` (24) on both axes. Apply `size.touch-target` (40) to phone actions. Wrap action rows. |
+| Icons | Pair the registered outline symbols with text, e.g. `search`, `printer` and `alert-triangle`. Use `size.icon` (20) and `stroke.icon` (1.5). Hide redundant symbols from assistive technology. |
+| Primary action | Map `component.button.primary-fill-rest`, `component.button.primary-label-rest` and `component.button.primary-border-rest` to `accent.fill`, `accent.on-fill` and `accent.edge`. Reserve Deep Violet for interaction. Use at most one primary per context. |
+| Selection | Map `component.table.row-selected`, `component.table.text-selected` and `component.table.indicator` to `selection.fill`, `selection.on-fill` and `selection.indicator`. Keep the leading bar and expose the selection through the control. |
+| Focus and motion | Draw `focus.inner` (1) and `focus.ring` (2) around keyboard focus, including on a selected row. Keep both visible and unclipped. Use `motion.instant` for focus and selection. Respect reduced motion and provide a still busy indicator with text. |
+
+Keep Spurwerk’s emergency-stop shape, red fill, shortcut and track-power symbol out of
+Depot. Use the standard destructive button with `status.error-text` and `status.error`
+outline where an action destroys data.
+
+## Components and interaction
+
+Map the component contracts in chapters 10–13 to native HTML first. Search, entry and
+movement must work with ordinary forms. Keep live video in the Rust/WebAssembly scanner
+with reviewed generated bindings. Use a separate capture control for article photos.
+Keep the current filters and selection when returning from details. Show list and inspector side by side where space
+allows. On phones, prioritise search, scan, move and quick entry.
+
+| Component | Behaviour to demonstrate |
+|---|---|
+| Buttons and links (10) | Use links for destinations and buttons for actions. Activate buttons with Enter, Space or pointer release. Show rest, hover, pressed, focused, disabled and busy states. Keep the label during submission. |
+| Search and entry (11) | Associate each control with a visible `label`. Group related choices with `fieldset` and `legend`. Provide a search field, submit and clear actions, and a result count. Support a normal form submission. Announce in-place count changes politely. |
+| Measurements and errors (11, 13) | Use `component.field.fill-rest` → `surface.sunken` and `component.field.border-rest` → `border.control`. Include the unit in the label. On commit or leaving an invalid field, keep the input, set `aria-invalid` and link the correction with `aria-describedby`. Combine `component.field.border-error` → `status.error` with a symbol and `status.error-text`. |
+| Inspector and results (12) | Use headings for sections, labelled values for measurements and explicit source labels for defaults and overrides. Use a captioned `table` with scoped headers and a link to each record. Use a button in a sortable header and put `aria-sort` on the currently sorted header. Provide native selection controls for batch actions. |
+| Confirmation (12) | Use `component.dialog.fill` → `surface.raised` and `component.dialog.border` → `border.control`. Give the dialog a name. Start on the first field or the safe choice. Confine Tab only while modal. Escape cancels and closing returns focus to the opener. Never default to a destructive choice. |
+| Status and recovery (12, 13) | Offer an action in an empty state. Distinguish pending, offline, permission denied and conflicting edits in text. Announce changed status without stealing focus. Preserve unsent edits until saved or deliberately discarded. Omit restricted data from the response, including accessible descriptions. |
+
+Use whole, sentence-case Fluent messages with typed IDs. Include translator comments in
+`en-GB` and update `de-DE` together. Match the accessible name to the visible action.
+Check locale-specific decimal separators, units and plural forms without altering stored
+values. Include dates and amounts when those fields appear.
+
+## Vehicle filter and inspector
+
+On 17 December 2026 the upstream system at 2b8eb85 was still current. Apply chapters
+03, 05 and 10–13 to the search and inspection case below. Use a single-column list
+alongside the inspector, stacking the sections on narrow screens. Each item link
+shows its inventory number and drive status. Use `aria-current`, selected text,
+the selection fill and a three-unit leading bar for the current vehicle. Keep an
+explicit heading identifying the inspected item. Distinguish the article value
+from a measurement on this particular item.
+
+Use a native [GET form](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-submission-algorithm)
+for the fitted-drive filter. Offer a single button to apply or clear the filter.
+Keep the selected item when it still matches and the filter on language change.
+Use a full-page response with a [Fluent plural](https://projectfluent.org/fluent/guide/selectors.html)
+for the result count. Keep the two measurement tables and the local allowance control.
+Show all three states in each language, including focus and forced colours.
+
+## Gallery and acceptance
+
+Use the [synthetic vehicle in T03 and T08](plan/04-roadmap.md#9-verification-plan).
+The gallery illustrates expected states. Persistence, exchange and movement tests stay
+with their respective milestones.
+
+| Case | Expected observation |
+|---|---|
+| Search and inspect | Searching for fitted pantograph drives excludes prepared-only examples. The inspector distinguishes 200 mm over buffers, 208 mm over couplings and 36 mm maximum vehicle width. Show a coupling override on only one of two otherwise identical locomotives. |
+| Dimensions and clearance | Show 48, 63 and 70 mm above the rail head for lowered, working and fully extended pantographs. Show the explicit 2 mm margin and corresponding 50, 65 and 72 mm required heights separately. Show a 40 mm opening on straight track (20 left, 20 right) and 46 mm on a 500 mm radius left curve (24 left, 22 right, allowances included). |
+| Absent or invalid data | Distinguish a wagon with no applicable raised height from a missing measurement. Neither becomes zero. An unmeasured curve gives no assurance of fit. Submit invalid numeric input and find its correction by keyboard and screen reader. |
+| Locate and move (T05) | Enter H0-017 manually, choose compartment 04 and check the destination. A short box needs an explicit override. A second occupant of a single space is refused. Verify the result and undo action are discoverable without colour or a camera. |
+
+For the manual usability check, add a wagon from its name and category, locate it, move it
+and resolve a concurrent edit. Record the step, observed result and any missing pattern.
+Do not count a static example as a completed interaction.
+
+- Exercise each variant and state in Dark, Light, Dimmed, High contrast dark and High
+  contrast light. Measure rendered text at 4.5:1 or better (7:1 in bundled high contrast).
+  Check meaningful boundaries, state marks and the stronger focus tone at 3:1 or better.
+  With system colours forced, use the keyboard to find controls, focus, state and errors
+  without relying on shadows or author colours.
+- Check keyboard order, accessible names, roles, values, relations, actions and feedback
+  in both languages. At 320 CSS px and at 400% zoom from 1280 CSS px, keep forms and
+  actions reachable. Offer alternatives to drag, hover and camera access.
+- Record actual browser and assistive technology versions, results and gaps against
+  UI-04 and UI-05. Include current and previous supported Chrome, Edge, Firefox and Safari,
+  Android Chrome, iOS Safari, NVDA, VoiceOver and TalkBack in the release matrix.
+
+## Colour scheme
+
+Start in Dark even when the device requests light colours. Use the same labelled
+radio group as the clearance allowance, outside all data forms. Offer Dark, Light
+and System in that order. System follows changes in the device preference. Keep
+the form, comparison and keyboard focus intact on a colour change. Forced system
+colours take priority in all three modes. Printed labels stay black on white.
+
+The offline gallery demonstrates the choice on the current document only. On
+the deployed website honour the user's chosen scheme across pages. Keep the
+other planned themes available as specified in the [visual direction](plan/01-product-and-inventory.md#4-web-application).
+
+The [gallery stylesheet](../crates/gallery/src/theme.css) pairs each light and dark
+role with [CSS Color 5](https://drafts.csswg.org/css-color-5/#light-dark) and uses
+[system colours](https://drafts.csswg.org/css-color-adjust-1/#forced-colors-mode)
+under forced colours. Sources checked on 17 December 2026. Verify the [vehicle
+and box checks](i0.md#dark-default) and [keyboard matrix](i0-conflict.md#colour-scheme-checks).
+
+## Scanner interaction
+
+Approved on 17 December 2026 for LOC-06, SEC-04 and T05. Start on a labelled short
+number field with a submit button. Support manual entry and a keyboard scanner
+throughout. Retain the current context, unsent edits and focus when switching methods.
+
+1. Request camera access only after the user activates Scan. Identify the active state
+   and offer Stop. Keep photo selection a separate explicit action.
+2. Read QR and Code 128 locally. Preserve leading zeroes. Never follow a scanned URL,
+   send a frame to the service or start a stock operation on recognition.
+3. On success stop the camera, check current access and show the matched box for
+   review. Confirm each stock change separately. Announce results without exposing
+   restricted fields or moving focus unexpectedly.
+4. On refusal, interruption, cancellation, unreadable content or unsupported decoding,
+   stop capture and show the manual alternative without clearing the form. Stop camera
+   tracks on leaving. A failed scan must be recoverable without a page reload.
+
+Test both codes and the keyboard path independently. Check permission prompts, a blocked
+module, interruption, loss of grant, focus restoration and fallback in both languages.
+See [rendered and phone observations](i0-labels.md#readback-after-browser-layout) and
+the [camera-free form](i0-labels.md#camera-free-box-lookup). The [synthetic stream trial](i0-camera.md)
+checks Stop, permission refusal, missing and late frames, keyboard fallback and
+access withdrawal independently of physical phone acceptance. Rechecked the chapter 11
+text field and chapter 03 light and dark tokens against the unchanged 1c baseline
+on 17 December 2026. A full-page lookup targets the result fragment. Keep a missed
+entry editable and link its visible correction to the field.
+
+## Article photos on a phone
+
+On 17 December 2026 @greluc approved this interaction for MED-05 and UI-01 in I3.
+Confirm each photo separately before transmission. The I0 trials have no camera access.
+
+1. In the article's photo section, offer separate, labelled actions to take a new
+   photo or select an existing file. Only a deliberate action starts capture.
+   Keep the inventory and article visible when returning from the camera.
+2. Offer review on the device, retake and cancel. Explain before sending that the
+   original may contain location data. Keep the shot local until the user confirms
+   adding it to this article. Do not send discarded frames or start a scanner.
+3. On success, announce the attachment, show it with the article's other photos and
+   allow another shot. Restore focus and preserve unrelated edits. On denial,
+   cancellation or a missing camera, keep file selection and keyboard access.
+   Show upload failures and let the user retry without attaching the photo twice.
+
+Start with a native HTML file control using `accept="image/*"` and
+`capture="environment"` to prefer the rear camera. Leave capture off the separate
+file picker. The [W3C HTML Media Capture recommendation](https://www.w3.org/TR/2018/REC-html-media-capture-20180201/)
+and [browser support notes](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/capture)
+were checked on 17 December 2026. A browser can ignore the preference. A file picker
+alone does not pass the [phone test](plan/04-roadmap.md#phone-photography).
+
+## Print and patterns requiring agreement
+
+Apply chapter 17 to labels. Print `print.ink` on `print.paper` (black on white) with
+physical dimensions in millimetres and type in points. Keep the short number legible
+beside the code. Check QR and Code 128 on A4 and rolls, including a physical scan.
+Exclude addresses, credentials and inventory contents from the code.
+Use the [same test card](i0-labels.md#continuous-62-mm-roll) on 62 mm stock with
+a 100 mm cut. Keep the four-millimetre page margins and both symbols at their
+original size. Rechecked chapter 17 against Spurwerk main on 17 December 2026.
+The upstream changes to the plan canvas do not affect printed labels.
+
+### Printer calibration
+
+On 17 December 2026 @greluc approved this LOC-05 and UI-01 interaction for I2.
+
+1. Select an editable A4 sheet or roll profile and a named printer profile. Offer
+   62 mm wide with a 100 mm cut as the first roll preset. Show units and actual
+   dimensions. Preserve A4 offsets and skipped positions separately from calibration.
+2. Offer a test print with the 50 × 10 mm control rectangle. Accept both measurements
+   by keyboard or touch. Let the user save calibration for the selected printer,
+   change it or reset it. Never apply one printer's calibration to another.
+3. Preview the resulting placement at the intended print size. Indicate the chosen
+   profile, calibration and number of labels. Check margins and quiet zones before
+   printing. Prevent clipping and explain any correction in text.
+4. Send both test and final prints through the browser print dialogue. The user
+   selects the matching printer and confirms each print. Cancellation leaves the
+   label identity, stock and saved settings intact. Depot never contacts a printer.
+
+## Conflict review
+
+On 17 December 2026 @greluc approved this UI-03 interaction. Show the saved
+base, the pending local edit and the current Depot value side by side on wide
+screens. Stack the same three labelled values in that order on phones. Group
+them by field and keep units, source and access restrictions visible where
+permitted. Make the same comparison available by keyboard and screen reader.
+
+For conflicting stock movements, start with no choice selected. Show both
+destinations only to authorised users. Require an explicit decision, recheck
+the current revision, occupancy and rights and confirm the movement separately.
+If the record changed again, refresh the comparison. Cancelling leaves the
+movement unposted and keeps the unsent edit available while access permits.
+
+The [offline rehearsal](i0-conflict.md) uses one wagon, two destinations and a
+separate confirmation. The 17 December 2026 recheck of the [Spurwerk design
+system](https://github.com/Spurwerk-HQ/Spurwerk/tree/ddd9e45dc42d376b07138c0baf2cffefe427d2ca6bbb035489a515dac4b14747/docs/design/system)
+found no change to the applicable 1c guidance.
+
+## Remaining patterns
+
+Before implementing a missing pattern, agree its interaction, states, accessibility and
+tests using chapter 08. Extend the design system first where a new component is needed.
+
+- Check the web equivalents of chapter 11’s unit conversion and stepping and chapter 12’s
+  interactive row navigation. A read-only table or a labelled input demonstrates only
+  part of those contracts. Agree any differences before adopting them.
+
+## Reference checks
+
+Checked on 2026-12-17 against the [HTML Living Standard on forms](https://html.spec.whatwg.org/multipage/forms.html),
+[WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/),
+[WCAG 2.2](https://www.w3.org/TR/2024/REC-WCAG22-20241212/) and
+[EN 301 549 V4.1.1, clause 9](https://www.etsi.org/deliver/etsi_en/301500_301599/301549/04.01.01_60/en_301549v040101p.pdf).
+The gallery checks cover selected risks. UI-04 applies to every web change.

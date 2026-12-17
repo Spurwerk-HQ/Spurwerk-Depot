@@ -1,0 +1,349 @@
+# I0 continuous integration
+
+> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-17.
+
+The [check workflow](../.github/workflows/check.yml) covers pull requests and pushes to
+`main`. Its only permission is read access to repository contents. Checkout fetches full
+history and removes its credentials before any project code runs. No step requests secrets,
+restores shared build output or publishes artefacts. See the [CI rules](development.md#development-environments-and-ci)
+and [GitHub security guidance](https://docs.github.com/en/actions/reference/security/secure-use).
+
+## Verified inputs
+
+On 17 December 2026 the following pins matched the latest stable upstream releases.
+The workflow records the full Action commit and the SHA-256 digest of each Linux x86-64
+archive from the [release asset metadata](https://docs.github.com/en/rest/releases/assets).
+For an update, resolve the release and commit or asset again, check the packaging and
+change the pins and this record together. Each download must match the pinned digest
+before extraction. A digest alone does not establish who built the binary.
+
+| Input | Evidence and scope |
+|---|---|
+| [actions/checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1) | [Pinned source](https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/src/git-source-provider.ts) detects the repository object format. Fail if Git reports anything other than `sha256`. |
+| [gitleaks v8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) | Scan [Git history](https://github.com/gitleaks/gitleaks/blob/v8.30.1/sources/git.go) with redaction. |
+| [actionlint v1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12) | Check workflow syntax. Its [runner list](https://github.com/rhysd/actionlint/blob/v1.7.12/rule_runner_label.go) recognises `ubuntu-24.04` and omits `ubuntu-26.04`. |
+| [zizmor v1.33.1](https://github.com/zizmorcore/zizmor/releases/tag/v1.33.1) | Audit workflows [offline](https://github.com/zizmorcore/zizmor/blob/v1.33.1/docs/usage.md). Online rules remain untested. |
+| [cargo-deny 0.22.3](https://github.com/EmbarkStudios/cargo-deny/releases/tag/0.22.3) | Use the [packaged executable](https://github.com/EmbarkStudios/cargo-deny/blob/0.22.3/.github/workflows/ci.yaml) through `cargo xtask check`. |
+
+The fixed [hosted runner label](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+`ubuntu-24.04` selects a maintained x86-64 image. Its
+[20261129.29.1 inventory](https://github.com/actions/runner-images/blob/a79b01f108e09c7f5e154fada80444ddde41db4e/images/ubuntu/Ubuntu2404-Readme.md)
+lists Git 2.56.1, PowerShell 7.6.10 and rustup 1.29.3. The image can change under that
+label. [rustup](https://rust-lang.github.io/rustup/overrides.html) installs the
+[project toolchain](../rust-toolchain.toml) with Clippy and rustfmt. The toolchain file includes
+`wasm32-unknown-unknown` before running the [locked alias](../.cargo/config.toml).
+[ADR-0004](adr/0004-i0-toolchain.md) limits Rust 1.100.1 to I0 development and tests.
+
+## Native Linux arm64
+
+The `arm64` job uses `ubuntu-24.04-arm`. On 17 December 2026 GitHub listed that
+[standard runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+for public and private repositories. Its
+[20261207.207.1 inventory](https://github.com/actions/runner-images/blob/45e98672e23dd58f9289702990981faf4cf9ecb9/images/ubuntu/Ubuntu2404-Arm64-Readme.md)
+lists Git 2.56.1, PowerShell 7.6.10 and rustup 1.29.3. The label is recognised by
+[actionlint 1.7.12](https://github.com/rhysd/actionlint/blob/v1.7.12/docs/checks.md).
+
+Both jobs share the pinned checkout, Git object format check and toolchain installation
+via [YAML aliases](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases).
+Require an ARM64 [runner](https://docs.github.com/en/actions/reference/workflows-and-actions/variables),
+an `aarch64` kernel and the native `aarch64-unknown-linux-gnu` rustc host. Run Clippy on all
+targets with warnings denied and [execute the workspace tests](https://doc.rust-lang.org/cargo/commands/cargo-test.html)
+for that explicit target using the committed lockfile. The existing `check` job retains the
+full x86-64 checks. Both jobs exercise single-binary images, both
+[PostgreSQL profiles](i0-postgres.md#profile-rehearsal) on private sockets and
+the [TLS reference checks](i0-postgres-tls.md) on container loopback.
+Verify the operating system
+and native architecture of the local image before starting the database.
+Record the first hosted result separately from the Windows cross-build evidence.
+
+### Separate application checks
+
+On 17 December 2026 the [Cargo resolver](https://doc.rust-lang.org/cargo/reference/resolver.html#features),
+[build](https://doc.rust-lang.org/cargo/commands/cargo-build.html) and
+[test](https://doc.rust-lang.org/cargo/commands/cargo-test.html) documentation were checked
+for package selection. Run a locked build and test for each workspace member marked
+`kind = "app"`, with a fresh Cargo invocation per action and package. This exposes
+missing features that another application can enable during the workspace run.
+
+Windows and the Linux amd64 job use `cargo xtask check`. The native arm64 job uses
+the same package selection via `cargo xtask check-apps` before the full workspace tests.
+Expect one gallery and one preview probe run in addition to the complete suite.
+Count these repeated tests separately when reporting coverage. The per-role
+musl image builds and container checks still run independently.
+
+For the [Rust driver](i0-driver.md#repeatable-driver-check), check the approved
+lock digest, lint the musl test target and build it with the matching native
+architecture. Select exactly one test executable from [Cargo JSON output](https://doc.rust-lang.org/cargo/reference/external-tools.html#compiler-messages).
+Run the seven guard tests on the host. Execute the ignored transaction case
+only in a dedicated container for each engine. Demand the independent psql
+balance before running the normal profiles in a different cluster.
+
+For the [TLS client](i0-driver-tls.md), verify the target and exact package
+revisions, check the locked graph, then lint and compile the native-trial
+feature offline after fetching its dependencies. Use the selected ignored
+tests only inside the fresh TLS container, alongside psql and OpenSSL.
+Require all three certificate phases on both engines.
+
+The [cross-host comparison](i0-reproducibility.md#cross-host-comparison)
+compares both probe targets on independent builders. Only the comparison
+job receives their digests. It needs no checkout, token permissions, external
+service, build cache or artefact upload.
+
+## Hosted evidence
+
+[Check Depot on f380c5b](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50040567695)
+passed on 17 December 2026 on runner 2.338.2, Ubuntu 24.04 image 20261129.29.1 and Git
+2.56.1. The SHA-256 object check, four archive digest checks, tool extraction, full-history
+gitleaks scan, actionlint, offline zizmor and locked workspace checks passed with 26 tests.
+The run did not exercise the contribution and minimum-version steps described below.
+
+For pull requests compare [base and head](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
+using [git rev-list](https://git-scm.com/docs/git-rev-list). Exclude the synthetic merge commit.
+Use the central [CLA roster](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/cla-signatures.md)
+and [CLA §11](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CLA.md#11-how-to-sign).
+Check the PR author's handle, each commit email under an individual CLA of version 1.1 or
+later and the exact author identity in the [DCO trailers](https://git-scm.com/docs/pretty-formats).
+An unavailable roster, unknown contributor or missing sign-off blocks the check. The entity
+list has no signatories. Entity contributions need a separate check before acceptance.
+No email addresses are printed. This check is separate from verifying signing keys.
+
+Use [Cargo metadata](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html) to read
+the common Rust floor. If it differs from the newer stable pin, install that exact minimum
+and build all targets with the committed lock file. Equal versions use the workspace check.
+Sources and the equal-version result were checked on 17 December 2026.
+
+The workflow also pulls the exact [PostgreSQL image](../crates/postgres-check/postgres-image.txt)
+for the [isolated transaction check](i0-postgres.md). The check runs against a disposable
+local container, using the hosted engine as a compatibility target. Use [Docker 29.10.2](https://github.com/moby/moby/releases/tag/docker-v29.10.2)
+as the reference engine. Record hosted compatibility separately.
+
+**BUILD-01 exception.** On 17 December 2026 the
+[hosted run at 0e12f52](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50045574566)
+passed the DCO and CLA checks for 13 commits, the Rust floor check, all 43 workspace
+tests and the PostgreSQL trial. GitHub supplied Docker 28.0.4. After that observation,
+@greluc authorised that exact preinstalled engine only for additional isolated I0
+PostgreSQL compatibility runs on the hosted runner. No build, release or deployment
+relies on it as a reference engine. Check the version before the pull. Block unreviewed
+versions. Recheck the upstream release and repeat the trial on change. Remove the
+exception when the runner moves to the reference version or I0 ends, whichever is first.
+
+## Hosted container approval
+
+On 17 December 2026 @greluc extended the I0 engine approvals to the
+[native offline installation trial](i0-native-install.md). Run it on both
+architectures after the database tests. Require Docker and rootless Podman
+on both hosts. Reuse the pinned local image as a separate signing tool under
+the [additional approval](i0.md#postgresql-test-tools). No database runs in
+the signing containers and the archive trial cannot pull images.
+
+The [JPEG reconstruction workflow](../.github/workflows/jpeg-study.yml) uses
+[separately approved extraction tools](i0-jxl.md#native-ci-trial) on the same
+two native runner types. Each matrix job verifies the exact archive and binary
+digests before placing the two tools in a local scratch image with the locked
+Rust probe. Keep the synthetic worker offline and discard the image after use.
+
+On 17 December 2026 @greluc extended the hosted I0 compatibility scope to the gallery,
+preview probe, separately approved synthetic JPEG XL tests and the nine isolated
+preview formats with preinstalled Docker
+28.0.4 on Linux amd64 and arm64. Rootless Podman 4.9.3 on those GitHub runners is also
+approved for additional isolated I0 compatibility tests. These limited BUILD-01 exceptions
+allow no system changes, privileged containers or worker networking. Recheck each engine
+before use. Review runner changes and repeat the trial on change. Retire each exception
+when the runner moves to the reference version or I0 ends, whichever comes first.
+Reference and deployment versions remain in the [container plan](i0-containers.md#outstanding-deployment-checks).
+
+The [amd64 inventory](https://github.com/actions/runner-images/blob/869a8c5bac4db14fb1aa56a3a3aa28db5b23e253/images/ubuntu/Ubuntu2404-Readme.md)
+and [arm64 inventory](https://github.com/actions/runner-images/blob/45e98672e23dd58f9289702990981faf4cf9ecb9/images/ubuntu/Ubuntu2404-Arm64-Readme.md)
+list both versions. The [arm64 rollout candidate 20261213.212.1](https://github.com/actions/runner-images/blob/d5dc013e438e1d1ab1aea0b28888875be066469c/images/ubuntu/Ubuntu2404-Arm64-Readme.md)
+also lists both, with PowerShell 7.6.11. GitHub marked that image as a pre-release on
+the review date. Record the actual runner and engine versions for the
+[single-binary checks](i0-containers.md#native-hosted-compatibility-trials).
+The compatibility checks do not install engines or pull runtime images. The PostgreSQL
+trial retains its separate approved Docker pull. Stage the platform in
+a temporary local archive for rootless Podman after checking its version
+and host mode. Remove the archive even on failure. The [database trial](i0-postgres.md#hosted-platforms)
+selects only the matching reviewed configuration ID. JPEG XL tool admission remains subject to
+[its own checks](i0-jxl.md#verified-inputs).
+
+## Negative checks
+
+On 17 December 2026 a temporary archive of c73be7b passed the workflow's SHA-256
+comparison against its recorded digest. Changing one byte made the same comparison
+throw before extraction. No download or installer was needed for the test. In a separate
+clean extraction, changing the equipment component to layer 5 made `cargo xtask check`
+exit with status 1 and identify the invalid layer. The hosted Docker version condition
+accepted only the two expected versions in a trial with those, two other versions and
+empty output.
+
+After the full-history scan, run a separate [gitleaks example](https://github.com/gitleaks/gitleaks/blob/v8.30.1/README.md)
+with a temporary rule matching an ordinary public sentence removed from the original
+README. Require a dedicated finding status and [redaction](https://github.com/gitleaks/gitleaks/blob/v8.30.1/report/finding.go)
+in captured output. Never print the scan details. Check an invalid workflow in the runner
+temporary directory. Require the unexpected step key and
+[actionlint status 1](https://github.com/rhysd/actionlint/blob/v1.7.12/docs/usage.md#exit-status).
+A tool failure cannot stand in for either expected finding. The regular scan and lint jobs
+keep their original rules.
+
+## Repository scanning
+
+On 17 December 2026 @greluc approved activation of GitHub secret scanning and
+push protection on the public Depot repository at no extra cost. Both are included
+in the [public repository features](https://docs.github.com/en/code-security/getting-started/github-security-features).
+The [repository metadata](https://docs.github.com/en/rest/repos/repos#get-a-repository)
+reported both `secret_scanning` and `secret_scanning_push_protection` enabled after
+activation. No plan, organisation policy or other repository setting was changed.
+This checks configuration only. Keep the separate history scan and synthetic
+redaction test in CI.
+
+## Outstanding evidence
+
+- Demonstrate a separate minimum-version
+  build once the project's stable pin exceeds its floor.
+- Confirm [daily scheduling](i0-updates.md) on main. Track independent builds beyond the
+  [debug experiment](i0-reproducibility.md), release signatures, SBOM and
+  remaining [BUILD-01–04 evidence](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
+  separately. This workflow grants no release or deployment authority.
+
+## Native preview checks
+
+On 17 December 2026 @greluc approved the nine-format extension of the isolated
+[hosted container trial](#hosted-container-approval). The [JPEG workflow](../.github/workflows/jpeg-study.yml)
+builds one locked musl executable per trial on each native host. Check the
+[registry version and digest rules](i0-updates.md#preview-trial-workspaces) on change.
+The compiler, operating system and Docker guards also apply to these builds.
+
+Run each programme as UID and GID 65532 in a fresh read-only image, with a private cgroup
+namespace, no added mounts, no network, no proxy settings, no capabilities, no new
+privileges, no swap and a 16-task limit. Verify the imported platform and remove each
+temporary image even on failure. No image, test input or preview is published.
+
+| Isolated trial | CPU / memory | Required result per native platform |
+|---|---|---|
+| [Raster](i0-raster.md#native-linux-trial) | 0.1 CPU / 64 MiB | Six PNG previews, 26 refusals, originals intact and metadata absent |
+| [JPEG XL](i0-jxl-preview.md#native-preview-worker) | 1 CPU / 256 MiB | Nine independently generated containers, exact input digest and 86,400 matching RGB bytes |
+| [HEIC and AVIF](i0-heif.md#combined-ci-trial) | 1 CPU / 512 MiB | Four previews, two refusals and positive wall time, CPU time and peak memory counters |
+
+The [OxideAV comparison](i0-jxl-alternatives.md#isolated-rgb-comparison)
+uses a separate binary and output digest with the same JPEG XL input hash and
+resource settings. Only the two JPEG XL images contain a separate input file. The other workers create
+their fixtures in memory. Treat the results as format and resource evidence for
+these inputs. Browser delivery, device coverage and production approval are separate.
+
+### Host deadline check
+
+The [native preview workflow](../.github/workflows/jpeg-study.yml) builds an
+[external supervisor](../crates/xtask/src/offline/watch.rs) for the approved
+Linux hosts. It accepts a full local image ID and a fixed list of synthetic
+programs and arguments. Only the supervisor can contact the Docker socket.
+Use the same [isolation flags](../crates/xtask/src/offline.rs) as the installation
+trial with the registered CPU and memory settings for each decoder. The
+worker has no mounts, network access, extra capabilities or writable root.
+
+1. [Create](https://docs.docker.com/reference/cli/docker/container/create/)
+   a new container without starting it. Record the full container ID.
+2. [Start attached](https://docs.docker.com/reference/cli/docker/container/start/)
+   with a monotonic timer on the host. Allow 120 seconds including start
+   and exit for each raster run, nine-image JPEG XL batch or individual
+   [HEIF input](i0-heif.md#combined-ci-trial). Run the five HEIF inputs
+   serially in separate containers. The two large grids cannot borrow
+   time from one another. No worker progress signal can extend the deadline.
+3. Poll at intervals of at most 25 ms. Reject late completions and
+   [terminate](https://docs.docker.com/reference/cli/docker/container/kill/)
+   an outstanding container at the deadline. A normal result requires both
+   a successful client exit and a stopped container with exit code zero
+   and no out-of-memory kill. Check the programme output before accepting it.
+4. [Remove](https://docs.docker.com/reference/cli/docker/container/rm/)
+   only the container created by this invocation. Require its ID to be
+   absent before reporting success. Keep the workflow timeout as a separate
+   limit for runner or engine failure.
+
+For the negative control the raster worker checks its limits, flushes a
+single readiness marker and waits for 30 seconds. Set a three-second host
+deadline. Require a running process at expiry, a successful kill of that
+exact ID, a failed attached process, exit code 137, no out-of-memory kill,
+successful removal and the expected marker. An early crash or an ordinary
+late result fails this control. This CI check assumes a responsive engine.
+It does not authorise the service to mount the engine socket.
+
+On 17 December 2026 [both native jobs](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50131052800)
+at `7fd0225` confirmed readiness, termination with exit 137 without a memory
+kill and removal of the stalled worker. Both completed the [textured and
+striped cases](i0-raster-memory.md#native-textured-results). The three-second
+control exercises the supervisor. The [I0 preview budget](i0.md#first-preview-budget)
+remains 120 seconds per job, including the final publication check.
+
+### Preview resource measurements
+
+Corrected 2026-12-17. The first hosted runs used separate runners for the
+[enforcement experiment](i0-containers.md#task-and-scratch-enforcement) and
+the preview checks. Their results below cannot confirm enforcement on the
+decoding host. Require the combined test in a disposable container on the
+same Docker host before running any codec. At 0.1 CPU, 64 MiB with no swap,
+16 tasks and 1 MiB scratch space, require the expected memory kill and
+refusal at the unverified privilege check. This verifies the host at the
+probe settings. It cannot grant worker admission or measure enforcement at
+every decoder budget.
+
+All three workers use [one measurement module](../crates/preview-probe/measurement.rs).
+Check the selected CPU quota and 100,000 µs period, memory ceiling, swap prohibition,
+private cgroup root, task ceiling and single active task at the start and before
+accepting the result. A mismatch fails the trial. Keep each small raster batch
+and each nine-image JPEG XL batch below 120 seconds. Check each HEIF case
+separately against the same deadline. A late result fails even if the pixels match.
+The in-process check runs when processing returns. The
+[independent deadline check](#host-deadline-check) also bounds a stalled worker.
+
+Require a single positive elapsed time in microseconds, CPU usage in microseconds
+and peak memory in bytes. Use [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+`cpu.stat` and `memory.peak` from the worker's fresh cgroup. Reject a missing or
+ambiguous counter and a peak above the configured limit. Wall time starts after
+the initial settings check and ends at the final check after reading both
+counters. The kernel counters include process startup up to
+sampling before output. HEIF counters cover one synthetic file including
+generation. The multi-image tests give batch costs only.
+
+Keep JPEG XL statistics separate from the [binary stream](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_redirection?view=powershell-7.6#redirecting-output-from-native-commands)
+using PowerShell's two redirections. Check the RGB digest and the single diagnostic
+line independently. Raster and HEIF append counters to their text summaries.
+References checked 17 December 2026.
+
+## Native preview results
+
+[Both jobs at 8c5417a](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50092255765)
+passed on 17 December 2026 with Docker 28.0.4. The two hosts produced six fresh PNGs
+apiece and rejected all 26 raster controls. Both JPEG XL outputs matched the same
+86,400-byte reference, SHA-256 `762351c208b70b8447f8cffd4f17bd9ff0f620c01d3456d9916af2e83e1ccff1`.
+
+| Host | HEIC and AVIF previews / refusals | Elapsed µs | CPU µs | Peak bytes |
+|---|---:|---:|---:|---:|
+| [Linux amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50092255765/job/154441299503) | 4 / 2 | 89,028,389 | 89,038,712 | 17,743,872 |
+| [Linux arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50092255765/job/154441298891) | 4 / 2 | 157,293,103 | 157,286,935 | 17,162,240 |
+
+These baseline times cover six serial checks on five files in each debug worker. The 120-second limit applies
+to each case. Both hosts reached 250,000,000 pixels through a tiled grid.
+Do not extrapolate its memory use to arbitrary 250 MP images.
+
+### Same-host results
+
+On 17 December 2026 [both native jobs at 68cd37d](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624)
+confirmed the combined enforcement check before running the first codec. All six
+batches passed the resource and output checks. The JPEG XL RGB digest above was
+unchanged. Both raster workers still rejected all 26 controls. Each HEIF run
+returned four previews and two expected refusals. Each individual job completed
+within the 120-second limit, including when a batch took longer in total.
+
+| Host | Batch | Elapsed µs | CPU µs | Peak bytes |
+|---|---|---:|---:|---:|
+| [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481799340) | HEIC and AVIF | 127,002,240 | 127,015,380 | 17,653,760 |
+| [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481799340) | JPEG XL | 2,009,144 | 2,031,565 | 10,018,816 |
+| [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481799340) | Six raster formats | 86,843 | 33,080 | 4,354,048 |
+| [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481798678) | HEIC and AVIF | 156,547,460 | 156,543,438 | 17,158,144 |
+| [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481798678) | JPEG XL | 2,343,260 | 2,357,023 | 9,580,544 |
+| [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481798678) | Six raster formats | 59,907 | 23,827 | 3,825,664 |
+
+These figures describe the locked debug executables and synthetic inputs only.
+The JPEG XL sample has at most 1,024 pixels per side. The initial raster
+fixtures are 32 × 16 pixels. A [separate memory trial](i0-raster-memory.md)
+decodes a 12 MP JPEG and refuses a 200 MP canvas under the same 64 MiB limit.
+Run it in a fresh container on each architecture. Keep production budgets open
+until more representative scenes and profiles have been measured.

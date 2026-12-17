@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Closed set of local gallery routes.
+
+use crate::catalogue::Language;
+use crate::sample::Locomotive;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Selection {
+    All(Locomotive),
+    Fitted,
+}
+
+impl Selection {
+    pub(super) fn selected(self) -> Option<Locomotive> {
+        match self {
+            Self::All(item) => Some(item),
+            Self::Fitted => self.results().next(),
+        }
+    }
+
+    pub(super) fn results(self) -> impl Iterator<Item = Locomotive> {
+        Locomotive::ALL.into_iter().filter(move |item| match self {
+            Self::All(_) => true,
+            Self::Fitted => item.drive().is_fitted(),
+        })
+    }
+
+    pub(super) fn name(self, language: Language) -> String {
+        let suffix = match self {
+            Self::All(Locomotive::Standard) => "",
+            Self::All(Locomotive::Modified) => "-002",
+            Self::Fitted => "-fitted",
+        };
+        format!("{}{suffix}.html", language.tag())
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Destination {
+    Layout,
+    Workshop,
+}
+
+impl Destination {
+    pub(super) const ALL: [Self; 2] = [Self::Layout, Self::Workshop];
+
+    pub(super) const fn slug(self) -> &'static str {
+        match self {
+            Self::Layout => "layout",
+            Self::Workshop => "workshop",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum MovementReview {
+    Pending,
+    Confirm(Destination),
+    Result(Destination),
+}
+
+impl MovementReview {
+    fn all() -> impl Iterator<Item = Self> {
+        let decisions = Destination::ALL
+            .into_iter()
+            .flat_map(|choice| [Self::Confirm(choice), Self::Result(choice)]);
+        std::iter::once(Self::Pending).chain(decisions)
+    }
+
+    pub(super) fn name(self, language: Language) -> String {
+        let tag = language.tag();
+        match self {
+            Self::Pending => format!("{tag}-move.html"),
+            Self::Confirm(choice) => format!("{tag}-move-{}.html", choice.slug()),
+            Self::Result(choice) => format!("{tag}-move-{}-result.html", choice.slug()),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Page {
+    Vehicle {
+        language: Language,
+        selection: Selection,
+    },
+    Movement {
+        language: Language,
+        review: MovementReview,
+    },
+}
+
+impl Page {
+    pub(super) fn all() -> impl Iterator<Item = Self> {
+        Language::ALL.into_iter().flat_map(|language| {
+            let vehicles = Locomotive::ALL
+                .into_iter()
+                .map(Selection::All)
+                .chain([Selection::Fitted])
+                .map(move |selection| Self::Vehicle {
+                    language,
+                    selection,
+                });
+            let movements =
+                MovementReview::all().map(move |review| Self::Movement { language, review });
+            vehicles.chain(movements)
+        })
+    }
+
+    pub(super) fn named(name: &str) -> Option<Self> {
+        Self::all().find(|page| page.name() == name)
+    }
+
+    pub(super) fn name(self) -> String {
+        match self {
+            Self::Vehicle {
+                language,
+                selection,
+            } => selection.name(language),
+            Self::Movement { language, review } => review.name(language),
+        }
+    }
+}

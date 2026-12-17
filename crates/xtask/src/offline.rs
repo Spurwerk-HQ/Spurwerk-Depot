@@ -1,0 +1,289 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Native installation of isolated Depot image archives.
+
+mod container;
+mod images;
+mod proof;
+#[cfg(test)]
+mod tests;
+mod tool;
+pub(super) mod watch;
+
+use std::env;
+use std::fmt::Write as _;
+use std::fs;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use images::{Archive, Role};
+use tool::{Tool, isolated};
+
+use crate::CheckResult;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Engine {
+    Docker,
+    Podman,
+}
+
+impl Engine {
+    fn command(self) -> Command {
+        match self {
+            Self::Docker => docker(),
+            Self::Podman => {
+                let mut command = Command::new("podman");
+                command.arg("--remote=false");
+                command
+            }
+        }
+    }
+
+    fn verify(self) -> CheckResult {
+        let version = match self {
+            Self::Docker => checked(docker().args(["version", "--format", "{{.Server.Version}}"]))?,
+            Self::Podman => {
+                let rootless = checked(self.command().args([
+                    "info",
+                    "--format",
+                    "{{.Host.Security.Rootless}}",
+                ]))?;
+                if rootless != "true" {
+                    return Err("expected rootless Podman".into());
+                }
+                checked(
+                    self.command()
+                        .args(["version", "--format", "{{.Client.Version}}"]),
+                )?
+            }
+        };
+        if !self.reviewed(&version) {
+            return Err("unreviewed container engine".into());
+        }
+        Ok(())
+    }
+
+    fn reviewed(self, version: &str) -> bool {
+        matches!(
+            (self, version),
+            (Self::Docker, "28.0.4") | (Self::Podman, "4.9.3")
+        )
+    }
+}
+
+fn restrict(command: &mut Command, engine: Engine, cpu: &str, memory_mib: u16) {
+    command
+        .args([
+            "--network=none",
+            "--pull=never",
+            "--read-only",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--cgroupns=private",
+            "--pids-limit=16",
+        ])
+        .arg(format!("--cpus={cpu}"))
+        .arg(format!("--memory={memory_mib}m"))
+        .arg(format!("--memory-swap={memory_mib}m"))
+        .arg(format!("--user={}", images::USER));
+    match engine {
+        Engine::Docker => clear_proxies(command),
+        Engine::Podman => {
+            command.args([
+                "--read-only-tmpfs=false",
+                "--http-proxy=false",
+                "--image-volume=ignore",
+            ]);
+        }
+    }
+}
+
+fn clear_proxies(command: &mut Command) {
+    for proxy in [
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "FTP_PROXY",
+        "ALL_PROXY",
+        "NO_PROXY",
+    ] {
+        command.arg(format!("--env={proxy}="));
+        command.arg(format!("--env={}=", proxy.to_ascii_lowercase()));
+    }
+}
+
+fn docker() -> Command {
+    let mut command = Command::new("docker");
+    command.arg("--host=unix:///var/run/docker.sock");
+    command
+}
+
+fn checked(command: &mut Command) -> CheckResult<String> {
+    let output = command.output()?;
+    if !output.status.success() {
+        return Err(format!(
+            "{} failed with {}",
+            command.get_program().display(),
+            output.status
+        )
+        .into());
+    }
+    Ok(String::from_utf8(output.stdout)?.trim().to_owned())
+}
+
+fn finish<T>(result: CheckResult<T>, cleanup: CheckResult) -> CheckResult<T> {
+    match (result, cleanup) {
+        (Ok(value), Ok(())) => Ok(value),
+        (Err(error), Err(other)) => Err(format!("{error}. Cleanup failed: {other}").into()),
+        (Err(error), Ok(())) | (Ok(_), Err(error)) => Err(error),
+    }
+}
+
+fn platform() -> CheckResult<&'static str> {
+    match (env::consts::ARCH, env::var("RUNNER_ARCH")?.as_str()) {
+        ("x86_64", "X64") => Ok("linux/amd64"),
+        ("aarch64", "ARM64") => Ok("linux/arm64"),
+        _ => Err("expected a matching native CI architecture".into()),
+    }
+}
+
+fn runner_temp() -> CheckResult<PathBuf> {
+    let root = PathBuf::from(env::var_os("RUNNER_TEMP").ok_or("missing CI temporary directory")?);
+    if !root.is_absolute() || !root.is_dir() || root.canonicalize()? != root {
+        return Err("expected an absolute, canonical runner directory".into());
+    }
+    Ok(root)
+}
+
+fn approved_host(actions: &str, environment: &str) -> bool {
+    actions == "true" && environment == "github-hosted"
+}
+
+fn require_host() -> CheckResult {
+    if !cfg!(target_os = "linux")
+        || !approved_host(
+            &env::var("GITHUB_ACTIONS")?,
+            &env::var("RUNNER_ENVIRONMENT")?,
+        )
+    {
+        return Err("isolated containers require the approved Linux CI hosts".into());
+    }
+    Engine::Docker.verify()
+}
+
+pub(super) fn run() -> CheckResult {
+    require_host()?;
+    let source = runner_temp()?;
+    Engine::Podman.verify()?;
+    let actual = checked(docker().args([
+        "image",
+        "inspect",
+        "--format",
+        "{{.Os}}/{{.Architecture}}",
+        tool::IMAGE.trim(),
+    ]))?;
+    if actual != platform()? {
+        return Err("unexpected signing tool platform".into());
+    }
+    let root = source.join("depot-offline-images");
+    let directory = fs::DirBuilder::new();
+    #[cfg(unix)]
+    let directory = {
+        use std::os::unix::fs::DirBuilderExt;
+
+        let mut builder = directory;
+        builder.mode(0o700);
+        builder
+    };
+    directory.create(&root)?;
+    let result = stage(&source, &root).and_then(|()| isolated(|tool| install(&root, tool)));
+    finish(result, cleanup(&root))
+}
+
+const INPUTS: [&str; 2] = ["gallery.tar", "preview-probe.tar"];
+
+fn stage(source: &Path, root: &Path) -> CheckResult {
+    for name in INPUTS {
+        let input = source.join(name);
+        tool::require_archive(&input)?;
+        fs::copy(input, root.join(name))?;
+    }
+    Ok(())
+}
+
+fn cleanup(root: &Path) -> CheckResult {
+    for name in INPUTS
+        .into_iter()
+        .chain(["gallery.image.tar", "preview-probe.image.tar"])
+    {
+        let path = root.join(name);
+        if path.try_exists()? {
+            fs::remove_file(path)?;
+        }
+    }
+    Ok(fs::remove_dir(root)?)
+}
+
+fn install(root: &Path, digests: &Tool) -> CheckResult {
+    let archives = [
+        images::save(root, Role::Gallery, digests)?,
+        images::save(root, Role::Preview, digests)?,
+    ];
+    let signed = inventory(&archives, digests)?;
+    proof::prove(&signed)?;
+    let mut report = io::stdout().lock();
+    writeln!(
+        report,
+        "Verified the offline ML-DSA inventory and rejected both modified inputs."
+    )?;
+    for engine in [Engine::Docker, Engine::Podman] {
+        install_pair(
+            &archives,
+            &signed,
+            || inventory(&archives, digests),
+            |archive| archive.exercise(engine),
+        )?;
+        writeln!(
+            report,
+            "Offline {engine:?} installation passed for both roles on {}.",
+            platform()?
+        )?;
+    }
+    Ok(())
+}
+
+fn install_pair<T>(
+    archives: &[T; 2],
+    signed: &[u8],
+    mut inventory: impl FnMut() -> CheckResult<Vec<u8>>,
+    mut load: impl FnMut(&T) -> CheckResult,
+) -> CheckResult {
+    for archive in archives {
+        verify_inventory(signed, &inventory()?)?;
+        load(archive)?;
+    }
+    Ok(())
+}
+
+fn inventory(archives: &[Archive; 2], digests: &Tool) -> CheckResult<Vec<u8>> {
+    let mut listing = format!("Depot I0\t{}\t{}\n", platform()?, tool::IMAGE.trim());
+    for archive in archives {
+        let file = archive.path();
+        let name = file
+            .file_name()
+            .and_then(|value| value.to_str())
+            .ok_or("invalid archive name")?;
+        let length = file.metadata()?.len();
+        let hash = digests.sha256(file)?;
+        writeln!(listing, "{name}\t{length}\t{hash}\t{}", archive.config())?;
+    }
+    Ok(listing.into_bytes())
+}
+
+fn verify_inventory(signed: &[u8], observed: &[u8]) -> CheckResult {
+    if signed.is_empty() || signed != observed {
+        return Err("offline archive inventory changed".into());
+    }
+    Ok(())
+}

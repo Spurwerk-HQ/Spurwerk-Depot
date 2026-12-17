@@ -24,11 +24,17 @@ Depot owns its local users and inventory permissions. A server may also accept s
 | Preset | Ordinary actions | Additional grants needed |
 |---|---|---|
 | Viewer | Browse permitted objects and available counts | Exact location, price, originals and export |
-| Storekeeper | Viewer plus stocktake and movements for assigned locations | Delete, price changes, administration |
-| Editor | Maintain articles, objects, equipment and permitted media | Financial details, sensitive documents, bulk export |
+| Storekeeper | Viewer plus stocktake and movements for assigned locations. Check the slot number, occupancy and expected stock at each assigned slot. | Other locations, movement history, deletion, price changes, administration |
+| Editor | Maintain articles, objects, equipment and permitted media. Check available quantities of permitted articles. | Financial details, sensitive documents, bulk export |
 | Inventory owner | Full rights within the owned inventory, including membership, grants and recovery. The first private inventory starts with its owner alone. | Host operation and other inventories |
 | Instance administrator | Configure service, backups, updates and local users | Application access to each inventory is explicit. Host administrators remain trusted at machine level. |
 | Paired installation | Acts only within the intersection of user rights and device grants | Separate grants for creation, editing, movement, locations, maintenance, media and custom fields. Finance and warranty grants are read-only in Spurwerk. No hardware rights exist here. |
+
+Only the inventory owner can delegate custom field definition rights under EXT-01.
+A delegate cannot pass them on. Field values retain their own restrictions.
+[In-memory decisions](../i0-trust.md#inventory-role-trial) use current membership
+within one inventory. A stocktake assignment grants no general location
+or movement history access.
 
 **Local authority and external sign-in.** OpenID Connect (OIDC) is optional. Configure each
 trusted issuer independently, including its client registration, permitted HTTPS endpoints
@@ -194,7 +200,7 @@ An operator's cluster recovery policy remains separate.
 
 Compare the two Depot workloads separately. Measure compressed and installed size, start time, peak memory for HEIC and JPEG XL, package and native dependency inventory, known advisories, patch turnaround and restoration. Prefer the smallest maintainable candidate that passes every functional and confinement check. Reject a worker that can reach the network or read unrelated records, regardless of image size.
 
-Sources checked on 17 December 2026 include [Distroless](https://github.com/GoogleContainerTools/distroless), [Docker scratch](https://docs.docker.com/build/building/base-images/), [Docker Hardened Images](https://docs.docker.com/dhi/), [Docker runtime controls](https://docs.docker.com/reference/cli/docker/container/run), [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/) and [Podman runtime controls](https://docs.podman.io/en/latest/markdown/podman-run.1.html). This is a feasibility assessment. No candidate image was built or measured. Review [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) distribution and offline installation separately (checked 2026-12-17).
+Sources checked on 17 December 2026 include [Distroless](https://github.com/GoogleContainerTools/distroless), [Docker scratch](https://docs.docker.com/build/building/base-images/), [Docker Hardened Images](https://docs.docker.com/dhi/), [Docker runtime controls](https://docs.docker.com/reference/cli/docker/container/run), [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/) and [Podman runtime controls](https://docs.podman.io/en/latest/markdown/podman-run.1.html). Corrected 2026-12-17. [Scratch probes](../i0-containers.md#single-binary-scratch-trials) and [Distroless trials](../i0-distroless.md) provide initial measurements. Complete service images, the DHI comparison and base selection remain open. Review [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) distribution and offline installation separately (checked 2026-12-17).
 
 ## 8. Version and supply-chain policy
 
@@ -222,17 +228,21 @@ and a rejected altered manifest with synthetic test material. Review the standar
 container, maintained tooling and any extra supply-chain exception before adoption. Keep
 the operator's release keys and release approval outside this plan.
 
+Corrected 2026-12-17. [Hosted CI](../i0-ci.md#hosted-evidence) has exercised checkout,
+the Rust checks and the isolated PostgreSQL trial. The approved Docker 28.0.4 exception
+applies only to the extra I0 compatibility run on GitHub.
+
 ### Dated feasibility snapshot
 
 These are candidates checked on 17 December 2026. Registry values were checked against crates.io and upstream project information. They are not implementation pins. Re-resolve all versions, including indirect dependencies, when implementation is approved.
 
 | Candidate | Observed stable release | Verification and open question |
 |---|---|---|
-| Rust | 1.100.1 | [Rust releases](https://blog.rust-lang.org/releases/). Honour the organisation's 1.101 floor (O-76). Before creating the workspace verify that a stable toolchain meeting the floor is available. |
+| Rust | 1.100.1 | [Rust releases](https://blog.rust-lang.org/releases/). [Depot ADR-0004](../adr/0004-i0-toolchain.md) permits this pin for I0 development and tests only until 1.101 is stable. Release builds remain blocked. |
 | HTTP and async | axum 0.8.9, tokio 1.54.2 | [axum registry](https://crates.io/crates/axum), [upstream](https://github.com/tokio-rs/axum/releases), [Tokio registry](https://crates.io/crates/tokio), [upstream](https://github.com/tokio-rs/tokio/releases). Check minimum features and cancellation. |
 | TLS | rustls 0.23.49 | [Registry](https://crates.io/crates/rustls), [upstream release](https://github.com/rustls/rustls/releases/tag/v%2F0.23.49), [groups](https://docs.rs/rustls/latest/rustls/crypto/aws_lc_rs/kx_group/index.html). Verify the strict profile explicitly. The [AWS-LC](https://github.com/aws/aws-lc) provider requires native-code review. |
 | Database | PostgreSQL 19.0 and tokio-postgres 0.7.19 | [PostgreSQL versions](https://www.postgresql.org/support/versioning/), [driver registry](https://crates.io/crates/tokio-postgres/0.7.19) and [upstream manifest](https://github.com/rust-postgres/rust-postgres/blob/tokio-postgres-v0.7.19/tokio-postgres/Cargo.toml). PostgreSQL is decided. Qualify the driver, TLS integration, server support matrix and image digests in I0. |
 | Images | image 0.25.10, jxl 0.8.0 | [image registry](https://crates.io/crates/image), [project](https://github.com/image-rs/image), [jxl registry](https://crates.io/crates/jxl), [project releases](https://github.com/libjxl/jxl-rs/releases). Verify enabled formats, resource budgets and codec licences separately. |
-| CI checkout | actions/checkout v7.0.1 | [Releases](https://github.com/actions/checkout/releases). Resolve and verify the full commit ID before use. No workflow or image has been adopted. |
+| CI checkout | actions/checkout v7.0.1 | [Releases](https://github.com/actions/checkout/releases). The [I0 workflow](../i0-ci.md) pins the verified commit. [Hosted checks](../i0-ci.md#hosted-evidence) passed. Deployment images remain open. |
 
 Use the [Google Rust Style Guide](https://google.github.io/styleguide/rustguide.html) as required by the project, [Cargo locked builds](https://doc.rust-lang.org/cargo/commands/cargo-build.html), [GitHub secure use](https://docs.github.com/en/actions/reference/security/secure-use) and [Docker digest pinning](https://docs.docker.com/build/building/best-practices/). The installed application must not contact these services.

@@ -13,9 +13,9 @@ boundary. Never relax a hard rule to make a check pass.
    affected plan section. For shared work, check the current
    [Spurwerk ADRs](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/adr/README.md)
    and [owner decisions](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/open-points.md).
-2. The owner confirmed the plan. Starting implementation still requires a separate instruction.
-   There is no Cargo workspace, build command or CI workflow yet. Check the actual tree before
-   claiming commands, paths or dependencies exist. I0 is Depot's first technical milestone.
+2. The owner authorised implementation starting with I0. Follow the [I0 evidence](docs/i0.md).
+   Use synthetic fixtures only. Production deployment, the Spurwerk connection and external
+   writes retain their separate approval gates.
 3. For Rust work, read the [Google Rust Style Guide](https://google.github.io/styleguide/rustguide.html)
    fresh from that page. Exclude rules marked `[chrome]` and other platform-specific rules
    outside Depot. Only @greluc can approve a specific deviation. Record it in a Depot ADR.
@@ -34,7 +34,8 @@ boundary. Never relax a hard rule to make a check pass.
 - Use British English with -ise for repository prose, UI source texts, commits, issues and PRs.
   Keep translated catalogues and guides in their target language. Preserve verbatim texts.
 - Follow the [Rust and architecture rules](docs/development.md#rust-and-architecture).
-  Rust 2024, stable only, minimum 1.101 when released and verified. Forbid unsafe code in
+  Rust 2024, stable only. [ADR-0004](docs/adr/0004-i0-toolchain.md) permits 1.100.1 for I0
+  until 1.101 is stable. No release builds under the exception. Forbid unsafe code in
   our crates. Inherit the workspace lints and deny warnings. Keep failures typed and
   responsibilities small. Write the failing test before domain logic and fixes.
 - Write application code and build tooling in Rust. Render HTML on the server and use Rust
