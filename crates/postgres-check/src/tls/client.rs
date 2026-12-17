@@ -114,14 +114,7 @@ pub(super) fn confirm(cluster: &Cluster, database: &str, trust: Identity) -> Tri
         let output = connect(cluster, database, login, trust, None)?;
         let result = std::str::from_utf8(&output.stdout)?.trim();
         let role = login.role();
-        let create = match login {
-            Login::Migration => "t",
-            Login::Runtime => "f",
-        };
-        let expected = format!(
-            "{database}|{role}|{role}|cert:CN={role}|off|127.0.0.1|127.0.0.1|t|TLSv1.3|\
-             /CN={role}|/CN=client-ca|t|t|{create}"
-        );
+        let expected = login.expected_session(database);
         if !output.status.success() || result != expected {
             return Err(format!("unverified PostgreSQL TLS login for {database} as {role}").into());
         }

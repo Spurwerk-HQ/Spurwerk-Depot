@@ -9,20 +9,9 @@ use std::process::{Child, ChildStdout, Stdio};
 use super::Trial;
 use super::cluster::Cluster;
 
-#[derive(Clone, Copy, Debug)]
-pub(super) enum Login {
-    Migration,
-    Runtime,
-}
+mod login;
 
-impl Login {
-    pub(super) const fn role(self) -> &'static str {
-        match self {
-            Self::Migration => "depot_owner",
-            Self::Runtime => "depot_runtime",
-        }
-    }
-}
+pub(super) use login::Login;
 
 pub(super) struct Session {
     child: Child,

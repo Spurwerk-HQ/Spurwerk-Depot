@@ -16,8 +16,8 @@ GCC 13, binutils, libc6 and development package records for the proposed
 separate TLS trial. The Ubuntu 24.04 [amd64](https://github.com/actions/runner-images/blob/869a8c5bac4db14fb1aa56a3a3aa28db5b23e253/images/ubuntu/Ubuntu2404-Readme.md)
 and [arm64](https://github.com/actions/runner-images/blob/d5dc013e438e1d1ab1aea0b28888875be066469c/images/ubuntu/Ubuntu2404-Arm64-Readme.md)
 inventories checked on 17 December 2026 list the compiler selector package.
-Use the architecture-specific package revision for review. The inventory
-does not run a C compilation or approve any new tool.
+Use the architecture-specific package revision for review. Before compiling the TLS client, compare these records to the
+[approved package versions](i0-driver-tls.md#native-toolchain).
 
 ## Approved scope
 
@@ -29,7 +29,9 @@ whichever comes first. Review any change before rerunning. Use synthetic data, t
 that container and no networking. No deployed service, real database, TLS provider,
 Spurwerk adapter, release build or change to Depot’s dependency graph.
 The separate [psql TLS reference check](i0-postgres-tls.md) runs only in the
-`--tls` profile trial. The Rust client never joins that container or uses its keys.
+`--tls` profile trial. The peer client never joins that container or uses its keys.
+The [separate Rust TLS trial](i0-driver-tls.md) has its own lock, tool
+approvals and native Linux restrictions.
 
 ### BUILD-01 version exceptions
 

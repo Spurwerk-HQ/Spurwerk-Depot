@@ -44,9 +44,12 @@ fn main() -> CheckResult {
 const CAMERA_TRIAL: &str = "crates/label-check/browser/Cargo.toml";
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 
-const ISOLATED_MANIFESTS: [(&str, &str); 6] = [
+const TLS_TRIAL: &str = "crates/postgres-check/tls-driver/Cargo.toml";
+
+const ISOLATED_MANIFESTS: [(&str, &str); 7] = [
     (CAMERA_TRIAL, "deny.toml"),
     ("crates/postgres-check/driver/Cargo.toml", "deny.toml"),
+    (TLS_TRIAL, "crates/postgres-check/tls-driver/deny.toml"),
     ("crates/jxl-check/independent/Cargo.toml", "deny.toml"),
     ("crates/preview-probe/raster/Cargo.toml", "deny.toml"),
     ("crates/preview-probe/heif/Cargo.toml", "deny.toml"),
@@ -109,17 +112,25 @@ fn verify_isolated_dependencies(manifest: &str, config: &str) -> CheckResult {
         }
         return Ok(());
     }
-    run(cargo()
-        .args(policy)
-        .args(["check", "advisories", "licenses", "sources"]))?;
-    run(cargo().args(policy).args([
-        "--target",
-        "x86_64-unknown-linux-musl",
-        "--target",
-        "aarch64-unknown-linux-musl",
-        "check",
-        "bans",
-    ]))
+    let deny = || {
+        let mut command = cargo();
+        command.args(policy);
+        if manifest == TLS_TRIAL {
+            command.arg("--all-features");
+        }
+        command
+    };
+    run(deny().args(["check", "advisories", "licenses", "sources"]))?;
+    let targets = if manifest == TLS_TRIAL {
+        ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+    } else {
+        ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]
+    };
+    let mut bans = deny();
+    for target in targets {
+        bans.args(["--target", target]);
+    }
+    run(bans.args(["check", "bans"]))
 }
 
 fn verify_workspace(manifest: &str) -> CheckResult {
@@ -202,28 +213,40 @@ fn isolated_trials_share_the_workspace_lints_and_rust_floor() {
 }
 
 #[test]
-fn only_the_jxl_preview_extends_the_root_policy_with_four_exact_exceptions() {
+fn only_the_two_reviewed_trials_add_exact_licence_exceptions() {
     use std::fmt::Write as _;
 
+    let jxl = ["jxl", "jxl_macros", "jxl_simd", "jxl_transforms"]
+        .map(|name| (name, "0.8.0", "BSD-3-Clause"));
+    let tls = [
+        ("ring", "0.17.14", "ISC"),
+        ("rustls-webpki", "0.103.17", "ISC"),
+        ("untrusted", "0.9.0", "ISC"),
+        ("subtle", "2.6.1", "BSD-3-Clause"),
+    ];
     let mut overrides = ISOLATED_MANIFESTS
         .into_iter()
         .filter(|(_, policy)| *policy != "deny.toml");
-    let (manifest, policy) = overrides.next().expect("JPEG XL preview policy");
-    assert_eq!(manifest, "crates/preview-probe/jxl/Cargo.toml");
-    assert_eq!(policy, "crates/preview-probe/jxl/deny.toml");
-    assert_eq!(overrides.next(), None);
-
-    let mut expected = include_str!("../../../deny.toml").replace("\r\n", "\n");
-    assert!(!expected.contains("BSD-3-Clause"));
-    for name in ["jxl", "jxl_macros", "jxl_simd", "jxl_transforms"] {
-        writeln!(
-            expected,
-            "\n[[licenses.exceptions]]\nname = \"{name}\"\n\
-             version = \"=0.8.0\"\nallow = [\"BSD-3-Clause\"]"
-        )
-        .unwrap();
-    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let actual = fs::read_to_string(root.join(policy)).unwrap();
-    assert_eq!(actual.replace("\r\n", "\n"), expected);
+    for (trial, packages) in [
+        ("postgres-check/tls-driver", tls),
+        ("preview-probe/jxl", jxl),
+    ] {
+        let (manifest, policy) = overrides.next().expect("trial-specific licence policy");
+        assert_eq!(manifest, format!("crates/{trial}/Cargo.toml"));
+        assert_eq!(policy, format!("crates/{trial}/deny.toml"));
+        let mut expected = include_str!("../../../deny.toml").replace("\r\n", "\n");
+        assert!(!expected.contains("BSD-3-Clause") && !expected.contains("ISC"));
+        for (name, version, licence) in packages {
+            writeln!(
+                expected,
+                "\n[[licenses.exceptions]]\nname = \"{name}\"\n\
+                 version = \"={version}\"\nallow = [\"{licence}\"]"
+            )
+            .unwrap();
+        }
+        let actual = fs::read_to_string(root.join(policy)).unwrap();
+        assert_eq!(actual.replace("\r\n", "\n"), expected);
+    }
+    assert_eq!(overrides.next(), None);
 }

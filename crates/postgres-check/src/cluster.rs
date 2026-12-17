@@ -50,23 +50,26 @@ impl Cluster {
         command
     }
 
-    pub(super) fn run_driver(&self, program: &str, test: &str) -> Trial<String> {
-        verified(
-            self.engine
-                .command()
-                .args([
-                    "exec",
-                    "--env=SPWK_I0_DISPOSABLE_DRIVER=1",
-                    &self.id,
-                    program,
-                    "--ignored",
-                    "--exact",
-                    test,
-                    "--test-threads=1",
-                    "--no-capture",
-                ])
-                .output()?,
-        )
+    pub(super) fn run_driver(&self, program: &str, test: &str) -> Trial<Vec<u8>> {
+        let output = self
+            .engine
+            .command()
+            .args([
+                "exec",
+                "--env=SPWK_I0_DISPOSABLE_DRIVER=1",
+                &self.id,
+                program,
+                "--ignored",
+                "--exact",
+                test,
+                "--test-threads=1",
+                "--no-capture",
+            ])
+            .output()?;
+        if !output.status.success() {
+            return Err(format!("driver test {test} failed with {}", output.status).into());
+        }
+        Ok(output.stdout)
     }
 
     /// Restores an archive into the existing disposable target in one transaction.

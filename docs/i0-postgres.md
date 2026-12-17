@@ -36,7 +36,9 @@ authentication. The [TLS reference check](i0-postgres-tls.md) requires a separat
 in tmpfs. The harness stops only the new container by its full ID and the engine
 removes it. A five-minute lifetime also bounds abandoned runs.
 The separate [driver invocation](i0-driver.md#repeatable-driver-check) permits one
-read-only file mount for the test executable. The regular profiles run without it.
+read-only file mount for the test executable. The [native TLS client](i0-driver-tls.md)
+uses the same single-file rule with its own executable on the two authorised
+Linux CI runners. The regular profiles run without it.
 
 ## Hosted platforms
 

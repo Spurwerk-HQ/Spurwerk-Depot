@@ -26,9 +26,7 @@ impl Engine {
         ) {
             (Some("docker"), None) => Ok(Self::Docker),
             (Some("podman"), None) => Ok(Self::RootlessPodman),
-            _ => Err(
-                "usage: spwk-depot-postgres-check docker|podman [--tls | --driver <test>]".into(),
-            ),
+            _ => Err(super::USAGE.into()),
         }
     }
 
@@ -187,11 +185,9 @@ mod tests {
             ] {
                 assert!(arguments.contains(&flag), "{flag}");
             }
-            assert!(
-                !arguments
-                    .iter()
-                    .any(|arg| arg.starts_with("--publish") || arg.starts_with("--volume"))
-            );
+            assert!(!arguments.iter().any(|arg| arg.starts_with("--publish")
+                || arg.starts_with("--volume")
+                || arg.starts_with("--mount")));
             match engine {
                 Engine::Docker => assert!(arguments.contains(&super::IMAGE.trim())),
                 Engine::RootlessPodman => {

@@ -22,6 +22,9 @@ on a private socket and restarts the server with the TLS policy. This keeps
 the five-minute limit independent of the metadata workload. The default and
 [`--driver` invocations](i0-driver.md#repeatable-driver-check) stay socket-only.
 There is no argument for a host, port, key or trust file.
+On the two authorised native CI hosts, `--tls <test>` also runs the
+[separately approved Rust tests](i0-driver-tls.md) in this cluster.
+The local reference commands above omit the executable.
 
 The [engine limits](../crates/postgres-check/src/engine.rs) remain in force, including
 `--network=none`, a read-only root, no published port and a five-minute lifetime.

@@ -326,9 +326,57 @@ jobs:
             throw 'The PostgreSQL image must match the native runner.'
           }
           Write-Output "PostgreSQL compatibility target: $platform"
-          $targetPackage = @{ X64 = 'x86-64-linux-gnu'; ARM64 = 'aarch64-linux-gnu' }[$env:RUNNER_ARCH]
-          dpkg-query --show '--showformat=${Package} ${Version} ${Architecture} ${Status}\n' "gcc-13-$targetPackage" "binutils-$targetPackage" libc6 libc6-dev
-          if ($LASTEXITCODE) { throw 'Cannot identify the native build packages.' }
+          function Build-TlsDriver {
+            $platforms = @{
+              X64 = @('x86_64', 'amd64', '13.3.0-6ubuntu2~24.04.1', '2.39-0ubuntu8.12')
+              ARM64 = @('aarch64', 'arm64', '13.3.0-6ubuntu2~24.04.2', '2.39-0ubuntu8.13')
+            }
+            $cpu, $arch, $gcc, $libc = $platforms[$env:RUNNER_ARCH]
+            if (!$cpu -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted') { throw 'Expected a native hosted builder.' }
+            $triple = "$cpu-unknown-linux-gnu"
+            $compiler = rustc -vV
+            if ($LASTEXITCODE -or $compiler -cnotcontains "host: $triple") { throw 'Wrong native Rust host.' }
+            $gnu = "$cpu-linux-gnu"
+            $suffix = $gnu.Replace('_', '-')
+            $packages = @{
+              "gcc-13-$suffix" = $gcc
+              "binutils-$suffix" = '2.42-4ubuntu2.11'
+              'libc6' = $libc
+              'libc6-dev' = $libc
+            }
+            foreach ($package in $packages.Keys) {
+              $actual = dpkg-query --show '--showformat=${Package} ${Version} ${Architecture} ${Status}' $package
+              if ($LASTEXITCODE -or $actual -cne "$package $($packages[$package]) $arch install ok installed") {
+                throw "Review native package $package before building."
+              }
+              Write-Host $actual
+            }
+            $cc = "/usr/bin/$gnu-gcc-13"
+            $ar = "/usr/bin/$gnu-ar"
+            foreach ($file in $cc, $ar, "/usr/bin/$gnu-as") {
+              $expectedOwner = if ($file -ceq $cc) { "gcc-13-$suffix" } else { "binutils-$suffix" }
+              $owned = dpkg-query --listfiles $expectedOwner
+              if ($LASTEXITCODE -or $owned -cnotcontains $file) { throw "Unexpected owner for $file." }
+            }
+            [Environment]::SetEnvironmentVariable("CC_$triple", $cc)
+            [Environment]::SetEnvironmentVariable("AR_$triple", $ar)
+            $linker = "CARGO_TARGET_$($triple.Replace('-', '_').ToUpperInvariant())_LINKER"
+            [Environment]::SetEnvironmentVariable($linker, $cc)
+            $dir = 'crates/postgres-check/tls-driver'
+            $digest = (Get-FileHash -LiteralPath "$dir/Cargo.lock" -Algorithm SHA256).Hash
+            if ($digest -cne '68DD400D30BCCB2656B47150C248BC03061D899EF9B19E0C76671F23C6C7777C') { throw 'Review the TLS driver lock.' }
+            $locked = @('--locked', '--manifest-path', "$dir/Cargo.toml", '--target', $triple)
+            cargo fetch @locked 1> $null
+            if ($LASTEXITCODE) { throw 'TLS driver dependency fetch failed.' }
+            cargo clippy @locked --offline --features native-trial --tests -- -D warnings 1> $null
+            if ($LASTEXITCODE) { throw 'TLS driver lint failed.' }
+            $reports = cargo test @locked --offline --features native-trial --lib --no-run --message-format=json-render-diagnostics
+            if ($LASTEXITCODE) { throw 'TLS driver build failed.' }
+            $executables = @($reports | ConvertFrom-Json | Where-Object { $_.profile.test -and $_.target.name -ceq 'depot_i0_tls_driver_review' -and $_.executable })
+            if ($executables.Count -ne 1) { throw 'Expected one native TLS test executable.' }
+            return $executables[0].executable
+          }
+          $tlsDriver = Build-TlsDriver
           $manifest = 'crates/postgres-check/driver/Cargo.toml'
           $digest = (Get-FileHash -LiteralPath 'crates/postgres-check/driver/Cargo.lock' -Algorithm SHA256).Hash
           if ($digest -cne '3589757DB8BCB6CEA3CCB1F7338C46AA0780427397038C53F3B556E42C8967B4') { throw 'Review the driver lock.' }
@@ -346,8 +394,8 @@ jobs:
             if ($LASTEXITCODE) { throw 'Isolated Rust driver trial failed.' }
             cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName
             if ($LASTEXITCODE) { throw 'Isolated PostgreSQL trial failed.' }
-            cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName --tls
-            if ($LASTEXITCODE) { throw 'PostgreSQL TLS reference trial failed.' }
+            cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName --tls $tlsDriver
+            if ($LASTEXITCODE) { throw 'PostgreSQL reference or Rust TLS trial failed.' }
           }
           Test-Cluster docker
           if (!(Get-Command podman -CommandType Application -ErrorAction SilentlyContinue)) {
@@ -394,7 +442,7 @@ jobs:
         run: |
           cargo test --locked --workspace --target aarch64-unknown-linux-gnu
           if ($LASTEXITCODE) { throw 'Workspace tests failed.' }
-          foreach ($trial in 'postgres-check/driver', 'jxl-check/independent',
+          foreach ($trial in 'postgres-check/driver', 'postgres-check/tls-driver', 'jxl-check/independent',
             'preview-probe/raster', 'preview-probe/jxl', 'preview-probe/heif') {
             cargo test --locked --manifest-path "crates/$trial/Cargo.toml" --target aarch64-unknown-linux-gnu
             if ($LASTEXITCODE) { throw "Guard tests failed for $trial." }

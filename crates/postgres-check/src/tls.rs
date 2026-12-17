@@ -15,11 +15,16 @@ use credentials::Identity;
 
 use crate::Trial;
 use crate::cluster::{Cluster, ServerAction};
+use crate::driver::{Case, Driver};
 use crate::session::Login;
 
 const DATABASES: [&str; 2] = ["provided", "inventory"];
 
-pub(super) fn run(cluster: &Cluster) -> Trial {
+pub(super) fn run(cluster: &Cluster, driver: Option<&Driver>) -> Trial {
+    let check_driver = |case: Case| match driver {
+        Some(_) => case.run(cluster),
+        None => Ok(()),
+    };
     credentials::prepare(cluster)?;
     cluster.expect("postgres", include_str!("../sql/tls-logins.sql"), "")?;
     let clients = Identity::Client(Login::Runtime).root();
@@ -46,17 +51,19 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
         }
         Refusal::Certificate.check(cluster, database, Identity::Renewed)?;
     }
+    check_driver(Case::Initial)?;
     reload(cluster, Identity::Expired)?;
     for database in DATABASES {
         Refusal::Certificate.check(cluster, database, Identity::Initial)?;
     }
+    check_driver(Case::Expired)?;
     reload(cluster, Identity::Renewed)?;
     client::observe_group(cluster, Identity::Renewed)?;
     for database in DATABASES {
         client::confirm(cluster, database, Identity::Renewed)?;
         Refusal::Certificate.check(cluster, database, Identity::Initial)?;
     }
-    Ok(())
+    check_driver(Case::Renewed)
 }
 
 fn select_server(cluster: &Cluster, server: Identity) -> Trial {

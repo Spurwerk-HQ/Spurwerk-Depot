@@ -63,6 +63,12 @@ Run the seven guard tests on the host. Execute the ignored transaction case
 only in a dedicated container for each engine. Demand the independent psql
 balance before running the normal profiles in a different cluster.
 
+For the [TLS client](i0-driver-tls.md), verify the target and exact package
+revisions, check the locked graph, then lint and compile the native-trial
+feature offline after fetching its dependencies. Use the selected ignored
+tests only inside the fresh TLS container, alongside psql and OpenSSL.
+Require all three certificate phases on both engines.
+
 The [cross-host comparison](i0-reproducibility.md#cross-host-comparison)
 compares both probe targets on independent builders. Only the comparison
 job receives their digests. It needs no checkout, token permissions, external
