@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 signature tooling
 
-> **Doc type:** Living reference — package and synthetic CMS trial verified. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — synthetic CMS and public Cosign trials verified. Last reviewed: 2026-12-17.
 
 [I0 evidence](i0.md) · [Decision on release verification](adr/0002-accounts-and-trust.md) · [Release requirements](plan/03-security-and-deployment.md) · [T12](plan/04-roadmap.md)
 
@@ -10,6 +10,8 @@ The owner approved OpenSSL 4.1.1 from MSYS2 UCRT64 package 4.1.1-2 for isolated
 synthetic offline I0 tests only. Use it as a temporary Windows x86-64 tool. Keep it
 outside the Cargo graph, product images and distribution. See the [native-code register](i0.md#native-code-register).
 No operator key, release, upload or transparency log entry is authorised by this test.
+A separate [offline verification](#offline-cosign-verification) uses a public
+Cosign bundle with an existing log entry and timestamp.
 
 ## Provenance checked on 2026-12-17
 
@@ -173,3 +175,61 @@ and missing, invalid or unavailable verification results. The trial compares
 fixture bytes directly in place of digests. It exercises only the decision
 after verification. It runs no Cosign client, contacts no log and establishes
 no trust root or release authority.
+
+### Offline Cosign verification
+
+On 17 December 2026 the owner approved the [registered Cosign 3.1.7 tool](i0.md#native-code-register)
+for a verification-only I0 trial. The publisher provided the executable as
+the test input and its existing public key bundle. No Depot key, account,
+registry, log submission or release was involved.
+
+| Public input | SHA-256 |
+|---|---|
+| [Linux amd64 executable](https://github.com/sigstore/cosign/releases/tag/v3.1.7) (147,611,357 bytes) | `51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe` |
+| [KMS bundle](https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-amd64-kms.sigstore.json) | `f42f460062c12d8338300f9036401dc887b249528ad7638c6388141c3a4e78c7` |
+| [Release key](https://github.com/sigstore/cosign/blob/v3.1.7/release/release-cosign.pub) | `f4cea466e5e887a45da5031757fa1d32655d83420639dc1758749b744179f126` |
+| [Sigstore trust file and mirror](i0-distroless.md) | `6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66` |
+| [SPDX 2.3 inventory](https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-amd64_3.1.7_linux_amd64.sbom.json) | `3e66ad087f423164061ff03f85284591c7594ab2f5b610661f84fd111e2fc469` |
+
+Before execution, compare release asset digests and the separately pinned
+public key and trust file. Both trust sources matched. The Windows host
+[verified](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.ecdsa.verifyhash?view=net-10.0)
+the ECDSA signature over the published digest, refused a one-bit change and
+verified the signed entry timestamp for Rekor index 4451155628. Require the
+actual executable to match that digest. The SPDX inventory had 259 packages.
+The [tool licence](https://github.com/sigstore/cosign/blob/v3.1.7/LICENSE)
+is Apache-2.0. The inventory includes custom references and inconclusive
+entries. Check the [Go library](https://github.com/golang/go/blob/go1.27.3/LICENSE)
+and [client module](https://github.com/alibabacloud-go/cr-20160607/blob/v1.0.1/README.md#license)
+separately. No redistribution review or product adoption is implied.
+
+Run each case in a fresh Docker 29.10.2 container on Linux amd64. Use a
+temporary image with only the executable and public test inputs. Disable
+networking, pulls, privilege escalation and capabilities. Use 65532:65532,
+a read-only root, a 2 MiB temporary directory, 256 MiB of memory with no
+swap, one CPU and 64 tasks. Supply the [explicit thresholds](https://github.com/sigstore/cosign/blob/v3.1.7/cmd/cosign/cli/options/verify.go)
+and local files to the [blob verifier](https://github.com/sigstore/cosign/blob/v3.1.7/cmd/cosign/cli/verify/verify_blob.go).
+
+```text
+/cosign verify-blob --key /release.pub --bundle /bundle.json --trusted-root /trusted.json --rekor-threshold=1 --timestamp-threshold=1 /cosign
+```
+
+The unchanged bundle passed with exit 0 and `Verified OK` both before and
+after seven controls. Each control ran separately and exited with code 1.
+
+| Change to the public test inputs | Observed refusal |
+|---|---|
+| Substitute the Rekor public key for the release key | Signer mismatch against the log entry |
+| Substitute the release public key file for the executable | Invalid payload signature |
+| Omit the log entries | Zero verified entries |
+| Omit the RFC 3161 timestamp | Zero verified timestamps |
+| Flip the final bit of the timestamp | Timestamp signature failure |
+| Flip the final bit of the first inclusion proof hash | Calculated log root mismatch |
+| Flip the final bit of the artefact signature | Signature mismatch against the log entry |
+
+The host confirmed removal of the temporary image. This exercises the
+public key and bundle verification path. It leaves independent provisioning
+and rotation of Depot's actual trust material, signing each shipped file,
+a full trust metadata refresh and installation on a clean host open.
+The separate [joint proof test](#joint-proof-decision) models the acceptance
+decision with synthetic results.
