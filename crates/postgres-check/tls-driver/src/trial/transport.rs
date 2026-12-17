@@ -95,7 +95,7 @@ impl Trust {
             || session.alpn_protocol() != Some(ALPN)
             || session
                 .negotiated_key_exchange_group()
-                .map(|group| group.name())
+                .map(rustls::crypto::SupportedKxGroup::name)
                 != Some(NamedGroup::X25519)
         {
             return Err("unexpected PostgreSQL TLS negotiation".into());
