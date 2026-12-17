@@ -1,0 +1,91 @@
+# Spurwerk Depot | I0 label trial
+
+> **Doc type:** Living reference — synthetic print and scan trial. Last reviewed: 2026-12-17.
+
+[Web design mapping](i0-web-design.md#print-and-patterns-requiring-agreement) ·
+[Storage and labels](plan/01-product-and-inventory.md#33-storage-and-labels) ·
+[Acceptance tests](plan/04-roadmap.md#9-verification-plan)
+
+## Print design
+
+This fixed test card covers part of LOC-05, LOC-06, UI-01 and T05. Follow
+[Spurwerk 1c, chapter 17](https://github.com/Spurwerk-HQ/Spurwerk/blob/2b8eb85f80bfdc66f8d668946132059519ddb11dfb2663ee9d28d0ef10c14a55/docs/design/system/17-print-style.md).
+The upstream chapter matched the local copy on 17 December 2026. Use `print.ink` on
+`print.paper` for both symbols, Noto Sans Mono for the human-readable number and
+dimensions, type of at least 8 pt and a calibration frame with a 0.25 mm line.
+Keep the number outside the clear area. Use a single static page per stock, with
+no controls, scripts, external fonts or network requests. Interactive stock selection,
+calibration and camera handling still need design agreement.
+
+Both symbols identify the same synthetic box **H0-017**. Each carries only
+`04270361589204617385`, including the leading zero. This deterministic test value has
+no authority. Production identifiers need random issuance, rotation and revocation.
+Check access independently of the scan. Never encode a destination, credential, box
+number or inventory details.
+
+| Symbol | Test geometry including clear space |
+|---|---|
+| QR | Normal version 1, error correction M. A 21 × 21 grid with [four clear modules on all sides](https://www.qrcode.com/en/howto/code.html). At 0.8 mm per module the total is 23.2 × 23.2 mm. |
+| Code 128 | Set C encodes ten digit pairs. The start, pairs, check and stop occupy 145 modules. Add [ten clear modules on each side](https://www.mvtec.com/doc/merlic/26.10/manual/en-us/Content/Tool_reference/Processing/Reading/read_bar_code.html). At 0.4 mm per module the total is 66 × 16 mm. |
+
+Use [inline SVG rectangles](https://www.w3.org/TR/SVG2/shapes.html#RectElement) and
+[CSS page sizes](https://www.w3.org/TR/css-page-3/#page-size). The trial uses A4
+(210 × 297 mm) and one 100 × 60 mm cut on a roll. The calibration frame measures
+50 × 10 mm on its outside edges. All sizes are trial settings. These references,
+checked on 17 December 2026, do not establish conformance to the label standards.
+
+## Repeat the trial
+
+Run from the workspace root with a **new** output directory. Once the dependencies
+from the lock file are available, all of these commands work offline.
+
+```text
+cargo test --locked --offline -p spwk-depot-label-check
+cargo build --locked --offline -p spwk-depot-label-check --lib --target wasm32-unknown-unknown
+cargo run --locked --offline -p spwk-depot-label-check -- labels
+```
+
+Open `a4.html` or `roll.html` from that directory. Use the matching paper, actual size
+(100%) and no extra scaling. Disable browser headers and footers to keep file paths
+and dates added by the browser off the label. Measure both outside edges of the frame
+and check that the symbols and margins are intact. Scan each symbol separately in
+normal room light. Record printer, stock, browser, phone, measured size and the
+identifier returned, including its initial zero. A keyboard reader should return
+the same digits for Code 128. No lookup or movement is made in this trial.
+
+## Dependency evidence
+
+Checked on 17 December 2026. Each row links to the stable crates.io release and
+the exact upstream source. The downloaded archive matched its registry SHA-256.
+The original manifests, packaged Rust files under `src` and licence files matched
+the upstream Git objects. All three builds disable default features. No active
+transitive packages, build scripts, native libraries or network access were found.
+
+| Crate | Selected surface | Archive SHA-256 |
+|---|---|---|
+| [qrcode 0.15.0](https://crates.io/crates/qrcode/0.15.0) · [source](https://github.com/kennytm/qrcode-rust/tree/6f45f7ed65a8be7bd8fd78f4d4a4db75cb0e0bac) | MIT OR Apache-2.0. Matrix only. Optional image support and benchmark feature off. Upstream describes maintenance as passive. | `ace1a365f55004297f2cf24acfd96d02966246ca423385273b58a7dc873ee14d` |
+| [barcoders 2.0.0](https://crates.io/crates/barcoders/2.0.0) · [source](https://github.com/buntine/barcoders/tree/05122c29ca0819d526ee297fe19a3134e640ab28) | MIT OR Apache-2.0. Set C, binary modules with checksum and stop. No image or document generators. | `a3826fb6e98ec72c0c0db8c9a40af4932d16793021027469857e84c1b50a1e8f` |
+| [anyd 0.3.1](https://crates.io/crates/anyd/0.3.1) · [source](https://github.com/KarpelesLab/anydcode/tree/0b02edb13e6afdc5d67da5dc510782588210239f) | MIT. Only `scan`, `qr` and `code128` requested. The library forbids unsafe code with its raw `wasm` demo feature off. Keep the command line, encoders and demo disabled. | `43ce7c4f766c5c15506dbdcefccb4796e01a5594dcce70843d99d68090f38cfe` |
+
+## Observations and limits
+
+On Windows x86-64 on 17 December 2026, Rust 1.100.1 passed six tests in an isolated
+workspace with Depot's lint settings. The [trial](../crates/label-check/src/api.rs)
+rasterises the rectangles used for SVG at ten pixels per millimetre. The independent
+reader returned exactly the expected format and payload from each of the 232 × 232
+and 660 × 160 greyscale frames. The tests check clear space, reject a blank frame,
+a wrong format and a mark crossing a row, and compare the two sets of SVG marks.
+The command wrote both files. A second run refused the directory and left the file
+hashes unchanged. The library built for `wasm32-unknown-unknown`.
+
+On the same date, headless Chrome 159.0.8154.59 and Edge 159.0.4402.55 each
+rendered a single page for both stocks with print media and CSS paper sizes.
+The browser page boxes were within 0.6 mm of the specified paper on each axis.
+CSS layout measured 23.2 × 23.2 mm for QR, 66 × 16 mm for Code 128 and
+50 × 10 mm for the frame. The harness kept the print output in memory.
+
+The raster check precedes browser layout. Physical printer output, keyboard and
+phone scans, generated bindings, the HTTPS paths and the manual fallback need their
+own evidence. Keep the reader restricted to fixed synthetic frames. Before accepting
+camera or file data, agree the interaction, bound resource use, fuzz the input path
+and complete the independent review under the [development rules](development.md).

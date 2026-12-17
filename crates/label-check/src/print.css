@@ -1,0 +1,65 @@
+:root {
+    --print-paper: #fff;
+    --print-ink: #000;
+}
+
+body {
+    margin: 0;
+    background: var(--print-paper);
+    color: var(--print-ink);
+    text-align: center;
+    font: 10pt/1.2 "Noto Sans Mono", monospace;
+}
+
+main {
+    max-width: 92mm;
+    break-inside: avoid;
+}
+
+header {
+    font: 8pt/1.25 "Noto Sans", sans-serif;
+}
+
+figure {
+    margin: 1.5mm 0;
+}
+
+figure div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    forced-color-adjust: none;
+}
+
+svg {
+    height: auto;
+    min-width: 0;
+    fill: var(--print-ink);
+    shape-rendering: crispEdges;
+}
+
+.paper {
+    fill: var(--print-paper);
+}
+
+figcaption {
+    margin-top: 1mm;
+    font-size: 14pt;
+    font-weight: bold;
+}
+
+footer {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 50mm;
+    height: 10mm;
+    margin: auto;
+    border: 0.25mm solid;
+}
+
+@media screen {
+    main {
+        margin: 4mm auto;
+    }
+}
