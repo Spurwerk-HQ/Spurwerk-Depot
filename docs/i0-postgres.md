@@ -65,6 +65,12 @@ Give the database a separate 64 MiB shared memory filesystem as well as the
 bounded data and socket directories. Do not mount engine sockets, pass an
 external host, publish ports or configure access to another database.
 
+Corrected 2026-12-17. [Both rootless runners](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50063421299)
+loaded the expected configuration but refused Docker's `uid=999` mount option.
+For the two private tmpfs mounts only, use [Podman's U option](https://github.com/containers/podman/blob/v4.9.3/libpod/container_internal_common.go#L354-L357)
+to map ownership to the container user. Keep mode 0700 and the same sizes and
+execution restrictions. Never apply this option to a host path.
+
 ## Profile rehearsal
 
 The [profile harness](../crates/postgres-check/src/profiles.rs) provisions

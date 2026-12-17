@@ -82,10 +82,6 @@ impl Engine {
             "--memory-swap=512m",
             "--cpus=1",
             "--pids-limit=64",
-            "--tmpfs",
-            "/var/lib/postgresql:rw,noexec,nosuid,nodev,size=192m,uid=999,gid=999,mode=0700",
-            "--tmpfs",
-            "/var/run/postgresql:rw,noexec,nosuid,nodev,size=1m,uid=999,gid=999,mode=0700",
             "--env=HTTP_PROXY=",
             "--env=http_proxy=",
             "--env=HTTPS_PROXY=",
@@ -97,6 +93,18 @@ impl Engine {
             "--env=NO_PROXY=",
             "--env=no_proxy=",
         ]);
+        let owner = match self {
+            Self::Docker => "uid=999,gid=999",
+            Self::RootlessPodman => "U",
+        };
+        for (path, size) in [
+            ("/var/lib/postgresql", "192m"),
+            ("/var/run/postgresql", "1m"),
+        ] {
+            command.arg("--tmpfs").arg(format!(
+                "{path}:rw,noexec,nosuid,nodev,size={size},{owner},mode=0700"
+            ));
+        }
         let image = match self {
             Self::Docker => IMAGE.trim(),
             Self::RootlessPodman => {
@@ -191,6 +199,30 @@ mod tests {
                     }
                     assert!(arguments.contains(&super::config_id(std::env::consts::ARCH).unwrap()));
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn temporary_storage_stays_private_to_the_database_user() {
+        for (engine, owner) in [
+            (Engine::Docker, "uid=999,gid=999"),
+            (Engine::RootlessPodman, "U"),
+        ] {
+            let cmd = engine.launch().unwrap();
+            let args = cmd
+                .get_args()
+                .map(|arg| arg.to_str().unwrap())
+                .collect::<Vec<_>>();
+            for (path, size) in [
+                ("/var/lib/postgresql", "192m"),
+                ("/var/run/postgresql", "1m"),
+            ] {
+                let mount = format!("{path}:rw,noexec,nosuid,nodev,size={size},{owner},mode=0700");
+                assert!(
+                    args.windows(2).any(|pair| pair == ["--tmpfs", &mount]),
+                    "{mount}"
+                );
             }
         }
     }
