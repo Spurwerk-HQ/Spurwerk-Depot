@@ -90,11 +90,14 @@ No media files or database were involved.
 4. In a separate disposable container pass only `--memory-trial`. The probe requires the
    exact settings above for CPU, memory and tasks, a private cgroup with one task and
    [no swap](https://docs.docker.com/engine/containers/resource_constraints/).
-   Only then does it try to fill 72 MiB. Check the stopped container by ID with
-   [docker inspect](https://docs.docker.com/reference/cli/docker/inspect/) before removing
-   it. Require both `State.OOMKilled=true` and exit 137. A non-zero exit alone proves
-   nothing. Both matched with memory and combined memory plus swap set to 67,108,864
-   bytes. The engine stopped only the disposable test process.
+   Require disabled group kills (`memory.oom.group=0`) so the supervisor can collect
+   [local kernel counters](https://docs.kernel.org/admin-guide/cgroup-v2.html).
+   Check limits again with exactly two tasks before the child touches 72 MiB.
+   Require [signal 9](https://doc.rust-lang.org/std/os/unix/process/trait.ExitStatusExt.html#tymethod.signal)
+   on that child and check the limits again with the supervisor alone.
+   Compare `memory.events.local` before and after the child. Both `max` and `oom`
+   must increase and `oom_kill` must increase by exactly one. A stale counter,
+   reset or exit with status 137 cannot satisfy the [probe](../crates/preview-probe/src/memory.rs).
 
 The experiment exercises CPU and memory enforcement on this host. It checks the
 configured task limit without exhausting it. The probe does not authorise a worker.
@@ -156,13 +159,14 @@ evidence of enforcement. Neither this trial nor an emulated run qualifies a prod
 image or replaces the separate memory enforcement test.
 
 Run the [memory experiment](#worker-limit-experiment) in a separate disposable
-container after the CPU trial. Retain the stopped container only long enough to
-compare the [wait status](https://docs.podman.io/en/v4.9.3/markdown/podman-wait.1.html)
-with the [engine state](https://docs.podman.io/en/v4.9.3/markdown/podman-container-inspect.1.html).
-Both exit codes must be 137 and the engine must report an out-of-memory kill.
-The check uses the exact ID returned by this invocation. Remove only that
-container, including on an evidence mismatch. The same check passed locally
-with Docker 29.10.2 on 17 December 2026.
+container after the CPU trial. Require exit zero from the supervisor and its exact
+confirmation of the limit, signal and local kill count. Remove the container on exit.
+
+Corrected 2026-12-17. On local Docker 29.10.2 the engine reported a kill and exit 137
+when the only process exceeded its limit. In the [hosted trial](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50066985904)
+Docker on amd64 and rootless Podman on arm64 both reported exit 137 with
+`OOMKilled=false`. The engine flag could not establish the cause. The supervised
+experiment with local kernel evidence passed on Docker 29.10.2.
 
 The CI function passed on the local amd64 Docker engine with the staged gallery and
 probe binaries. Each missing limit had to return status 1 and name the corresponding

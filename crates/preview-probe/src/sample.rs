@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use spwk_depot_preview_policy::api::Bytes;
+use spwk_depot_preview_policy::api::{Bytes, Processes};
 
 use crate::ProbeResult;
 use crate::caps::{self, Caps};
@@ -27,6 +27,14 @@ impl Sample {
         expected: Caps,
         read: impl Fn(&str) -> ProbeResult<String>,
     ) -> ProbeResult<Self> {
+        Self::with_tasks(expected, Processes(1), read)
+    }
+
+    pub(super) fn with_tasks(
+        expected: Caps,
+        tasks: Processes,
+        read: impl Fn(&str) -> ProbeResult<String>,
+    ) -> ProbeResult<Self> {
         if read("/proc/self/cgroup")?.trim_ascii() != "0::/" {
             return Err("a private cgroup v2 namespace rooted at the probe is required".into());
         }
@@ -45,8 +53,9 @@ impl Sample {
         if actual.cpu != expected.cpu || actual.memory != expected.memory {
             return Err(format!("expected {expected:?}, kernel reported {actual:?}").into());
         }
-        if read("/sys/fs/cgroup/pids.current")?.trim_ascii() != "1" {
-            return Err("the probe must be the only task in its cgroup".into());
+        let current_tasks = read("/sys/fs/cgroup/pids.current")?;
+        if caps::decimal(current_tasks.trim_ascii()) != Some(tasks.0) {
+            return Err(format!("expected {} tasks in the private cgroup", tasks.0).into());
         }
         let current = read("/sys/fs/cgroup/memory.current")?;
         let memory = Bytes(caps::decimal(current.trim_ascii()).ok_or("invalid memory.current")?);
@@ -86,7 +95,7 @@ impl Sample {
     }
 }
 
-fn counter(stats: &str, name: &str) -> ProbeResult<u64> {
+pub(super) fn counter(stats: &str, name: &str) -> ProbeResult<u64> {
     let mut value = None;
     for line in stats.lines() {
         let mut fields = line.split_ascii_whitespace();
@@ -94,12 +103,12 @@ fn counter(stats: &str, name: &str) -> ProbeResult<u64> {
             continue;
         }
         if value.is_some() {
-            return Err(format!("duplicate cpu.stat counter {name}").into());
+            return Err(format!("duplicate cgroup counter {name}").into());
         }
         value = fields.next().and_then(caps::decimal);
         if value.is_none() || fields.next().is_some() {
-            return Err(format!("invalid cpu.stat counter {name}").into());
+            return Err(format!("invalid cgroup counter {name}").into());
         }
     }
-    value.ok_or_else(|| format!("missing cpu.stat counter {name}").into())
+    value.ok_or_else(|| format!("missing cgroup counter {name}").into())
 }

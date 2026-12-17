@@ -9,6 +9,7 @@ use spwk_depot_preview_policy::api::Bytes;
 
 use crate::ProbeResult;
 use crate::caps::Caps;
+use crate::memory::{self, Events};
 use crate::probe;
 use crate::sample::Sample;
 
@@ -207,18 +208,21 @@ fn only_successful_samples_emit_evidence_and_explain_its_limits() {
 #[test]
 fn memory_trial_requires_the_fixed_private_disposable_container() {
     let read = |file: &str| match file {
-        "/sys/fs/cgroup/memory.swap.max" => Ok("0\n".to_owned()),
+        "/sys/fs/cgroup/memory.swap.max" | "/sys/fs/cgroup/memory.oom.group" => {
+            Ok("0\n".to_owned())
+        }
         _ => fixture(file),
     };
-    assert!(probe::verify_trial(read).is_ok());
+    assert!(memory::verify_trial(memory::PARENT, read).is_ok());
     for (name, value) in [
         ("/proc/self/cgroup", "0::/shared"),
         ("/sys/fs/cgroup/memory.max", "134217728"),
         ("/sys/fs/cgroup/memory.swap.max", "max"),
         ("/sys/fs/cgroup/memory.swap.max", "4096"),
+        ("/sys/fs/cgroup/memory.oom.group", "1"),
         ("/sys/fs/cgroup/pids.current", "2"),
     ] {
-        let result = probe::verify_trial(|file| {
+        let result = memory::verify_trial(memory::PARENT, |file| {
             if file == name {
                 Ok(value.to_owned())
             } else {
@@ -227,5 +231,38 @@ fn memory_trial_requires_the_fixed_private_disposable_container() {
         });
         assert!(result.is_err(), "{name}");
     }
-    assert!(probe::verify_trial(fixture).is_err());
+    assert!(memory::verify_trial(memory::PARENT, fixture).is_err());
+}
+
+#[test]
+fn only_a_new_local_limit_hit_and_one_killed_child_prove_memory_enforcement() {
+    let before = Events::parse("max 14\noom 3\noom_kill 4").unwrap();
+    let after = Events::parse("oom_kill 5\nmax 25\noom_group_kill 0\noom 5").unwrap();
+    assert!(after.verify_after(before, Some(9)).is_ok());
+    for signal in [None, Some(15), Some(137)] {
+        assert!(after.verify_after(before, signal).is_err());
+    }
+    for text in [
+        "max 14\noom 5\noom_kill 5",
+        "max 20\noom 2\noom_kill 5",
+        "max 20\noom 3\noom_kill 5",
+        "max 20\noom 5\noom_kill 4",
+        "max 20\noom 5\noom_kill 6",
+    ] {
+        let sample = Events::parse(text).unwrap();
+        assert!(sample.verify_after(before, Some(9)).is_err(), "{text}");
+    }
+}
+
+#[test]
+fn missing_duplicated_or_invalid_local_counters_cannot_confirm_a_kill() {
+    for text in [
+        "max 2\noom 1\noom_group_kill 1",
+        "max 2\noom 1\noom_kill 1\noom_kill 1",
+        "max 2\noom 1\noom_kill abc",
+        "max 2\noom_kill 1",
+        "oom 1\noom_kill 1",
+    ] {
+        assert!(Events::parse(text).is_err(), "{text}");
+    }
 }

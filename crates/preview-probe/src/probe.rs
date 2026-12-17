@@ -8,6 +8,7 @@ use std::hint;
 use std::io::{self, Read, Write};
 use std::time::{Duration, Instant};
 
+#[cfg(any(test, target_os = "linux"))]
 use spwk_depot_preview_policy::api::{Bytes, CpuQuota, Processes};
 
 use crate::ProbeResult;
@@ -18,6 +19,7 @@ const MAX_CONTROL_BYTES: u64 = 4_096;
 const SAMPLE_WINDOW: Duration = Duration::from_millis(250);
 const MAX_WINDOWS: usize = 8;
 
+#[cfg(any(test, target_os = "linux"))]
 pub(super) const TRIAL: Caps = Caps {
     cpu: CpuQuota {
         budget_micros: 10_000,
@@ -26,23 +28,6 @@ pub(super) const TRIAL: Caps = Caps {
     memory: Bytes(64 * 1024 * 1024),
     processes: Processes(16),
 };
-
-pub(super) fn verify_trial(read: impl Fn(&str) -> ProbeResult<String>) -> ProbeResult<()> {
-    Sample::capture(TRIAL, &read)?;
-    if read("/sys/fs/cgroup/memory.swap.max")?.trim_ascii() != "0" {
-        return Err("the memory trial requires swap to be disabled".into());
-    }
-    Ok(())
-}
-
-pub(super) fn memory_trial() -> ProbeResult<()> {
-    const TRIAL_BYTES: usize = 72 * 1024 * 1024;
-    verify_trial(read_control)?;
-    // A non-zero fill faults in the pages. Only the engine can confirm a cgroup kill.
-    let pages = vec![1_u8; TRIAL_BYTES];
-    hint::black_box(&pages);
-    Err("allocation exceeded the test limit without a cgroup kill".into())
-}
 
 pub(super) fn run(expected: Caps) -> ProbeResult<()> {
     if !cfg!(target_os = "linux") {
@@ -76,7 +61,7 @@ pub(super) fn observe(
     Err("no new CPU throttling demonstrated within the observation budget".into())
 }
 
-fn read_control(path: &str) -> ProbeResult<String> {
+pub(super) fn read_control(path: &str) -> ProbeResult<String> {
     let file = File::open(path).map_err(|error| format!("cannot open {path}: {error}"))?;
     bounded(file).map_err(|error| format!("cannot read {path}: {error}").into())
 }

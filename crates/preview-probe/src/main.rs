@@ -4,6 +4,8 @@
 //! Linux cgroup v2 trials for an isolated preview test container.
 
 mod caps;
+#[cfg(any(test, target_os = "linux"))]
+mod memory;
 mod probe;
 mod sample;
 #[cfg(test)]
@@ -17,11 +19,14 @@ use caps::Caps;
 type ProbeResult<T> = Result<T, Box<dyn Error>>;
 
 fn main() -> ProbeResult<()> {
-    if env::args_os()
-        .skip(1)
-        .eq([std::ffi::OsStr::new("--memory-trial")])
-    {
-        return probe::memory_trial();
+    #[cfg(target_os = "linux")]
+    if let Some(mode) = env::args_os().nth(1).filter(|_| env::args_os().len() == 2) {
+        if mode == "--memory-trial" {
+            return memory::supervise();
+        }
+        if mode == memory::CHILD {
+            return memory::allocate();
+        }
     }
     let expected = Caps::from_arguments(env::args_os().skip(1))?;
     probe::run(expected)
