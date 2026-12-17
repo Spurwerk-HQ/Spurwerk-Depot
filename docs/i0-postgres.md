@@ -34,6 +34,18 @@ when creating the container. PostgreSQL accepts only Unix socket connections wit
 are created. The harness stops only the new container by its full ID and the engine
 removes it. A five-minute lifetime also bounds abandoned runs.
 
+## Hosted platforms
+
+On 17 December 2026 the [official tag](https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/19.0-trixie)
+matched the [approved index](i0.md#postgresql-test-tools).
+The hosted Docker checks use that index, then inspect the local image against
+the native runner before starting either profile.
+
+| Linux target | Platform manifest SHA-256 |
+|---|---|
+| amd64 | `daf0de86e8e4383cbd4ed02785a77d0e86968feb0610c6e928720394a5d1f372` |
+| arm64 v8 | `753a971de9fba819bd67966456a66811da1c5365a14e220f6ae74f85df35184c` |
+
 ## Profile rehearsal
 
 The [profile harness](../crates/postgres-check/src/profiles.rs) provisions

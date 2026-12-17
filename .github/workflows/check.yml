@@ -257,7 +257,8 @@ jobs:
             Test-DepotImage podman '--remote=false' $part
           }
 
-      - name: Exercise PostgreSQL claims and snapshot recovery without networking
+      - &check-postgres
+        name: Exercise PostgreSQL profiles, claims and snapshot recovery without networking
         run: |
           $image = (Get-Content crates/postgres-check/postgres-image.txt -Raw).Trim()
           if ($image -cnotmatch '^docker\.io/library/postgres:19\.0-trixie@sha256:[0-9a-f]{64}$') {
@@ -266,6 +267,12 @@ jobs:
           $engine = 'unix:///var/run/docker.sock'
           docker --host $engine pull --quiet $image
           if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL image unavailable.' }
+          $expected = @{ X64 = 'linux/amd64'; ARM64 = 'linux/arm64' }[$env:RUNNER_ARCH]
+          $platform = docker --host $engine image inspect --format '{{.Os}}/{{.Architecture}}' $image
+          if ($LASTEXITCODE -ne 0 -or !$expected -or $platform -cne $expected) {
+            throw 'The PostgreSQL image must match the native runner.'
+          }
+          Write-Output "PostgreSQL compatibility target: $platform"
           cargo run --locked --offline -p spwk-depot-postgres-check -- docker
           if ($LASTEXITCODE -ne 0) { throw 'Isolated PostgreSQL trial failed.' }
 
@@ -297,3 +304,4 @@ jobs:
 
       - *prepare-scratch
       - *check-scratch
+      - *check-postgres
