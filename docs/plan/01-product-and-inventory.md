@@ -62,7 +62,7 @@ Each ID below belongs to Depot. **M** is a release condition, **S** is recommend
 
 | ID | Priority · milestone | Requirement and acceptance example |
 |---|---|---|
-| RAIL-01 | M · I3 | Record the prototype, railway company, era, class, running number, scale ratio, nominal size, gauge in mm, dimensions including length over buffers, mass, minimum radius, coupling per end, axles, bogies, traction tyres, drive, current draw and clearance. Distinguish manufacturer values, measured values and estimates. |
+| RAIL-01 | M · I3 | Record the prototype, railway company, era, class, running number, scale ratio, nominal size, gauge in mm, vehicle dimensions and required clearances as specified below, mass, minimum radius, coupling per end, axles, bogies, traction tyres, drive and current draw. Distinguish manufacturer values, measured values and estimates. |
 | RAIL-02 | M · I3 | For every rail vehicle record wheelsets by position or group, count, axle length, bearing, wheel diameter, back-to-back, flange and profile, insulation, conductive path, measured resistance, pick-up side and alternatives. A wagon can mix insulated, bridging and resistance wheelsets. Record which occupancy detection method was tested and under what conditions. |
 | RAIL-03 | M · I3 | Separate rail arrangement, current collection, analogue DC/AC and digital operation. Store supported, configured and tested formats, including DCC, Motorola, mfx and Selectrix. Keep RailCom feedback, RailComPlus and DCC-A registration as independent capabilities. Unknown, unsupported and disabled have different meanings. |
 | RAIL-04 | M · I3 | A decoder has its own identity, manufacturer, model, interface, role, firmware, fitment history and optional addresses by protocol and address domain. Distinguish independent, shared and unaddressed control. Allow a mobile decoder plus function, sound and accessory modules. Record pickups, buffers, powered couplings and power obtained from another coach. An address collision warning considers the layout, protocol, role and intentional sharing. |
@@ -72,6 +72,22 @@ Each ID below belongs to Depot. **M** is a release condition, **S** is recommend
 | RAIL-08 | M · I3 | Attach standards evidence to an article, object, component or connection. Store organisation, document ID, edition, clause, applicability, evidence type, result, source, checked date and notes. Distinguish a maker’s claim from a measurement and from an independent test. Show contrary evidence together. |
 | RAIL-09 | M · I3 | Compare wheelset to vehicle and track, decoder to socket and track end to track end. Evaluate fit, geometry, electrical compatibility and digital capability separately. Return direct, conditional with named adapter or change, incompatible, or unknown with the reason and evidence. A mechanical match cannot cancel an electrical mismatch. Re-evaluate after a component change. |
 | RAIL-10 | M · I3 | Maintain versioned spare parts lists with supplier, part number, quantity, applicable revisions, alternatives, stock on hand, notes and source. Connect positions to a page and call-out in an exploded drawing. Record installation, removal, defect, replacement and the affected exemplar. One drawing may cover multiple variants. |
+
+**Vehicle dimensions and clearance (RAIL-01).** Record model measurements in millimetres for
+every locomotive, coach, wagon and other rail vehicle. Keep the source and configuration with
+each value. An individual vehicle can override an article value, for example after a coupling
+change, without changing its siblings. Distinguish an unknown value from an inapplicable one.
+
+| Quantity | What to record |
+|---|---|
+| Length | Keep length over buffers and length over couplings as separate measurements. Identify the fitted couplings and the measuring points at both ends. A vehicle without buffers can still have a known length over couplings. |
+| Width and height | Record maximum width and height above the rail head in running order with all pantographs lowered or none fitted. For each raised pantograph configuration, record the overall working height at the stated contact wire height and the maximum height when fully extended separately. |
+| Required opening | Store minimum clear height above the rail head and minimum clear width, with left and right distances from the track centre line in a stated direction. Allow a profile with widths at different heights for arched tunnels. Record the pantograph position and any margins already included. Keep these requirements distinct from the vehicle’s physical dimensions. |
+| Curves | Keep straight track and each recorded curve radius and direction separate. Capture the additional space needed for the inward throw of the body and the outward swing of the ends. Identify whether the required opening already includes those allowances. |
+
+Show which values apply to the selected configuration. A missing raised height or an unmeasured
+curve must never imply that the vehicle fits. A required opening is a property of the vehicle
+in that configuration. The actual opening on a layout belongs to Spurwerk.
 
 **Function model.** Describe the physical effect and how it can be used. Keep these records as data with bounded lists of conditions. The service never evaluates user code or sends a command.
 
