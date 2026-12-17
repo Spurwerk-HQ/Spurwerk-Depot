@@ -1,79 +1,166 @@
 # Spurwerk Depot | Bidirectional inventory exchange
 
-> **Doc type:** Living plan — proposed design with a mandatory pre-1.0 deadline. Last reviewed: 2026-12-17.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-17.
 
 [Planning index](../README.md) · [Security and deployment](03-security-and-deployment.md) · [Acceptance tests](04-roadmap.md)
 
 ## 5. Dedicated Spurwerk interface before 1.0
 
-**Proposed direction.** Both Spurwerk variants initiate HTTPS requests to the configured inventory service. Updates travel in both directions over those connections. The service never needs to initiate a connection to a desktop, open a listener in Spurwerk or reach a railway device. The adapter belongs in the main Spurwerk repository and uses the same contracts in windowed and headless builds.
+On 17 December 2026 the owner confirmed the scope of the Depot inventory interface. Both
+Spurwerk builds must support two-way exchange before Spurwerk 1.0 (O-86). Users can leave
+the interface off. Depot works independently and local Spurwerk work needs no account.
+
+**Approval still required.** This plan authorises no implementation or network traffic.
+The main project must decide on ADR-0029 and obtain the owner's separate approval under
+[O-87](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/open-points.md) before
+implementing the connection. D7 remains reserved. Resolve O-14 and O-54 before the first
+TLS connection. The [transport and pairing design](03-security-and-deployment.md) is
+subject to those checks.
+
+The same built-in adapter in the main project serves desktop and headless Spurwerk. It starts
+disabled. After explicit activation, it initiates HTTPS requests for pairing and authorised
+exchange with the Depot service the user confirmed. It fetches changes over those
+connections. Depot opens no connection to Spurwerk. Spurwerk exposes no administration port or
+HTTP listener for Depot. Extensions have no access.
 
 ```text
 Phone or browser  ── HTTPS ────────┐
-Spurwerk desktop  ── HTTPS ────────┼── Inventory service ── local data volume
-Spurwerk headless ── HTTPS ────────┘      │
-                                          └── isolated preview worker
+Spurwerk desktop  ── HTTPS ────────┼── Depot web service ── TLS ── PostgreSQL
+Spurwerk headless ── HTTPS ────────┘      ├── original files
+                                          └── local job staging ── isolated worker
 ```
 
-For a headless installation before 1.0, use an inventory-specific local administration command in the running process, exposed through a protected local console. The operator pairs in the inventory website, then can list, link, create, edit, explicitly save, inspect pending work and resolve conflicts through the console. No public Spurwerk administration port is required. Once the Spurwerk server web interface ships, a browser talks to that server under its own session. The server applies the current user’s delegated inventory permissions. Each network hop has its own encryption and trust boundary. The independent inventory website is available without either Spurwerk variant.
+Pair the desktop in the browser. On a headless installation the protected local console
+shows a device code for the operator to confirm on the Depot website. The console in the
+running process supports search, preview, linking, creation, editing, explicit save, pending
+changes, conflict resolution and disconnection without a desktop window. Bind each grant to
+the user, device installation, destination and selected inventory. Each starts read-only
+and can be revoked independently. A shared installation uses the current user's own rights.
 
-### 5.1 Data ownership
+### 5.1 Data ownership and planned permissions
 
-| Data | Authority and direction | Boundary |
-|---|---|---|
-| Product and variant references | Search and link by confirmed identities. Exchange permitted factual fields in both directions. | Spurwerk Catalogue retains provenance, geometry and licence rules. No prices in the Catalogue. No redistribution of imported third-party entries. |
-| Owned objects, stock and locations | Inventory commits shared revisions. Authorised users can create, link and propose edits from either application. | One transaction for a movement or split. The inventory decides availability. Pending changes are clearly marked. |
-| Purchases, warranties, photos and documents | Private by default. Separate read and write grants per category. Previews and originals have distinct access. | Keep ungranted values out of caches, counts, events, exports, logs and Project files. |
-| Layout plan, routes and simulation | Spurwerk Project owns design and operation. An optional association records an approved layout alias and object reference. | Planning, removing a drawn track piece or opening a Project never changes physical stock. Installation needs a separate user action. |
-| Vehicle dimensions and required clearances | Propose the [RAIL-01 measurements](01-product-and-inventory.md) for two-way exchange under O-87. Preserve units, reference points, configuration, source and individual overrides. | Share only explicitly permitted fields. Omitted values never erase local measurements. Keep actual layout openings in Spurwerk. |
-| Vehicles, decoders and functions | Exchange supported descriptive values. Spurwerk remains authoritative for operational configuration, profiles and CV snapshots. | Map at most one mobile decoder per Spurwerk vehicle under architecture §4.4. Other modules remain linked in inventory. Show omissions. Never change active addresses, CVs or hardware. |
-| History and maintenance | Manual service records can be shared. Later usage increments from saved sessions carry unique source-event IDs. | A retry cannot add hours twice. No live telemetry or operating-session recording leaves Spurwerk. |
+The table gives the scope of the first version. Every operation requires both the user's
+permission and a matching installation grant for the inventory, record and fields. Grant
+creation and editing separately. Each additional category below needs its own permission,
+with reading and writing granted independently wherever both directions are available.
+The exact field list for each direction remains open under O-87.
+
+| Data | Depot to Spurwerk | Spurwerk to Depot | Authority and limits |
+|---|---|---|---|
+| Articles and variants | Read factual details, identifiers and source. | Create and edit permitted factual fields. | Confirm each match. Keep provenance, geometry and licence rules in the Spurwerk Catalogue. No prices in the Catalogue or redistribution of third-party definitions. |
+| Owned objects and lots | Read individual records, lot identities, quantities, units and revisions. | Create objects or lots and edit descriptive fields. | Depot commits shared revisions. A planned article does not establish ownership. |
+| Availability and stock changes | Read confirmed availability, balances and outcomes. | Request explicit stock operations such as allocation, split or movement with the corresponding permission. | Depot decides availability. Commit each operation atomically. Never overwrite an available count. |
+| Exact locations and movements | Read permitted storage positions and placement history. | Request a movement between authorised locations. | Grant exact location access and movement separately. A link, drawing or change to a Project never moves stock. |
+| Equipment and technical details | Read descriptive vehicle, decoder, function, track, turnout, signal and scenery data. | Create or edit supported descriptive values. | Map at most one mobile decoder per Spurwerk Vehicle. Retain other modules in Depot and show omissions before confirmation. |
+| [Vehicle measurements and clearances](01-product-and-inventory.md) | Read RAIL-01 measurements and profiles. | Create or edit the corresponding R-COL-10 values. | Preserve units, measuring points, configuration, source and individual overrides. Actual layout openings stay in Spurwerk. |
+| Maintenance | Read permitted service records. | Add or edit manual service entries. | Require a maintenance grant. Costs follow the financial rules. No automatic transfer of usage counters in the first version. |
+| Custom fields | Read permitted definitions and values. | Edit permitted values with a known definition and version. | Require a custom field grant. The underlying data restrictions still apply. |
+| Photos | View previews or retrieve permitted originals. | Add or edit permitted photos. | Require photo access. Check previews and originals separately. |
+| Documents | Read permitted document references and files. | Add or edit permitted documents. | Require document access. Check previews and originals separately. The stricter rules below apply to receipts and warranty files. |
+| Purchases and finances | Read authorised prices, currency, dealer, purchase date, reference, quantity, discounts, shipping and costs. | None. | Require a separate financial read grant. Only Depot accepts changes to these shared values. |
+| Warranties | Read authorised provider, dates, terms and extensions. | None. | Require a separate warranty read grant. Review changed terms and dates before importing them. |
+| Receipts and warranty files | Read only the files covered by separate receipt or warranty file permissions. | None. | Financial, warranty, photo and general document grants alone give no access to these files. |
+| Projects, operation and hardware | None. | None. | Keep Project data, routes, live and recorded sessions, operational addresses, speed profiles and CV snapshots out of the exchange. Depot has no hardware access or control over operation. |
+
+For each Vehicle preserve length over buffers and over couplings separately, maximum width,
+and height above the rail head with pantographs down, in use and fully extended where
+applicable. Keep the working contact wire height. Exchange the required clear height, width
+and left and right offsets by height, including margins and curve allowances. Distinguish
+straight track from each radius and curve direction. Unknown and inapplicable values remain
+distinct.
+
+Keep the link in the local Collection. It maps the local entry to the Depot instance,
+inventory, record kind and stable ID for the paired installation. Linking sends no local
+Collection ID and makes no write to Depot. Unlinking stops exchange for that link, including
+pending sends, and preserves both records.
 
 ### 5.2 Contract and release criteria
 
-The SYNC requirements apply to the dedicated interface. Spurwerk requires no account for local
-work. Authentication with Depot applies only after explicit pairing. Both products must keep
-working independently with the connection disabled. The transport and authorisation design in
-[§6](03-security-and-deployment.md) remains subject to review before implementation.
-
 | ID | Priority · milestone | Requirement and acceptance example |
 |---|---|---|
-| SYNC-01 | M · I0 | Specify the dedicated inventory HTTPS API in the main project, stable IDs, units, decimal encoding, date precision, field presence, limits, paging, errors and compatibility policy before client implementation. Publish a versioned OpenAPI document, JSON schemas, examples and synthetic conformance tests. Make the same published version consumable in both repositories. |
-| SYNC-02 | M · I2 | Pair explicitly per installation and inventory with separately revocable grants. The initial grant is read-only. Search, fetch, preview and link an existing article, vehicle, track lot or object from Spurwerk. Detect ambiguous matches and permit unlinking without deleting records. |
-| SYNC-03 | M · I4 | Create articles and owned objects from Spurwerk, including vehicles, track, turnouts, signals and scenery. Edit authorised shared fields from either side. Show exactly what will be transmitted. Distinguish creating an owned object from adding a reference to a planned article. Return the committed ID and revision. |
-| SYNC-04 | M · I4 | Use conditional writes against the base revision, a unique operation ID and persisted outcome for retries. Commit business change, audit and change-feed entry together. Reuse of the same key with changed content is refused. Repeating a timed-out creation or move has one effect. |
-| SYNC-05 | M · I4 | Fetch ordered, authorised changes using an opaque cursor, including archives. Provide a consistent paged snapshot and continuation cursor for initial sync and expired cursors. Persist progress only once the local change is durable. Restart from the last safe point after a crash. Prevent the source from echoing its own edits. |
-| SYNC-06 | M · I4 | Show the last successful refresh, pending changes, access loss and conflicts. Keep local work usable offline. Queue only explicitly saved, approved edits in a durable local outbox. Re-authorise on send. Never replay a movement against changed stock or automatically resume a revoked grant. |
-| SYNC-07 | M · I4 | Compare base, local and remote versions. Merge only independent fields with valid combined constraints. Review competing values, movements, archive-versus-edit and link changes explicitly. A stale change receives the current authorised revision. Never resolve by wall-clock time alone. |
-| SYNC-08 | M · I4 | Read only authorised fields. Write only understood fields with explicit edit permission. Preserve unknown fields on the server. An absent value means unchanged, a permitted explicit clear removes it. Show incompatible mappings, required upgrades and pending local saves. Never interpret an unavailable record as deletion. |
-| SYNC-09 | M · I4 | Prove two-way use with the real inventory service, the desktop and an installable headless Spurwerk build with an operational inventory console before M9. Run a second client concurrently. The headless test must use the production adapter and user permissions. A mock, schema or CSV round trip cannot satisfy this deadline. |
-| SYNC-10 | M · I4 | A disconnected, slow, overloaded or unavailable inventory cannot block local editing, the operation runtime or the emergency-stop path. No sync dependency on that path. Test backpressure, bounded queues, cancellation and reconnection on the virtual layout with the Spurwerk safety checks. |
+| SYNC-01 | M · I0 | Specify the inventory HTTPS API in Spurwerk before client implementation. Define stable IDs, units, decimal encoding, date precision, field presence, limits, paging, errors and compatibility. Publish a versioned OpenAPI document, JSON schemas, examples, validators and synthetic conformance tests for both products. |
+| SYNC-02 | M · I2 | Reuse the published I0 contract. Pair each user, installation and inventory with a separately revocable read-only grant. Search, fetch and preview permitted records. Confirm a local link to an existing article, vehicle, track lot or object. Detect ambiguous matches and permit unlinking without deleting records. |
+| SYNC-03 | M · I4 | Create articles and owned objects from Spurwerk, including vehicles, track, turnouts, signals and scenery. Edit authorised shared fields from either side within §5.1. Show exactly what will be transmitted. Distinguish creating an owned object from adding a reference to a planned article. Return the committed ID and revision. |
+| SYNC-04 | M · I4 | Use conditional writes against the base revision, a unique operation ID and persisted outcome for retries. Commit business change, audit and change-feed entry together. Refuse reuse of the same key with changed content. Repeating a timed-out creation or move has one effect. |
+| SYNC-05 | M · I4 | Fetch ordered, authorised changes using an opaque cursor, including archives. Provide a consistent paged snapshot and continuation cursor for initial synchronisation and expired cursors. Persist progress only once the local change is durable. Restart from the last safe point after a crash. Prevent the source from echoing its own edits. |
+| SYNC-06 | M · I4 | Show the last successful refresh, pending changes, access loss and conflicts. Keep local work usable offline. Queue only changes the user marked for exchange and successfully saved. Recheck permissions before sending. Never replay a movement against changed stock or automatically resume a revoked grant. |
+| SYNC-07 | M · I4 | Compare base, local and remote versions. Automatically merge independent fields only when all combined constraints hold and no review is required. Require user review of competing values, movements, financial changes, archive-versus-edit and link conflicts. Review of financial changes can only affect the local import. Return the current authorised revision for a stale change. Never resolve by wall-clock time alone. |
+| SYNC-08 | M · I4 | Read only authorised fields. Write only understood fields with explicit permission in the allowed direction. Preserve unknown fields on the server. An absent value means unchanged. A permitted explicit clear removes it. Show incompatible mappings, required upgrades and pending local saves. Never interpret an unavailable record as deletion. Apply the retention rules below. |
+| SYNC-09 | M · I4 | Prove two-way use at M6 with a running Depot service, the desktop and an installable headless Spurwerk build with an operational inventory console. Run both clients concurrently with the production adapter and independent user permissions. A mock, schema or CSV round trip cannot satisfy acceptance. |
+| SYNC-10 | M · I4 | A disconnected, slow, overloaded or unavailable Depot cannot block local editing, the operation runtime or the emergency-stop path. Keep synchronisation independent of that path. Test backpressure, bounded queues, cancellation and reconnection on the virtual layout with the Spurwerk safety checks. |
 
-**Proposed contract.** Under an inventory-scoped versioned API use resources for articles, objects, lots, locations, media and custom definitions. Provide explicit business operations for moves, allocations, splits, links and archives. Use strong ETags with `If-Match` on edits, an idempotency key scoped to actor and inventory, 412 for a stale precondition and 409 for conflicting business state. Define a safe retry window and a durable client-created identity for reconciliation beyond it. Use [HTTP semantics, RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html), [problem details, RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) and [OpenAPI 3.2.1](https://spec.openapis.org/oas/v3.2.1.html) as the current references. Verify tool support before pinning the schema edition.
+#### Saving and recovery
 
-**Saving and recovery.** The local Spurwerk Collection keeps explicit Save, undo and redo under ADR-0023. Record the approved outbound operation with the saved Collection state. Reconstruct the queue from that state after a crash. Keep the approved change, base revision, operation ID and destination reference in the versioned saved state. Store credentials separately. Unsaved changes and an autosave alone never leave the device. When importing remote changes, apply a validated Collection command and mark it unsaved until the user saves. Keep a separate durable high-water mark for each subscription. Advance it only with the corresponding saved state or a durable unresolved conflict. Show a pending remote confirmation separately from “saved locally”. A remote acceptance followed by a crash must reconcile to the same ID. After a restore, change the sync generation and reconcile snapshots before sending old operations. Undo after transmission is a new revision with its own checks.
+1. Show the destination, inventory, affected records, fields and operations. The user marks
+   the exact changes to share. Edits to marked values need fresh approval.
+2. Save the Collection explicitly, either directly or through a manual Project save that
+   also saves the changed Collection (ADR-0023). Only a successful save of the Collection
+   makes the marked changes in that revision eligible to send. A failed save, a Project
+   save without a Collection save and an autosave never authorise transmission.
+3. Persist each marked change, destination reference, base revision and operation ID with
+   the versioned saved Collection. Rebuild the pending queue from that state after a crash.
+   Keep credentials separate from settings, the Collection, backups, logs and exports.
+   Distinguish a local save from confirmation by Depot. Reconcile a lost reply to the same
+   committed ID. Undo after transmission requires a new checked revision.
+4. Apply incoming edits as validated, undoable Collection commands. They remain unsaved
+   until the user saves. Advance each subscription cursor only with the corresponding saved
+   state or a durably recorded unresolved conflict.
+5. After a restore, require fresh pairing, change the synchronisation generation and reconcile
+   snapshots before considering any saved operations for transmission. Recheck permissions
+   and resolve conflicts first. Update versioned schemas, migrations and restore tests with
+   every change to stored data.
 
-**Example conflict.** The desktop moves a wagon from its box to the H0 layout while offline. A phone has already moved it to the workshop. Show both destinations and the original box. Keep the workshop placement until a user reviews and commits the correct move. A simultaneous note edit can survive independently.
+For example, the desktop proposes moving a wagon from its box to the H0 layout while offline.
+A phone has already moved it to the workshop. Show both destinations and the original box.
+Keep the workshop placement until a user reviews and commits the correct move. An independent
+note edit can merge automatically.
+
+#### Sensitive data and disconnection
+
+A preview never creates a permanent copy. Require a deliberate import and explicit save to
+retain sensitive values in the Collection. Keep them out of Projects. Exclude unauthorised
+values from caches, counts, events, exports and logs. A change to a purchase price requires
+review even when no other field changed. The user can keep the local value or import the new
+one. Neither choice writes a price to Depot.
+
+On logout, deliberate disconnection or detection of revocation, stop the affected exchange
+and clear its cached previews and grant credentials. Retain explicitly saved values and
+offer to remove sensitive imports locally. Warn before import and on disconnection that revocation
+cannot recall offline copies and local deletion cannot remove copies in existing backups.
+
+#### Contract details for review
+
+In I0 evaluate inventory-scoped resources for articles, objects, lots, locations, media and
+custom definitions, with explicit operations for moves, allocations, splits and archives.
+The proposal uses strong ETags with `If-Match` on edits, an idempotency key scoped to actor
+and inventory, 412 for a stale precondition and 409 for conflicting business state. Define a
+safe retry window and a durable identity for reconciliation beyond it. Recheck
+[HTTP semantics, RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html),
+[problem details, RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) and
+[OpenAPI 3.2.1](https://spec.openapis.org/oas/v3.2.1.html) and verify tool support before
+pinning the schema edition.
 
 ### 5.3 Joint acceptance with Spurwerk
 
-On 17 December 2026 the owner made bidirectional exchange mandatory before Spurwerk 1.0
-(O-86). The following milestones correspond to the [Spurwerk requirements](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/03-requirements.md)
-and [Spurwerk roadmap](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/05-roadmap.md).
-They are independent of the later general companion API (R-EXT-20, O-33).
+[Spurwerk PR #122](https://github.com/Spurwerk-HQ/Spurwerk/pull/122) proposes the changes
+to the [Spurwerk requirements](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/03-requirements.md)
+and [Spurwerk roadmap](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/05-roadmap.md)
+that implement the agreed deadline independently of the general integration API (R-EXT-20, O-33), the full
+operating server and its web control panel (R-NF-9, R-NF-12, R-CTL-13 and R-CTL-25).
+
+Spurwerk owns the shared contract in `docs/spec/` under ADR-0016 and ADR-0004 rule 12.
+Depot consumes released schemas and validators without importing Spurwerk source. Publish
+the compatibility evidence for each tested pre-release pair, including both product versions,
+the contract version and the results for each build. Use a fresh synthetic inventory for
+each pair and separate data roots and grants for the two installations (O-70).
 
 | Spurwerk | Depot | Evidence required |
 |---|---|---|
-| Before M2 | I0 | Review proposed ADR-0029, D7 and O-87 before implementation. Resolve O-14 and O-54 before the first TLS connection. Publish compatible versioned schemas, examples and validators in the main project before use. |
-| M2 · R-COL-11 | I2 · SYNC-01 and SYNC-02 | With the adapter off, no requests occur. With read permission, both builds search and preview permitted records, link one of two identical vehicles and reopen the saved link. Linking a lot leaves stock unchanged. No write or private purchase data is available. |
-| M6 · R-COL-12 and R-COL-13 | I4 · SYNC-03 to SYNC-10 | Install and use the actual desktop and headless workflows with separate data roots and grants against the same running Depot. Complete [T08–T10](04-roadmap.md) in both directions. Each workflow includes explicit save, unlinking, revocation and conflict resolution. |
-| Before M9 and at M9 · R-COL-13 | I5 | Complete the interface before M9. Repeat M2 and M6 checks with release candidates at M9 and record both product versions and the contract version. A missing or failing result on either build blocks Spurwerk 1.0. |
+| Before M2 | I0 · SYNC-01 | Publish the versioned contract and checks in Spurwerk. For O-87 record the exact destination, allowed fields in each direction, triggers, user permissions, trust, revocation, credential protection and local storage. Include desktop and headless workflows, saved revisions, retries, conflicts and restore tests. Obtain the owner's decision on the contract, ADR-0029 and D7 before implementing the connection. |
+| M2 · R-COL-11 | I2 · SYNC-02 | With the adapter off, verify that no adapter thread starts, no connection opens and no Depot controls appear. With the initial read grant, both builds search and preview permitted records, link one of two identical vehicles and reopen the saved link. Verify that linking sends no local Collection ID, no stock changes when linking a lot, no write succeeds and private purchase data stays hidden. |
+| M6 · R-COL-12 and R-COL-13 | I4 · SYNC-03 to SYNC-10 | Complete [T08–T10](04-roadmap.md) on both builds against the same running Depot. Test each permitted direction in §5.1 and deny each forbidden one. Exercise both manual saves with marked and unmarked changes. Verify failed saves and autosave send nothing. Check unlinking, revocation, conflict resolution, restoration and removal of cached previews and credentials. |
+| Before M9 and at M9 · R-COL-13 | I5 | Complete the interface before M9. Repeat M2 and M6 checks with release candidates at M9 and publish the results for the tested versions. A missing or failing result on either build blocks Spurwerk 1.0. |
 
-Spurwerk owns the shared contract in `docs/spec/` under ADR-0016 and ADR-0004 rule 12.
-Depot consumes released schemas and validators without importing Spurwerk source. Give each
-compatible pre-release pair a fresh synthetic inventory and separate data roots (O-70).
-Approve the precise destination, fields, trigger, credentials, trust model and saved state
-under O-87. Update schemas, migrations and restore tests alongside changes to stored data.
-
-The usable headless inventory workflow precedes the full operating server and its web control
-panel (R-NF-9, R-NF-12, R-CTL-13 and R-CTL-25). Those retain their separate release schedules.
+I3 technical records and media can progress alongside I2. Begin I4 integration as soon as
+the relevant records and permissions are available, without waiting for the last image codec.
+The full exchange still has to pass at M6. All required media formats must pass by I5.

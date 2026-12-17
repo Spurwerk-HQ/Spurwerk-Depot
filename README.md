@@ -1,11 +1,13 @@
 # Spurwerk Depot
 
 A self-hosted web application for model railway collections, from a single wagon to the stock
-of a whole club. The project is in planning. There is no software release yet.
+of a whole club. The owner has confirmed the [planning decisions](docs/adr/README.md).
+Implementation requires a separate instruction. There is no software release yet.
 
 Record a purchase once, then follow each locomotive, coach, decoder or spare part separately.
-Keep track in quantities until a piece needs its own record. Scan a box to see its contents
-and the vehicles currently on a layout. A vehicle can keep its usual return slot while it is away.
+Keep interchangeable stock in quantities until a piece needs its own record. Scan a box
+by QR or Code 128 to see its contents and the vehicles currently on a layout. A vehicle
+can keep its usual return slot while it is away.
 
 Depot works independently of [Spurwerk](https://github.com/Spurwerk-HQ/Spurwerk).
 **Before Spurwerk 1.0**, desktop and headless Spurwerk must both be able to search, link,
@@ -15,9 +17,11 @@ the railway.
 ## Plan
 
 Start with the [planning index](docs/README.md). It covers the inventory model, storage and
-labels, equipment, media, web accessibility, user management, the
+labels, equipment, media, web accessibility, user management with optional OpenID Connect, the
 [bidirectional interface](docs/plan/02-spurwerk-interface.md), secure deployment in Docker
-and Podman, and [acceptance tests](docs/plan/04-roadmap.md).
+and Podman, and [acceptance tests](docs/plan/04-roadmap.md). The default deployment uses a Rust web
+service, a separate isolated preview worker and PostgreSQL. With an existing database,
+only the two Depot containers are needed.
 
 ## Project rules
 
