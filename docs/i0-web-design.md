@@ -160,6 +160,10 @@ Apply chapter 17 to labels. Print `print.ink` on `print.paper` (black on white) 
 physical dimensions in millimetres and type in points. Keep the short number legible
 beside the code. Check QR and Code 128 on A4 and rolls, including a physical scan.
 Exclude addresses, credentials and inventory contents from the code.
+Use the [same test card](i0-labels.md#continuous-62-mm-roll) on 62 mm stock with
+a 100 mm cut. Keep the four-millimetre page margins and both symbols at their
+original size. Rechecked chapter 17 against Spurwerk main on 17 December 2026.
+The upstream changes to the plan canvas do not affect printed labels.
 
 Before implementing a missing pattern, agree its interaction, states, accessibility and
 tests using chapter 08. Extend the design system first where a new component is needed.

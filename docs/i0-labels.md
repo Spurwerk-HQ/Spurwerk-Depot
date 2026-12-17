@@ -31,7 +31,7 @@ number or inventory details.
 
 Use [inline SVG rectangles](https://www.w3.org/TR/SVG2/shapes.html#RectElement) and
 [CSS page sizes](https://www.w3.org/TR/css-page-3/#page-size). The trial uses A4
-(210 × 297 mm) and one 100 × 60 mm cut on a roll. The calibration frame measures
+(210 × 297 mm) and 100 × 60 mm or 100 × 62 mm roll cuts. The calibration frame measures
 50 × 10 mm on its outside edges. All sizes are trial settings. These references,
 checked on 17 December 2026, do not establish conformance to the label standards.
 
@@ -46,13 +46,28 @@ cargo build --locked --offline -p spwk-depot-label-check --lib --target wasm32-u
 cargo run --locked --offline -p spwk-depot-label-check -- labels
 ```
 
-Open `a4.html` or `roll.html` from that directory. Use the matching paper, actual size
+Open `a4.html`, `roll.html` (60 mm) or `roll-62mm.html`. Use matching paper, actual size
 (100%) and no extra scaling. Disable browser headers and footers to keep file paths
 and dates added by the browser off the label. Measure both outside edges of the frame
 and check that the symbols and margins are intact. Scan each symbol separately in
 normal room light. Record printer, stock, browser, phone, measured size and the
 identifier returned, including its initial zero. A keyboard reader should return
 the same digits for Code 128. No lookup or movement is made in this trial.
+
+### Continuous 62 mm roll
+
+The [Brother QL-1110NWBc data sheet, page 3](https://www.brother.de/-/media/product-downloads/devices/label-printers/ql/ql1110nwbc/ql-1110nwbc-datasheet.pdf#page=3)
+lists a DK-22205 starter roll and 300 dpi printing. Checked on 17 December 2026.
+Use the continuous 62 mm roll for this trial. Leave the die-cut shipping stock aside.
+
+1. Open `roll-62mm.html`. Set the driver to 62 mm wide and a 100 mm cut.
+   Choose landscape so the preview shows one 100 × 62 mm page with the two
+   symbols side by side. Keep the page margins from the file.
+2. Print one copy at 100% without fitting or browser headers and footers.
+   If a margin clips or the 50 × 10 mm rectangle measures incorrectly, record
+   the result and check driver size and rotation before printing further labels.
+3. Check both symbols against `04270361589204617385` and the printed short
+   number H0-017. Record the reader used for each symbol separately.
 
 ## Dependency evidence
 
@@ -76,11 +91,11 @@ rasterises the rectangles used for SVG at ten pixels per millimetre. The indepen
 reader returned exactly the expected format and payload from each of the 232 × 232
 and 660 × 160 greyscale frames. The tests check clear space, reject a blank frame,
 a wrong format and a mark crossing a row, and compare the two sets of SVG marks.
-The command wrote both files. A second run refused the directory and left the file
+The command wrote the initial A4 and 60 mm files. A second run refused the directory and left the file
 hashes unchanged. The library built for `wasm32-unknown-unknown`.
 
 On the same date, headless Chrome 159.0.8154.59 and Edge 159.0.4402.55 each
-rendered a single page for both stocks with print media and CSS paper sizes.
+rendered a single page for each of those two stocks with print media and CSS paper sizes.
 The browser page boxes were within 0.6 mm of the specified paper on each axis.
 CSS layout measured 23.2 × 23.2 mm for QR, 66 × 16 mm for Code 128 and
 50 × 10 mm for the frame. The harness kept the print output in memory.
@@ -99,6 +114,13 @@ the correct format and the exact 20 digits. All 24 cases passed.
 | 96 | 88 × 88 | 250 × 62 |
 | 203 | 186 × 186 | 529 × 131 |
 | 300 | 275 × 275 | 781 × 194 |
+
+With the 62 mm roll on 17 December 2026 both browsers again produced one
+page, measuring about 99.8 × 62.1 mm in the in-memory print output. Symbol
+and calibration dimensions in CSS matched the other sheets. The Rust reader
+returned both exact codes at each of the three densities in both browsers
+(12 additional checks). The A4 and 60 mm files stayed byte-identical.
+A physical 62 mm print and scan are still outstanding.
 
 On 17 December 2026 the owner confirmed that the A4 control frame measured
 50 × 10 mm. Scanning the printed QR on a phone returned the expected digits.

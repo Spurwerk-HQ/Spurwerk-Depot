@@ -11,7 +11,7 @@ pub use crate::interaction::{Capture, Decision, Reading, Visibility, submit};
 use crate::pattern::Pattern;
 use crate::print;
 
-/// Two single-page HTML documents containing the same pair of symbols.
+/// Single-page HTML documents containing the same pair of symbols.
 #[derive(Debug)]
 #[non_exhaustive]
 pub struct Sheets {
@@ -19,6 +19,8 @@ pub struct Sheets {
     pub a4: String,
     /// One 100 × 60 mm cut on a roll.
     pub roll: String,
+    /// One 100 × 62 mm cut on a continuous roll.
+    pub roll_62mm: String,
 }
 
 /// A failed trial produces no printable sheets.
@@ -51,7 +53,7 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// Renders the two paper sizes after independently reading the generated pixels.
+/// Renders all paper sizes after independently reading the generated pixels.
 ///
 /// # Errors
 /// Returns an error on encoding, rasterisation or recognition failure.
@@ -73,11 +75,15 @@ mod tests {
     }
 
     #[test]
-    fn both_sheets_have_identical_symbols_and_no_remote_content() {
+    fn all_sheets_have_identical_symbols_and_no_remote_content() {
         let pages = super::sheets().unwrap();
         assert!(pages.a4.contains("size: 210mm 297mm"));
         assert!(pages.roll.contains("size: 100mm 60mm"));
-        for page in [&pages.a4, &pages.roll] {
+        assert!(pages.roll_62mm.contains("size: 100mm 62mm; margin: 4mm"));
+        let reference = symbols(&pages.a4);
+        assert_eq!(symbols(&pages.roll), reference);
+        assert_eq!(symbols(&pages.roll_62mm), reference);
+        for page in [&pages.a4, &pages.roll, &pages.roll_62mm] {
             assert_eq!(page.matches("<svg ").count(), 2);
             assert!(page.contains("H0-017"));
             assert!(page.contains("50 × 10 mm"));
@@ -94,6 +100,5 @@ mod tests {
                 assert!(!page.contains(forbidden), "{forbidden}");
             }
         }
-        assert_eq!(symbols(&pages.a4), symbols(&pages.roll));
     }
 }

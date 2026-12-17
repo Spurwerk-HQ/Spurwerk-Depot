@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Writes the two synthetic print samples to a new directory.
+//! Writes the synthetic print samples to a new directory.
 
 use std::env;
 use std::error::Error;
@@ -16,7 +16,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     let path = destination(env::args_os().skip(1))?;
     let sheets = api::sheets()?;
     fs::create_dir(&path)?;
-    for (name, html) in [("a4.html", sheets.a4), ("roll.html", sheets.roll)] {
+    for (name, html) in [
+        ("a4.html", sheets.a4),
+        ("roll.html", sheets.roll),
+        ("roll-62mm.html", sheets.roll_62mm),
+    ] {
         let mut file = File::create_new(path.join(name))?;
         file.write_all(html.as_bytes())?;
         file.flush()?;

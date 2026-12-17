@@ -32,5 +32,6 @@ pub(super) fn render(qr: &Pattern, barcode: &Pattern) -> Sheets {
     Sheets {
         a4: page(210, 297),
         roll: page(100, 60),
+        roll_62mm: page(100, 62),
     }
 }
