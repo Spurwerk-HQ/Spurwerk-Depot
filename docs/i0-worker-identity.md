@@ -57,11 +57,17 @@ Pass only `--limits-trial` to the probe.
 | Include the [bounded tmpfs](i0-containers.md#task-and-scratch-enforcement) and replace the user option with `--user=65531:65531` | Exit 1 with `unexpected worker identity` before the resource trials. |
 | Include that tmpfs and use `--user=65532:65532` | Exit 0 after both snapshots, CPU throttling, a single local memory kill, task enforcement and scratch exhaustion. Admission still refused the preview. |
 
-The successful test returned this single line.
+The [expected report](../crates/preview-probe/limits-trial.txt) records the single line
+returned by the successful trial. Both the [engine checks](../.github/workflows/check.yml)
+and the [same-host check before decoding](../.github/workflows/jpeg-study.yml) require
+exactly one line in the report and in the reference file. They compare every character
+in order, including case and spaces. The report must end with the refusal at
+`Unprivileged`.
 
-```text
-memory.max=67108864 child=SIGKILL oom_kill_delta=1 pids.max=16 max_delta=1 scratch.bytes=1048576 overflow=ENOSPC uid=65532 gid=65532 caps=empty no_new_privs=1 root=ro links=loopback-only previews disabled: unverified preview control Unprivileged
-```
+On 17 December 2026 a local PowerShell 7.6.9 trial ran both workflow comparisons
+with synthetic output. Each accepted the recorded report and rejected 12 variants,
+including a changed user ID, missing controls, an extra line, a null character and
+a report granting admission. This checked the comparisons without running a container.
 
 All 29 probe unit tests passed on Windows x86-64 on 17 December 2026.
 The local trial used a separate locked workspace with the three Depot crates

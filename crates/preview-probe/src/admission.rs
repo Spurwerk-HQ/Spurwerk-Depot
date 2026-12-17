@@ -112,10 +112,7 @@ mod tests {
         super::report(&mut output, Evidence::AllLimits(snapshot)).unwrap();
         assert_eq!(
             String::from_utf8(output).unwrap(),
-            "memory.max=67108864 child=SIGKILL oom_kill_delta=1 \
-             pids.max=16 max_delta=1 scratch.bytes=1048576 overflow=ENOSPC \
-             uid=65532 gid=65532 caps=empty no_new_privs=1 root=ro links=loopback-only \
-             previews disabled: unverified preview control Unprivileged\n"
+            include_str!("../limits-trial.txt")
         );
     }
 }

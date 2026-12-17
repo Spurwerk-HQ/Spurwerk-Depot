@@ -235,8 +235,9 @@ jobs:
             $proof = "$env:RUNNER_TEMP/preview-enforcement.txt"
             Invoke-DepotWorker $env:RUNNER_TEMP 'spwk-depot-preview-probe' $null $proof $probeFlags @('--limits-trial')
             $evidence = @(Get-Content -LiteralPath $proof)
-            if ($evidence.Count -ne 1 -or $evidence[0] -cnotlike
-                'memory.max=67108864 child=SIGKILL oom_kill_delta=1 *previews disabled: unverified preview control Unprivileged') {
+            $expected = @(Get-Content -LiteralPath 'crates/preview-probe/limits-trial.txt')
+            if ($expected.Count -ne 1 -or $evidence.Count -ne 1 -or
+                ![string]::Equals($evidence[0], $expected[0], [StringComparison]::Ordinal)) {
               throw 'Missing enforcement evidence or unexpected admission.'
             }
             Write-Output "Verified isolated enforcement on $platform before decoding. $($evidence[0])"

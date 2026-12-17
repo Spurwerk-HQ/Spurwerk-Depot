@@ -229,13 +229,13 @@ jobs:
               throw "$Engine did not reject a different account. $identity"
             }
             Write-Output "Confirmed $Engine rejected the wrong worker account."
-            $result = & $Engine $Connection run @Options $Image $Binary --limits-trial
+            $result = @(& $Engine $Connection run @Options $Image $Binary --limits-trial)
             if ($LASTEXITCODE -ne 0) { throw "$Engine worker limits unverified." }
-            $expected = 'memory.max=67108864 child=SIGKILL oom_kill_delta=1 ' +
-              'pids.max=16 max_delta=1 scratch.bytes=1048576 overflow=ENOSPC ' +
-              'uid=65532 gid=65532 caps=empty no_new_privs=1 root=ro links=loopback-only ' +
-              'previews disabled: unverified preview control Unprivileged'
-            if (@($result).Count -ne 1 -or $result -cne $expected) { throw "Unexpected $Engine limits. $result" }
+            $expected = @(Get-Content -LiteralPath 'crates/preview-probe/limits-trial.txt')
+            if ($expected.Count -ne 1 -or $result.Count -ne 1 -or
+                ![string]::Equals($result[0], $expected[0], [StringComparison]::Ordinal)) {
+              throw "Unexpected $Engine limits. $result"
+            }
             Write-Output $result
             Write-Output "Verified $Engine memory enforcement at 64 MiB."
           }
