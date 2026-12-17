@@ -1,6 +1,6 @@
 # I0 PostgreSQL TLS client in Rust
 
-> **Doc type:** Living reference — isolated Linux trial. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — both native Linux targets passed. Last reviewed: 2026-12-17.
 
 [Transport reference](i0-postgres-tls.md) · [Socket driver](i0-driver.md) ·
 [Data flow](i0-trust.md#data-flows-and-approvals) · [T11](plan/04-roadmap.md#9-verification-plan)
@@ -101,3 +101,23 @@ from the package database. Fail before compilation on any change.
 |---|---|---|---|
 | [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50126354116/job/154561614548) | 13.3.0-6ubuntu2~24.04.1 | 2.42-4ubuntu2.11 | 2.39-0ubuntu8.12 |
 | [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50126354116/job/154561615053) | 13.3.0-6ubuntu2~24.04.2 | 2.42-4ubuntu2.11 | 2.39-0ubuntu8.13 |
+
+## Native results
+
+On 17 December 2026 both native jobs at `a77bc93` passed the package checks,
+the isolated native build and all three certificate phases under Docker 28.0.4
+and rootless Podman 4.9.3. Each entry counts only the Rust client. The
+[reference checks](i0-postgres-tls.md) ran alongside it in each cluster.
+
+| Host | Engine | Confirmed logins | Wrong role refused | Certificate refused |
+|---|---|---:|---:|---:|
+| [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50129507535/job/154572703223) | Docker | 8 | 4 | 5 |
+| amd64 | Rootless Podman | 8 | 4 | 5 |
+| [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50129507535/job/154572702526) | Docker | 8 | 4 | 5 |
+| arm64 | Rootless Podman | 8 | 4 | 5 |
+
+Every successful query ran over an authenticated TLS 1.3 stream with X25519
+and ALPN `postgresql`. Each profile worked again with the replacement CA.
+The tests establish feasibility within a single network namespace. A deployed
+client, external database, production trust policy and revocation behaviour
+remain separate checks.
