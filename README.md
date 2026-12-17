@@ -17,8 +17,18 @@ cargo test --locked -p spwk-depot-equipment --test vehicle_clearance
 This runs entirely offline once the toolchain and dependencies are available. It needs no
 database, railway connection, accounts or real inventory.
 
-For all local checks, install [cargo-deny](docs/i0.md#local-checks) and run
+For the standard workspace checks, install [cargo-deny](docs/i0.md#local-checks) and run
 `cargo xtask check`. The toolchain includes the WebAssembly target used by domain checks.
+
+Run the additional experiments separately with synthetic data only. Each needs its
+own verified tools and isolation settings.
+
+| Experiment | Reproduction and limits |
+|---|---|
+| Concurrent stock claims and recovery | [PostgreSQL on a private socket](docs/i0-postgres.md) |
+| Preview isolation | [CPU and memory trials in disposable containers](docs/i0-containers.md#worker-limit-experiment) |
+| JPEG XL reconstruction | [Synthetic image pilot](docs/i0-jxl.md#reproducing-the-pilot) |
+| ML-DSA verification | [Offline synthetic signing trial](docs/i0-signatures.md#synthetic-format-trial) |
 
 ### Offline vehicle gallery
 

@@ -94,6 +94,37 @@ jobs:
       - name: Scan Git history for secrets
         run: gitleaks git --redact --no-banner
 
+      - name: Verify redaction and workflow rejection with public examples
+        run: |
+          $rules = Join-Path $env:RUNNER_TEMP 'history-check.toml'
+          $phrase = 'The project is in planning'
+          @(
+            '[[rules]]'
+            'id = "depot-history-example"'
+            'path = "^README[.]md$"'
+            "regex = `"$phrase`""
+          ) | Set-Content -LiteralPath $rules -Encoding utf8NoBOM
+          $log = gitleaks git --config $rules --redact=100 --no-banner --no-color --verbose --exit-code 23 2>&1
+          if ($LASTEXITCODE -ne 23 -or !($log -match 'REDACTED') -or ($log -match $phrase)) {
+            throw 'The scan must find and redact the public sentence in the original README.'
+          }
+          $invalid = Join-Path $env:RUNNER_TEMP 'invalid-workflow.yml'
+          @(
+            'on: push'
+            'jobs:'
+            '  example:'
+            '    runs-on: ubuntu-24.04'
+            '    steps:'
+            '      - run: echo example'
+            '        unknown-step-key: false'
+          ) | Set-Content -LiteralPath $invalid -Encoding utf8NoBOM
+          $lint = actionlint $invalid 2>&1
+          if ($LASTEXITCODE -ne 1 -or !($lint -match 'unknown-step-key')) {
+            throw 'The linter must report the unsupported workflow key.'
+          }
+          Write-Output 'Confirmed historical redaction and invalid workflow rejection.'
+          exit 0
+
       - name: Lint workflows
         run: actionlint
 

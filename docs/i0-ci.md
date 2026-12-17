@@ -72,10 +72,26 @@ relies on it as a reference engine. Check the version before the pull. Block unr
 versions. Recheck the upstream release and repeat the trial on change. Remove the
 exception when the runner moves to the reference version or I0 ends, whichever is first.
 
-## Outstanding evidence
+## Negative checks
 
-- Use isolated cases to prove rejection of an altered archive, a redacted test finding
-  in an earlier commit, a workflow violation and a failed workspace check.
+On 17 December 2026 a temporary archive of c73be7b passed the workflow's SHA-256
+comparison against its recorded digest. Changing one byte made the same comparison
+throw before extraction. No download or installer was needed for the test. In a separate
+clean extraction, changing the equipment component to layer 5 made `cargo xtask check`
+exit with status 1 and identify the invalid layer. The hosted Docker version condition
+accepted only the two expected versions in a trial with those, two other versions and
+empty output.
+
+After the full-history scan, run a separate [gitleaks example](https://github.com/gitleaks/gitleaks/blob/v8.30.1/README.md)
+with a temporary rule matching an ordinary public sentence removed from the original
+README. Require a dedicated finding status and [redaction](https://github.com/gitleaks/gitleaks/blob/v8.30.1/report/finding.go)
+in captured output. Never print the scan details. Check an invalid workflow in the runner
+temporary directory. Require the unexpected step key and
+[actionlint status 1](https://github.com/rhysd/actionlint/blob/v1.7.12/docs/usage.md#exit-status).
+A tool failure cannot stand in for either expected finding. The regular scan and lint jobs
+keep their original rules.
+
+## Outstanding evidence
 - Verify GitHub secret scanning with the owner. Demonstrate a separate minimum-version
   build once the project's stable pin exceeds its floor.
 - Track isolated daily update checks, independent builds, release signatures, SBOM and
