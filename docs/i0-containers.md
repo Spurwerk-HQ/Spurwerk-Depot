@@ -4,9 +4,9 @@
 
 [Service boundaries](adr/0001-service-and-storage.md) · [OPS-01, OPS-03 and BUILD-01–04](plan/03-security-and-deployment.md) · [T06, T11 and T12](plan/04-roadmap.md)
 
-**Recommendation for testing.** Start with a multi-stage build and the smallest non-root
-Distroless runtime that satisfies each binary's actual linkage. Compare the same binaries
-on the other bases. Runtime base selection remains open.
+**Recommendation for testing.** Continue with the self-contained scratch images
+for both static probes. Keep [Distroless](i0-distroless.md) as a comparison.
+Runtime base selection remains open.
 The initial comparison used registry metadata. The [PostgreSQL trial](i0-postgres.md)
 subsequently exercised the pinned database image in an isolated Linux amd64 container.
 
@@ -25,7 +25,17 @@ the registry header. Both Linux manifest hashes matched their index entries. Siz
 of compressed layer sizes from those manifests in MiB, before adding Depot. Docker Hub
 reported the PostgreSQL digests and sizes. The [DHI catalogue](https://hub.docker.com/hardened-images/catalog/dhi/static/images)
 lists both architectures. Docker requires [authentication to pull](https://docs.docker.com/dhi/how-to/use/). DHI index values
-come from the public catalogue. Independent registry verification remains open.
+come from the public catalogue. They are unsuitable for a build without independent
+verification of the registry content.
+
+On 17 December 2026 @greluc authorised a local BUILD-02 comparison of the two
+Debian 13 static variants below, conditional on existing registry access and
+fresh digest and licence checks. Docker describes its [Community catalogue](https://docs.docker.com/dhi/)
+as Apache-2.0. That description does not verify each included component.
+The installed Docker client received an authorisation refusal for both manifest
+queries. No login, pull, image execution, purchase or publication took place.
+Defer both candidates for I0 as agreed. Keep any future evaluation separate
+from selecting a base or approving offline distribution.
 
 | Candidate and metadata source | Index SHA-256 | amd64 MiB | arm64 MiB |
 |---|---|---:|---:|
