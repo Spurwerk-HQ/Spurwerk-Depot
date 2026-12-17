@@ -49,7 +49,9 @@ impl Identity {
         {
             return Err("wrong native image platform".into());
         }
-        if config.config.user != super::USER || config.config.entrypoint[0] != self.role.binary() {
+        if config.config.user != super::USER
+            || config.config.entrypoint[0].strip_prefix('/') != Some(self.role.executable())
+        {
             return Err("unexpected worker user or entry point".into());
         }
         if config.rootfs.kind != "layers" || config.rootfs.diff_ids[0] != self.layer {

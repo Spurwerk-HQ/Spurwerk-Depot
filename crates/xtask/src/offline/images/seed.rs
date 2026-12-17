@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Single-binary scratch filesystem checks before image import.
+
+#[cfg(test)]
+mod tests;
+
+use std::fs::File;
+use std::io::{BufRead, BufReader};
+use std::path::Path;
+
+use super::{Role, bounded_member, require_archive, with_tar_output};
+use crate::CheckResult;
+
+pub(super) fn verify(path: &Path, role: Role) -> CheckResult {
+    require_archive(path)?;
+    let name = role.executable();
+    let target = format!("{}-unknown-linux-musl", std::env::consts::ARCH);
+    let source = Path::new("target").join(target).join("debug").join(name);
+    require_archive(&source)?;
+    let binary = File::open(source)?;
+    let listing = with_tar_output(
+        path,
+        &["--list", "--verbose", "--numeric-owner", "--ignore-zeros"],
+        &[],
+        bounded_member,
+    )?;
+    require_listing(str::from_utf8(&listing)?, name, binary.metadata()?.len())?;
+    with_tar_output(path, &["--extract", "--to-stdout"], &[name], |payload| {
+        matches_binary(BufReader::new(binary), BufReader::new(payload))
+    })
+}
+
+fn require_listing(listing: &str, name: &str, length: u64) -> CheckResult {
+    let line = listing
+        .strip_suffix('\n')
+        .ok_or("incomplete seed listing")?;
+    let mut fields = line.split_ascii_whitespace();
+    let [mode, owner, size, _date, _time, file] = std::array::from_fn(|_| fields.next());
+    if line.contains(['\n', '\r'])
+        || mode != Some("-r-xr-xr-x")
+        || owner != Some("0/0")
+        || size.and_then(|value| value.parse::<u64>().ok()) != Some(length)
+        || file != Some(name)
+        || fields.next().is_some()
+    {
+        return Err("expected only the selected read-only executable in the seed".into());
+    }
+    Ok(())
+}
+
+fn matches_binary(mut expected: impl BufRead, mut observed: impl BufRead) -> CheckResult {
+    loop {
+        let left = expected.fill_buf()?;
+        let right = observed.fill_buf()?;
+        let count = left.len().min(right.len());
+        if count == 0 && left.len() == right.len() {
+            return Ok(());
+        }
+        if count == 0 || left.get(..count) != right.get(..count) {
+            return Err("seed payload differs from the native build".into());
+        }
+        expected.consume(count);
+        observed.consume(count);
+    }
+}

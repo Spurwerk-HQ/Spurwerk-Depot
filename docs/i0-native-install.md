@@ -30,6 +30,16 @@ signature or key goes to a registry, workflow artefact or other host.
    the corresponding gallery or worker binary. Check the 256 MiB limit before
    copying it into a fresh mode-0700 directory in runner temporary storage. Check [image names](../crates/xtask/src/offline/images.rs)
    for collisions. Use a unique local name per role.
+   Before the offline trial imports the copy, the [seed check](../crates/xtask/src/offline/images/seed.rs)
+   lists it with [GNU tar](https://www.gnu.org/software/tar/manual/html_node/Option-Summary.html)
+   on [Ubuntu 24.04](https://manpages.ubuntu.com/manpages/noble/en/man1/tar.1.html)
+   (options checked on 17 December 2026). Read past zero blocks so an appended
+   second entry is visible. Require a single regular file with mode 0555,
+   numeric owner and group 0, and the expected name and size. Compare the
+   streamed file contents byte for byte with the native musl build. Refuse
+   additional entries, changed contents, truncation or trailing payload.
+   This checks local trial inputs against their build, without unpacking to
+   the host. It cannot establish the provenance of the compiler or its inputs.
 2. [Import](https://docs.docker.com/reference/cli/docker/image/import/) the
    synthetic seed with numeric user and group 65532 and the exact binary as
    its entry point. Record and check the platform, Docker ID and [single layer

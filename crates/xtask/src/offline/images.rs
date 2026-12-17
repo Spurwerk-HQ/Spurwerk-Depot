@@ -5,13 +5,14 @@
 
 mod identity;
 mod run;
+mod seed;
 #[cfg(test)]
 mod tests;
 
 use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command, Stdio};
+use std::process::{self, ChildStdout, Command, Stdio};
 use std::time::SystemTime;
 
 use identity::Identity;
@@ -40,8 +41,11 @@ impl Role {
         }
     }
 
-    fn binary(self) -> String {
-        format!("/spwk-depot-{}", self.name())
+    fn executable(self) -> &'static str {
+        match self {
+            Self::Gallery => "spwk-depot-gallery",
+            Self::Preview => "spwk-depot-preview-probe",
+        }
     }
 }
 
@@ -80,6 +84,7 @@ impl Archive {
 pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive> {
     let part = role.name();
     let input = root.join(format!("{part}.tar"));
+    seed::verify(&input, role)?;
     let path = root.join(format!("{part}.image.tar"));
     let stamp = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)?
@@ -94,7 +99,7 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
                 .args(["import", "--change"])
                 .arg(format!("USER {USER}"))
                 .arg("--change")
-                .arg(format!("ENTRYPOINT [\"{}\"]", role.binary()))
+                .arg(format!("ENTRYPOINT [\"/{}\"]", role.executable()))
                 .arg(&input)
                 .arg(&identity.tag),
         )?;
@@ -139,11 +144,28 @@ fn verify_archive(identity: &Identity, path: &Path, tool: &Tool) -> CheckResult<
 }
 
 fn read_member(path: &Path, member: &str) -> CheckResult<Vec<u8>> {
+    with_tar_output(
+        path,
+        &["--extract", "--to-stdout"],
+        &[member],
+        bounded_member,
+    )
+}
+
+fn with_tar_output<T>(
+    path: &Path,
+    options: &[&str],
+    members: &[&str],
+    read: impl FnOnce(ChildStdout) -> CheckResult<T>,
+) -> CheckResult<T> {
     let mut child = Command::new("tar")
-        .arg("-xOf")
+        .env("LC_ALL", "C")
+        .env_remove("TAR_OPTIONS")
+        .args(options)
+        .arg("--file")
         .arg(path)
         .arg("--")
-        .arg(member)
+        .args(members)
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()?;
@@ -151,10 +173,10 @@ fn read_member(path: &Path, member: &str) -> CheckResult<Vec<u8>> {
         .stdout
         .take()
         .ok_or_else(|| "missing tar output".into())
-        .and_then(bounded_member);
+        .and_then(read);
     let status = child.wait()?;
     if !status.success() {
-        return Err(format!("cannot read {member} from saved archive: {status}").into());
+        return Err(format!("cannot inspect trial archive: {status}").into());
     }
     result
 }
