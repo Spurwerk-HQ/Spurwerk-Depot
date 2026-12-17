@@ -1,6 +1,6 @@
 # I0 reversible JPEG test tools
 
-> **Doc type:** Living reference — isolated pilot measured. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — storage study closed. Last reviewed: 2026-12-17.
 
 On 17 December 2026 @greluc approved the native `cjxl` and `djxl` tools from
 [libjxl 0.13.0](https://github.com/libjxl/libjxl/releases/tag/v0.13.0) for the
@@ -8,6 +8,21 @@ On 17 December 2026 @greluc approved the native `cjxl` and `djxl` tools from
 workers without networking. See the [native-code register](i0.md#native-code-register).
 Keep the tools separate from the Rust binaries, production images and release artefacts.
 Recheck and obtain approval before changing tool versions, targets or scope.
+
+## Storage decision
+
+On 17 December 2026 @greluc closed the I0 storage study. Keep uploads byte for
+byte under [ADR-0001](adr/0001-service-and-storage.md) and MED-01. Do not convert
+incoming JPEGs or other formats. JPEG XL remains a required upload and preview
+format. Selecting a decoder remains separate from choosing a storage format.
+
+At effort 9, [one noisy fixture](#eight-inputs-with-metadata-and-noise) made up
+over 99% of input bytes. [Allocated bytes](i0-jxl-allocation.md) fell by 258,048
+on the test file system, while the [colour and profile set](i0-jxl-samples.md#reconstruction-results)
+saved only 543 bytes. Neither result predicts savings on a collection of photographs.
+The [preflight](i0-jxl-limits.md) kept the 200 MP and 250 MP originals because
+their coefficient arrays alone exceeded the test worker's memory allowance.
+Leave capacity estimates and backups based on full original sizes.
 
 ## Verified inputs
 
@@ -259,8 +274,9 @@ from the isolated candidate. Both targets reproduced the first six payload sizes
 
 Net savings were 247,666 bytes at efforts 5 and 7 and 265,395 bytes at 9 for both
 the eligible set and the collection. The noise case accounts for over 99% of input
-bytes. It approaches the pilot's 1 MiB per buffer. Production limits of 256 MiB and
-250 megapixels remain untested.
+bytes. It approaches the pilot's 1 MiB per buffer. The separate [boundary trial](i0-jxl-limits.md) checks
+the pixel limit without running a large conversion. A 256 MiB transfer and a
+full 250 MP conversion were outside this study.
 
 | Target | Effort | CPU µs | Peak memory in bytes | Slowest import µs | Slowest retrieval µs |
 |---|---:|---:|---:|---:|---:|
@@ -310,7 +326,7 @@ emitted accounting results only. Neither control alters the eight-file totals.
 
 **Keep original storage.** These synthetic samples cannot predict savings for a
 photographic collection. The [colour, lettering and ICC checks](i0-jxl-samples.md#reconstruction-results)
-use small deterministic inputs. Test representative noisy scenes,
+use small deterministic inputs. If storage is reconsidered, test representative noisy scenes,
 additional unsupported profiles, abrupt process loss and production limits. The [file allocation trial](i0-jxl-allocation.md) measures the test tmpfs. Measure
 persistent allocation, verify deployed access rules and restore an authenticated
 service backup before any adoption decision.

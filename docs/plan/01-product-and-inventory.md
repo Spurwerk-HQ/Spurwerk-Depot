@@ -177,7 +177,8 @@ reported about 17–19.5%. If eligible, distinct JPEGs account for 70% of the la
 This illustration excludes previews and backups from the savings. Keep the capacity estimates
 above unchanged. Sources checked 17 December 2026.
 
-Only the [I0 comparison](04-roadmap.md#reversible-jpeg-storage-study) is approved. Changing
+On 17 December 2026 @greluc closed the [I0 comparison](04-roadmap.md#reversible-jpeg-storage-study).
+[Keep the original bytes](../i0-jxl.md#storage-decision) of every upload. Changing
 production storage needs a separate owner decision and ADR covering MED-01, ADR-0001,
 migration and recovery.
 
