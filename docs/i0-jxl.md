@@ -283,6 +283,9 @@ also recovered the thumbnail on both native architectures.
 
 ## Refusal and interruption
 
+Run the [pixel and memory preflight](i0-jxl-limits.md) separately. Keep its two
+large eligible originals outside the eight-image compression figures.
+
 Use `/probe --retention` in a fresh [networkless worker](#reproducing-the-pilot).
 Run the [fixed cases](../crates/jxl-check/src/retention.rs) separately from the eight
 measurements. The baseline uses effort 9 and must recover the 139-byte, 8 × 8 image

@@ -14,6 +14,7 @@ pub(super) enum Request {
     Original,
     Backup,
     Retention,
+    Limits,
     Allocation,
     Previews,
 }
@@ -24,6 +25,7 @@ impl Request {
             (Some("--thumbnail-original"), None) => Ok(Self::Original),
             (Some("--thumbnail-backup"), None) => Ok(Self::Backup),
             (Some("--retention"), None) => Ok(Self::Retention),
+            (Some("--limits"), None) => Ok(Self::Limits),
             (Some("--allocation"), None) => Ok(Self::Allocation),
             (Some("--preview-fixtures"), None) => Ok(Self::Previews),
             (Some(operation), None) => match operation.strip_prefix("--additional-") {

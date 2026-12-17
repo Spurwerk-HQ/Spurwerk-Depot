@@ -49,7 +49,7 @@ fn expected_refusal(code: Option<i32>, diagnostic: &[u8]) -> bool {
     code == Some(1) && diagnostic.ends_with(b"EncodeImageJXL() failed.\n")
 }
 
-fn verify_original(directory: &Path, original: &[u8]) -> Trial {
+pub(super) fn verify_original(directory: &Path, original: &[u8]) -> Trial {
     let input = directory.join("input.jpg");
     if !input.metadata()?.permissions().readonly() || fs::read(&input)? != original {
         return Err("read-only original changed during retention check".into());

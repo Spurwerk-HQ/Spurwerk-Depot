@@ -7,6 +7,7 @@ mod lettering;
 mod profile;
 
 use crate::Trial;
+use crate::frame::Frame;
 
 const DC_STEP: u8 = 16;
 const AC_STEP: u8 = 2;
@@ -82,6 +83,14 @@ fn jpeg(case: Case) -> Trial<Vec<u8>> {
         | Case::Trailer
         | Case::Thumbnail => 256,
     };
+    image(case, Frame::new(side, side))
+}
+
+pub(super) fn flat(frame: Frame) -> Trial<Vec<u8>> {
+    image(Case::Tiny, frame)
+}
+
+fn image(case: Case, frame: Frame) -> Trial<Vec<u8>> {
     let mut file = vec![0xff, 0xd8];
     if case == Case::Thumbnail {
         append_exif(&mut file, Some(&jpeg(Case::Tiny)?))?;
@@ -93,7 +102,7 @@ fn jpeg(case: Case) -> Trial<Vec<u8>> {
 
     quantisation(&mut file, case);
     // T.81 B.2.2. Twelve-bit sequential data requires the extended frame header.
-    let (frame, precision) = match case {
+    let (marker, precision) = match case {
         Case::Extended => (0xc1, 12),
         Case::Progressive => (0xc2, 8),
         Case::Tiny
@@ -104,14 +113,14 @@ fn jpeg(case: Case) -> Trial<Vec<u8>> {
         | Case::Thumbnail
         | Case::Noise => (0xc0, 8),
     };
-    file.extend([0xff, frame, 0, 11, precision]);
-    file.extend(side.to_be_bytes());
-    file.extend(side.to_be_bytes());
+    file.extend([0xff, marker, 0, 11, precision]);
+    file.extend(frame.height.to_be_bytes());
+    file.extend(frame.width.to_be_bytes());
     file.extend([1, 1, 0x11, 0]);
 
     huffman(&mut file, case);
 
-    let blocks = (side / 8).pow(2);
+    let blocks = frame.blocks()?;
     if case == Case::Progressive {
         scan(&mut file, case, blocks, 0, 0);
         scan(&mut file, case, blocks, 1, 63);
@@ -196,7 +205,7 @@ fn append_xmp(file: &mut Vec<u8>) -> Trial {
     append_app1(file, xmp.as_bytes())
 }
 
-fn scan(file: &mut Vec<u8>, case: Case, blocks: u16, first: u8, last: u8) {
+fn scan(file: &mut Vec<u8>, case: Case, blocks: u32, first: u8, last: u8) {
     file.extend([0xff, 0xda, 0, 8, 1, 1, 0, first, last, 0]);
     let mut bits = Entropy {
         file,
@@ -226,7 +235,7 @@ fn scan(file: &mut Vec<u8>, case: Case, blocks: u16, first: u8, last: u8) {
     bits.pad();
 }
 
-fn noise(bits: &mut Entropy<'_>, blocks: u16) {
+fn noise(bits: &mut Entropy<'_>, blocks: u32) {
     // Seeded xorshift32 produces reproducible six-bit amplitudes, never secrets.
     let mut state = 0x8123_abcd_u32;
     for _ in 0..blocks {

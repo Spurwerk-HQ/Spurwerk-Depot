@@ -16,3 +16,4 @@ workspace = true
 
 [dependencies]
 spwk-depot-media-study = { path = "../media-study", version = "0.1.0" }
+spwk-depot-preview-policy = { path = "../preview-policy", version = "0.1.0" }

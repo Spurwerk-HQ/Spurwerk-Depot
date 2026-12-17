@@ -203,6 +203,7 @@ name = "spwk-depot-jxl-check"
 version = "0.1.0"
 dependencies = [
  "spwk-depot-media-study",
+ "spwk-depot-preview-policy",
 ]
 
 [[package]]

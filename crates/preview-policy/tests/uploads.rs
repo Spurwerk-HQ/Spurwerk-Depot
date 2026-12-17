@@ -23,6 +23,30 @@ fn accepts_a_two_hundred_megapixel_photo_and_inclusive_defaults() {
 }
 
 #[test]
+fn rejects_one_extra_byte_or_pixel_at_the_defaults() {
+    let limits = UploadLimits::default();
+    let extra_pixel = Pixels(limits.photo_pixels.0 + 1);
+    assert_eq!(
+        limits.check_photo(Bytes(268_435_457), Pixels(25_000), Pixels(10_000)),
+        Err(UploadRefusal::PhotoSize {
+            limit: limits.photo_size
+        })
+    );
+    assert_eq!(
+        limits.check_photo(limits.photo_size, extra_pixel, Pixels(1)),
+        Err(UploadRefusal::PhotoPixels {
+            limit: limits.photo_pixels
+        })
+    );
+    assert_eq!(
+        limits.check_document(Bytes(104_857_601)),
+        Err(UploadRefusal::DocumentSize {
+            limit: limits.document_size
+        })
+    );
+}
+
+#[test]
 fn checks_custom_limits_independently_for_each_upload() {
     let limits = UploadLimits {
         photo_size: Bytes(20),

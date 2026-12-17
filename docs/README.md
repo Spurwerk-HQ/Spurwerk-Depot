@@ -33,6 +33,7 @@ lists technical work and approvals that remain before deployment.
 | [Independent JPEG decoder](i0-independent-jxl.md) | Separate trial lock, source and licence checks, cross-decoder recovery | MED-01–04, T06, T11 |
 | [Standalone JPEG recovery](i0-jxl-restore.md) | Isolated decoder, backup integrity and damage controls | MED-01–04, T06, T11 |
 | [Reversible JPEG pilot](i0-jxl.md) | Native tool provenance, isolation, byte reconstruction and measured costs | MED-01–04, T06, T11 |
+| [JPEG pixel and memory limits](i0-jxl-limits.md) | Separate upload refusal from retaining an original above the reconstruction budget | MED-01–04, T06, T11 |
 | [File allocation](i0-jxl-allocation.md) | Stored bytes and allocated blocks on the isolated file system | MED-01–04, T06, T11 |
 | [Colour and fine print](i0-jxl-samples.md) | Byte-exact JPEG checks including an embedded ICC profile | MED-01–04, T06, T11 |
 | [Distroless experiment](i0-distroless.md) | Registry provenance, package notices and comparison against scratch | OPS-01, OPS-03, BUILD-02 |

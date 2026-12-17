@@ -6,6 +6,8 @@
 mod allocation;
 mod codec;
 mod fixture;
+mod frame;
+mod limits;
 mod measure;
 mod report;
 mod request;
@@ -36,6 +38,7 @@ fn run(args: impl Iterator<Item = OsString>, out: &mut impl Write) -> Trial {
         Request::Additional(effort) => study(fixture::additional()?, effort, out),
         Request::Previews => previews(out),
         Request::Retention => retention::run(out),
+        Request::Limits => limits::run(out),
         Request::Allocation => allocation::run(out),
         Request::Original => Ok(out.write_all(&fixture::thumbnail()?)?),
         Request::Backup => {
@@ -63,17 +66,7 @@ fn study(inputs: Vec<(&'static str, Vec<u8>)>, effort: Effort, out: &mut impl Wr
     let mut files = Vec::new();
     for (name, original) in inputs {
         let (file, observations) = codec::run(name, original, effort)?;
-        writeln!(
-            out,
-            "{} original={} payload={} exact={} import_us={} retrieval_us={} staging_bytes={}",
-            file.name,
-            file.original.len(),
-            file.payload.len(),
-            file.original == file.recovered,
-            observations.import.as_micros(),
-            observations.retrieval.as_micros(),
-            observations.staging_bytes,
-        )?;
+        report::observation(out, &file, &observations)?;
         files.push(file);
     }
     let report = report::summarise(&files)?;

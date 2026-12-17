@@ -122,7 +122,7 @@ only. Leave the source files untouched. Do not select a production codec in this
 
 1. Test baseline and progressive JPEGs, [fine lettering, colour and profile pairs](../i0-jxl-samples.md), dark and noisy scenes, orientation,
    EXIF, XMP, ICC profiles, embedded thumbnails and trailing data. Include unsupported files,
-   duplicates, already compact files and cases near the configured limits. Keep other photo
+   duplicates, already compact files and [cases near the configured limits](../i0-jxl-limits.md). Keep other photo
    formats as unchanged controls.
 2. Compare compression effort settings with JPEG reconstruction enabled. Reconstruct each
    candidate immediately and compare the entire file byte for byte with the upload. Count a

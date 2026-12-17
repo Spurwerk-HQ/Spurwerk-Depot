@@ -81,6 +81,14 @@ gave 46 components, 58 edges and the same 31 registry packages. Both inventories
 passed the schema check. SHA-256 was
 `52fb6614ce71432d332df20cf8b789f7d6dfea06ee15bfecf9050b7453597662`.
 
+### JPEG upload policy
+
+On 17 December 2026 two runs matched with 46 components, 59 edges and the
+same 31 registry packages. The [JPEG trial](i0-jxl-limits.md) now uses the local
+preview policy for upload decisions. SHA-256 was
+`04e551a21f50653b67ce2a150b06c065d73927678a11f6a9f3cf865f7a0778e3`.
+The counts and new dependency were checked directly. The schema check was not repeated.
+
 ## Repeat the schema check
 
 The [current specification](https://cyclonedx.org/specification/overview/) uses

@@ -69,7 +69,11 @@ identifies the PNG as the source and credits it under CC BY. Rechecked on
 The exact licence version was unclear from the
 module, the author's page and the [upstream change](https://github.com/libjxl/jxl-rs/pull/940)
 on the review date. Resolve terms and attribution before adoption or distribution.
-Package-level licence checks alone miss this item.
+Package-level licence checks alone miss this item. On 17 December 2026 the
+[0.8.0 feature list](https://github.com/libjxl/jxl-rs/blob/9a08ca643fd2d01f803dd0be6a5bebc9cc11e597/jxl/Cargo.toml)
+and [module declarations](https://github.com/libjxl/jxl-rs/blob/9a08ca643fd2d01f803dd0be6a5bebc9cc11e597/jxl/src/util/mod.rs)
+showed no feature to exclude the table. Disabling SIMD leaves the unconditional
+byte inclusion in the dithering module.
 
 ## Reproducing the trial
 

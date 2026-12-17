@@ -6,11 +6,11 @@
 use std::io::Write;
 
 use spwk_depot_media_study::api::{
-    self, Attempt, Bytes, FixtureId, InventoryId, Limits, Outcome, Report, Sample,
+    self, Attempt, Bytes, FixtureId, InventoryId, Limits, Outcome, Report, Sample, Totals,
 };
 
 use crate::Trial;
-use crate::codec::Files;
+use crate::codec::{Files, Observations};
 
 pub(super) const CONTROL: &[u8] = b"P5\n2 1\n255\n\x00\xff";
 // One representation discriminator followed by space for a 32-byte digest.
@@ -66,24 +66,68 @@ pub(super) fn summarise(files: &[Files]) -> Trial<Report> {
     Ok(api::evaluate(&samples, LIMITS)?)
 }
 
+fn unchanged<'a>(fixture: FixtureId, original: &'a [u8], attempt: Attempt<'a>) -> Sample<'a> {
+    Sample {
+        inventory: INVENTORY,
+        fixture,
+        original,
+        attempt,
+        measurements: None,
+    }
+}
+
 pub(super) fn retained(unsupported: &[u8], interrupted: &[u8]) -> Trial<Report> {
     let samples = [
-        Sample {
-            inventory: INVENTORY,
-            fixture: FixtureId(1),
-            original: unsupported,
-            attempt: Attempt::Unsupported,
-            measurements: None,
-        },
-        Sample {
-            inventory: INVENTORY,
-            fixture: FixtureId(2),
-            original: interrupted,
-            attempt: Attempt::Interrupted,
-            measurements: None,
-        },
+        unchanged(FixtureId(1), unsupported, Attempt::Unsupported),
+        unchanged(FixtureId(2), interrupted, Attempt::Interrupted),
     ];
     Ok(api::evaluate(&samples, LIMITS)?)
+}
+
+pub(super) fn observation(
+    out: &mut impl Write,
+    file: &Files,
+    observations: &Observations,
+) -> Trial {
+    writeln!(
+        out,
+        "{} original={} payload={} exact={} import_us={} retrieval_us={} staging_bytes={}",
+        file.name,
+        file.original.len(),
+        file.payload.len(),
+        file.original == file.recovered,
+        observations.import.as_micros(),
+        observations.retrieval.as_micros(),
+        observations.staging_bytes,
+    )?;
+    Ok(())
+}
+
+pub(super) fn limited(out: &mut impl Write, [photo, maximum]: [&[u8]; 2]) -> Trial {
+    let samples = [
+        unchanged(FixtureId(1), photo, Attempt::LimitExceeded),
+        unchanged(FixtureId(2), maximum, Attempt::LimitExceeded),
+    ];
+    let report = api::evaluate(&samples, LIMITS)?;
+    let limited = report.totals(Outcome::LimitExceeded);
+    if report.eligible != limited || report.collection != limited || limited.saved() != Bytes(0) {
+        return Err("unverified saving on a budget refusal".into());
+    }
+    row(out, "eligible", report.eligible)?;
+    row(out, "collection", report.collection)?;
+    row(out, "limit-exceeded", limited)
+}
+
+fn row(out: &mut impl Write, name: &str, totals: Totals) -> Trial {
+    writeln!(
+        out,
+        "{name} files={} original={} stored={} saved={}",
+        totals.files(),
+        totals.original().0,
+        totals.stored().0,
+        totals.saved().0,
+    )?;
+    Ok(())
 }
 
 pub(super) fn write(out: &mut impl Write, report: &Report) -> Trial {
@@ -100,14 +144,7 @@ pub(super) fn write(out: &mut impl Write, report: &Report) -> Trial {
         ("refused", report.totals(Outcome::Refused)),
         ("empty-payload", report.totals(Outcome::EmptyPayload)),
     ] {
-        writeln!(
-            out,
-            "{name} files={} original={} stored={} saved={}",
-            totals.files(),
-            totals.original().0,
-            totals.stored().0,
-            totals.saved().0,
-        )?;
+        row(out, name, totals)?;
     }
     writeln!(out, "duplicates={}", report.duplicate_references)?;
     Ok(())

@@ -194,3 +194,43 @@ fn names_every_failed_import_in_the_accounting_output() {
         assert!(output.lines().any(|line| line == row), "{row}");
     }
 }
+
+#[test]
+fn accepts_only_the_fixed_jpeg_limit_study() {
+    let mode = OsString::from("--limits");
+    assert!(matches!(
+        Request::parse([mode].into_iter()),
+        Ok(Request::Limits)
+    ));
+    for extra in ["9", "photo.jpg"] {
+        let mut output = Vec::new();
+        let args = ["--limits", extra].map(OsString::from);
+        assert!(super::run(args.into_iter(), &mut output).is_err());
+        assert_eq!(output.as_slice(), b"");
+    }
+}
+
+#[test]
+fn jpeg_limits_preserve_the_allowed_originals_and_exclude_the_oversize_upload() {
+    let mut verified = Vec::new();
+    let mut output = Vec::new();
+    super::limits::cases(&mut output, |original| {
+        verified.push(original.len());
+        Ok(())
+    })
+    .expect("fixed preflight results");
+    assert_eq!(verified, [781_388, 976_701]);
+    assert_eq!(
+        String::from_utf8(output).unwrap(),
+        concat!(
+            "jpeg pixels=200000000 original=781388 coefficient_bytes=400000000 ",
+            "result=limit-exceeded\n",
+            "jpeg pixels=250000000 original=976701 coefficient_bytes=500000000 ",
+            "result=limit-exceeded\n",
+            "jpeg pixels=250010000 original=977013 result=pixel-refusal\n",
+            "eligible files=2 original=1758089 stored=1758089 saved=0\n",
+            "collection files=2 original=1758089 stored=1758089 saved=0\n",
+            "limit-exceeded files=2 original=1758089 stored=1758089 saved=0\n"
+        )
+    );
+}

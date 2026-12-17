@@ -284,6 +284,26 @@ jobs:
                 Write-Output $line
               }
             }
+            $boundary = @(docker --host $socket run @limits $id /probe --limits)
+            if ($LASTEXITCODE -ne 0) { throw 'JPEG preflight failed.' }
+            $positive = '[1-9][0-9]*'
+            $retained = 'files=2 original=1758089 stored=1758089 saved=0'
+            $expectedLimits = @(
+              'preflight memory_max=268435456'
+              "tiny original=139 payload=185 exact=true import_us=$positive retrieval_us=$positive staging_bytes=$positive"
+              'jpeg pixels=200000000 original=781388 coefficient_bytes=400000000 result=limit-exceeded'
+              'jpeg pixels=250000000 original=976701 coefficient_bytes=500000000 result=limit-exceeded'
+              'jpeg pixels=250010000 original=977013 result=pixel-refusal'
+              "eligible $retained"
+              "collection $retained"
+              "limit-exceeded $retained"
+              "cpu_us=$positive peak_bytes=$positive"
+            )
+            if ($boundary.Count -ne $expectedLimits.Count) { throw 'Incomplete JPEG preflight.' }
+            for ($i = 0; $i -lt $boundary.Count; $i++) {
+              if ($boundary[$i] -cnotmatch ('^' + $expectedLimits[$i] + '$')) { throw "Invalid JPEG preflight row $i." }
+              Write-Output "boundary $($boundary[$i])"
+            }
             $controls = docker --host $socket run @limits $id /probe --retention
             if ($LASTEXITCODE -ne 0) { throw 'Retention experiment failed.' }
             if ($controls -cnotcontains 'collection files=2 original=2035 stored=2035 saved=0' -or
