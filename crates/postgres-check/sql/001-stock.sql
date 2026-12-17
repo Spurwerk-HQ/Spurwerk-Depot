@@ -48,6 +48,7 @@ CREATE TABLE depot.original (
     inventory integer NOT NULL,
     object_id integer NOT NULL,
     storage_id integer NOT NULL,
+    content_hash bytea NOT NULL CHECK (octet_length(content_hash) = 32),
     PRIMARY KEY (inventory, object_id)
 );
 

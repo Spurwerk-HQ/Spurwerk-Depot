@@ -71,6 +71,12 @@ For the two private tmpfs mounts only, use [Podman's U option](https://github.co
 to map ownership to the container user. Keep mode 0700 and the same sizes and
 execution restrictions. Never apply this option to a host path.
 
+On 17 December 2026 the [hosted profile trial](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50064201399)
+passed with Docker 28.0.4 and rootless Podman 4.9.3 on native Linux amd64
+and arm64. Both imported configurations matched. Each of the four runs
+checked the two profiles, restricted migration, snapshot references, restart
+and 200 lookups. The binary file check below was a separate extension.
+
 ## Profile rehearsal
 
 The [profile harness](../crates/postgres-check/src/profiles.rs) provisions
@@ -115,9 +121,36 @@ The initial test rejected the missing schema. The following cases passed after m
 
 The SQL is a disposable fixture. Role switches exercise privileges inside the test session.
 Replaying a full saved response, acknowledgement loss, membership enforcement, separate authenticated connections, the Rust driver,
-TLS, external PostgreSQL, actual original bytes, encryption and clean-host recovery
+TLS, external PostgreSQL, realistic original sizes, encryption and clean-host recovery
 remain open. The retry ceiling of two is specific to these tests. No deployed schema
 or compatibility promise is created here.
+
+## Binary snapshot check
+
+On 17 December 2026 the local amd64 Docker trial verified the contents of
+an external synthetic attachment alongside the database snapshot. A run
+without the archive failed at file open. The complete experiment passed.
+
+1. [Stage two files](../crates/postgres-check/sql/stage-originals.sql) outside
+   the database directory in the same disposable tmpfs. The seven-byte
+   fixtures include a zero, line endings and a non-UTF-8 byte. They differ
+   only in their last byte. Check each expected SHA-256 independently.
+2. Hold the exported snapshot for file 100. In another session commit the
+   [replacement and its digest](../crates/postgres-check/sql/replace-original.sql)
+   with reference 101. Re-read the reference under the open snapshot. Require
+   100 and [copy that file](../crates/postgres-check/sql/archive-original.sql)
+   before releasing the snapshot. Keep both immutable sources until teardown.
+3. After database restoration and restart, [verify the archived file](../crates/postgres-check/sql/verify-original.sql)
+   against the restored [SHA-256](https://www.postgresql.org/docs/19/functions-binarystring.html).
+   Require byte equality with the expected original. The same-sized
+   replacement must fail verification against the restored digest.
+
+Only the test harness uses the [psql client transfer commands](https://www.postgresql.org/docs/19/app-psql.html)
+and [temporary large objects](https://www.postgresql.org/docs/19/lo-funcs.html)
+to transfer fixed fixtures inside this networkless container. Roll back each
+transfer transaction and verify zero retained large objects. This test covers
+one predetermined reference. Automated retention, configuration, independent
+media storage, encryption and recovery on another machine remain open.
 
 ## Metadata workloads
 
