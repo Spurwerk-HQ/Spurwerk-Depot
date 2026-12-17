@@ -1,0 +1,48 @@
+# I0 continuous integration
+
+> **Doc type:** Living reference — hosted verification pending. Last reviewed: 2026-12-17.
+
+The [check workflow](../.github/workflows/check.yml) covers pull requests and pushes to
+`main`. Its only permission is read access to repository contents. Checkout fetches full
+history and removes its credentials before any project code runs. No step requests secrets,
+restores shared build output or publishes artefacts. See the [CI rules](development.md#development-environments-and-ci)
+and [GitHub security guidance](https://docs.github.com/en/actions/reference/security/secure-use).
+
+## Verified inputs
+
+On 17 December 2026 the following pins matched the latest stable upstream releases.
+The workflow records the full Action commit and the SHA-256 digest of each Linux x86-64
+archive from the [release asset metadata](https://docs.github.com/en/rest/releases/assets).
+For an update, resolve the release and commit or asset again, check the packaging and
+change the pins and this record together. Each download must match the pinned digest
+before extraction. A digest alone does not establish who built the binary.
+
+| Input | Evidence and scope |
+|---|---|
+| [actions/checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1) | [Pinned source](https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/src/git-source-provider.ts) detects the repository object format. Fail if Git reports anything other than `sha256`. |
+| [gitleaks v8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) | Scan [Git history](https://github.com/gitleaks/gitleaks/blob/v8.30.1/sources/git.go) with redaction. |
+| [actionlint v1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12) | Check workflow syntax. Its [runner list](https://github.com/rhysd/actionlint/blob/v1.7.12/rule_runner_label.go) recognises `ubuntu-24.04` and omits `ubuntu-26.04`. |
+| [zizmor v1.33.1](https://github.com/zizmorcore/zizmor/releases/tag/v1.33.1) | Audit workflows [offline](https://github.com/zizmorcore/zizmor/blob/v1.33.1/docs/usage.md). Online rules remain untested. |
+| [cargo-deny 0.22.3](https://github.com/EmbarkStudios/cargo-deny/releases/tag/0.22.3) | Use the [packaged executable](https://github.com/EmbarkStudios/cargo-deny/blob/0.22.3/.github/workflows/ci.yaml) through `cargo xtask check`. |
+
+The fixed [hosted runner label](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+`ubuntu-24.04` selects a maintained x86-64 image. Its
+[20261129.29.1 inventory](https://github.com/actions/runner-images/blob/a79b01f108e09c7f5e154fada80444ddde41db4e/images/ubuntu/Ubuntu2404-Readme.md)
+lists Git 2.56.1, PowerShell 7.6.10 and rustup 1.29.3. The image can change under that
+label. [rustup](https://rust-lang.github.io/rustup/overrides.html) installs the
+[project toolchain](../rust-toolchain.toml) with Clippy and rustfmt. The toolchain file includes
+`wasm32-unknown-unknown` before running the [locked alias](../.cargo/config.toml).
+[ADR-0004](adr/0004-i0-toolchain.md) limits Rust 1.100.1 to I0 development and tests.
+
+## Outstanding evidence
+
+- Run the workflow on a hosted SHA-256 checkout. Record the actual runner and tool versions,
+  archive extraction, full-history scan, workflow audits and Rust results. Use isolated
+  synthetic cases to prove rejection of an altered archive, a redacted test finding in an
+  earlier commit, a workflow violation and a failed workspace check.
+- Complete DCO and central CLA checks and verify GitHub secret scanning with the owner.
+  When the compiler exceeds the declared minimum, require a separate locked minimum-version
+  build on Rust, toolchain, dependency and manifest changes.
+- Track isolated daily update checks, independent builds, release signatures, SBOM and
+  remaining [BUILD-01–04 evidence](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
+  separately. This workflow grants no release or deployment authority.
