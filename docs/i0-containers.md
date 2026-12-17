@@ -42,6 +42,23 @@ has an [official image](https://hub.docker.com/_/postgres) for both targets. Mou
 storage at `/var/lib/postgresql`. Its default `PGDATA` is `/var/lib/postgresql/19/docker`.
 The external profile uses only the two Depot containers.
 
+## CPU observation
+
+On 17 December 2026 the [rootless arm64 job](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50060132980)
+reported insufficient evidence after one 250 ms window. That failure alone
+does not identify the cause. Sample up to eight consecutive 250 ms windows.
+Check all caps, namespace and single-task isolation at every observation.
+Accept only when both [cgroup v2 counters](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+`nr_throttled` and `throttled_usec` advance from the initial sample. A read
+failure, changed cap, counter decrease or exhausted budget fails the trial.
+The budget bounds the number of windows, not the host's scheduling delay.
+
+[Regression tests](../crates/preview-probe/src/tests.rs) reproduce an unchanged
+window followed by partial and then complete evidence. They also reject stale
+samples and a reset between observations. On local Docker 29.10.2 the probe
+observed three periods and 258,634 µs of throttling. Each of the three
+omissions failed with the expected diagnostic.
+
 ## Worker limit experiment
 
 On 17 December 2026 two separate [probe](../crates/preview-probe/src/main.rs) runs
@@ -66,7 +83,7 @@ No media files or database were involved.
 3. Pass `10000 100000 67108864 16` after the image ID. The first pair specifies
    microseconds of CPU budget and period, followed by bytes and the task ceiling.
    Reject a missing or different setting and any additional task. Check the kernel
-   counters before and after a 250 ms busy interval. The test recorded three additional
+   counters at 250 ms intervals as described [below](#cpu-observation). The first test recorded three additional
    throttled periods and 257,225 µs of throttling. Memory usage at both samples was
    2,240,512 bytes. Removing each of the three limits in turn caused exit 1 identifying
    the missing control. Remove the swap setting with the memory limit.

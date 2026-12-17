@@ -137,6 +137,48 @@ fn reports_only_new_throttling_and_rejects_stale_or_reset_counters() {
 }
 
 #[test]
+fn accepts_delayed_throttling_only_after_both_counters_advance() {
+    let before = Sample::capture(EXPECTED, fixture).unwrap();
+    let mut samples = [
+        CPU_BEFORE,
+        "nr_throttled 4\nthrottled_usec 500",
+        "nr_throttled 4\nthrottled_usec 712",
+    ]
+    .into_iter();
+    let after = probe::observe(before, || {
+        with_override("/sys/fs/cgroup/cpu.stat", samples.next().unwrap())
+    })
+    .unwrap();
+    let change = after.since(before).unwrap();
+    assert_eq!(change.periods, 1);
+    assert_eq!(change.duration.as_micros(), 212);
+    assert_eq!(samples.next(), None);
+}
+
+#[test]
+fn stale_observations_are_bounded_and_do_not_hide_a_reset() {
+    const WINDOWS: usize = 8;
+    let before = Sample::capture(EXPECTED, fixture).unwrap();
+    let mut calls = 0;
+    let result = probe::observe(before, || {
+        calls += 1;
+        assert!(calls <= WINDOWS);
+        Ok(before)
+    });
+    assert!(result.is_err());
+    assert_eq!(calls, WINDOWS);
+    let mut samples = [
+        "nr_throttled 5\nthrottled_usec 500",
+        "nr_throttled 4\nthrottled_usec 701",
+    ]
+    .into_iter();
+    let result = probe::observe(before, || {
+        with_override("/sys/fs/cgroup/cpu.stat", samples.next().unwrap())
+    });
+    assert_eq!(result.unwrap_err().to_string(), "nr_throttled reset");
+}
+
+#[test]
 fn bounds_kernel_reads_and_rejects_invalid_text() {
     let bytes = vec![b'0'; 4_096];
     assert!(probe::bounded(bytes.as_slice()).is_ok());

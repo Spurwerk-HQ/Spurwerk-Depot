@@ -64,6 +64,11 @@ impl Sample {
     }
 
     pub(super) fn since(self, before: Self) -> ProbeResult<Throttling> {
+        self.progress(before)?
+            .ok_or_else(|| "no new CPU throttling demonstrated during this sample".into())
+    }
+
+    pub(super) fn progress(self, before: Self) -> ProbeResult<Option<Throttling>> {
         let start = before.throttling;
         let end = self.throttling;
         let periods = end
@@ -75,9 +80,9 @@ impl Sample {
             .checked_sub(start.duration)
             .ok_or("throttled_usec reset")?;
         if periods == 0 || duration.is_zero() {
-            return Err("no new CPU throttling demonstrated during this sample".into());
+            return Ok(None);
         }
-        Ok(Throttling { periods, duration })
+        Ok(Some(Throttling { periods, duration }))
     }
 }
 

@@ -16,6 +16,7 @@ use crate::sample::Sample;
 
 const MAX_CONTROL_BYTES: u64 = 4_096;
 const SAMPLE_WINDOW: Duration = Duration::from_millis(250);
+const MAX_WINDOWS: usize = 8;
 
 pub(super) const TRIAL: Caps = Caps {
     cpu: CpuQuota {
@@ -48,12 +49,31 @@ pub(super) fn run(expected: Caps) -> ProbeResult<()> {
         return Err("this probe requires Linux cgroup v2".into());
     }
     let before = Sample::capture(expected, read_control)?;
-    let start = Instant::now();
-    while start.elapsed() < SAMPLE_WINDOW {
-        hint::spin_loop();
-    }
-    let after = Sample::capture(expected, read_control)?;
+    let after = observe(before, || {
+        let start = Instant::now();
+        while start.elapsed() < SAMPLE_WINDOW {
+            hint::spin_loop();
+        }
+        Sample::capture(expected, read_control)
+    })?;
     report(io::stdout().lock(), expected, before, after)
+}
+
+pub(super) fn observe(
+    before: Sample,
+    mut next: impl FnMut() -> ProbeResult<Sample>,
+) -> ProbeResult<Sample> {
+    let mut previous = before;
+    for _ in 0..MAX_WINDOWS {
+        let current = next()?;
+        // Never accept a counter reset between two partial observations.
+        current.progress(previous)?;
+        if current.progress(before)?.is_some() {
+            return Ok(current);
+        }
+        previous = current;
+    }
+    Err("no new CPU throttling demonstrated within the observation budget".into())
 }
 
 fn read_control(path: &str) -> ProbeResult<String> {
