@@ -10,6 +10,9 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 use crate::Trial;
+use crate::measure;
+
+const RESTORED: &str = "recovered.jpg";
 
 #[derive(Clone, Copy)]
 pub(super) enum Effort {
@@ -63,9 +66,10 @@ impl Files {
     }
 }
 
-pub(super) struct Timing {
+pub(super) struct Observations {
     pub(super) import: Duration,
     pub(super) retrieval: Duration,
+    pub(super) staging_bytes: u64,
 }
 
 fn invoke(directory: &Path, binary: &str, args: &[&str]) -> Trial {
@@ -85,7 +89,11 @@ fn invoke(directory: &Path, binary: &str, args: &[&str]) -> Trial {
     Ok(())
 }
 
-pub(super) fn run(name: &'static str, original: Vec<u8>, effort: Effort) -> Trial<(Files, Timing)> {
+pub(super) fn run(
+    name: &'static str,
+    original: Vec<u8>,
+    effort: Effort,
+) -> Trial<(Files, Observations)> {
     if !cfg!(target_os = "linux") || !original.starts_with(&[0xff, 0xd8]) {
         return Err("expected a synthetic JPEG on Linux".into());
     }
@@ -118,6 +126,9 @@ pub(super) fn run(name: &'static str, original: Vec<u8>, effort: Effort) -> Tria
     }
     let exact = restored == original;
     let import = start.elapsed();
+    let recovered = directory.join(RESTORED);
+    let staging_bytes = measure::staging(&input, &payload, &recovered)?;
+    fs::remove_file(recovered)?;
     fs::remove_file(input)?;
     fs::remove_file(&payload)?;
     fs::remove_dir(&directory)?;
@@ -128,7 +139,11 @@ pub(super) fn run(name: &'static str, original: Vec<u8>, effort: Effort) -> Tria
     };
     Ok((
         Files::new(name, original, encoded, restored),
-        Timing { import, retrieval },
+        Observations {
+            import,
+            retrieval,
+            staging_bytes,
+        },
     ))
 }
 
@@ -142,13 +157,13 @@ fn replay(encoded: &[u8], expected: &[u8]) -> Trial<Duration> {
         return Err("inconsistent reconstruction from the saved candidate".into());
     }
     let retrieval = start.elapsed();
+    fs::remove_file(directory.join(RESTORED))?;
     fs::remove_file(payload)?;
     fs::remove_dir(directory)?;
     Ok(retrieval)
 }
 
 fn reconstruct(directory: &Path) -> Trial<Vec<u8>> {
-    let recovered = directory.join("recovered.jpg");
     invoke(
         directory,
         "/djxl",
@@ -156,10 +171,8 @@ fn reconstruct(directory: &Path) -> Trial<Vec<u8>> {
             "--reconstruct_jpeg",
             "--num_threads=0",
             "trial.jxl",
-            "recovered.jpg",
+            RESTORED,
         ],
     )?;
-    let restored = fs::read(&recovered)?;
-    fs::remove_file(recovered)?;
-    Ok(restored)
+    Ok(fs::read(directory.join(RESTORED))?)
 }

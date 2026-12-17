@@ -106,8 +106,13 @@ The [fixture generator](../crates/jxl-check/src/fixture.rs) constructs 8-bit gre
 JPEGs using [ITU-T T.81](https://www.w3.org/Graphics/JPEG/itu-t81.pdf) annexes B, C, F
 and G. The metadata case includes a comment and an APP1 segment with a
 [TIFF 6.0](https://www.itu.int/itudoc/itu-t/com16/tiff-fx/docs/tiff6.pdf) orientation
-entry of 6. These test marker preservation only. No Exif conformance claim is made.
-Sources checked on 17 December 2026.
+entry of 6. The thumbnail case adds a second TIFF directory, a complete copy of
+the 8 × 8 JPEG and an [XMP](https://developer.adobe.com/xmp/docs/xmp-specifications/)
+fragment with [CreatorTool](https://developer.adobe.com/xmp/docs/xmp-namespaces/xmp/)
+in another APP1 segment. These cases test marker preservation only. They make no
+[Exif 3.1](https://www.cipa.jp/e/std/std-sec.html) or XMP conformance claim.
+The noise case fills all 63 AC coefficients of every block with seeded six-bit
+amplitudes. Sources checked on 17 December 2026.
 
 1. With Rust 1.100.1 build `spwk-depot-jxl-check` separately per musl target
    using the [probe build procedure](i0-containers.md#worker-limit-experiment).
@@ -134,6 +139,8 @@ Sources checked on 17 December 2026.
    and separate digest. This is a cost assumption. No digest is stored in this pilot.
 
 ## Pilot results
+
+### Initial six inputs
 
 On 17 December 2026 Docker Engine 29.10.2 on Linux amd64 ran the native amd64
 and emulated arm64 development binaries. All 36 input, effort and platform combinations
@@ -171,8 +178,44 @@ samples up to the report. Import covers encoding and the first reconstruction ch
 Retrieval starts with a staged candidate. Each figure comes from one run. The emulated
 results only check functionality. Native arm64 performance remains unmeasured.
 
-**Keep original storage.** These tiny, highly repetitive fixtures cannot predict savings
-for a photographic collection. The study still needs representative synthetic noise,
-lettering, colour, ICC, XMP, thumbnails, unsupported profiles, interruption and near-limit
-cases. Measure allocated storage, validate both hashes, exercise corruption and independent
-decoding, verify access rules and restore an isolated backup before any adoption decision.
+### Eight inputs with metadata and noise
+
+On 17 December 2026 both archive digests, provenance attestations and all four tool
+digests passed revalidation. The same setup ran all eight inputs at three efforts on
+both targets. All 48 combinations reconstructed byte for byte on import and again
+from the isolated candidate. Both targets reproduced the first six payload sizes.
+
+| Case | Original bytes | Bytes at 5 and 7 | Bytes at 9 |
+|---|---:|---:|---:|
+| Embedded JPEG thumbnail and XMP, payload only | 1,896 | 1,148 | 628 |
+| 1,024 × 1,024 coefficient noise, payload only | 1,034,378 | 789,602 | 774,481 |
+| Seven selected JPEGs with overhead | 1,042,406 | 794,740 | 777,011 |
+| One unchanged JPEG with no saving | 139 | 139 | 139 |
+| Eight eligible JPEGs after selection and overhead | 1,042,545 | 794,879 | 777,150 |
+| Whole collection with control | 1,042,558 | 794,892 | 777,163 |
+
+Net savings were 247,666 bytes at efforts 5 and 7 and 265,395 bytes at 9 for both
+the eligible set and the collection. The noise case accounts for over 99% of input
+bytes. It approaches the pilot's 1 MiB per buffer. Production limits of 256 MiB and
+250 megapixels remain untested.
+
+| Target | Effort | CPU µs | Peak memory in bytes | Slowest import µs | Slowest retrieval µs |
+|---|---:|---:|---:|---:|---:|
+| amd64 | 5 | 198,046 | 38,559,744 | 49,315 | 17,256 |
+| amd64 | 7 | 191,374 | 37,748,736 | 42,089 | 18,330 |
+| amd64 | 9 | 235,953 | 43,859,968 | 82,517 | 17,646 |
+| arm64 emulated | 5 | 2,576,394 | 76,881,920 | 289,644 | 126,745 |
+| arm64 emulated | 7 | 2,597,541 | 73,850,880 | 291,936 | 124,812 |
+| arm64 emulated | 9 | 2,871,326 | 78,417,920 | 618,191 | 122,289 |
+
+After the first reconstruction the [runner](../crates/jxl-check/src/measure.rs)
+sums the [allocated 512-byte blocks](https://doc.rust-lang.org/std/os/unix/fs/trait.MetadataExt.html#tymethod.blocks)
+for the input, candidate and restored JPEG. The largest `staging_bytes` sample on
+tmpfs was 2,863,104 bytes at efforts 5 and 7 and 2,850,816 bytes at 9. This snapshot
+excludes other memory, transient codec allocations and persistent storage overhead.
+
+**Keep original storage.** These synthetic samples cannot predict savings for a
+photographic collection. Test representative noisy scenes, lettering, colour, ICC,
+unsupported profiles, interruption and production limits. Measure persistent allocation,
+validate both hashes, exercise corruption and independent decoding, verify access rules
+and restore an isolated backup before any adoption decision.

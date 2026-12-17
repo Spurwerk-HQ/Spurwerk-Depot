@@ -22,17 +22,18 @@ fn main() -> Trial {
     let effort = Effort::parse(env::args_os().skip(1))?;
     let mut out = io::stdout().lock();
     let mut files = Vec::new();
-    for (name, original) in fixture::catalogue() {
-        let (file, timing) = codec::run(name, original, effort)?;
+    for (name, original) in fixture::catalogue()? {
+        let (file, observations) = codec::run(name, original, effort)?;
         writeln!(
             out,
-            "{} original={} payload={} exact={} import_us={} retrieval_us={}",
+            "{} original={} payload={} exact={} import_us={} retrieval_us={} staging_bytes={}",
             file.name,
             file.original.len(),
             file.payload.len(),
             file.original == file.recovered,
-            timing.import.as_micros(),
-            timing.retrieval.as_micros()
+            observations.import.as_micros(),
+            observations.retrieval.as_micros(),
+            observations.staging_bytes,
         )?;
         files.push(file);
     }

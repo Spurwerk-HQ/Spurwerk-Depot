@@ -50,3 +50,13 @@ fn mismatches_never_save_bytes() {
     let report = summarise(&[files]).unwrap();
     assert_eq!(report.collection.saved().0, 0);
 }
+
+#[test]
+fn allocated_bytes_count_all_three_files_and_reject_overflow() {
+    use super::measure::allocated_bytes;
+
+    assert_eq!(allocated_bytes([8, 24, 8]).unwrap(), 20_480);
+    assert_eq!(allocated_bytes([0, 0, 0]).unwrap(), 0);
+    assert!(allocated_bytes([u64::MAX, 1, 0]).is_err());
+    assert!(allocated_bytes([u64::MAX / 512, 0, 1]).is_err());
+}

@@ -3,8 +3,10 @@
 
 //! Synthetic greyscale JPEGs for byte-exact reconstruction checks.
 
+use crate::Trial;
+
 /// Builds a fresh copy of each deterministic input, keyed by its file name stem.
-pub(super) fn catalogue() -> Vec<(&'static str, Vec<u8>)> {
+pub(super) fn catalogue() -> Trial<Vec<(&'static str, Vec<u8>)>> {
     [
         ("tiny", Case::Tiny),
         ("dark", Case::Dark),
@@ -12,9 +14,11 @@ pub(super) fn catalogue() -> Vec<(&'static str, Vec<u8>)> {
         ("progressive", Case::Progressive),
         ("metadata", Case::Metadata),
         ("trailer", Case::Trailer),
+        ("thumbnail", Case::Thumbnail),
+        ("noise", Case::Noise),
     ]
     .into_iter()
-    .map(|(name, case)| (name, jpeg(case)))
+    .map(|(name, case)| Ok((name, jpeg(case)?)))
     .collect()
 }
 
@@ -26,21 +30,34 @@ enum Case {
     Progressive,
     Metadata,
     Trailer,
+    Thumbnail,
+    Noise,
 }
 
-fn jpeg(case: Case) -> Vec<u8> {
-    let side: u16 = if case == Case::Tiny { 8 } else { 256 };
+fn jpeg(case: Case) -> Trial<Vec<u8>> {
+    let side: u16 = match case {
+        Case::Tiny => 8,
+        Case::Noise => 1024,
+        Case::Detail
+        | Case::Progressive
+        | Case::Dark
+        | Case::Metadata
+        | Case::Trailer
+        | Case::Thumbnail => 256,
+    };
     let mut file = vec![0xff, 0xd8];
-    if case == Case::Metadata {
+    if case == Case::Thumbnail {
+        append_exif(&mut file, Some(&jpeg(Case::Tiny)?))?;
+        append_xmp(&mut file)?;
+    } else if case == Case::Metadata {
         file.extend(b"\xff\xfe\0\x07Depot");
-        // APP1 with a little-endian TIFF directory and one orientation tag (6).
-        file.extend(b"\xff\xe1\0\x22Exif\0\0II\x2a\0\x08\0\0\0");
-        file.extend(b"\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0");
+        append_exif(&mut file, None)?;
     }
 
     // T.81 B.2.4.1. Quantisation steps for the DC and 63 AC coefficients.
     file.extend([0xff, 0xdb, 0, 67, 0, 16]);
-    file.extend([2; 63]);
+    let quantisation = if case == Case::Noise { 1 } else { 2 };
+    file.extend([quantisation; 63]);
     let frame = if case == Case::Progressive {
         0xc2
     } else {
@@ -52,9 +69,10 @@ fn jpeg(case: Case) -> Vec<u8> {
     file.extend([1, 1, 0x11, 0]);
 
     // T.81 Annex C. In both tables 0 means zero difference or end of block.
-    // Code 10 introduces a six-bit value, after 15 skipped positions for AC.
+    // Code 10 introduces a six-bit value. Noise skips no AC coefficients.
+    let ac = if case == Case::Noise { 0x06 } else { 0xf6 };
     file.extend([0xff, 0xc4, 0, 40]);
-    for (table, symbol) in [(0, 6), (0x10, 0xf6)] {
+    for (table, symbol) in [(0, 6), (0x10, ac)] {
         file.extend([table, 1, 1]);
         file.extend([0; 14]);
         file.extend([0, symbol]);
@@ -71,7 +89,45 @@ fn jpeg(case: Case) -> Vec<u8> {
     if case == Case::Trailer {
         file.extend(b"Depot\0tail");
     }
-    file
+    Ok(file)
+}
+
+fn append_app1(file: &mut Vec<u8>, data: &[u8]) -> Trial {
+    file.extend([0xff, 0xe1]);
+    // The marker length includes its own two bytes.
+    file.extend(u16::try_from(data.len() + 2)?.to_be_bytes());
+    file.extend(data);
+    Ok(())
+}
+
+fn append_exif(file: &mut Vec<u8>, thumbnail: Option<&[u8]>) -> Trial {
+    // Little-endian TIFF offsets start at the byte-order mark, after the Exif signature.
+    let mut exif = b"Exif\0\0II\x2a\0\x08\0\0\0".to_vec();
+    exif.extend(b"\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0");
+    if let Some(tiny) = thumbnail {
+        exif.extend(26_u32.to_le_bytes()); // IFD1 follows the orientation directory.
+        exif.extend(b"\x03\0\x03\x01\x03\0\x01\0\0\0\x06\0\0\0");
+        exif.extend(b"\x01\x02\x04\0\x01\0\0\0");
+        exif.extend(68_u32.to_le_bytes()); // Thumbnail follows the three-entry IFD1.
+        exif.extend(b"\x02\x02\x04\0\x01\0\0\0");
+        exif.extend(u32::try_from(tiny.len())?.to_le_bytes());
+        exif.extend([0; 4]);
+        exif.extend(tiny);
+    } else {
+        exif.extend([0; 4]);
+    }
+    append_app1(file, &exif)
+}
+
+fn append_xmp(file: &mut Vec<u8>) -> Trial {
+    let xmp = concat!(
+        "http://ns.adobe.com/xap/1.0/\0",
+        "<x:xmpmeta xmlns:x='adobe:ns:meta/'>",
+        "<rdf:RDF xmlns:rdf='http://www.w3.org/1999/02/22-rdf-syntax-ns#'>",
+        "<rdf:Description rdf:about='' xmlns:xmp='http://ns.adobe.com/xap/1.0/' ",
+        "xmp:CreatorTool='Spurwerk Depot'/></rdf:RDF></x:xmpmeta>"
+    );
+    append_app1(file, xmp.as_bytes())
 }
 
 fn scan(file: &mut Vec<u8>, case: Case, blocks: u16, first: u8, last: u8) {
@@ -81,24 +137,43 @@ fn scan(file: &mut Vec<u8>, case: Case, blocks: u16, first: u8, last: u8) {
         byte: 0,
         used: 0,
     };
-    for block in 0..blocks {
-        if first == 0 {
-            if case == Case::Dark && block == 0 {
-                bits.coefficient(0x0f);
-            } else {
+    if case == Case::Noise {
+        noise(&mut bits, blocks);
+    } else {
+        for block in 0..blocks {
+            if first == 0 {
+                if case == Case::Dark && block == 0 {
+                    bits.coefficient(0x0f);
+                } else {
+                    bits.bit(0);
+                }
+            }
+            if last != 0 {
+                if !matches!(case, Case::Tiny | Case::Dark) {
+                    // Alternate +48 and -48 at zig-zag index 16.
+                    bits.coefficient(if block.is_multiple_of(2) { 0x30 } else { 0x0f });
+                }
                 bits.bit(0);
             }
-        }
-        if last != 0 {
-            if !matches!(case, Case::Tiny | Case::Dark) {
-                // Alternate +48 and -48 at zig-zag index 16.
-                bits.coefficient(if block.is_multiple_of(2) { 0x30 } else { 0x0f });
-            }
-            bits.bit(0);
         }
     }
     while bits.used != 0 {
         bits.bit(1);
+    }
+}
+
+fn noise(bits: &mut Entropy<'_>, blocks: u16) {
+    // Seeded xorshift32 produces reproducible six-bit amplitudes, never secrets.
+    let mut state = 0x8123_abcd_u32;
+    for _ in 0..blocks {
+        bits.bit(0);
+        for _ in 0..63 {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            let [high, ..] = state.to_be_bytes();
+            bits.coefficient(high >> 2);
+        }
     }
 }
 
@@ -136,8 +211,8 @@ mod tests {
 
     #[test]
     fn produces_distinct_reproducible_files_and_safe_names() {
-        let cases = super::catalogue();
-        assert_eq!(cases, super::catalogue());
+        let cases = super::catalogue().unwrap();
+        assert_eq!(cases, super::catalogue().unwrap());
         for (index, (name, bytes)) in cases.iter().enumerate() {
             assert!(!name.is_empty() && name.bytes().all(|c| c.is_ascii_lowercase()));
             assert!(bytes.starts_with(&[0xff, 0xd8]));
@@ -151,7 +226,7 @@ mod tests {
 
     #[test]
     fn preserves_control_bytes_and_varies_only_the_intended_segments() {
-        let files: BTreeMap<_, _> = super::catalogue().into_iter().collect();
+        let files: BTreeMap<_, _> = super::catalogue().unwrap().into_iter().collect();
         let detail = &files["detail"];
         assert!(detail.ends_with(&[0xff, 0xd9]));
         assert!(files["trailer"].starts_with(detail));
@@ -166,7 +241,7 @@ mod tests {
 
     #[test]
     fn packs_greyscale_blocks_and_separates_progressive_bands() {
-        let files: BTreeMap<_, _> = super::catalogue().into_iter().collect();
+        let files: BTreeMap<_, _> = super::catalogue().unwrap().into_iter().collect();
         assert!(files["tiny"].ends_with(&[0x3f, 0xff, 0xd9]));
         for (name, size, scans) in [
             ("tiny", 1, 1),
@@ -180,5 +255,44 @@ mod tests {
             let headers = 2 + 69 + 13 + 42 + (10 * scans) + 2;
             assert_eq!(bytes.len(), headers + size, "{name}");
         }
+    }
+
+    #[test]
+    fn embedded_thumbnail_is_addressable_and_xmp_is_separate() {
+        let files: BTreeMap<_, _> = super::catalogue().unwrap().into_iter().collect();
+        let image = &files["thumbnail"];
+        assert!(image.starts_with(b"\xff\xd8\xff\xe1"));
+        assert_eq!(&image[6..12], b"Exif\0\0");
+        let tiff = &image[12..];
+        let field = |at| u32::from_le_bytes(tiff[at..at + 4].try_into().unwrap());
+        assert_eq!(field(22), 26);
+        assert_eq!(field(36), 6);
+        let start = usize::try_from(field(48)).unwrap();
+        let size = usize::try_from(field(60)).unwrap();
+        assert_eq!(&tiff[start..start + size], files["tiny"]);
+        let next = 4 + usize::from(u16::from_be_bytes([image[4], image[5]]));
+        assert_eq!(next, 12 + start + size);
+        assert!(image[next..].starts_with(b"\xff\xe1"));
+        assert!(image[next + 4..].starts_with(b"http://ns.adobe.com/xap/1.0/\0"));
+        let end = next + 2 + usize::from(u16::from_be_bytes([image[next + 2], image[next + 3]]));
+        assert_eq!(&image[end..], &files["detail"][2..]);
+    }
+
+    #[test]
+    fn noisy_frame_uses_the_full_ac_band_near_the_trial_buffer_limit() {
+        let files: BTreeMap<_, _> = super::catalogue().unwrap().into_iter().collect();
+        let noise = &files["noise"];
+        assert!(
+            noise
+                .windows(9)
+                .any(|s| s == b"\xff\xc0\0\x0b\x08\x04\0\x04\0")
+        );
+        assert!(noise.windows(3).any(|s| s == b"\x00\x06\xff"));
+        let blocks = 128 * 128;
+        let entropy_bytes = blocks * (1 + 63 * 8) / 8;
+        let headers = 138;
+        let stuffing = noise.windows(2).filter(|s| *s == [0xff, 0x00]).count();
+        assert_eq!(noise.len(), headers + entropy_bytes + stuffing);
+        assert!((1_000_000..=1_048_576).contains(&noise.len()));
     }
 }
