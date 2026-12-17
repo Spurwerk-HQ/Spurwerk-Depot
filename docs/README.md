@@ -13,6 +13,7 @@ lists technical work and approvals that remain before deployment.
 | [I0 implementation evidence](i0.md) | Working components, checks, approvals and remaining evidence | I0, T03, T06, T11, T12 |
 | [Offline ML-DSA trial](i0-signatures.md) | Tool provenance, full synthetic inventory, signer rotation and tampering | BUILD-02–03, T12 |
 | [Loopback TLS trial](i0-tls.md) | Hybrid requirements, peer verification and trust rotation on synthetic identities | SEC-06, T10 |
+| [Field dictionary and lifecycle](i0-data.md) | Record ownership, physical units, provenance, storage lifecycle and worked examples | INV-01–10, RAIL-01–10, LOC-01–07 |
 | [Trust boundaries and controls](i0-trust.md) | Threats, roles, data flows, cryptographic inventory and initial ASVS review | SEC-01–08, T07–12 |
 | [Cargo software bill of materials](i0-sbom.md) | Locked graph, licence and distribution references, schema checks and scope | BUILD-03, T12 |
 | [Reproducibility](i0-reproducibility.md) | Cold debug builds on distinct paths for both Linux targets | BUILD-03, T12 |

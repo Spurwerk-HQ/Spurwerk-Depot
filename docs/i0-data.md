@@ -1,0 +1,209 @@
+# Spurwerk Depot | I0 field dictionary and storage lifecycle
+
+> **Doc type:** Living reference — proposed model for owner review. Last reviewed: 2026-12-17.
+
+[Inventory requirements](plan/01-product-and-inventory.md) · [Decisions](adr/README.md) · [I0 evidence](i0.md) · [Acceptance tests](plan/04-roadmap.md)
+
+## Reading this dictionary
+
+The tables translate the approved requirements into logical records for synthetic tests.
+They describe quantities, identity, relationships and expected behaviour. Physical column
+types, production limits, migrations and the exchange representation remain open.
+The [security register](i0-trust.md#data-flows-and-approvals) tracks separate approvals
+for storage of user data and connections.
+
+An instance hosts several inventories. Every inventory record has a stable, typed identity
+within its instance and inventory. A reference identifies the instance, inventory, record
+kind and ID. Check both ends of each relationship within that scope. A member can have
+different rights in each inventory. An inventory number can change. Matching text,
+numbers, addresses or labels never establish identity.
+
+Each recorded change has an actor, time, origin, affected record and fields, and a
+committed revision. Use the revision for concurrency checks. Keep measurement provenance
+distinct from edit history. For example, an editor copying a manufacturer's published
+length records a manufacturer value. A later measurement has its own source and
+configuration even if the numeric value is identical.
+
+## Values and units
+
+The [equipment sample](i0.md#equipment-sample) and [byte count](../crates/units/src/api.rs)
+implement a subset. Units without an implemented type below are working conventions for
+fixtures. They set no new release precision or range. Preserve the recorded unit and
+precision through editing, import, display and export.
+
+| Value | Meaning and test convention |
+|---|---|
+| Identifier or code | Opaque typed ID for links. Use text for inventory, article, model, series, running, serial, call-out and label numbers. Preserve leading zeroes, punctuation and case. A separate search key may suggest matches for confirmation. |
+| Text, choice, flag | Text holds designations and notes. A choice has a stable key and translated label. Multiple selections refer to distinct keys. A known negative answer differs from an unknown one. |
+| Count and order | Whole units for pieces, axles, outputs and positions. Movement quantities are positive. Balances may reach zero. Keep order distinct from identity when items move within a list. |
+| Exact amount | Carry decimal digits, scale and unit together. A measured lot can hold 1.250 m. A split into 0.500 m and 0.750 m preserves its total. Keep pieces and measured length separate. Reject a conversion that would silently round. |
+| Positive geometry | The [Rust length](../crates/equipment/src/length.rs) stores 1 to 4,294,967,295 whole µm. Display in model mm. 208.125 mm retains 208,125 µm. Whole-mm conversion fails for that value. Check sums for overflow. Explicitly selecting no margin adds zero. |
+| Other physical values | Fixtures use exact decimals in g for mass, degrees for angles, V for voltage, mA for current and Ω for resistance. Use signed offsets for relative elevations. State the reference and direction. Keep zero resistance or elevation representable independently of positive lengths. |
+| Scale and gauge | Record a dimensionless scale ratio as two positive numbers, a nominal size as a separate designation and each physical gauge in mm. One scale can contain several gauges. |
+| Money | Exact decimal amount and explicit currency per financial value. Preserve source precision. Distinguish an unknown price from a free item. Group totals by currency. Keep price, discount, shipping and cost allocations distinguishable. |
+| Date, event time and interval | Calendar dates for purchase, cover and maintenance. Record event instants separately for edits, moves and grants. Preserve the precision supplied. Leave missing dates unknown. Intervals carry their own unit. A service interval and a next due date are separate facts. |
+| Bytes and image size | Non-negative integer bytes, with MiB or GiB for display. Record integer pixel dimensions, frames or pages and decoded size independently of upload size. Check per-job and cumulative limits before publication. |
+
+The decimal separator belongs to the selected locale. Showing 208.125 mm in en-GB
+and 208,125 mm in de-DE keeps the same model value. The number of stored digits
+alone says nothing about measurement accuracy.
+
+### Presence and provenance
+
+| Situation | Interpretation |
+|---|---|
+| Known | Retain value, unit, source and relevant configuration. For dimensions distinguish measured, manufacturer and estimate. Link supporting evidence and checked date where recorded. |
+| Unknown | The fact remains unsettled. Report an unknown fit when required dimensions are missing. Keep a decoder with unknown capabilities distinct from one tested without support. |
+| Inapplicable | No such measurement applies, for example a raised height on a vehicle without pantographs. A missing measurement alone does not establish this state. |
+| Inherited or overridden | Resolve the applicable article default only when there is no individual override. An explicit unknown or inapplicable override masks the default. Removing the override restores inheritance. Preserve measured overrides across article edits. |
+| Omitted, cleared or withheld | In a partial edit an omitted field remains unchanged. An authorised clear removes the selected value. A permission-filtered or unsupported field gives no evidence of absence and cannot be overwritten by omission. |
+
+Keep the source of each input to a calculated value. If equipment changes, retain the
+previous observation for its original configuration. Re-evaluate the calculation and any
+dependent compatibility result before applying it to the new configuration.
+
+## Inventory, holdings and costs
+
+[INV-01–10](plan/01-product-and-inventory.md#31-catalogue-ownership-and-purchases)
+and [EXT-01–02](plan/01-product-and-inventory.md#34-media-documents-and-extensibility)
+separate a product definition, what is owned, how it was acquired and where it is.
+
+| Record | Fields and relationships | Required distinction or constraint |
+|---|---|---|
+| Inventory and membership | Inventory ID and name, local account reference, role preset, additional rights and scope | Start private with its owner. Apply the [role matrix](i0-trust.md#role-and-action-checks) to reads, counts, changes, history and exports. |
+| Category and article | Category and applicable field groups, designation, manufacturer, range, article and model numbers, revision, identifiers, scale, nominal size, gauge, notes, tags and source | Name and category suffice for an unidentified or scratch-built item. An article describes a variant and can have no stock. |
+| Individual object | Article, editable unique inventory number, nickname, running and serial numbers, condition, ownership, dates, notes, modifications and configuration overrides | One physical example per ID. An article change cannot overwrite a measured object value. |
+| Lot and acquisition links | Article, exact amount and unit, balances by placement, links to purchase lines and quantities of each origin | Split, merge compatible lots or individualise a unit while preserving total quantity and cost provenance. Prevent negative balances. |
+| Purchase and line | Date, dealer, reference, currency, receipt reference, shipping, discounts, line quantity, price and the covered objects or lots | A set line can cover several examples. Keep one charge. A cost allocation cannot create a second purchase. |
+| Warranty | Covered item or purchase, provider, manufacturer or dealer cover, start, end, terms, evidence, reminder and any link to earlier cover | Keep an extension distinct from the original cover. Enforce separate rights to financial facts, terms, receipts and warranty files. |
+| Set, train and fitment | Original set membership, current ordered train members, host, component position, installation and removal events | Preserve set history through train changes. Prevent circular containment and double counting of installed components. Empty packaging can remain a separate object. |
+| Maintenance and custody | Object, work date and detail, parts fitted or removed, cost, interval and due date. Loan, return and sale events identify the object, date and change of custody or ownership. | A loan suspends availability. A return ends the loan and records placement. Sale removes the item from owned and available stock while retaining service and sale history. |
+| Custom definition and value | Stable field and choice IDs, definition version, category or record applicability, type, unit, validation, translated labels, visibility, order, searchability and optional default | Support text, number, money, date, yes/no/unknown, single and multiple choices and references. Bind each value to a definition version. Preview type migrations, preserve earlier values and archive used definitions. No custom field bypasses access checks. |
+
+## Technical records
+
+Use the [RAIL-01–10 model](plan/01-product-and-inventory.md#32-railway-details-functions-and-compatibility)
+for both article defaults and individual configurations. Repeatable records preserve
+positions and independent evidence. The following rows define the grouping for review.
+
+| Record | Fields and interpretation |
+|---|---|
+| Vehicle | Prototype, railway company, era, class, running number, scale, size, gauge, mass, minimum radius, coupling per end, axle and bogie groups, traction tyres, drive and current draw. Keep the vehicle identity distinct from its prototype number. |
+| Dimensions | Configuration, end equipment and measuring points, length over buffers, length over couplings, maximum width and running height above the rail head. For each raised configuration keep working height, wire height and maximum extension separately. |
+| Required opening | Configuration, pantograph position, straight or curve with centre-line radius and bend, direction of view, minimum height, width and left and right offsets. Store offsets by height for a profile. Record margins, inward throw and outward swing and whether each is already included. The actual layout opening belongs to Spurwerk. |
+| Wheelset or group | Vehicle position, count, axle length, bearing, wheel diameter, back-to-back, flange and profile, insulation, conductive path, resistance, pickup side and alternatives. Record the detection method, conditions and outcome of each test. Metal construction alone gives no detection result. |
+| Supply and formats | Rail arrangement, collection, analogue DC and AC, digital formats, feedback and registration. Distinguish support, configuration, disabled state and test evidence. Record DCC, Motorola, mfx and Selectrix independently of RailCom, RailComPlus and DCC-A. |
+| Decoder and power links | Component identity, maker, model, interface, role, firmware, host position and fitment history. Optional address by protocol and domain, sharing intent, layout context and role for collision checks. Record independent, shared or unaddressed control, pickups, buffers, powered couplings and feed from another vehicle. |
+| Capability and effect | Type key, group, parameters with units, provision, actual fitment, location, condition, verification and date. Describe light zone, colour, direction and dimming, sound channel and event, or motion axis, travel and speed when known. |
+| Context and mapping | Supply, format, decoder, output, direction, mode, prerequisites and exclusions. Keep factory and individual mappings separate. A key or controller can select momentary, toggle, range or choice behaviour. Bounded declarative conditions describe behaviour without executing it. |
+| Track and turnout | System, generation, scale, gauges, profile height and code, material, sleepers, roadbed, rail arrangement, connectors by end, length, radius, angle, elevation and cut length. For branching pieces record hand, routes and branch geometry, frog, polarity, drives, feedback and lanterns. |
+| Signal and other equipment | System, era, mast, mounting, aspects, lamp positions, colours, light source, voltage and current type, common connection, outputs, module and mapping. Physical outputs and aspects can differ in number. Lighting and motion groups also apply to scenery. |
+| Standards evidence | Subject article, object, component or connection, organisation, document, edition, clause, applicability, evidence type, result, source, check date and notes. Retain conflicting claims, measurements and independent tests together. |
+| Compatibility | Pair of specific components or ends and applicable configuration. Assess fit, geometry, electrics and digital capability separately. Each result is direct, conditional with a named adapter or change, incompatible, or unknown with reason and evidence. |
+| Spares and drawings | List version, supplier, part number, applicable revisions, quantity, alternatives, stock references, notes and source. Link a position to a drawing version, page and call-out. A drawing can cover several variants. Keep defect, replacement and installation history against the affected object. |
+
+## Locations and stock
+
+[LOC-01–07](plan/01-product-and-inventory.md#33-storage-and-labels) keep placement,
+preferred return location, custody and reservation independent. Derive availability
+from committed stock and its restrictions. A reservation can cover stock physically
+on a shelf. Counting that quantity as absent from the shelf would distort a stocktake.
+
+| Record | Fields and relationships | Checks |
+|---|---|---|
+| Location | Stable ID, inventory-unique short number, kind, parent, usable dimensions, orientation, ordering, spacers, allowed scales and occupancy | Reference the same box as equipment and container. Reject cycles. Moving a removable insert preserves its contents. A replacement insert does not take them over automatically. |
+| Placement | Object or lot, destination, amount and optional position. Keep a separate home reference. Layout use can mean installed, temporarily in use or parked. Workshop, transport, loan and unknown are also possible destinations. | One current physical placement per individual object. A fitted part inherits its host's placement. Lot balances can span locations. An occupied individual slot blocks assignment. |
+| Reservation and movement | Held quantity, relevant stock and intended use. Each movement records source, destination, actor, time, quantity, unit and reason. | Confirm group membership and exceptions before moving a train, box or insert. Recheck stock, slot and dimensions. Confirm a known overlength explicitly. A missing measurement leaves fit unknown. |
+| Label | Target object, box, insert or compartment, random revocable identifier and printed short number. Rendering options include QR or Code 128, title and orientation. | Resolve only after authentication and permission checks. Reprint, rotate or revoke without changing target identity. A scan alone has no stock effect. |
+| Stocktake | Box or shelf, expected and found objects and quantities, missing and unexpected entries, confirmed corrections | Count a repeated object scan once. Review each correction against current placement and balance. Cancelling leaves stock unchanged. |
+
+## Storage lifecycle
+
+[ADR-0001](adr/0001-service-and-storage.md) assigns structured data to PostgreSQL and
+immutable originals to separate storage. Use the same transaction and access rules for
+the web application and authorised interface actions. The following checkpoints link
+the [deployment plan](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment)
+to [retention and deletion](i0-trust.md#retention-and-deletion).
+
+| Stage | Authoritative state and recovery check |
+|---|---|
+| Entry and import | Review identity matches, units, decimal convention, duplicates, permissions and constraints. Preview bulk edits and import errors before atomic confirmation. A draft or cancelled import creates no balance. |
+| Commit | Check rights, revision, references and affected balances. Commit the business change, history, change event and applicable operation outcome together. On serialisation failure retry the entire transaction within the agreed limit and recheck all conditions. A changed move, occupied slot or exhausted retries needs review. |
+| Correction and archive | Undo with a checked compensating change. Preserve original IDs, links and history through confirmed merges, archive and restoration. Keep restricted fields protected in indexes, histories, counts and exported subsets. |
+| Attach | Record subject, attachment kind, immutable version, verified format, hash, byte size, ordering, cover selection, caption, alternative text, source, rights and visibility. A receipt can have a reference before its file is attached. Check quota and free reserve. Deduplicate identical bytes only within the inventory. |
+| Publish and derive | Make an original visible through an atomic file write and committed reference. Keep temporary job input and candidate output separate. Validate output before publishing a metadata-free preview. Check access to each derivative and original. Mark a first-frame preview. Interrupted work must leave the original intact. |
+| Detach and reclaim | Removing one attachment leaves other references intact. Reclaim unreferenced bytes only after crash recovery and the retention interval, with no reference or active backup hold remaining. Clean up interrupted jobs. Regenerate previews from retained originals. |
+| Backup and recovery | Hold the originals referenced by a consistent database snapshot. Include configuration, schema and version information and a checksummed manifest. Encrypt separately and keep keys apart. Verify before expiring older copies. Start with seven daily, four weekly and six monthly restore points, configurable by the operator. Take a separate copy before upgrade. |
+| Restore and removal | Restore to an isolated target with the matching version, verify hashes, labels, links, balances and permissions and reconcile access changes since the snapshot. Invalidate sessions and grants. Require re-pairing before exchange. Test retention on uninstall separately from explicit purge. |
+
+The [media plan](plan/01-product-and-inventory.md#34-media-documents-and-extensibility)
+sets configurable starting limits of 256 MiB and 250 megapixels per photograph and
+100 MiB per document. No fixed item count applies. A file's stored size, processing
+cost and access policy are independent. Changing original storage after the
+[JPEG study](i0-jxl.md) needs a separate decision.
+
+### Exchange boundary
+
+[ADR-0003](adr/0003-spurwerk-exchange.md) and the [permission matrix](plan/02-spurwerk-interface.md#51-data-ownership-and-planned-permissions)
+govern any later exchange. A local link in Spurwerk leaves Depot records and stock
+unchanged. A marked edit requires a successful explicit save of the changed Collection.
+Keep the local Collection ID and paired installation identifier in the local link.
+An operation retry has one effect. Review competing changes and movements against the
+saved base. An unavailable record gives no authority to delete it.
+
+Finance and warranties are read-only in Spurwerk under separate grants. Receipts and
+warranty files each need specific rights. Only deliberate import and explicit save
+retain sensitive values in a Collection. Unlinking stops pending sends and preserves
+both records. Clear affected credentials and cached previews on logout, disconnection
+or detected revocation. Offer removal of sensitive imports. Existing offline copies
+and backups cannot be recalled.
+
+Spurwerk owns the shared versioned specification, field directions and validators.
+The [joint gates](plan/02-spurwerk-interface.md#53-joint-acceptance-with-spurwerk)
+require the decision on ADR-0029 and D7 under O-87 before implementation, and O-14
+and O-54 before the first Spurwerk TLS connection.
+
+## Worked cases
+
+Use synthetic data and the [acceptance matrix](plan/04-roadmap.md#9-verification-plan).
+The linked trials cover only the stated subsets.
+
+1. **Set and service, T01 and T04.** A single EUR 120.00 line covers coaches 001
+   and 002. Fit a function decoder to 002 and link its service entry to a spare part
+   and drawing. The receipt total remains EUR 120.00. The installed part leaves
+   available spare stock once. Lending 002 affects its availability. Selling it after
+   return preserves the original purchase and service history.
+2. **Track stock, T02.** Reserve four of twelve straights, then install three of
+   those four. Nine remain in storage, including one reserved. Eight are free,
+   three installed and twelve owned. A repeated successful movement cannot reduce
+   those counts again. See the [PostgreSQL trial](i0-postgres.md#evidence-and-limits).
+3. **Vehicle, T03 and T08.** The [fixture](../crates/equipment/tests/vehicle_clearance.rs)
+   measures 200 mm over buffers, 208 mm over couplings and 36 mm maximum width.
+   Heights of 48, 63 and 70 mm in lowered, working and fully extended positions
+   require 50, 65 and 72 mm with a 2 mm upper margin. The working wire is at
+   63 mm. Looking towards the front, straight offsets of 20 and 20 mm require
+   40 mm. A left curve of 500 mm radius needs 24 and 22 mm including allowances,
+   hence 46 mm. The right curve remains unknown. A prepared drive does not satisfy
+   a fitted-drive search. Replacing the couplings on one example changes its
+   measured length to 212 mm. An identical sibling still inherits 208 mm.
+4. **Storage, T05.** Two vehicles measured at 266 mm each need at least 532 mm
+   before spacers. A shared compartment with 530 mm usable length needs an
+   overlength confirmation. Confirmation cannot override an occupied individual
+   slot. A box scan after moving a vehicle to a layout shows it absent from its
+   home compartment.
+5. **Shared file, T06 and T11.** Two articles reference the same drawing in one
+   inventory. Detaching the first reference keeps the bytes. A backup holding
+   the drawing prevents collection after the second detachment. A restored copy
+   must resolve the references that existed at snapshot time.
+
+## Review still required
+
+- Confirm this logical model, unit conventions, numeric and date precision, input
+  bounds and rounding behaviour for allocations before defining persistent types.
+  Test a fractional amount that cannot be divided exactly between three objects.
+- Confirm delegation for custom fields, treatment of stored history on account
+  closure and the [open retention windows](i0-trust.md#retention-and-deletion).
+  Backup counts supply no duration for audit, staging, reclamation or retry data.
+- Verify migrations, simultaneous edits, both PostgreSQL profiles, permissions,
+  real file recovery and retention independently. The [equipment tests](i0.md#equipment-sample)
+  and disposable database fixture establish no production schema or wire format.
