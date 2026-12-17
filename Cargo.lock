@@ -172,6 +172,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-depot-jxl-check"
+version = "0.1.0"
+dependencies = [
+ "spwk-depot-media-study",
+]
+
+[[package]]
 name = "spwk-depot-media-study"
 version = "0.1.0"
 dependencies = [

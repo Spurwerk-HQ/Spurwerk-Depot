@@ -12,4 +12,5 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [gallery](gallery/src/main.rs) | 4 · app | Localised offline vehicle inspection with a synthetic record |
 | [postgres-check](postgres-check/src/main.rs) | 4 · support | Socket-only PostgreSQL migration, concurrency, restart and restore trial |
 | [preview-probe](preview-probe/src/main.rs) | 4 · app | Linux cgroup v2 deployment checks for an isolated test worker |
+| [jxl-check](jxl-check/src/main.rs) | 4 · support | Isolated synthetic JPEG reconstruction and storage measurements |
 | [xtask](xtask/src/main.rs) | 4 · support | Local and CI dependency, architecture, source and documentation checks |

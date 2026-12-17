@@ -15,6 +15,7 @@ lists technical work and approvals that remain before deployment.
 | [Continuous integration](i0-ci.md) | Pinned verification inputs and outstanding hosted checks | BUILD-01–04, T12 |
 | [Web design mapping](i0-web-design.md) | Spurwerk 1c tokens, web patterns and gallery acceptance | UI-01, T03, T05, T12 |
 | [Isolated PostgreSQL checks](i0-postgres.md) | Stock claims, privileges, restart and snapshot consistency | T02, T09, T11 |
+| [Reversible JPEG pilot](i0-jxl.md) | Native tool provenance, isolation, byte reconstruction and measured costs | MED-01–04, T06, T11 |
 | [Container comparison](i0-containers.md) | Image candidates, platform evidence and outstanding runtime checks | OPS-01, OPS-03, T06, T11 |
 | [Product and inventory](plan/01-product-and-inventory.md) | §§1–4. Ownership, equipment, storage, QR and Code 128 labels, documents and accessible web workflows | INV, RAIL, LOC, MED, EXT, UI |
 | [Spurwerk interface](plan/02-spurwerk-interface.md) | §5. Data ownership, authentication, explicit saves, conflicts and the two Spurwerk builds | SYNC |

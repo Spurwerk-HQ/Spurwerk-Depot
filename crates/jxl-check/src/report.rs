@@ -1,0 +1,69 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! One set of storage totals per effort level.
+
+use std::io::Write;
+
+use spwk_depot_media_study::api::{
+    self, Attempt, Bytes, FixtureId, InventoryId, Limits, Outcome, Report, Sample,
+};
+
+use crate::Trial;
+use crate::codec::Files;
+
+// One representation discriminator and a separate 32-byte payload digest.
+const EXTRA_BYTES: Bytes = Bytes(33);
+const LIMITS: Limits = Limits {
+    samples: 32,
+    bytes_per_buffer: Bytes(1024 * 1024),
+};
+const INVENTORY: InventoryId = InventoryId(1);
+
+pub(super) fn summarise(files: &[Files]) -> Trial<Report> {
+    let mut samples = Vec::new();
+    for (number, file) in files.iter().enumerate() {
+        samples.push(Sample {
+            inventory: INVENTORY,
+            fixture: FixtureId(u64::try_from(number)? + 1),
+            original: &file.original,
+            attempt: Attempt::Reconstructed {
+                payload: &file.payload,
+                overhead: EXTRA_BYTES,
+                restored: &file.recovered,
+            },
+            measurements: None,
+        });
+    }
+    samples.push(*samples.first().ok_or("no JPEGs in this run")?);
+    samples.push(Sample {
+        inventory: INVENTORY,
+        fixture: FixtureId(0),
+        original: b"P5\n2 1\n255\n\x00\xff",
+        attempt: Attempt::Control,
+        measurements: None,
+    });
+    Ok(api::evaluate(&samples, LIMITS)?)
+}
+
+pub(super) fn write(out: &mut impl Write, report: &Report) -> Trial {
+    for (name, totals) in [
+        ("eligible", report.eligible),
+        ("collection", report.collection),
+        ("accepted", report.totals(Outcome::Accepted)),
+        ("no-saving", report.totals(Outcome::NoSaving)),
+        ("mismatch", report.totals(Outcome::Mismatch)),
+        ("control", report.totals(Outcome::Control)),
+    ] {
+        writeln!(
+            out,
+            "{name} files={} original={} stored={} saved={}",
+            totals.files(),
+            totals.original().0,
+            totals.stored().0,
+            totals.saved().0,
+        )?;
+    }
+    writeln!(out, "duplicates={}", report.duplicate_references)?;
+    Ok(())
+}

@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Serial codec invocations on fixed inputs in the ephemeral worker.
+
+use std::ffi::OsString;
+use std::fs;
+use std::path::Path;
+use std::process::Command;
+use std::time::{Duration, Instant};
+
+use crate::Trial;
+
+#[derive(Clone, Copy)]
+pub(super) enum Effort {
+    Five,
+    Seven,
+    Nine,
+}
+
+impl Effort {
+    pub(super) fn parse(mut args: impl Iterator<Item = OsString>) -> Trial<Self> {
+        match (
+            args.next().as_deref().and_then(std::ffi::OsStr::to_str),
+            args.next(),
+        ) {
+            (Some("5"), None) => Ok(Self::Five),
+            (Some("7"), None) => Ok(Self::Seven),
+            (Some("9"), None) => Ok(Self::Nine),
+            _ => Err("expected one effort setting (5, 7 or 9)".into()),
+        }
+    }
+
+    fn option(self) -> &'static str {
+        match self {
+            Self::Five => "--effort=5",
+            Self::Seven => "--effort=7",
+            Self::Nine => "--effort=9",
+        }
+    }
+}
+
+pub(super) struct Files {
+    pub(super) name: &'static str,
+    pub(super) original: Vec<u8>,
+    pub(super) payload: Vec<u8>,
+    pub(super) recovered: Vec<u8>,
+}
+
+impl Files {
+    pub(super) fn new(
+        name: &'static str,
+        original: Vec<u8>,
+        payload: Vec<u8>,
+        recovered: Vec<u8>,
+    ) -> Self {
+        Self {
+            name,
+            original,
+            payload,
+            recovered,
+        }
+    }
+}
+
+pub(super) struct Timing {
+    pub(super) import: Duration,
+    pub(super) retrieval: Duration,
+}
+
+fn invoke(directory: &Path, binary: &str, args: &[&str]) -> Trial {
+    let result = Command::new(binary)
+        .env_clear()
+        .current_dir(directory)
+        .args(args)
+        .output()?;
+    if !result.status.success() {
+        return Err(format!(
+            "{binary} exited with {}: {}",
+            result.status,
+            String::from_utf8_lossy(&result.stderr)
+        )
+        .into());
+    }
+    Ok(())
+}
+
+pub(super) fn run(name: &'static str, original: Vec<u8>, effort: Effort) -> Trial<(Files, Timing)> {
+    if !cfg!(target_os = "linux") || !original.starts_with(&[0xff, 0xd8]) {
+        return Err("expected a synthetic JPEG on Linux".into());
+    }
+    let directory = Path::new("/work").join(name);
+    fs::create_dir(&directory)?;
+    let input = directory.join("input.jpg");
+    let payload = directory.join("trial.jxl");
+    fs::write(&input, &original)?;
+    let mut permissions = fs::metadata(&input)?.permissions();
+    permissions.set_readonly(true);
+    fs::set_permissions(&input, permissions)?;
+    let start = Instant::now();
+    invoke(
+        &directory,
+        "/cjxl",
+        &[
+            "--lossless_jpeg=1",
+            "--allow_jpeg_reconstruction=1",
+            "--container=1",
+            effort.option(),
+            "--num_threads=0",
+            "input.jpg",
+            "trial.jxl",
+        ],
+    )?;
+    let encoded = fs::read(&payload)?;
+    let restored = reconstruct(&directory)?;
+    if fs::read(&input)? != original {
+        return Err("the original changed during the trial".into());
+    }
+    let exact = restored == original;
+    let import = start.elapsed();
+    fs::remove_file(input)?;
+    fs::remove_file(&payload)?;
+    fs::remove_dir(&directory)?;
+    let retrieval = if exact {
+        replay(&encoded, &original)?
+    } else {
+        Duration::ZERO
+    };
+    Ok((
+        Files::new(name, original, encoded, restored),
+        Timing { import, retrieval },
+    ))
+}
+
+fn replay(encoded: &[u8], expected: &[u8]) -> Trial<Duration> {
+    let directory = Path::new("/work/replay");
+    fs::create_dir(directory)?;
+    let payload = directory.join("trial.jxl");
+    fs::write(&payload, encoded)?;
+    let start = Instant::now();
+    if reconstruct(directory)? != expected {
+        return Err("inconsistent reconstruction from the saved candidate".into());
+    }
+    let retrieval = start.elapsed();
+    fs::remove_file(payload)?;
+    fs::remove_dir(directory)?;
+    Ok(retrieval)
+}
+
+fn reconstruct(directory: &Path) -> Trial<Vec<u8>> {
+    let recovered = directory.join("recovered.jpg");
+    invoke(
+        directory,
+        "/djxl",
+        &[
+            "--reconstruct_jpeg",
+            "--num_threads=0",
+            "trial.jxl",
+            "recovered.jpg",
+        ],
+    )?;
+    let restored = fs::read(&recovered)?;
+    fs::remove_file(recovered)?;
+    Ok(restored)
+}
