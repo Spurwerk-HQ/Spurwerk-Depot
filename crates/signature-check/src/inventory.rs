@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+#[cfg(test)]
+mod proof_set;
+
 use crate::Trial;
 use crate::open_ssl::OpenSsl;
 

@@ -156,3 +156,20 @@ and `SHA256SUMS`. Test offline verification with an independently trusted public
 the trusted root and the required Rekor evidence. The ML-DSA trial cannot satisfy these
 checks. Review the final container format, parameter set, key custody, rotation, offline
 installation and complete inventory of signed outputs before adopting a release profile.
+
+### Joint proof decision
+
+On 17 December 2026 the [policy trial](../crates/signature-check/src/inventory/proof_set.rs)
+combined synthetic verifier results for the same ten files as the manifest trial.
+The inventory must match the expected version, PostgreSQL pin, ordered names and
+delivered bytes. Require exactly one bundle for each file. A bundle must match
+the file, the independently selected artefact signer and the log entry under
+the selected Rekor root. The manifest signer has its own rotation schedule.
+
+The [tests](../crates/signature-check/src/inventory/proof_set/tests.rs) accept
+reordered bundles and independent signer changes. They refuse a substituted
+file of the same length, missing or repeated bundles, mismatched log evidence
+and missing, invalid or unavailable verification results. The trial compares
+fixture bytes directly in place of digests. It exercises only the decision
+after verification. It runs no Cosign client, contacts no log and establishes
+no trust root or release authority.
