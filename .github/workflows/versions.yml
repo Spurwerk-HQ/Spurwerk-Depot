@@ -27,6 +27,7 @@ jobs:
           $format = git rev-parse --show-object-format=storage
           if ($LASTEXITCODE -ne 0 -or $format -cne 'sha256') { throw 'Expected a SHA-256 checkout.' }
           $review = [Collections.Generic.List[string]]::new()
+          $registryVersions = @{}
           function New-MetadataClient([int]$Limit) {
             $handler = [Net.Http.HttpClientHandler]::new()
             $handler.AllowAutoRedirect = $false
@@ -85,7 +86,9 @@ jobs:
               if ($row.name -cne $Name -or $row.yanked -isnot [bool]) { throw "Invalid index for $Name." }
               $version = [semver]$row.vers
               if ($version.ToString() -cne $row.vers) { throw "Invalid version for $Name." }
-              if (!$row.yanked -and !$version.PreReleaseLabel) { $row }
+              if (!$row.yanked -and !$version.PreReleaseLabel) {
+                @{ vers = $row.vers; cksum = $row.cksum }
+              }
             }
           }
 
@@ -136,7 +139,10 @@ jobs:
               if ($package -cmatch $local -and $package -cnotmatch '(?m)^source\s*=') { continue }
               if ($package -cnotmatch $pattern -or $Matches[1].StartsWith('spwk-')) { throw 'Unexpected lock entry.' }
               $name, $locked, $checksum = $Matches[1], $Matches[2], $Matches[3]
-              $versions = @(Get-RegistryVersions $name)
+              if (!$registryVersions.ContainsKey($name)) {
+                $registryVersions.Add($name, @(Get-RegistryVersions $name))
+              }
+              $versions = $registryVersions[$name]
               $count++
               $active = @($versions | Where-Object vers -CEQ $locked)
               if ($active.Count -ne 1 -or $active[0].cksum -cne $checksum) {
@@ -185,15 +191,10 @@ jobs:
             }
           }
 
-          function Test-Registry {
-            Test-LockedPackages 'Cargo.lock'
-            $cameraLock = 'crates/label-check/browser/Cargo.lock'
-            $cameraDigest = 'FA953423454AFD0E69E96A57CD71B58D079106890FEECCF52006548D113ABEF0'
-            $cameraPackages = @('spwk-depot-camera-check', 'spwk-depot-label-check')
-            Test-LockedPackages $cameraLock $cameraPackages $cameraDigest @{}
+          function Test-DriverRegistry {
             $driverLock = 'crates/postgres-check/driver/Cargo.lock'
             $driverDigest = '3589757DB8BCB6CEA3CCB1F7338C46AA0780427397038C53F3B556E42C8967B4'
-            Test-LockedPackages $driverLock 'depot-i0-driver-review' $driverDigest @{
+            $driverExceptions = @{
               'fallible-iterator@0.2.0' = '0.3.0'
               'lock_api@0.4.14' = '0.5.0'
               'parking_lot@0.12.5' = '0.13.0'
@@ -208,6 +209,32 @@ jobs:
               'windows-sys@0.61.2' = '0.101.0'
               'wit-bindgen@0.57.1' = '0.64.1'
             }
+            Test-LockedPackages $driverLock 'depot-i0-driver-review' $driverDigest $driverExceptions
+
+            $tlsLock = 'crates/postgres-check/tls-driver/Cargo.lock'
+            $tlsDigest = '68DD400D30BCCB2656B47150C248BC03061D899EF9B19E0C76671F23C6C7777C'
+            $tlsExceptions = $driverExceptions + @{
+              'getrandom@0.2.17' = '0.4.4'
+              'windows-sys@0.52.0' = '0.101.0'
+              'windows-targets@0.52.6' = '0.53.5'
+            }
+            $windowsTargets = @(
+              'aarch64_gnullvm', 'aarch64_msvc', 'i686_gnu', 'i686_gnullvm', 'i686_msvc',
+              'x86_64_gnu', 'x86_64_gnullvm', 'x86_64_msvc'
+            )
+            foreach ($target in $windowsTargets) {
+              $tlsExceptions.Add("windows_$target@0.52.6", '0.53.1')
+            }
+            Test-LockedPackages $tlsLock 'depot-i0-tls-driver-review' $tlsDigest $tlsExceptions
+          }
+
+          function Test-Registry {
+            Test-LockedPackages 'Cargo.lock'
+            $cameraLock = 'crates/label-check/browser/Cargo.lock'
+            $cameraDigest = 'FA953423454AFD0E69E96A57CD71B58D079106890FEECCF52006548D113ABEF0'
+            $cameraPackages = @('spwk-depot-camera-check', 'spwk-depot-label-check')
+            Test-LockedPackages $cameraLock $cameraPackages $cameraDigest @{}
+            Test-DriverRegistry
             $jpegLock = 'crates/jxl-check/independent/Cargo.lock'
             $jpegDigest = '3DDDBAB9E6A314C5FE6BEDA76B383D9B61662A4CC248265AE828842B951A980D'
             Test-LockedPackages $jpegLock 'spwk-depot-independent-jxl' $jpegDigest @{

@@ -75,7 +75,7 @@ On 17 December 2026 a standalone PowerShell 7.6.9 test used the same registry fu
 as the workflow. The [sparse index](https://doc.rust-lang.org/cargo/reference/registry-index.html)
 confirmed the versions and checksums of all 31 main workspace and 82 driver registry
 entries. None was yanked. The main workspace needed only the gallery exception.
-The 13 [driver exceptions](i0-driver.md#build-01-version-exceptions) apply only to the
+That run applied the 13 [driver exceptions](i0-driver.md#build-01-version-exceptions) to the
 driver lock file with the [reviewed SHA-256](i0-driver.md#source-and-dependency-checks).
 The check includes packages for inactive targets. It matches each version string
 exactly, including the [build metadata](https://semver.org/spec/v2.0.0.html) of both
@@ -167,6 +167,37 @@ latest stable non-yanked sparse index entries. Offline fixtures accepted the
 two local packages and the HEIF trial's single name. Seven negative controls
 covered a wrong digest, either missing local allowance, a pattern in place of
 a name, a changed registry checksum, a missing release and a newer stable release.
+
+### PostgreSQL TLS driver
+
+The [TLS trial lock](../crates/postgres-check/tls-driver/Cargo.lock) has SHA-256
+`68dd400d30bccb2656b47150c248bc03061d899ef9b19e0c76671f23c6c7777c`. Its only local
+package is `depot-i0-tls-driver-review` 0.1.0. The two driver trials share the
+[13 version exceptions](i0-driver.md#build-01-version-exceptions) above. Only the TLS
+trial has these eleven additional BUILD-01 exceptions.
+
+| Package | Locked | Latest stable on 17 December 2026 |
+|---|---|---|
+| `getrandom` | 0.2.17 | 0.4.4 |
+| `windows-sys` | 0.52.0 | 0.101.0 |
+| `windows-targets` | 0.52.6 | 0.53.5 |
+| Eight architecture packages named in the [workflow](../.github/workflows/versions.yml) | 0.52.6 | 0.53.1 |
+
+Each driver lock must match its own digest. Review any change to a lock or the
+latest stable version. Retire each exception on the next compatible update or
+at the end of I0, whichever comes first.
+
+On 17 December 2026 the workflow's registry functions ran under PowerShell 7.6.9
+on isolated copies of all eight lock files. The [crates.io sparse index](https://doc.rust-lang.org/cargo/reference/registry-index.html)
+confirmed all 293 pins and checksums, including 105 TLS pins for 102 names.
+The check requested each of the 166 public package names once. Within that run
+it retained stable, non-yanked versions and checksums in memory. It checked
+both versions of `getrandom`, `wasi` and `windows-sys` independently in the TLS lock.
+
+All 24 negative controls required review. They covered missing, duplicate and
+altered registry entries for each of those six versions, compatible updates,
+a changed latest release, a changed lock digest and the wrong local package.
+A second pass over the eight locks reused the same index data and passed.
 
 ## Outstanding evidence
 
