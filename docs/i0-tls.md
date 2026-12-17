@@ -77,6 +77,37 @@ Tickets, server session caching and early data are disabled. Fresh processes sha
 session state. The trial observes fresh handshakes only. It does not attempt replay
 or exercise production resumption, certificate revocation or a public trust chain.
 
+## Gallery and labels over loopback HTTPS
+
+On 17 December 2026 Chrome 159.0.8154.59 and Edge 159.0.4402.55 on Windows
+each completed the [gallery workflow](i0.md#offline-control-gallery) in both
+languages at 320 CSS pixels and displayed the [A4 and roll sheets](i0-labels.md).
+The test fetched 33 HTML responses including a direct positive control, plus
+the gallery stylesheet. Each body matched the corresponding Rust export byte
+for byte. The two browsers ran offline behind a test bridge.
+
+1. Recheck the five [OpenSSL tool hashes](i0-signatures.md). Create a disposable
+   certificate for the IPv4 loopback address. Keep the key and certificate
+   outside a fresh directory containing only synthetic HTTP responses.
+2. Run OpenSSL 4.1.1 `s_server` from that directory with `-4 -accept 127.0.0.1:0`,
+   TLS 1.3, `-HTTP -http_server_binmode` and the ephemeral identity. On Windows,
+   text mode altered line endings and the HTTP parser refused the response.
+   Binary mode preserved the prepared headers and bodies.
+3. In isolated Playwright 1.66.0 contexts block service workers. Intercept GET
+   requests for just the prepared files at that origin and dynamic port. Reject
+   any query, other origin, method or path. The Node 26.12.1 HTTPS client
+   restricts TLS 1.3 to X25519MLKEM768, checks the IP identity against the
+   temporary certificate and verifies the response before serving it to the
+   browser. The negative control with an empty trust list failed as required.
+4. Disable scripts, camera, microphone and caching. Allow same-origin forms,
+   the gallery stylesheet or the print sheets' embedded styles as appropriate.
+   Exercise keyboard submission, focus, history, equipment filtering and
+   clearance recalculation. Stop the listener and remove all temporary keys.
+
+This tests the bridge's TLS verification and browser rendering of precomputed
+responses. It does not test the browser trust store, a deployed request handler,
+a reverse proxy or camera access. No certificate was installed.
+
 ## Remaining evidence
 
 Product provider selection and tests on supported devices remain open. Check real
