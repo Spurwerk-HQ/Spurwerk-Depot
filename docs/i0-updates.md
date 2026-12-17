@@ -154,6 +154,20 @@ preview locks, wrong local package names, altered checksums, yanked pins,
 new compatible and latest versions and attempts to reuse a preview exception
 in the main workspace.
 
+### Simulated scanner
+
+The [seventh lock file](../crates/label-check/browser/Cargo.lock) belongs to the
+[synthetic stream trial](i0-camera.md). Check its full SHA-256 and accept only
+`spwk-depot-camera-check` and `spwk-depot-label-check` 0.1.0 as local packages.
+Exact names are escaped individually. No version exceptions apply. The registry
+receives only public package names.
+
+On 17 December 2026 the version check matched all 16 pins to checksums and the
+latest stable non-yanked sparse index entries. Offline fixtures accepted the
+two local packages and the HEIF trial's single name. Seven negative controls
+covered a wrong digest, either missing local allowance, a pattern in place of
+a name, a changed registry checksum, a missing release and a newer stable release.
+
 ## Outstanding evidence
 
 Confirm scheduled and manual execution after the workflow reaches main. Keep the checks

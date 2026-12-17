@@ -47,6 +47,12 @@ impl Message {
     pub(super) const DARK: Self = Self("scheme-dark");
     pub(super) const LIGHT: Self = Self("scheme-light");
     pub(super) const SYSTEM: Self = Self("scheme-system");
+    pub(super) const SCAN_START: Self = Self("scan-start");
+    pub(super) const SCAN_STOP: Self = Self("scan-stop");
+    pub(super) const SCAN_ACTIVE: Self = Self("scan-active");
+    pub(super) const SCAN_REFUSED: Self = Self("scan-refused");
+    pub(super) const SCAN_MANUAL: Self = Self("scan-manual");
+    pub(super) const SCAN_CANCELLED: Self = Self("scan-cancelled");
     pub(super) const BOX_AREA: Self = Self("box-area");
     pub(super) const BOX_TITLE: Self = Self("box-title");
     pub(super) const BOX_INTRO: Self = Self("box-intro");

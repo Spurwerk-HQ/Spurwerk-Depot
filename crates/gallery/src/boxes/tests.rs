@@ -50,6 +50,35 @@ fn a_miss_preserves_the_edit_and_links_the_correction() {
 }
 
 #[test]
+fn the_scan_button_stays_hidden_until_the_trial_adapter_is_ready() {
+    for language in Language::ALL {
+        let html = render(language, None).unwrap();
+        let (_, panel) = html.split_once("</form>").unwrap();
+        assert!(panel.contains(r#"<div id="scan-panel" hidden>"#));
+        assert!(panel.contains(r#"<button type="button" id="scan""#));
+        assert!(panel.contains(r#"role="status" aria-atomic="true""#));
+        for key in [
+            "start",
+            "stop",
+            "active",
+            "refused",
+            "manual",
+            "cancelled",
+            "found",
+        ] {
+            let prefix = format!(r#"data-{key}=""#);
+            let (_, rest) = panel.split_once(&prefix).unwrap();
+            assert!(!rest.starts_with('"'));
+        }
+        assert!(
+            !render(language, Some(KEYBOARD))
+                .unwrap()
+                .contains("scan-panel")
+        );
+    }
+}
+
+#[test]
 fn stdin_never_truncates_to_a_valid_code() {
     assert_eq!(read_entry(KEYBOARD.as_bytes()).unwrap(), KEYBOARD);
     assert!(read_entry([b'A'; 64].as_slice()).is_ok());

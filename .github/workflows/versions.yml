@@ -124,7 +124,8 @@ jobs:
               $local = '^name = "spwk-depot-'
               $exceptions = Get-GalleryExceptions $packages
             } else {
-              $local = '^name = "' + [regex]::Escape($TrialName) + '"\r?\nversion = "0\.1\.0"'
+              $names = ($TrialName | ForEach-Object { [regex]::Escape($_) }) -join '|'
+              $local = '^name = "(?:' + $names + ')"\r?\nversion = "0\.1\.0"(?:\r?\n|\z)'
               $version += '(?:\+[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?'
               $exceptions = $TrialExceptions
             }
@@ -186,6 +187,10 @@ jobs:
 
           function Test-Registry {
             Test-LockedPackages 'Cargo.lock'
+            $cameraLock = 'crates/label-check/browser/Cargo.lock'
+            $cameraDigest = 'FA953423454AFD0E69E96A57CD71B58D079106890FEECCF52006548D113ABEF0'
+            $cameraPackages = @('spwk-depot-camera-check', 'spwk-depot-label-check')
+            Test-LockedPackages $cameraLock $cameraPackages $cameraDigest @{}
             $driverLock = 'crates/postgres-check/driver/Cargo.lock'
             $driverDigest = '3589757DB8BCB6CEA3CCB1F7338C46AA0780427397038C53F3B556E42C8967B4'
             Test-LockedPackages $driverLock 'depot-i0-driver-review' $driverDigest @{

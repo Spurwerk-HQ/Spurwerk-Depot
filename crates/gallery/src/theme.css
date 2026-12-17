@@ -239,6 +239,8 @@ thead th { padding-block: var(--space-1); }
     font: var(--type-body-strong);
     cursor: pointer;
 }
+#scan-panel button { background: var(--surface-panel); color: var(--text-link); }
+#scan-panel button:hover { border-color: var(--text-primary); }
 .tools button:hover { border-color: var(--accent-on-fill); text-decoration: underline; }
 .tools button:active { outline: var(--stroke-hairline) solid var(--accent-edge); }
 

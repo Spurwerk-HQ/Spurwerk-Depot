@@ -39,7 +39,11 @@ fn main() -> CheckResult {
     }
 }
 
-const ISOLATED_MANIFESTS: [(&str, &str); 5] = [
+const CAMERA_TRIAL: &str = "crates/label-check/browser/Cargo.toml";
+const WASM_TARGET: &str = "wasm32-unknown-unknown";
+
+const ISOLATED_MANIFESTS: [(&str, &str); 6] = [
+    (CAMERA_TRIAL, "deny.toml"),
     ("crates/postgres-check/driver/Cargo.toml", "deny.toml"),
     ("crates/jxl-check/independent/Cargo.toml", "deny.toml"),
     ("crates/preview-probe/raster/Cargo.toml", "deny.toml"),
@@ -63,14 +67,7 @@ fn check(root: &Path) -> CheckResult {
         verify_isolated_dependencies(manifest, config)?;
     }
     for package in graph.portable_packages() {
-        run(cargo().args([
-            "build",
-            "--locked",
-            "--target",
-            "wasm32-unknown-unknown",
-            "-p",
-            package,
-        ]))?;
+        run(cargo().args(["build", "--locked", "--target", WASM_TARGET, "-p", package]))?;
     }
     run(cargo().args(["deny", "--locked", "check"]))
 }
@@ -84,6 +81,32 @@ fn verify_isolated_dependencies(manifest: &str, config: &str) -> CheckResult {
         "--config",
         config,
     ];
+    if manifest == CAMERA_TRIAL {
+        run(cargo()
+            .args(policy)
+            .args(["--target", WASM_TARGET, "check"]))?;
+        if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
+            let target = [
+                "--locked",
+                "--manifest-path",
+                manifest,
+                "--lib",
+                "--target",
+                WASM_TARGET,
+            ];
+            run(cargo()
+                .arg("clippy")
+                .args(target)
+                .args(["--", "-D", "warnings"]))?;
+            run(cargo().arg("build").args(target))?;
+            run(cargo()
+                .env("RUSTDOCFLAGS", "-D warnings")
+                .arg("doc")
+                .args(target)
+                .arg("--no-deps"))?;
+        }
+        return Ok(());
+    }
     run(cargo()
         .args(policy)
         .args(["check", "advisories", "licenses", "sources"]))?;

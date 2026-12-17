@@ -1,5 +1,11 @@
 vehicle-brand = Spurwerk Depot
 vehicle-languages = Sprache
+scan-start = Scannen
+scan-stop = Stoppen
+scan-active = Testetikett wird gescannt …
+scan-refused = Kamerazugriff verweigert. Gib die Boxnummer ein oder versuche es erneut.
+scan-manual = Keine Box anzeigbar. Gib die Nummer ein oder scanne erneut.
+scan-cancelled = Scan gestoppt. Gib die Boxnummer ein oder versuche es erneut.
 scheme = Ansicht
 scheme-dark = Dunkel
 scheme-light = Hell

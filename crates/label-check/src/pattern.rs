@@ -8,7 +8,7 @@ mod tests;
 
 use std::fmt;
 
-use anyd::{GrayFrame, Symbology};
+use anyd::Symbology;
 use barcoders::sym::code128::Code128;
 use qrcode::{Color, EcLevel, QrCode, Version};
 
@@ -105,16 +105,10 @@ impl Pattern {
 
     pub(super) fn verify(&self, expected: Symbology) -> Result<(), Error> {
         let pixels = self.pixels()?;
-        let frame = GrayFrame::new(&pixels, self.width, self.height).map_err(Error::Image)?;
-        let found = anyd::pipeline::scan_all(&frame);
-        match found.as_slice() {
-            [symbol]
-                if symbol.symbology == expected
-                    && symbol.payload_bytes() == IDENTIFIER.as_bytes() =>
-            {
-                Ok(())
-            }
-            _ => Err(Error::Readback),
+        if crate::frame::identify(&pixels, self.width, self.height)? == Some(expected) {
+            Ok(())
+        } else {
+            Err(Error::Readback)
         }
     }
 }

@@ -7,6 +7,7 @@ use std::fmt;
 
 use anyd::Symbology;
 
+pub use crate::frame::{FRAME_HEIGHT, FRAME_WIDTH};
 pub use crate::interaction::{Capture, Decision, Reading, Visibility, submit};
 use crate::pattern::Pattern;
 use crate::print;
@@ -31,7 +32,7 @@ pub enum Error {
     Qr(qrcode::types::QrError),
     /// The Code 128 encoder refused the fixture.
     Code128(barcoders::error::Error),
-    /// A mark extends past the synthetic raster.
+    /// A mark or frame exceeds the synthetic raster bounds.
     Bounds,
     /// The reader declined the generated frame.
     Image(anyd::Error),
@@ -44,7 +45,7 @@ impl fmt::Display for Error {
         match self {
             Self::Qr(error) => write!(out, "QR encoding: {error}"),
             Self::Code128(error) => write!(out, "Code 128 encoding: {error}"),
-            Self::Bounds => out.write_str("mark outside the synthetic frame"),
+            Self::Bounds => out.write_str("invalid synthetic frame bounds"),
             Self::Image(error) => write!(out, "reading the synthetic frame: {error}"),
             Self::Readback => out.write_str("expected a single matching label"),
         }

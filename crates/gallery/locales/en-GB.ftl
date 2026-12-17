@@ -1,6 +1,24 @@
 # Application name in the page banner.
 vehicle-brand = Spurwerk Depot
 
+# Start a single local scan from the trial box lookup.
+scan-start = Scan
+
+# The same control while waiting for the camera or reading a label.
+scan-stop = Stop
+
+# Announced while a simulated capture is pending.
+scan-active = Scanning a test label…
+
+# Status after the browser refuses the simulated permission request.
+scan-refused = Camera access denied. Enter the box number or try again.
+
+# Status when a scan cannot show an authorised result.
+scan-manual = No box to show. Enter the number or scan again.
+
+# Status after stopping the simulated scan.
+scan-cancelled = Scan stopped. Enter the box number or try again.
+
 # Legend of the colour scheme radio group in the gallery banner.
 scheme = Appearance
 

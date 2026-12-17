@@ -30,6 +30,10 @@ executable SHA-256 was
 The release digest verifies the download against the publisher's metadata.
 This check does not independently reproduce the executable.
 
+On 17 December 2026 @greluc separately extended these entries to the
+[synthetic stream adapter](i0-camera.md). The fixed readback below remains
+a distinct experiment with no DOM or media access.
+
 ## Locked inputs
 
 On 17 December 2026 each of the 16 registry archives matched its lock checksum

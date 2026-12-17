@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Camera-free lookup for the printed trial box.
+//! Manual lookup and progressive enhancement for the printed trial box.
 
 use std::fmt::Write;
 use std::io::Read;
@@ -90,6 +90,34 @@ pub(super) fn render(language: Language, entry: Option<&str>) -> GalleryResult<S
             text(Message::BOX_ERROR)?,
         )?;
     }
+    if entry.is_none() {
+        scan_controls(&mut page, &catalogue)?;
+    }
     page.push_str("</section>\n</main>\n</body>\n</html>\n");
     Ok(page)
+}
+
+fn scan_controls(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()> {
+    let text = |id| catalogue.text(id);
+    let start = text(Message::SCAN_START)?;
+    write!(
+        page,
+        r#"<div id="scan-panel" hidden>
+<div class="tools">
+<button type="button" id="scan" data-start="{start}" data-stop="{}"
+ data-active="{}" data-refused="{}" data-manual="{}"
+ data-cancelled="{}" data-found="{}">{start}</button>
+</div>
+<p role="status" aria-atomic="true">
+<span id="scan-status"></span> <strong id="scan-box" class="number" hidden></strong>
+</p>
+</div>"#,
+        text(Message::SCAN_STOP)?,
+        text(Message::SCAN_ACTIVE)?,
+        text(Message::SCAN_REFUSED)?,
+        text(Message::SCAN_MANUAL)?,
+        text(Message::SCAN_CANCELLED)?,
+        text(Message::BOX_FOUND)?,
+    )?;
+    Ok(())
 }

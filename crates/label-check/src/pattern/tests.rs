@@ -6,6 +6,7 @@
 use anyd::Symbology;
 
 use super::Pattern;
+use crate::api::{Capture, Decision, FRAME_HEIGHT, FRAME_WIDTH, Visibility};
 
 #[test]
 fn qr_has_four_clear_modules_on_each_side() {
@@ -52,4 +53,52 @@ fn ink_may_not_wrap_into_the_next_row() {
     let mut code = Pattern::qr().unwrap();
     code.ink[0].x = code.width - 1;
     assert!(matches!(code.pixels(), Err(super::Error::Bounds)));
+}
+
+fn padded_frame(pattern: &Pattern) -> Vec<u8> {
+    let mut buffer = vec![255; FRAME_WIDTH * FRAME_HEIGHT];
+    let pixels = pattern.pixels().unwrap();
+    let x = (FRAME_WIDTH - pattern.width) / 2;
+    let y = (FRAME_HEIGHT - pattern.height) / 2;
+    for (row, ink) in pixels.chunks_exact(pattern.width).enumerate() {
+        let start = (y + row) * FRAME_WIDTH + x;
+        buffer[start..start + ink.len()].copy_from_slice(ink);
+    }
+    buffer
+}
+
+#[test]
+fn either_video_symbol_stops_before_new_access_check() {
+    for pattern in [Pattern::qr().unwrap(), Pattern::code128().unwrap()] {
+        let frame = padded_frame(&pattern);
+        for (access, expected) in [
+            (Visibility::Permitted, Decision::Review("H0-017")),
+            (Visibility::Denied, Decision::Unavailable),
+        ] {
+            let stopped = std::cell::Cell::new(false);
+            let capture = Capture::started(|| stopped.set(true));
+            let result = capture.complete_frame(&frame, || {
+                assert!(stopped.get());
+                access
+            });
+            assert_eq!(result.unwrap(), expected);
+            assert!(stopped.get());
+        }
+    }
+}
+
+#[test]
+fn blank_and_wrong_size_frames_stop_without_a_lookup() {
+    let length = FRAME_WIDTH * FRAME_HEIGHT;
+    for size in [0, length - 1, length, length + 1] {
+        let mut stopped = false;
+        let capture = Capture::started(|| stopped = true);
+        let result = capture.complete_frame(&vec![255; size], || panic!("unexpected lookup"));
+        assert!(stopped);
+        if size == length {
+            assert_eq!(result.unwrap(), Decision::ManualEntry);
+        } else {
+            assert!(matches!(result, Err(super::Error::Bounds)));
+        }
+    }
 }

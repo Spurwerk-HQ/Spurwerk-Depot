@@ -145,7 +145,7 @@ A review result never books a movement.
 The [loopback trial](i0-tls.md#gallery-and-labels-over-loopback-https) covers
 delivery of the sheets. The [binding trial](i0-bindings.md#browser-results)
 covers synthetic browser readback. Roll stock, a physical keyboard reader,
-phone scans in Depot through both HTTPS paths and focus after a camera
+phone scans in Depot through both HTTPS paths and focus after a physical camera
 interruption still need evidence. Keep the reader restricted to synthetic
 frames. Before accepting camera or file data, bound resource use, fuzz the
 input path and complete the independent review under the
@@ -181,5 +181,6 @@ navigation. An immediate check at load was too early in one Edge run. The field 
 button remained accessible by keyboard and at least 40 CSS pixels high at 320 pixels.
 There was no horizontal page overflow. These 64 submissions demonstrate the manual
 alternative. A [further 96 submissions](i0-bindings.md#browser-results) covered
-successful and failed WebAssembly loads. Physical hardware and a populated
-camera form remain untested.
+successful and failed WebAssembly loads. The [synthetic video exercise](i0-camera.md#results)
+added 24 manual submissions and checked in-page review without overwriting the
+manual field. Physical scanner hardware remains untested.

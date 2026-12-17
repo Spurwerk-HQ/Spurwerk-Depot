@@ -57,6 +57,8 @@ or confirm the proposed outcome. The simulation changes no stock.
 Render the [camera-free box form](docs/i0-labels.md#camera-free-box-lookup) with
 `cargo run --locked -p spwk-depot-gallery -- --box-form en-GB`. This writes HTML
 to standard output. The browser trial uses an offline test adapter for submissions.
+The separate [video trial](docs/i0-camera.md) exercises both symbols with synthetic
+streams. No real camera access or generated browser assets are included.
 
 ## Planned workflows
 
