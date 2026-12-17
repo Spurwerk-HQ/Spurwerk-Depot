@@ -1,6 +1,6 @@
 # I0 signed archive installation on native Linux
 
-> **Doc type:** Living reference — isolated CI trial. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — both native hosts passed. Last reviewed: 2026-12-17.
 
 [Installation plan](i0-offline.md) · [Earlier two-platform OCI archives](i0-oci.md) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
 
@@ -90,3 +90,21 @@ not attest the earlier multi-platform archive, establish an independently
 provisioned trust root or authorise a release. Keep final profile installation,
 release signatures, registry provenance, SBOM reconciliation and operator
 key custody under [T12](plan/04-roadmap.md#9-verification-plan).
+
+## Installation results
+
+On 17 December 2026 the [first run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50124666645)
+stopped on the altered listing. The test required empty standard error even
+for a rejected signature. After checking the precise provider refusal, both
+native hosts at `5c7ec4d` accepted the intact proof twice and rejected each
+modified input. No test archive was transferred between runners.
+
+| Host | Docker 28.0.4 | Rootless Podman 4.9.3 |
+|---|---|---|
+| [Linux amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50126354116/job/154561614548) | Both roles passed | Both roles passed |
+| [Linux arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50126354116/job/154561615053) | Both roles passed | Both roles passed |
+
+Each of the eight loads checked the signed inventory again, then verified
+the installed image and ran the role-specific check with networking off.
+Both engines removed the trial tags. These results cover the two synthetic
+images and temporary keys only.
