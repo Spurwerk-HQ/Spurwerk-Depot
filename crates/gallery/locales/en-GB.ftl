@@ -1,6 +1,18 @@
 # Application name in the page banner.
 vehicle-brand = Spurwerk Depot
 
+# Legend of the colour scheme radio group in the gallery banner.
+scheme = Appearance
+
+# Default colour scheme in the gallery banner.
+scheme-dark = Dark
+
+# Explicit light colour scheme in the gallery banner.
+scheme-light = Light
+
+# Follow the device colour preference in the gallery banner.
+scheme-system = System
+
 # Accessible name of the language navigation.
 vehicle-languages = Language
 

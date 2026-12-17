@@ -44,7 +44,9 @@ Generate [the sample inspector](docs/i0.md#offline-control-gallery) in a new dir
 cargo run --locked -p spwk-depot-gallery -- out
 ```
 
-Open `out/en-GB.html` or `out/de-DE.html` in a browser. Filter by fitted pantograph
+Open `out/en-GB.html` or `out/de-DE.html` in a browser. The gallery starts in Dark.
+Use the [appearance control](docs/i0-web-design.md#colour-scheme) to choose Light or
+follow the system for the current page. Filter by fitted pantograph
 drive or compare the two locomotives. Select the extra space above the locomotive to compare required heights for three pantograph positions. The gallery
 uses synthetic data and starts no server. Choose a different directory for another run.
 

@@ -100,6 +100,25 @@ mod tests {
     }
 
     #[test]
+    fn every_view_offers_dark_first_without_changing_form_data() {
+        let pages = Page::all().map(|page| view::render(page).unwrap());
+        let forms = Language::ALL.map(|lang| super::boxes::render(lang, None).unwrap());
+        for html in pages.chain(forms) {
+            let (banner, _) = html.split_once("<main>").unwrap();
+            assert!(!banner.contains("<form"));
+            assert!(banner.contains(r#"name="scheme" value="dark" checked"#));
+            assert_eq!(banner.matches(" checked").count(), 1);
+            for mode in ["dark", "light", "system"] {
+                let item = format!(r#"name="scheme" value="{mode}""#);
+                assert_eq!(banner.matches(&item).count(), 1);
+            }
+        }
+        let css = include_str!("theme.css");
+        let (defaults, _) = css.split_once('}').unwrap();
+        assert!(defaults.contains("color-scheme: dark;"));
+    }
+
+    #[test]
     fn theme_declares_all_control_tokens_and_margin_selectors() {
         let css = include_str!("theme.css");
         let (defaults, _) = css.split_once('}').unwrap();
@@ -134,7 +153,7 @@ mod tests {
             for value in [200, 208, 36, 48, 63, 70, 50, 65, 72, 40, 46] {
                 assert!(page.contains(&format!("{value} mm")), "missing {value}");
             }
-            assert_eq!(page.matches("type=\"radio\"").count(), 3);
+            assert_eq!(page.matches(r#"type="radio" name="margin""#).count(), 3);
             assert!(page.contains("value=\"2\" checked"));
             assert_eq!(page.matches("<caption>").count(), 2);
             assert!(!page.contains("<script"));

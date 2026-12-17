@@ -1,5 +1,9 @@
 vehicle-brand = Spurwerk Depot
 vehicle-languages = Sprache
+scheme = Ansicht
+scheme-dark = Dunkel
+scheme-light = Hell
+scheme-system = System
 vehicle-english = English
 vehicle-german = Deutsch
 vehicle-eyebrow = Fahrzeuge · Elektrolokomotive

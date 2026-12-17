@@ -200,7 +200,7 @@ the first stable release.
 | UI-04 | M · I1 | Target WCAG 2.2 AA and the applicable web requirements of EN 301 549 V4.1.1 clause 9. Use semantic HTML, labels, accessible names, reflow, full keyboard access, visible focus, status messages, non-colour cues, high contrast and reduced motion. Provide alternatives to camera, drag and hover. Test every change. |
 | UI-05 | M · I5 | Check the current stable Chrome, Edge, Firefox and Safari families and their previous supported versions on a documented matrix, including Android Chrome and iOS Safari. Cover 320 CSS px, zoom, touch, keyboards, NVDA, VoiceOver and TalkBack. Record actual test coverage, gaps and assistive technology versions. |
 
-**Visual direction.** Use the system’s semantic accent, Noto Sans and Noto Sans Mono, compact data tables and larger touch targets in the phone view. Respect dark, light, dimmed, high-contrast and system preferences. Use black on white for labels. Start with a web component gallery and a manual usability test of adding a wagon, locating it, moving it and resolving a conflicting edit.
+**Visual direction.** Use the system’s semantic accent, Noto Sans and Noto Sans Mono, compact data tables and larger touch targets in the phone view. Start in [Dark](../i0-web-design.md#colour-scheme) until the user chooses a theme. Respect light, dimmed, high-contrast and system preferences. Forced colours take priority. Use black on white for labels. Start with a web component gallery and a manual usability test of adding a wagon, locating it, moving it and resolving a conflicting edit.
 
 **Browser design.** Render HTML pages and forms in Rust on the server. Keep styles and
 fonts local. Use Rust compiled to WebAssembly for specific interactions such as scanning.

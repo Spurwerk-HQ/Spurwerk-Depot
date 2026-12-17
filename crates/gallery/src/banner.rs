@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Shared head, application name and language navigation.
+//! Shared page heading, language navigation and colour scheme.
 
 use std::fmt::Write;
 
@@ -47,6 +47,22 @@ pub(super) fn start(
             text(choice.name())?
         )?;
     }
-    page.push_str("</nav>\n</header>\n<main>\n");
+    write!(
+        page,
+        r#"</nav>
+<fieldset class="scheme">
+<legend>{}</legend>
+<label><input type="radio" name="scheme" value="dark" checked>{}</label>
+<label><input type="radio" name="scheme" value="light">{}</label>
+<label><input type="radio" name="scheme" value="system">{}</label>
+</fieldset>
+</header>
+<main>
+"#,
+        text(Message::SCHEME)?,
+        text(Message::DARK)?,
+        text(Message::LIGHT)?,
+        text(Message::SYSTEM)?,
+    )?;
     Ok(page)
 }

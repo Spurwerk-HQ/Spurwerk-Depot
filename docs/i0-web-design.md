@@ -21,7 +21,8 @@ may be used. The references below name design roles and do not supply assets.
 
 Follow chapters 01–09. Resolve typed component identifiers through semantic roles in the
 selected theme. Keep values in theme data. Chapter 03 §10 provides the colour reference.
-The figures below are logical sizes at baseline scale. Allow controls to grow with text.
+On 17 December 2026 @greluc chose Dark as the default. The [colour scheme control](#colour-scheme)
+lets the reader override it. The figures below are logical sizes at baseline scale. Allow controls to grow with text.
 
 | Surface or state | Spurwerk tokens and web use |
 |---|---|
@@ -106,6 +107,24 @@ Do not count a static example as a completed interaction.
 - Record actual browser and assistive technology versions, results and gaps against
   UI-04 and UI-05. Include current and previous supported Chrome, Edge, Firefox and Safari,
   Android Chrome, iOS Safari, NVDA, VoiceOver and TalkBack in the release matrix.
+
+## Colour scheme
+
+Start in Dark even when the device requests light colours. Use the same labelled
+radio group as the clearance allowance, outside all data forms. Offer Dark, Light
+and System in that order. System follows changes in the device preference. Keep
+the form, comparison and keyboard focus intact on a colour change. Forced system
+colours take priority in all three modes. Printed labels stay black on white.
+
+The offline gallery demonstrates the choice on the current document only. On
+the deployed website honour the user's chosen scheme across pages. Keep the
+other planned themes available as specified in the [visual direction](plan/01-product-and-inventory.md#4-web-application).
+
+The [gallery stylesheet](../crates/gallery/src/theme.css) pairs each light and dark
+role with [CSS Color 5](https://drafts.csswg.org/css-color-5/#light-dark) and uses
+[system colours](https://drafts.csswg.org/css-color-adjust-1/#forced-colors-mode)
+under forced colours. Sources checked on 17 December 2026. Verify the [vehicle
+and box checks](i0.md#dark-default) and [keyboard matrix](i0-conflict.md#colour-scheme-checks).
 
 ## Scanner interaction
 

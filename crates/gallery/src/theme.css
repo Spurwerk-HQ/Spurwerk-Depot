@@ -2,31 +2,31 @@
 /* SPDX-FileCopyrightText: The Spurwerk contributors */
 
 :root {
-    color-scheme: light dark;
+    color-scheme: dark;
     scroll-padding-block: var(--space-1);
-    --surface-window: #ecedef;
-    --surface-panel: #f7f8f9;
-    --surface-sunken: #fff;
-    --border-control: #7a7f87;
-    --status-error: #c9302c;
-    --status-error-text: #b42318;
+    --surface-window: light-dark(#ecedef, #17181a);
+    --surface-panel: light-dark(#f7f8f9, #1d1f22);
+    --surface-sunken: light-dark(#fff, #121315);
+    --border-control: light-dark(#7a7f87, #767b83);
+    --status-error: light-dark(#c9302c, #e5484d);
+    --status-error-text: light-dark(#b42318, #ff9592);
     --stroke-icon: 1.5px;
     --size-icon: 1.25rem;
-    --surface-hover: #eef0f2;
-    --surface-pressed: #e2e5e8;
-    --border-hairline: #d9dce0;
-    --text-primary: #1a1c1f;
-    --text-secondary: #53585f;
+    --surface-hover: light-dark(#eef0f2, #2e3136);
+    --surface-pressed: light-dark(#e2e5e8, #373a40);
+    --border-hairline: light-dark(#d9dce0, #2f3237);
+    --text-primary: light-dark(#1a1c1f, #e8e9eb);
+    --text-secondary: light-dark(#53585f, #a8acb2);
     --accent-fill: #3c1f66;
     --accent-on-fill: #fff;
-    --accent-edge: var(--accent-fill);
-    --selection-fill: #e6dff2;
-    --selection-on-fill: var(--text-primary);
+    --accent-edge: light-dark(var(--accent-fill), #8e63db);
+    --selection-fill: light-dark(#e6dff2, var(--accent-fill));
+    --selection-on-fill: light-dark(var(--text-primary), var(--accent-on-fill));
     --selection-indicator: var(--accent-edge);
     --stroke-selection: 3px;
     --radius-control: 2px;
-    --text-link: var(--accent-fill);
-    --focus-ring: var(--accent-fill);
+    --text-link: light-dark(var(--accent-fill), var(--text-primary));
+    --focus-ring: light-dark(var(--accent-fill), #8e63db);
     --focus-inner: #fff;
 
     --sans: "Noto Sans", system-ui, sans-serif;
@@ -57,30 +57,12 @@
     --panel-min: 20rem;
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --surface-window: #17181a;
-        --surface-panel: #1d1f22;
-        --surface-sunken: #121315;
-        --border-control: #767b83;
-        --status-error: #e5484d;
-        --status-error-text: #ff9592;
-        --surface-hover: #2e3136;
-        --surface-pressed: #373a40;
-        --border-hairline: #2f3237;
-        --text-primary: #e8e9eb;
-        --text-secondary: #a8acb2;
-        --text-link: var(--text-primary);
-        --focus-ring: #8e63db;
-        --accent-edge: #8e63db;
-        --selection-fill: var(--accent-fill);
-        --selection-on-fill: var(--accent-on-fill);
-        --selection-indicator: var(--accent-edge);
-    }
-}
+:root:where(:has(.scheme [value="light"]:checked)) { color-scheme: light; }
+:root:where(:has(.scheme [value="system"]:checked)) { color-scheme: light dark; }
 
 @media (forced-colors: active) {
     :root {
+        color-scheme: light dark;
         --surface-window: Canvas;
         --surface-panel: Canvas;
         --surface-sunken: Field;
@@ -130,6 +112,10 @@ body {
     background: var(--surface-panel);
     border-block-end: var(--divider);
 }
+
+.scheme { column-gap: var(--space-1); }
+.scheme legend { float: inline-start; padding: 0; }
+.scheme label { padding-inline: var(--space-1); }
 
 .wordmark, h2 { font: var(--type-subtitle); }
 h1 { font: var(--type-title); }
@@ -200,6 +186,7 @@ nav a[aria-current="page"] {
 :is(nav a, label):active { background: var(--surface-pressed); }
 
 input[type="radio"] {
+    scroll-margin-block: calc((var(--size-touch-target) - var(--size-icon-small)) / 2);
     inline-size: var(--size-icon-small);
     block-size: var(--size-icon-small);
     accent-color: var(--accent-fill);

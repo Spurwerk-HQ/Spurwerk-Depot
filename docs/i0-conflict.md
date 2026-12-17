@@ -15,7 +15,7 @@ Generate the [gallery](i0.md#offline-control-gallery) in a new directory. Keep i
 and `theme.css` together. Open `en-GB-move.html` or `de-DE-move.html`.
 
 1. Read the three labelled locations in order. At 320 CSS px the columns stack in the same
-   order. Tab past the language links to the two review links. Neither location is selected.
+   order. Tab past the language links and appearance group to the two review links. Neither location is selected.
 2. Open either review with Enter. Check the proposed outcome against the comparison.
    Changing language keeps the decision and step. Tab to cancel and press Enter.
    Focus returns to the link for that choice. The local edit stays pending and the workshop
@@ -61,6 +61,21 @@ exposed the three terms and definitions in order, named navigation, headings, li
 form and button, the effect description and result status. The smallest controls
 measured 40 CSS px at narrow width and 24 at wide width. Real phones, assistive
 technology, operating system high contrast and 400% browser zoom remain separate.
+
+## Colour scheme checks
+
+On 17 December 2026 the same 32 workflows exercised [Dark, Light and System](i0-web-design.md#colour-scheme).
+On the narrow German page, tabbing back from a decision to Light clipped the
+label despite the visible radio. The [scroll margin](https://drafts.csswg.org/css-scroll-snap-1/#scroll-margin)
+now includes half the difference between the touch target and the radio height.
+
+The repeat passed all 4,896 focus checks and 2,272 accessibility tree checks.
+All 672 visits started with Dark selected. Across 160 cycles on the five pages,
+640 keyboard choices and 960 live device preference changes, System followed
+the device, explicit themes stayed fixed and forced colours prevailed.
+Computed minimum contrast ratios were 6.12 for text, 3.78 for resting control
+edges and 3.89 for outer focus rings, rounded down. No focus outline was clipped.
+The only 1,344 requests were for local HTML and CSS.
 
 ## Remaining checks
 

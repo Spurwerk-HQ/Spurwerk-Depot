@@ -43,6 +43,10 @@ impl Language {
 pub(super) struct Message(&'static str);
 
 impl Message {
+    pub(super) const SCHEME: Self = Self("scheme");
+    pub(super) const DARK: Self = Self("scheme-dark");
+    pub(super) const LIGHT: Self = Self("scheme-light");
+    pub(super) const SYSTEM: Self = Self("scheme-system");
     pub(super) const BOX_AREA: Self = Self("box-area");
     pub(super) const BOX_TITLE: Self = Self("box-title");
     pub(super) const BOX_INTRO: Self = Self("box-intro");

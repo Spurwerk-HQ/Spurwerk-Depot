@@ -22,15 +22,12 @@ fn html(language: Language, suffix: &str) -> String {
         let href = format!(r#"href="{}-move{suffix}.html""#, locale.tag());
         assert!(page.contains(&href), "missing {href} on {name}");
     }
-    for forbidden in [
-        "<script",
-        "://",
-        "<input",
-        "autofocus",
-        " checked",
-        " selected",
-    ] {
+    for forbidden in ["<script", "://", "autofocus", " selected"] {
         assert!(!page.contains(forbidden), "{forbidden} in {name}");
+    }
+    let (_, movement) = page.split_once("<main>").unwrap();
+    for forbidden in ["<input", " checked"] {
+        assert!(!movement.contains(forbidden), "{forbidden} in {name}");
     }
     page
 }
