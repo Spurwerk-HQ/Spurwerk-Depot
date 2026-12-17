@@ -23,6 +23,7 @@ const COPY: Reference = Reference {
 };
 const UPLOAD: &[u8] = b"EXIF|pixels|tail";
 const BOTH: [Route; 2] = [Route::Website, Route::PairedApi];
+const INCOMPLETE: [&[Permission]; 3] = [&[Permission::Photo], &[Permission::Original], &[]];
 
 struct Trial<'a> {
     member: &'a [Permission],
@@ -107,7 +108,7 @@ fn member_revocation_stops_both_routes_before_storage_access() {
     for route in BOTH {
         assert_eq!(api::retrieve(&store, route, PHOTO), Some(UPLOAD));
     }
-    for rights in [&[Permission::Photo][..], &[Permission::Original], &[]] {
+    for rights in INCOMPLETE {
         store.member = rights;
         for route in BOTH {
             assert_eq!(api::retrieve(&store, route, PHOTO), None);
@@ -119,9 +120,11 @@ fn member_revocation_stops_both_routes_before_storage_access() {
 #[test]
 fn a_pairing_can_only_narrow_access() {
     let mut store = trial();
-    store.pairing = &[Permission::Photo];
-    assert_eq!(api::retrieve(&store, Route::PairedApi, PHOTO), None);
-    assert_eq!(store.reads.get(), 0);
+    for rights in INCOMPLETE {
+        store.pairing = rights;
+        assert_eq!(api::retrieve(&store, Route::PairedApi, PHOTO), None);
+        assert_eq!(store.reads.get(), 0);
+    }
     assert_eq!(api::retrieve(&store, Route::Website, PHOTO), Some(UPLOAD));
 }
 

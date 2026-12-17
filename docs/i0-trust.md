@@ -55,6 +55,9 @@ Rows grouping several rights require **separate tests for each right**. A docume
 does not include receipts or warranty files. A movement never grants unrestricted location
 search. Custom fields inherit the restrictions of their data. Check each positive case
 against a second inventory, another object, an omitted permission and a revoked membership.
+The [original retrieval tests](../crates/media-study/tests/delivery.rs) omit each of the
+photo and original grants in turn, then both. An incomplete pairing prevents storage reads
+through the API while the authorised website request still succeeds.
 Test read and write independently. No grant permits removal of the last administrator by
 accident. Confirm delegation details before encoding the presets, especially who may
 administer custom definitions under EXT-01, which stock counts an editor can browse and
