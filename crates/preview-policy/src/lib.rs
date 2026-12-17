@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Per-upload size checks and preview worker admission for Spurwerk Depot.
+
+pub mod api;
+
+mod isolation;
+mod limit;
+mod preview_refusal;
+mod units;
+mod upload_limits;
+mod worker;
