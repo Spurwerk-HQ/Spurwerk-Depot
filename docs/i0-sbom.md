@@ -101,6 +101,9 @@ $schema = Join-Path $schemas 'bom-1.7.schema.json'
 if (-not (Test-Json -Json $bill -SchemaFile $schema)) { throw 'Invalid CycloneDX document' }
 ```
 
+The [synthetic deployment inventory](i0-deployment-sbom.md) uses the same writer
+to exercise non-Cargo components and architecture-specific dependencies separately.
+
 ## Remaining release evidence
 
 A workspace resolution can include dependencies omitted from a particular build.

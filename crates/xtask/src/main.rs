@@ -4,6 +4,7 @@
 //! Local and continuous verification for Depot.
 
 mod architecture;
+mod deployment;
 mod documents;
 mod fragments;
 mod sbom;
@@ -30,8 +31,11 @@ fn main() -> CheckResult {
         (Some(command), None) if command == OsStr::new("sbom") => {
             sbom::write(&mut std::io::stdout().lock())
         }
+        (Some(command), None) if command == OsStr::new("deployment-sbom") => {
+            deployment::write(&mut std::io::stdout().lock())
+        }
         (Some(command), None) if command == OsStr::new("check") => check(root),
-        _ => Err("usage: cargo xtask check | sbom".into()),
+        _ => Err("usage: cargo xtask check | sbom | deployment-sbom".into()),
     }
 }
 

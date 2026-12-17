@@ -33,6 +33,7 @@ own verified tools and isolation settings.
 | TLS 1.3 | [Loopback negotiation and trust rotation](docs/i0-tls.md) |
 | Independent debug builds | [Four digests on two Linux hosts](docs/i0-reproducibility.md#cross-host-comparison) |
 | Cargo dependency inventory | [Generate and validate a CycloneDX document](docs/i0-sbom.md) |
+| Synthetic deployment inventory | [Check platform images, libraries, base images and a font](docs/i0-deployment-sbom.md) |
 | ML-DSA verification | [Offline synthetic signing trial](docs/i0-signatures.md#synthetic-format-trial) |
 
 ### Offline vehicle gallery

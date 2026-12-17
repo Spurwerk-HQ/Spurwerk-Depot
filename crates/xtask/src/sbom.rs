@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Pre-build `CycloneDX` inventory of the locked Cargo graph.
+//! Locked Cargo graph and shared `CycloneDX` output.
 
 mod lockfile;
 #[cfg(test)]
@@ -102,13 +102,45 @@ fn generate(input: &[u8], locked: &str, writer: &mut impl Write) -> CheckResult 
     {
         return Err("unknown workspace member".into());
     }
-    let dependencies = metadata.resolve.dependencies(&references)?;
+    let graph = metadata.resolve.dependencies(&references)?;
+    let entries: Vec<_> = components
+        .values()
+        .map(|(_, component)| component)
+        .collect();
+    write_inventory(writer, Lifecycle::PreBuild, &entries, &graph)
+}
+
+/// Capture context for the Cargo graph or the synthetic deployment.
+#[derive(Clone, Copy)]
+pub(super) enum Lifecycle {
+    PreBuild,
+    SyntheticDeployment,
+}
+
+/// Writes a compact `CycloneDX` graph with an explicit node for every leaf.
+///
+/// # Errors
+/// Returns an error if serialisation or writing fails.
+pub(super) fn write_inventory(
+    writer: &mut impl Write,
+    lifecycle: Lifecycle,
+    components: &[&Value],
+    graph: &BTreeMap<&str, BTreeSet<&str>>,
+) -> CheckResult {
+    let stage = match lifecycle {
+        Lifecycle::PreBuild => json!({"phase": "pre-build"}),
+        Lifecycle::SyntheticDeployment => json!({"name": "synthetic-deployment"}),
+    };
+    let dependencies: Vec<_> = graph
+        .iter()
+        .map(|(from, targets)| json!({"ref": from, "dependsOn": targets}))
+        .collect();
     let bill = json!({
         "bomFormat": "CycloneDX",
         "specVersion": "1.7",
         "version": 1,
-        "metadata": {"lifecycles": [{"phase": "pre-build"}]},
-        "components": components.into_values().map(|(_, component)| component).collect::<Vec<_>>(),
+        "metadata": {"lifecycles": [stage]},
+        "components": components,
         "dependencies": dependencies
     });
     serde_json::to_writer(writer, &bill)?;
@@ -116,7 +148,10 @@ fn generate(input: &[u8], locked: &str, writer: &mut impl Write) -> CheckResult 
 }
 
 impl Resolution {
-    fn dependencies(&self, references: &BTreeMap<&str, &str>) -> CheckResult<Vec<Value>> {
+    fn dependencies<'a>(
+        &self,
+        references: &BTreeMap<&str, &'a str>,
+    ) -> CheckResult<BTreeMap<&'a str, BTreeSet<&'a str>>> {
         let lookup = |id: &str| {
             references
                 .get(id)
@@ -137,10 +172,7 @@ impl Resolution {
         if graph.len() != references.len() {
             return Err("missing Cargo dependency node".into());
         }
-        Ok(graph
-            .into_iter()
-            .map(|(from, targets)| json!({"ref": from, "dependsOn": targets}))
-            .collect())
+        Ok(graph)
     }
 }
 
