@@ -1,9 +1,4 @@
 BEGIN;
-CREATE ROLE depot_owner NOLOGIN;
-CREATE ROLE depot_runtime NOLOGIN;
-REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-CREATE SCHEMA depot AUTHORIZATION depot_owner;
-SET LOCAL ROLE depot_owner;
 
 CREATE TABLE depot.schema_version (
     version integer PRIMARY KEY CHECK (version > 0)

@@ -6,7 +6,6 @@
 use super::Trial;
 use super::claims;
 use super::cluster::{self, Cluster, ServerAction};
-use super::session::Response;
 
 const BALANCE: &str = "SELECT owned, owned-installed, installed, reserved,
     owned-installed-reserved FROM depot.lot WHERE inventory=1 AND article=2;";
@@ -16,18 +15,7 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
     cluster.initialise()?;
     cluster.expect("postgres", "SHOW listen_addresses;", "")?;
     cluster.expect("postgres", "SHOW server_version_num;", "190000")?;
-    cluster.expect("postgres", "CREATE DATABASE inventory;", "")?;
-    cluster.expect("inventory", include_str!("../sql/001-stock.sql"), "")?;
-    cluster.expect(
-        "inventory",
-        "SELECT version FROM depot.schema_version;",
-        "1",
-    )?;
-    let mut restricted = cluster.session("inventory")?;
-    restricted.write("SET ROLE depot_runtime; CREATE TABLE depot.forbidden (id int);")?;
-    if !matches!(restricted.response()?, Response::PermissionDenied) {
-        return Err("runtime must not migrate the schema".into());
-    }
+    super::profiles::run(cluster)?;
     cluster.expect("inventory", include_str!("../sql/seed.sql"), "")?;
     claims::competing_claims(cluster)?;
     backup(cluster)?;

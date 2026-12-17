@@ -34,6 +34,31 @@ when creating the container. PostgreSQL accepts only Unix socket connections wit
 are created. The harness stops only the new container by its full ID and the engine
 removes it. A five-minute lifetime also bounds abandoned runs.
 
+## Profile rehearsal
+
+The [profile harness](../crates/postgres-check/src/profiles.rs) provisions
+two databases in one disposable cluster. An operator fixture creates the
+non-login roles once and assigns the dedicated schema to the migration role
+using [CREATE SCHEMA](https://www.postgresql.org/docs/19/sql-createschema.html).
+Both profiles run the same transactional schema migration under
+[SET ROLE](https://www.postgresql.org/docs/19/sql-set-role.html). The owner
+must report version 1. Runtime DDL must return SQLSTATE 42501 in each database.
+
+- In the pre-provisioned database a separate session reads a marker from
+  an unrelated schema before migration and again after the Depot sessions
+  close. Both reads must produce 17 on that same session. Neither Depot role
+  may read the marker. The runtime can read the two test items.
+- In the bundled database the operator fixture prepares a fresh database.
+  The subsequent stock, restart and restore checks apply to this profile.
+  Only the disposable cluster harness controls the server.
+
+Corrected 2026-12-17. The combined setup failed with SQLSTATE 42501 under
+the restricted migration role. Separating provisioning from schema migration
+let both cases pass on the local amd64 engine. The same run verified all 200
+metadata lookups. The pre-provisioned case simulates ownership boundaries
+using a local socket. Real external systems, network access and credentials
+are outside this experiment.
+
 ## Evidence and limits
 
 On 17 December 2026 the Windows x86-64 harness used Rust 1.100.1, Docker Desktop 4.103.0,
@@ -44,7 +69,7 @@ The initial test rejected the missing schema. The following cases passed after m
 
 | Case | Expected and observed result |
 |---|---|
-| Migration | [Schema 1](../crates/postgres-check/sql/001-stock.sql) creates separate owner and runtime roles. Runtime DDL is refused with SQLSTATE 42501. A second inventory keeps the same article number with unchanged quantity and revision. |
+| Migration | [Schema 1](../crates/postgres-check/sql/001-stock.sql) uses pre-provisioned owner and runtime roles. Runtime DDL is refused with SQLSTATE 42501. A second inventory keeps the same article number with unchanged quantity and revision. |
 | T02 last turnout | After both sessions start from the same state, one claim succeeds. The other sees [40001](https://www.postgresql.org/docs/19/mvcc-serialization-failure-handling.html), repeats the complete transaction and returns a stock or revision conflict. The history and event share one operation ID. |
 | T02 cancellation | A concurrent update after each snapshot forces two consecutive serialisation failures. The trial stops after two attempts. With a revoked grant on the second attempt it stops with access denied. An occupied slot gives a uniqueness conflict both on the first attempt and after a forced retry. No rejected claim changes the balance. |
 | T02 and T09 replay | The [claim](../crates/postgres-check/sql/move.sql) changes a lot, records history and emits an event in one transaction. An identical retry recognises the committed movement and writes nothing. A different payload under the same ID conflicts. |

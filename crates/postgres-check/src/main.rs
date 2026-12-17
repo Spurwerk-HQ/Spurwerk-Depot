@@ -5,6 +5,7 @@
 
 mod claims;
 mod cluster;
+mod profiles;
 mod scenarios;
 mod session;
 mod volume;
