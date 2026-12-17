@@ -128,7 +128,8 @@ using Rust 1.100.1 in an isolated copy and the Depot workspace.
 The fixture directory was absent after the run. Five Rust unit tests cover exact content,
 unexpected tool failures, version and database binding, omissions and duplicates for each
 member, both image roles and their platforms. No network service or release key was used.
-This trial uses one OpenSSL implementation. Independent verification, real key custody,
+This trial uses one OpenSSL implementation. See the [independent verification](i0-independent-signature.md)
+of the synthetic profile. Real key custody,
 expiry and historical verification policy, release packaging, actual image references and
 checking real archive, SBOM and checksum contents remain open.
 
@@ -144,8 +145,10 @@ All twelve cases passed again. Replacing the first component version `synthetic-
 with `synthetic-v2` preserved length and kept the original signed listing intact.
 Digest reconstruction rejected the substituted document. Both signers passed with
 their own pinned certificates. The temporary key directory was absent after the check.
-The fixture proves binding of the exact document. Image contents and an independent
-cryptographic implementation remain unverified.
+The fixture proves binding of the exact document. Image contents remain unverified.
+The [independent Rust trial](i0-independent-signature.md) checked two signing
+identities and five detached proofs. It also rejected signed inventories with
+incorrect contents.
 
 BUILD-03 also requires the [Spurwerk signing process](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/04-architecture.md)
 under O-46. Keep a separate key-based Cosign bundle per shipped file including the SBOM

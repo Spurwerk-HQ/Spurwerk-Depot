@@ -14,6 +14,7 @@ lists technical work and approvals that remain before deployment.
 | [Offline installation plan](i0-offline.md) | Profile contents, local engine commands, isolated Compose example and reference workload | OPS-01, OPS-03, OPS-07 |
 | [Internal OCI archives](i0-oci.md) | Offline image assembly, platform identities, signatures, tamper checks and local load | OPS-01, BUILD-03, T11–12 |
 | [Offline ML-DSA trial](i0-signatures.md) | Tool provenance, full synthetic inventory, signer rotation and tampering | BUILD-02–03, T12 |
+| [Independent CMS verification](i0-independent-signature.md) | Separate Rust verification of synthetic ML-DSA proofs and payload inventories | BUILD-02–03, T12 |
 | [Loopback TLS trial](i0-tls.md) | Hybrid requirements, peer verification and trust rotation on synthetic identities | SEC-06, T10 |
 | [Field dictionary and lifecycle](i0-data.md) | Record ownership, physical units, provenance, storage lifecycle and worked examples | INV-01–10, RAIL-01–10, LOC-01–07 |
 | [Trust boundaries and controls](i0-trust.md) | Threats, roles, data flows, cryptographic inventory and initial ASVS review | SEC-01–08, T07–12 |
