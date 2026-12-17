@@ -83,5 +83,6 @@ three staging files occupied 12,288 bytes on each host.
 The peaks describe the preflight with the small control. Neither large JPEG
 entered the codec. A single run per host cannot establish a performance target.
 
-All four inputs fit the study's 1 MiB buffer. This test leaves full-size codec
-measurements, an actual 256 MiB upload and representative photographs open.
+All four inputs fit the study's 1 MiB buffer. The [stream checks](i0-streams.md)
+exercise the 256 MiB byte ceiling separately with generated data. Full-size codec
+measurements, HTTP uploads and representative photographs remain outside this trial.
