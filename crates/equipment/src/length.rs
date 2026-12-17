@@ -30,6 +30,17 @@ impl Length {
         }
     }
 
+    /// Returns exact whole millimetres, or `None` if rounding would be necessary.
+    #[must_use]
+    pub const fn whole_millimetres(self) -> Option<u32> {
+        let value = self.as_micrometres();
+        if value.is_multiple_of(MICROMETRES_PER_MILLIMETRE) {
+            Some(value / MICROMETRES_PER_MILLIMETRE)
+        } else {
+            None
+        }
+    }
+
     pub(crate) fn checked_add(self, other: Self) -> Option<Self> {
         self.0.checked_add(other.as_micrometres()).map(Self)
     }

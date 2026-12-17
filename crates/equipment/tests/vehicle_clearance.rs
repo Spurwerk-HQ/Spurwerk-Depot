@@ -39,6 +39,8 @@ fn locomotive() -> VehicleDimensions {
 fn dimensions_retain_sub_millimetre_precision_and_reject_invalid_lengths() {
     let measured = Length::from_micrometres(208_125).unwrap();
     assert_eq!(measured.as_micrometres(), 208_125);
+    assert_eq!(measured.whole_millimetres(), None);
+    assert_eq!(mm(208).whole_millimetres(), Some(208));
     assert_eq!(
         Length::from_millimetres(208),
         Length::from_micrometres(208_000)
