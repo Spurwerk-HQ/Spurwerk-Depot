@@ -27,32 +27,84 @@ impl Selection {
         })
     }
 
-    fn suffix(self) -> &'static str {
-        match self {
+    pub(super) fn name(self, language: Language) -> String {
+        let suffix = match self {
             Self::All(Locomotive::Standard) => "",
             Self::All(Locomotive::Modified) => "-002",
             Self::Fitted => "-fitted",
+        };
+        format!("{}{suffix}.html", language.tag())
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Destination {
+    Layout,
+    Workshop,
+}
+
+impl Destination {
+    pub(super) const ALL: [Self; 2] = [Self::Layout, Self::Workshop];
+
+    pub(super) const fn slug(self) -> &'static str {
+        match self {
+            Self::Layout => "layout",
+            Self::Workshop => "workshop",
         }
     }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) struct Page {
-    pub(super) language: Language,
-    pub(super) selection: Selection,
+pub(super) enum MovementReview {
+    Pending,
+    Confirm(Destination),
+    Result(Destination),
+}
+
+impl MovementReview {
+    fn all() -> impl Iterator<Item = Self> {
+        let decisions = Destination::ALL
+            .into_iter()
+            .flat_map(|choice| [Self::Confirm(choice), Self::Result(choice)]);
+        std::iter::once(Self::Pending).chain(decisions)
+    }
+
+    pub(super) fn name(self, language: Language) -> String {
+        let tag = language.tag();
+        match self {
+            Self::Pending => format!("{tag}-move.html"),
+            Self::Confirm(choice) => format!("{tag}-move-{}.html", choice.slug()),
+            Self::Result(choice) => format!("{tag}-move-{}-result.html", choice.slug()),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Page {
+    Vehicle {
+        language: Language,
+        selection: Selection,
+    },
+    Movement {
+        language: Language,
+        review: MovementReview,
+    },
 }
 
 impl Page {
     pub(super) fn all() -> impl Iterator<Item = Self> {
         Language::ALL.into_iter().flat_map(|language| {
-            Locomotive::ALL
+            let vehicles = Locomotive::ALL
                 .into_iter()
                 .map(Selection::All)
                 .chain([Selection::Fitted])
-                .map(move |selection| Self {
+                .map(move |selection| Self::Vehicle {
                     language,
                     selection,
-                })
+                });
+            let movements =
+                MovementReview::all().map(move |review| Self::Movement { language, review });
+            vehicles.chain(movements)
         })
     }
 
@@ -61,6 +113,12 @@ impl Page {
     }
 
     pub(super) fn name(self) -> String {
-        format!("{}{}.html", self.language.tag(), self.selection.suffix())
+        match self {
+            Self::Vehicle {
+                language,
+                selection,
+            } => selection.name(language),
+            Self::Movement { language, review } => review.name(language),
+        }
     }
 }

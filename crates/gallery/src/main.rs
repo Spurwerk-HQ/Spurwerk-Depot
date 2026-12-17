@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Offline gallery for a synthetic vehicle inspection and box lookup.
+//! Offline gallery for synthetic vehicle inspection, box lookup and movement review.
 
 mod banner;
 mod boxes;
@@ -9,6 +9,9 @@ mod catalogue;
 #[cfg(test)]
 mod filtering;
 mod inventory;
+mod movement;
+#[cfg(test)]
+mod movement_tests;
 mod page;
 mod sample;
 mod view;
@@ -77,7 +80,7 @@ mod tests {
     use super::view;
 
     fn visible_text(language: Language) -> String {
-        view::render(Page {
+        view::render(Page::Vehicle {
             language,
             selection: Selection::All(Locomotive::Standard),
         })

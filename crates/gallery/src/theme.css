@@ -3,6 +3,7 @@
 
 :root {
     color-scheme: light dark;
+    scroll-padding-block: var(--space-1);
     --surface-window: #ecedef;
     --surface-panel: #f7f8f9;
     --surface-sunken: #fff;
@@ -274,7 +275,7 @@ thead th { padding-block: var(--space-1); }
 }
 .vehicles a[aria-current] span { color: inherit; }
 .vehicles a:focus-visible, .tools :is(button, input):focus-visible,
-.feedback:focus, #measured:focus-visible {
+.feedback:focus, #measured:focus-visible, .movement :is(a, h2):focus-visible {
     outline: var(--stroke-focus) solid var(--focus-ring);
     outline-offset: var(--stroke-hairline);
     box-shadow: 0 0 0 var(--stroke-hairline) var(--focus-inner);
@@ -313,4 +314,68 @@ thead th { padding-block: var(--space-1); }
 
 @media (any-pointer: coarse), (max-width: 40rem) {
     .vehicles a, .tools button, .lookup input { min-block-size: var(--size-touch-target); }
+}
+
+.movement {
+    display: grid;
+    gap: var(--space-4);
+}
+
+.comparison {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
+.comparison > div + div {
+    border-inline-start: var(--divider);
+    padding-inline-start: var(--space-3);
+}
+
+.comparison dt { font: var(--type-caption-strong); }
+.comparison dd, .movement strong {
+    display: block;
+    font: var(--type-subtitle);
+    white-space: normal;
+    margin-block-start: var(--space-1);
+}
+
+.movement a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--size-control);
+    padding-inline: var(--space-2);
+    color: var(--text-link);
+    font: var(--type-body-strong);
+    text-decoration: underline;
+}
+
+.movement .tools { justify-content: start; }
+.choices, .movement section > a { margin-block-start: var(--space-4); }
+.choices a {
+    border: var(--stroke-hairline) solid var(--border-control);
+    border-radius: var(--radius-control);
+    padding-inline: var(--space-3);
+}
+
+.movement a:hover { background: var(--surface-hover); }
+.movement a:active { background: var(--surface-pressed); }
+
+@media (any-pointer: coarse), (max-width: 40rem) {
+    .movement a { min-block-size: var(--size-touch-target); }
+}
+
+@media (max-width: 40rem) {
+    .comparison, .movement .tools, .choices {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .comparison > div + div {
+        border-inline-start: 0;
+        padding-inline-start: 0;
+        border-block-start: var(--divider);
+        padding-block-start: var(--space-3);
+    }
 }

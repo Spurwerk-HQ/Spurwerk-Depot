@@ -10,20 +10,30 @@ use spwk_depot_equipment::api::{
 };
 
 use super::GalleryResult;
-use super::catalogue::{Catalogue, Message};
+use super::catalogue::{Catalogue, Language, Message};
 use super::inventory;
-use super::page::Page;
+use super::movement;
+use super::page::{Page, Selection};
 use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE};
 
 pub(super) fn render(route: Page) -> GalleryResult<String> {
-    let language = route.language;
-    let selected = route.selection.selected().ok_or("missing sample vehicle")?;
+    match route {
+        Page::Vehicle {
+            language,
+            selection,
+        } => vehicle(language, selection),
+        Page::Movement { language, review } => movement::render(language, review),
+    }
+}
+
+fn vehicle(language: Language, selection: Selection) -> GalleryResult<String> {
+    let selected = selection.selected().ok_or("missing sample vehicle")?;
     let equipment = selected.equipment()?;
     let catalogue = Catalogue::load(language)?;
     let vehicle = sample::locomotive()?;
     let text = |id| catalogue.text(id);
     let mut page = super::banner::start(language, &catalogue, Message::TITLE, |language| {
-        Page { language, ..route }.name()
+        selection.name(language)
     })?;
     write!(
         page,
@@ -38,7 +48,7 @@ pub(super) fn render(route: Page) -> GalleryResult<String> {
         text(Message::TITLE)?,
         text(Message::INTRO)?,
     )?;
-    inventory::list(&mut page, &catalogue, route)?;
+    inventory::list(&mut page, &catalogue, language, selection)?;
     write!(
         page,
         r#"<section aria-labelledby="measured">

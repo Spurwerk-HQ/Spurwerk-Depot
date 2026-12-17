@@ -197,6 +197,11 @@ the current revision, occupancy and rights and confirm the movement separately.
 If the record changed again, refresh the comparison. Cancelling leaves the
 movement unposted and keeps the unsent edit available while access permits.
 
+The [offline rehearsal](i0-conflict.md) uses one wagon, two destinations and a
+separate confirmation. The 17 December 2026 recheck of the [Spurwerk design
+system](https://github.com/Spurwerk-HQ/Spurwerk/tree/ddd9e45dc42d376b07138c0baf2cffefe427d2ca6bbb035489a515dac4b14747/docs/design/system)
+found no change to the applicable 1c guidance.
+
 ## Remaining patterns
 
 Before implementing a missing pattern, agree its interaction, states, accessibility and

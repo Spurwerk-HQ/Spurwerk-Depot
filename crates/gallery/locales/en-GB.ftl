@@ -148,3 +148,84 @@ box-note = Check the number against the label. No stock has moved.
 
 # Correction when the lookup cannot show a box.
 box-error = Box unavailable. Check the number, including any leading zeroes, and try again.
+
+# Short number of the synthetic wagon follows this page label.
+move-wagon = Sample wagon
+
+# Scope shown on every page of the offline movement example.
+move-sample = Offline simulation · Nothing is saved or sent.
+
+# Title of the unresolved location comparison.
+move-pending = Conflicting wagon locations
+
+# Title of the separate confirmation page.
+move-review = Review your choice
+
+# Page title after confirming a choice in the simulation.
+move-result = Simulation result
+
+# Field shared by the three entries in the comparison.
+move-location = Location
+
+# Location in the last revision shared by both devices.
+move-base = Last saved on both devices
+
+# Unsent destination chosen on the offline device.
+move-local = Your pending edit
+
+# Location already recorded through a phone.
+move-current = Current in Depot
+
+# Storage location alongside the short box number.
+move-box = Box
+
+# Proposed destination on the model railway.
+move-layout = H0 layout
+
+# Current recorded destination after a competing move.
+move-workshop = Workshop
+
+# Prompt above the two equally weighted review links.
+move-question = Where is the wagon?
+
+# Explains why the workshop remains current until confirmation.
+move-conflict = You chose the H0 layout offline. A move to the workshop was recorded by phone. Your edit is still pending.
+
+# Link to review the local destination without confirming it.
+move-review-layout = Review H0 layout
+
+# Link to review the recorded destination without confirming it.
+move-review-workshop = Review workshop
+
+# Question before simulating a move from the current location.
+move-to-layout = Move the wagon from the workshop to the H0 layout?
+
+# Question before dismissing the pending edit in the simulation.
+move-keep-workshop = Keep the wagon in the workshop?
+
+# Effect of confirming the local destination.
+move-layout-effect = This replaces the workshop entry with your pending destination.
+
+# Effect of retaining the recorded destination.
+move-workshop-effect = This discards your pending move to the H0 layout. The recorded location stays the same.
+
+# Safe link back to the same comparison and unsent edit.
+move-cancel = Cancel and keep edit
+
+# Button that simulates accepting the proposed move.
+move-confirm-layout = Confirm simulated move
+
+# Button that simulates keeping the workshop without a move.
+move-confirm-workshop = Keep workshop in simulation
+
+# Label for the single simulated location after confirmation.
+move-outcome = Simulated location
+
+# Outcome after simulating a move to the layout.
+move-moved = The example wagon has moved from the workshop to the H0 layout.
+
+# Outcome after choosing to keep Depot’s location.
+move-kept = The pending edit was discarded. The example wagon stayed in the workshop.
+
+# Link back to the original pending conflict.
+move-reset = Restart example

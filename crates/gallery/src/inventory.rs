@@ -8,19 +8,23 @@ use std::fmt::Write;
 use spwk_depot_equipment::api::PantographDrive;
 
 use crate::GalleryResult;
-use crate::catalogue::{Catalogue, Message};
-use crate::page::{Page, Selection};
+use crate::catalogue::{Catalogue, Language, Message};
+use crate::page::Selection;
 
-pub(super) fn list(html: &mut String, catalogue: &Catalogue, page: Page) -> GalleryResult<()> {
-    let selected = page
-        .selection
+pub(super) fn list(
+    html: &mut String,
+    catalogue: &Catalogue,
+    language: Language,
+    current_selection: Selection,
+) -> GalleryResult<()> {
+    let selected = current_selection
         .selected()
         .ok_or("missing selected locomotive")?;
-    let (selection, action) = match page.selection {
+    let (selection, action) = match current_selection {
         Selection::All(_) => (Selection::Fitted, Message::FILTER_DRIVE),
         Selection::Fitted => (Selection::All(selected), Message::CLEAR_FILTER),
     };
-    let count = u32::try_from(page.selection.results().count())?;
+    let count = u32::try_from(current_selection.results().count())?;
     write!(
         html,
         r#"<section class="vehicles" aria-labelledby="vehicles">
@@ -30,17 +34,17 @@ pub(super) fn list(html: &mut String, catalogue: &Catalogue, page: Page) -> Gall
 </div>
 <ul>"#,
         catalogue.with_value(Message::COUNT, count)?,
-        Page { selection, ..page }.name(),
+        selection.name(language),
         catalogue.text(action)?,
     )?;
-    for item in page.selection.results() {
+    for item in current_selection.results() {
         let current = item == selected;
         let selection = if current {
-            page.selection
+            current_selection
         } else {
             Selection::All(item)
         };
-        let target = Page { selection, ..page }.name();
+        let target = selection.name(language);
         let state = if current {
             r#" aria-current="true""#
         } else {
