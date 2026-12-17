@@ -30,6 +30,12 @@ signature or key goes to a registry, workflow artefact or other host.
    the corresponding gallery or worker binary. Check the 256 MiB limit before
    copying it into a fresh mode-0700 directory in runner temporary storage. Check [image names](../crates/xtask/src/offline/images.rs)
    for collisions. Use a unique local name per role.
+   Create a single [ustar member](https://www.gnu.org/software/tar/manual/html_node/Standard.html)
+   with a [blocking factor](https://www.gnu.org/software/tar/manual/html_node/Blocking.html)
+   of one. Require a 512-byte header followed by the file, zero padding
+   up to the block boundary and exactly two 512-byte zero blocks.
+   Corrected 2026-12-17. GNU tar can read a complete member without the
+   end marker. The independent length and padding check rejects this case.
    Before the offline trial imports the copy, the [seed check](../crates/xtask/src/offline/images/seed.rs)
    lists it with [GNU tar](https://www.gnu.org/software/tar/manual/html_node/Option-Summary.html)
    on [Ubuntu 24.04](https://manpages.ubuntu.com/manpages/noble/en/man1/tar.1.html)

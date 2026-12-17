@@ -208,7 +208,7 @@ jobs:
             $binary = "spwk-depot-$part"
             cargo build --locked --offline --target $target -p $binary
             if ($LASTEXITCODE -ne 0) { throw "Cannot build $binary." }
-            tar -cf "$env:RUNNER_TEMP/$part.tar" --mode=0555 --owner=0 --group=0 -C "target/$target/debug" $binary
+            tar -cf "$env:RUNNER_TEMP/$part.tar" --format=ustar --blocking-factor=1 --mode=0555 --owner=0 --group=0 -C "target/$target/debug" $binary
             if ($LASTEXITCODE -ne 0) { throw "Cannot stage $binary." }
           }
 

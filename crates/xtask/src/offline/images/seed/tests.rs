@@ -3,9 +3,9 @@
 
 //! Bind one synthetic filesystem to its executable before import.
 
-use std::io::BufReader;
+use std::io::{BufReader, Cursor};
 
-use super::{matches_binary, require_listing};
+use super::{check_end, matches_binary, require_listing};
 
 const NAME: &str = "spwk-depot-gallery";
 const LISTING: &str = "-r-xr-xr-x 0/0 4 2026-12-17 01:02 spwk-depot-gallery\n";
@@ -25,6 +25,29 @@ fn accepts_only_one_read_only_executable_with_the_expected_name_and_length() {
         LISTING.replace(" 4 ", " 5 "),
     ] {
         assert!(require_listing(&listing, NAME, 4).is_err());
+    }
+}
+
+#[test]
+fn rejects_missing_end_blocks_and_non_zero_padding() {
+    const BLOCK: usize = 512;
+    for size in [1, BLOCK - 1, BLOCK, BLOCK + 1] {
+        let start = BLOCK + size;
+        let end = start.next_multiple_of(BLOCK) + 2 * BLOCK;
+        let mut archive = vec![0_u8; end];
+        archive[..start].fill(42);
+        let check = |bytes: &[u8]| check_end(Cursor::new(bytes), u64::try_from(size).unwrap());
+        check(&archive).unwrap();
+        for length in [end - 2 * BLOCK, end - BLOCK, end - 1] {
+            assert!(check(&archive[..length]).is_err());
+        }
+        for index in [start, end - 2 * BLOCK, end - 1] {
+            archive[index] = 1;
+            assert!(check(&archive).is_err());
+            archive[index] = 0;
+        }
+        archive.push(0);
+        assert!(check(&archive).is_err());
     }
 }
 
