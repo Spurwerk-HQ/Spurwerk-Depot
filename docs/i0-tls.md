@@ -108,10 +108,55 @@ This tests the bridge's TLS verification and browser rendering of precomputed
 responses. It does not test the browser trust store, a deployed request handler,
 a reverse proxy or camera access. No certificate was installed.
 
+## Two HTTPS legs on loopback
+
+On 17 December 2026 the [approved trial](i0-trust.md#data-flows-and-approvals)
+used the same synthetic GET responses. Both legs required TLS 1.3 and
+`X25519MLKEM768` only. Each endpoint had a separate one-day P-384 certificate
+with the IPv4 loopback address in its subject alternative names. Clients required
+the correct identity and the selected certificate. Each listener bound only
+`127.0.0.1` on a dynamically assigned port.
+
+First, run two independent OpenSSL 4.1.1 servers. Use [s_client](https://docs.openssl.org/4.1/man1/openssl-s_client/)
+with one explicit certificate, IP verification, verification failures fatal and
+system trust disabled. Fetch the six vehicle pages, stylesheet and two label sheets
+from each. Rotate the second identity and fetch one response from each again.
+All 20 responses matched the prepared HTTP bytes. Each endpoint rejected a
+classical-only group. Neither endpoint was accepted under the other's certificate.
+After rotation both former trust anchors failed against the new identity.
+
+The [Windows input loop](https://github.com/openssl/openssl/blob/openssl-4.1.1/apps/s_server.c#L3495-L3551)
+can block while reading redirected standard input. The [HTTP mode](https://github.com/openssl/openssl/blob/openssl-4.1.1/apps/s_server.c#L4417-L4431)
+serves files. To exercise request forwarding the owner separately authorised a
+single [Node.js HTTPS](https://nodejs.org/download/release/v26.12.1/docs/api/https.html)
+proxy run using the [verified test harness](i0.md#native-code-register).
+That authorisation is spent. No listener or proxy code ships with Depot.
+
+1. Keep the existing browser contexts offline. The isolated test bridge performs
+   their allowed GET requests to the proxy with a fresh TLS connection. Use a
+   fixed origin and an explicit allowlist at the proxy. Recreate the upstream GET
+   without forwarding client headers. Only the OpenSSL origin serves content.
+2. Check both peer certificates, IPs, ports, TLS versions and payloads independently.
+   Preserve only the content type, length, cache, MIME, permissions and content
+   security headers. Block camera, microphone, scripts and caching throughout.
+3. Reject an incorrect front certificate pin and a P-384-only front connection.
+   Neither reached the origin. A swapped upstream pin, P-384-only upstream and
+   the old pin after origin replacement each returned HTTP 502 with an empty body.
+   Correcting upstream trust restored all nine responses without replacing the proxy.
+4. Exercise both languages at 320 CSS pixels and both print sheets in Chrome
+   159.0.8154.59 and Edge 159.0.4402.55 with Playwright 1.66.0. All four gallery
+   flows passed. Of 82 requests reaching the proxy, 79 returned the exact expected
+   bytes and three failed as intended. Both listeners stopped and all disposable
+   keys and certificates were removed.
+
+These checks cover forwarding and pin replacement in the synthetic harness.
+The bridge performed TLS for the isolated browsers. Browser trust stores, deployment
+configuration, automated renewal and trusted client-address headers remain untested.
+
 ## Remaining evidence
 
 Product provider selection and tests on supported devices remain open. Check real
-browsers, both reverse-proxy legs, database and identity-provider connections, renewal,
+browsers, both deployed proxy legs, database and identity-provider connections, renewal,
 revocation and displayed groups in their approved topologies. Verify the strict
 adapter on both Spurwerk builds, including operation during outages. T10, O-14, O-54
 and O-87 remain separate gates.
