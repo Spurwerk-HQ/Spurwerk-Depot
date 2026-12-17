@@ -84,8 +84,28 @@ The browser page boxes were within 0.6 mm of the specified paper on each axis.
 CSS layout measured 23.2 × 23.2 mm for QR, 66 × 16 mm for Code 128 and
 50 × 10 mm for the frame. The harness kept the print output in memory.
 
-The raster check precedes browser layout. Physical printer output, keyboard and
-phone scans, generated bindings, the HTTPS paths and the manual fallback need their
-own evidence. Keep the reader restricted to fixed synthetic frames. Before accepting
+### Readback after browser layout
+
+On 17 December 2026 a temporary offline harness captured each SVG separately from
+the rendered print page. Chrome and Edge each rendered A4 and roll stock with
+device scale factors of 96/96, 203/96 and 300/96. These are simulated pixel densities,
+not measurements of a printer. Check opaque greyscale pixels and pass the unmodified
+intensities to the same Rust reader used in the fixture. Require exactly one result,
+the correct format and the exact 20 digits. All 24 cases passed.
+
+| Simulated dots per inch | QR crop in pixels | Code 128 crop in pixels |
+|---:|---:|---:|
+| 96 | 88 × 88 | 250 × 62 |
+| 203 | 186 × 186 | 529 × 131 |
+| 300 | 275 × 275 | 781 × 194 |
+
+The owner independently obtained the correct digits from QR on a phone. The
+phone's camera application did not recognise Code 128 automatically. The cause
+and the physical medium are unconfirmed. Keep both symbologies. For T05 exercise
+the in-page reader for both symbols and retain keyboard and manual entry. Do not
+rely on automatic detection by a phone's camera application.
+
+Physical print scale, the keyboard reader, phone scans in Depot, generated
+bindings, the HTTPS paths and the manual fallback still need their own evidence. Keep the reader restricted to fixed synthetic frames. Before accepting
 camera or file data, agree the interaction, bound resource use, fuzz the input path
 and complete the independent review under the [development rules](development.md).
