@@ -1,6 +1,6 @@
 # I0 recovery of a synthetic JPEG without Depot
 
-> **Doc type:** Living reference — independent process trial, hosted verification pending. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — native isolated process recovery verified. Last reviewed: 2026-12-17.
 
 The [JPEG workflow](../.github/workflows/jpeg-study.yml) extends the
 [native trial](i0-jxl.md#native-ci-trial) with a separate recovery image.
@@ -48,8 +48,16 @@ and XMP at effort 9. It leaves the eight-file storage and timing reports unchang
 On 17 December 2026 the locked Windows debug trial generated the reference digest
 above. The [Rust tests](../crates/jxl-check/src/tests.rs) check the fixed operations,
 metadata markers and refusal of mismatched, empty or uneconomic candidates. Local
-PowerShell tests used placeholder bytes for the candidate. Verify the recovery line,
-both digests and all six negative checks in each hosted job.
+PowerShell tests used placeholder bytes for the candidate.
+
+The [native jobs at 0a040c4](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50078926292)
+each recovered the exact 1,896-byte reference from a 628-byte backup. On both amd64
+and arm64 the candidate had SHA-256
+`51b5dd1c61424aef6263a2eb2aff1996ce99530629410e70a557aa8645f78b04`.
+Both outputs matched the original digest and all 1,896 bytes. Both jobs rejected
+three damaged or missing copies per representation. Require the candidate digest
+above for this specific fixture, codec version and effort on subsequent runs.
+Review any changed bytes before updating that expectation.
 
 The digest comparison tests accidental corruption against separate trusted values.
 It does not authenticate a backup. Both stages use the same decoder version.
