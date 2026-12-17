@@ -7,6 +7,7 @@ mod claims;
 mod cluster;
 mod scenarios;
 mod session;
+mod volume;
 
 use std::env;
 use std::error::Error;

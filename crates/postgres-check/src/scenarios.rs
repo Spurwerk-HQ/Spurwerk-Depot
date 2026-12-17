@@ -54,7 +54,8 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
     cluster.expect("restored", "SELECT version FROM depot.schema_version;", "1")?;
     cluster.expect("restored", BALANCE, "12|12|0|0|12")?;
     cluster.expect("restored", "SELECT count(*) FROM depot.event;", "1")?;
-    cluster.expect("restored", "SELECT storage_id FROM depot.original;", "100")
+    cluster.expect("restored", "SELECT storage_id FROM depot.original;", "100")?;
+    super::volume::run(cluster)
 }
 
 fn backup(cluster: &Cluster) -> Trial {

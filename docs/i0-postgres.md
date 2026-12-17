@@ -56,3 +56,33 @@ Replaying a full saved response, acknowledgement loss, membership enforcement, s
 TLS, external PostgreSQL, actual original bytes, encryption and clean-host recovery
 remain open. The retry ceiling of two is specific to these tests. No deployed schema
 or compatibility promise is created here.
+
+## Metadata workloads
+
+After the recovery checks the [workload](../crates/postgres-check/src/volume.rs)
+creates a separate [synthetic schema](../crates/postgres-check/sql/volume.sql).
+On 17 December 2026 the same Docker Desktop engine ran it on Linux amd64 with one
+CPU, 512 MiB of memory, 192 MiB of tmpfs database storage and Unix sockets only.
+The initial missing-table run failed with SQLSTATE 42P01. With the fixture loaded,
+both populations passed.
+
+Use [series generation](https://www.postgresql.org/docs/19/functions-srf.html)
+for 10,000 indexed object references, ten movement revisions each and four then eight
+photo references per object. Each digest represents a synthetic label, not a photo.
+Only these disposable workload tables are [unlogged](https://www.postgresql.org/docs/19/sql-createtable.html).
+Their results provide no durability evidence.
+
+Open ten restricted sessions, prepare an indexed lookup on each and confirm its role.
+In each of ten batches submit one lookup per session before reading the responses.
+Check the returned object and both related counts. Time a batch from the first request
+until all ten responses are checked. The upper median is the sixth ordered duration.
+
+| Metadata population | Verified lookups | Upper median batch | Slowest batch |
+|---|---:|---:|---:|
+| 40,000 photo references | 100 | 1,641 µs | 3,270 µs |
+| 80,000 photo references | 100 | 1,611 µs | 2,710 µs |
+
+The timings include the local Docker process streams and exclude connection setup.
+Do not compare them with LAN p95 targets. T11 and OPS-07 still require concurrent
+users of the real service, original files, full backups, verified restoration,
+cold and warm measurements and reference hardware.
