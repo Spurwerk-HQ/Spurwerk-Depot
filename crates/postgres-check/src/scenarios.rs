@@ -39,27 +39,25 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
         "SELECT reserved,revision FROM depot.lot WHERE inventory=2;",
         "0|0",
     )?;
-    cluster.expect("inventory", "SELECT storage_id FROM depot.original;", "101")?;
     cluster.expect("restored", "SELECT version FROM depot.schema_version;", "1")?;
     cluster.expect("restored", BALANCE, "12|12|0|0|12")?;
     cluster.expect("restored", "SELECT count(*) FROM depot.event;", "1")?;
-    cluster.expect("restored", "SELECT storage_id FROM depot.original;", "100")?;
-    cluster.expect(
-        "restored",
-        include_str!("../sql/verify-original.sql"),
-        "t|f|t",
-    )?;
-    cluster.expect(
-        "postgres",
-        "SELECT count(*) FROM pg_largeobject_metadata;",
-        "0",
-    )?;
-    cluster.expect(
-        "restored",
-        "SELECT count(*) FROM pg_largeobject_metadata;",
-        "0",
-    )?;
+    verify_originals(cluster)?;
     super::volume::run(cluster)
+}
+
+fn verify_originals(cluster: &Cluster) -> Trial {
+    const VERIFY: &str = include_str!("../sql/verify-original.sql");
+    cluster.expect("inventory", VERIFY, "101|replacement")?;
+    cluster.expect("restored", VERIFY, "100|archive")?;
+    for database in ["postgres", "inventory", "restored"] {
+        cluster.expect(
+            database,
+            "SELECT count(*) FROM pg_largeobject_metadata;",
+            "0",
+        )?;
+    }
+    Ok(())
 }
 
 fn backup(cluster: &Cluster) -> Trial {

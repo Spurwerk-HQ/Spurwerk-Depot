@@ -140,17 +140,28 @@ without the archive failed at file open. The complete experiment passed.
    with reference 101. Re-read the reference under the open snapshot. Require
    100 and [copy that file](../crates/postgres-check/sql/archive-original.sql)
    before releasing the snapshot. Keep both immutable sources until teardown.
-3. After database restoration and restart, [verify the archived file](../crates/postgres-check/sql/verify-original.sql)
-   against the restored [SHA-256](https://www.postgresql.org/docs/19/functions-binarystring.html).
-   Require byte equality with the expected original. The same-sized
-   replacement must fail verification against the restored digest.
+3. After restoration and restart, [verify both files](../crates/postgres-check/sql/verify-original.sql)
+   byte for byte against the expected fixtures. Compare the
+   [SHA-256](https://www.postgresql.org/docs/19/functions-binarystring.html)
+   of each file and their shared six-byte prefix with each stored digest.
+   Only the replacement may match live reference 101. Only the archive may
+   match restored reference 100. Neither may accept the truncated file.
 
 Only the test harness uses the [psql client transfer commands](https://www.postgresql.org/docs/19/app-psql.html)
 and [temporary large objects](https://www.postgresql.org/docs/19/lo-funcs.html)
 to transfer fixed fixtures inside this networkless container. Roll back each
-transfer transaction and verify zero retained large objects. This test covers
-one predetermined reference. The [native hosted checks](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50065803397)
-passed this check on amd64 and arm64 with Docker and rootless Podman.
+transfer transaction and verify zero retained large objects in the staging,
+live and restored databases.
+
+Corrected 2026-12-17. The [native hosted checks](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50065803397)
+on amd64 and arm64 with Docker and rootless Podman verified the archive
+against the restored digest. They checked only the live reference number.
+The [regression test](../crates/postgres-check/src/scenarios.rs) failed when
+the query returned no match for the live replacement. The revised check
+passed on local amd64 Docker 29.10.2 with PostgreSQL 19.0. Both databases
+matched only the expected file and all three databases retained zero large
+objects.
+
 Automated retention, configuration, independent
 media storage, encryption and recovery on another machine remain open.
 
