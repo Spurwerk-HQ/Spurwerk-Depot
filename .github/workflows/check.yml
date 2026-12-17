@@ -300,7 +300,7 @@ jobs:
           }
 
       - &check-postgres
-        name: Exercise PostgreSQL profiles, claims and snapshot recovery without networking
+        name: Exercise PostgreSQL driver, profiles, claims and snapshot recovery without networking
         run: |
           $image = (Get-Content crates/postgres-check/postgres-image.txt -Raw).Trim()
           if ($image -cnotmatch '^docker\.io/library/postgres:19\.0-trixie@sha256:[0-9a-f]{64}$') {
@@ -315,9 +315,25 @@ jobs:
             throw 'The PostgreSQL image must match the native runner.'
           }
           Write-Output "PostgreSQL compatibility target: $platform"
-          cargo run --locked --offline -p spwk-depot-postgres-check -- docker
-          if ($LASTEXITCODE -ne 0) { throw 'Isolated PostgreSQL trial failed.' }
-
+          $manifest = 'crates/postgres-check/driver/Cargo.toml'
+          $digest = (Get-FileHash -LiteralPath 'crates/postgres-check/driver/Cargo.lock' -Algorithm SHA256).Hash
+          if ($digest -cne '3589757DB8BCB6CEA3CCB1F7338C46AA0780427397038C53F3B556E42C8967B4') { throw 'Review the driver lock.' }
+          $target = @{ X64 = 'x86_64-unknown-linux-musl'; ARM64 = 'aarch64-unknown-linux-musl' }[$env:RUNNER_ARCH]
+          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          cargo clippy --locked --manifest-path $manifest --tests --target $target -- -D warnings
+          if ($LASTEXITCODE) { throw 'Driver lint failed.' }
+          $reports = cargo test --locked --offline --manifest-path $manifest --target $target --lib --no-run --message-format=json-render-diagnostics
+          if ($LASTEXITCODE) { throw 'Driver build failed.' }
+          $driver = @($reports | ConvertFrom-Json | Where-Object { $_.profile.test -and $_.target.name -ceq 'depot_i0_driver_review' -and $_.executable })
+          if ($driver.Count -ne 1) { throw 'Expected a single test executable.' }
+          function Test-Cluster($EngineName) {
+            cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName --driver ($driver[0].executable)
+            if ($LASTEXITCODE) { throw 'Isolated Rust driver trial failed.' }
+            cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName
+            if ($LASTEXITCODE) { throw 'Isolated PostgreSQL trial failed.' }
+          }
+          Test-Cluster docker
           if (!(Get-Command podman -CommandType Application -ErrorAction SilentlyContinue)) {
             Write-Warning 'Podman unavailable. PostgreSQL coverage is limited to Docker.'
             return
@@ -331,8 +347,7 @@ jobs:
           } finally {
             if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive }
           }
-          cargo run --locked --offline -p spwk-depot-postgres-check -- podman
-          if ($LASTEXITCODE -ne 0) { throw 'Rootless PostgreSQL trial failed.' }
+          Test-Cluster podman
 
   arm64:
     outputs: *probe-digests
@@ -342,7 +357,6 @@ jobs:
       - *depot-checkout
       - *verify-format
       - *install-toolchain
-
       - name: Verify the native Linux arm64 host
         run: |
           $machine = uname -m
@@ -354,13 +368,13 @@ jobs:
             throw 'Expected native Linux arm64 Rust.'
           }
           Write-Output $compiler
-
       - name: Lint native arm64 targets
         run: cargo clippy --locked --workspace --all-targets --target aarch64-unknown-linux-gnu -- -D warnings
-
       - name: Run native arm64 workspace tests
-        run: cargo test --locked --workspace --target aarch64-unknown-linux-gnu
-
+        run: |
+          cargo test --locked --workspace --target aarch64-unknown-linux-gnu
+          if ($LASTEXITCODE) { throw 'Workspace tests failed.' }
+          cargo test --locked --manifest-path crates/postgres-check/driver/Cargo.toml --target aarch64-unknown-linux-gnu
       - *cold-probes
       - *prepare-scratch
       - *check-scratch

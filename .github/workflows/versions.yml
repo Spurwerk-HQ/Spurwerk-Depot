@@ -27,15 +27,22 @@ jobs:
           $format = git rev-parse --show-object-format=storage
           if ($LASTEXITCODE -ne 0 -or $format -cne 'sha256') { throw 'Expected a SHA-256 checkout.' }
           $review = [Collections.Generic.List[string]]::new()
-          $handler = [Net.Http.HttpClientHandler]::new()
-          $handler.AllowAutoRedirect = $false
-          $http = [Net.Http.HttpClient]::new($handler)
-          $http.Timeout = [TimeSpan]::FromSeconds(15)
-          $http.MaxResponseContentBufferSize = 4MB
-          $http.DefaultRequestHeaders.UserAgent.ParseAdd('Spurwerk-Depot (+https://github.com/Spurwerk-HQ/Spurwerk-Depot)')
+          function New-MetadataClient([int]$Limit) {
+            $handler = [Net.Http.HttpClientHandler]::new()
+            $handler.AllowAutoRedirect = $false
+            $client = [Net.Http.HttpClient]::new($handler)
+            $client.Timeout = [TimeSpan]::FromSeconds(15)
+            $client.MaxResponseContentBufferSize = $Limit
+            $client.DefaultRequestHeaders.UserAgent.ParseAdd('Spurwerk-Depot (+https://github.com/Spurwerk-HQ/Spurwerk-Depot)')
+            return $client
+          }
+
+          $http = New-MetadataClient 4MB
+          $webSys = New-MetadataClient 5MB
 
           function Read-Metadata($Uri) {
-            $http.GetStringAsync($Uri).GetAwaiter().GetResult()
+            $client = if ($Uri -ceq 'https://index.crates.io/we/b-/web-sys') { $webSys } else { $http }
+            $client.GetStringAsync($Uri).GetAwaiter().GetResult()
           }
 
           function Get-StableRelease($Repo, $Prefix) {
@@ -65,55 +72,112 @@ jobs:
             }
           }
 
-          function Test-Registry {
-            $lock = Get-Content Cargo.lock -Raw
+          function Get-RegistryVersions($Name) {
+            $prefix = switch ($Name.Length) {
+              1 { '1' }
+              2 { '2' }
+              3 { "3/$($Name[0])" }
+              default { "$($Name.Substring(0,2))/$($Name.Substring(2,2))" }
+            }
+            $index = Read-Metadata "https://index.crates.io/$prefix/$Name"
+            foreach ($line in ($index.TrimEnd() -split '\n')) {
+              $row = ConvertFrom-Json $line -Depth 20 -AsHashtable
+              if ($row.name -cne $Name -or $row.yanked -isnot [bool]) { throw "Invalid index for $Name." }
+              $version = [semver]$row.vers
+              if ($version.ToString() -cne $row.vers) { throw "Invalid version for $Name." }
+              if (!$row.yanked -and !$version.PreReleaseLabel) { $row }
+            }
+          }
+
+          function Test-CompatibleUpdate([semver]$Locked, $Versions) {
+            foreach ($row in $Versions) {
+              $candidate = [semver]$row.vers
+              if ($candidate -le $Locked -or $candidate.Major -ne $Locked.Major) { continue }
+              if ($Locked.Major -gt 0 -or ($Locked.Minor -gt 0 -and $candidate.Minor -eq $Locked.Minor)) {
+                return $true
+              }
+            }
+            return $false
+          }
+
+          function Get-GalleryExceptions($Packages) {
+            $consumer = @($Packages -cmatch '(?m)^ "fluent-langneg[ "]')
+            $gallery = @($Packages -cmatch '(?m)^ "fluent-bundle[ "]')
+            if ($consumer.Count -eq 1 -and $gallery.Count -eq 1 -and
+                $consumer[0] -cmatch '^name = "fluent-bundle"\r?\nversion = "0\.16\.0"' -and
+                $gallery[0] -cmatch '^name = "spwk-depot-gallery"') {
+              return @{ 'fluent-langneg@0.13.1' = '0.14.2' }
+            }
+            return @{}
+          }
+
+          function Test-LockedPackages($Path, $DriverExceptions) {
+            $lock = Get-Content -LiteralPath $Path -Raw
             $packages = $lock -csplit '(?m)^\[\[package\]\]\r?\n'
-            $pattern = '^name = "([a-z0-9][a-z0-9_-]{0,63})"\r?\nversion = "([0-9]+\.[0-9]+\.[0-9]+)"\r?\n' +
-              'source = "registry\+https://github\.com/rust-lang/crates\.io-index"\r?\nchecksum = "([0-9a-f]{64})"'
             if ($packages[0] -cnotmatch '(?m)^version = 4\r?$') { throw 'Unexpected lockfile format.' }
-            $consumer = @($packages -cmatch '(?m)^ "fluent-langneg[ "]')
-            $gallery = @($packages -cmatch '(?m)^ "fluent-bundle[ "]')
-            $galleryOnly = $consumer.Count -eq 1 -and $gallery.Count -eq 1 -and
-              $consumer[0] -cmatch '^name = "fluent-bundle"\r?\nversion = "0\.16\.0"' -and
-              $gallery[0] -cmatch '^name = "spwk-depot-gallery"'
+            $version = '[0-9]+\.[0-9]+\.[0-9]+'
+            if ($null -eq $DriverExceptions) {
+              $local = '^name = "spwk-depot-'
+              $exceptions = Get-GalleryExceptions $packages
+            } else {
+              $local = '^name = "depot-i0-driver-review"\r?\nversion = "0\.1\.0"'
+              $version += '(?:\+[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?'
+              $exceptions = $DriverExceptions
+            }
+            $pattern = '^name = "([a-z0-9][a-z0-9_-]{0,63})"\r?\nversion = "(' + $version + ')"\r?\n' +
+              'source = "registry\+https://github\.com/rust-lang/crates\.io-index"\r?\nchecksum = "([0-9a-f]{64})"'
             $count = 0
             foreach ($package in $packages | Select-Object -Skip 1) {
-              if ($package -cmatch '^name = "spwk-depot-' -and $package -cnotmatch '(?m)^source\s*=') { continue }
+              if ($package -cmatch $local -and $package -cnotmatch '(?m)^source\s*=') { continue }
               if ($package -cnotmatch $pattern -or $Matches[1].StartsWith('spwk-')) { throw 'Unexpected lock entry.' }
               $name, $locked, $checksum = $Matches[1], $Matches[2], $Matches[3]
-              $prefix = switch ($name.Length) {
-                1 { '1' }
-                2 { '2' }
-                3 { "3/$($name[0])" }
-                default { "$($name.Substring(0,2))/$($name.Substring(2,2))" }
-              }
-              $index = Read-Metadata "https://index.crates.io/$prefix/$name"
-              $versions = foreach ($line in ($index.TrimEnd() -split '\n')) {
-                $row = ConvertFrom-Json $line -Depth 20 -AsHashtable
-                if ($row.name -cne $name -or $row.yanked -isnot [bool]) { throw "Invalid index for $name." }
-                $version = [semver]$row.vers
-                if ($version.ToString() -cne $row.vers) { throw "Invalid version for $name." }
-                if (!$row.yanked -and !$version.PreReleaseLabel) { $row }
-              }
+              $versions = @(Get-RegistryVersions $name)
               $count++
               $active = @($versions | Where-Object vers -CEQ $locked)
               if ($active.Count -ne 1 -or $active[0].cksum -cne $checksum) {
-                $review.Add("$name $locked unavailable, yanked or checksum changed.")
+                $review.Add("$Path - $name $locked unavailable, yanked or checksum changed.")
                 continue
               }
               $latest = ($versions | Sort-Object { [semver]$_.vers } -Descending -Top 1).vers
-              if ($name -ceq 'fluent-langneg' -and $locked -ceq '0.13.1' -and $latest -ceq '0.14.2' -and
-                  !($versions | Where-Object { $_.vers -match '^0\.13\.' -and [semver]$_.vers -gt [semver]$locked }) -and
-                  $galleryOnly) {
-                Write-Output 'I0 gallery exception for fluent-langneg 0.13.1 applies.'
+              $key = "$name@$locked"
+              if ($exceptions.ContainsKey($key)) {
+                if ($latest -cne $exceptions[$key] -or (Test-CompatibleUpdate $locked $versions)) {
+                  $review.Add("$Path - review the exception for $key, upstream $latest.")
+                } else {
+                  Write-Output "$Path - I0 exception for $key applies."
+                }
               } elseif ($locked -cne $latest) {
-                $review.Add("$name $locked, upstream $latest.")
+                $review.Add("$Path - $name $locked, upstream $latest.")
               }
             }
             if (!$count -or $count -ne [regex]::Matches($lock, '(?m)^checksum = ').Count) {
-              $review.Add('Incomplete registry coverage.')
+              $review.Add("$Path - incomplete registry coverage.")
             }
-            Write-Output "Checked $count registry pins."
+            Write-Output "$Path - checked $count registry pins."
+          }
+
+          function Test-Registry {
+            Test-LockedPackages 'Cargo.lock'
+            $driverLock = 'crates/postgres-check/driver/Cargo.lock'
+            $digest = '3589757DB8BCB6CEA3CCB1F7338C46AA0780427397038C53F3B556E42C8967B4'
+            if ((Get-FileHash -LiteralPath $driverLock -Algorithm SHA256).Hash -cne $digest) {
+              throw 'The I0 driver lock has changed. Review the graph and exceptions.'
+            }
+            Test-LockedPackages $driverLock @{
+              'fallible-iterator@0.2.0' = '0.3.0'
+              'lock_api@0.4.14' = '0.5.0'
+              'parking_lot@0.12.5' = '0.13.0'
+              'parking_lot_core@0.9.12' = '0.10.0'
+              'phf@0.13.1' = '0.14.0'
+              'phf_shared@0.13.1' = '0.14.0'
+              'libredox@0.1.25' = '0.2.2'
+              'redox_syscall@0.5.18' = '0.10.0'
+              'wasi@0.11.1+wasi-snapshot-preview1' = '0.14.7+wasi-0.2.4'
+              'wasip2@1.0.4+wasi-0.2.12' = '2.0.2+wasi-0.2.12'
+              'windows-link@0.2.1' = '0.101.0'
+              'windows-sys@0.61.2' = '0.101.0'
+              'wit-bindgen@0.57.1' = '0.64.1'
+            }
           }
 
           function Test-WorkflowInputs {
@@ -197,6 +261,7 @@ jobs:
             $review.Add('Version evidence incomplete. Check the metadata sources and local pin formats.')
             throw
           } finally {
+            $webSys.Dispose()
             $http.Dispose()
             if ($review.Count) {
               $review | ForEach-Object { "- $_" } | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY

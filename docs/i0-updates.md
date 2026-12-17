@@ -16,10 +16,11 @@ missed check manually. A missing result leaves the review open.
 
 The job grants only read access to repository contents. The pinned checkout discards its
 credentials. The PowerShell step reads the checked-out pins and requests public HTTPS
-metadata anonymously. It follows no redirects. Each response has a 15-second timeout,
-a [4 MiB buffer limit](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.maxresponsecontentbuffersize?view=net-10.0)
-and a [JSON depth limit](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/convertfrom-json?view=powershell-7.6)
-of 20 where applicable. No project code runs, no package or image is installed and no
+metadata anonymously. It follows no redirects. Each request has a 15-second timeout.
+The [response buffer limit](https://learn.microsoft.com/en-us/dotnet/api/system.net.http.httpclient.maxresponsecontentbuffersize?view=net-10.0)
+is 4 MiB, with 5 MiB only for the [web-sys index](https://index.crates.io/we/b-/web-sys).
+The [JSON depth limit](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/convertfrom-json?view=powershell-7.6)
+is 20 where applicable. No project code runs, no package or image is installed and no
 repository changes, pull requests or issues are created.
 
 Read the [job summary](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary)
@@ -62,6 +63,35 @@ Twenty temporary offline cases passed with synthetic metadata. Two covered curre
 and an additional public crate. Eighteen required failure, including changed digests,
 a yanked transitive package, a newer compatible Fluent release, an extra consumer,
 an expired compiler exception, a changed Action target, missing arm64 and unavailable data.
+
+### PostgreSQL driver and workspace checks
+
+Corrected 2026-12-17. The initial check covered only the main workspace. The separate
+[driver lock file](../crates/postgres-check/driver/Cargo.lock) also requires daily review.
+Its first registry check exceeded the 4 MiB limit on the `web-sys` index. The server
+reported 4,541,522 bytes. The larger buffer applies only to that exact URL.
+
+On 17 December 2026 a standalone PowerShell 7.6.9 test used the same registry functions
+as the workflow. The [sparse index](https://doc.rust-lang.org/cargo/reference/registry-index.html)
+confirmed the versions and checksums of all 31 main workspace and 82 driver registry
+entries. None was yanked. The main workspace needed only the gallery exception.
+The 13 [driver exceptions](i0-driver.md#build-01-version-exceptions) apply only to the
+driver lock file with the [reviewed SHA-256](i0-driver.md#source-and-dependency-checks).
+The check includes packages for inactive targets. It matches each version string
+exactly, including the [build metadata](https://semver.org/spec/v2.0.0.html) of both
+`wasi` entries and `wasip2`.
+
+A change to the driver lock file, a changed latest stable release or a newer
+[Cargo-compatible release](https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#default-requirements)
+requires review. The compatibility check uses the first non-zero version component.
+It does not resolve the manifests or verify enabled features. Recheck the graphs
+and retire the exceptions by the end of I0.
+
+Twenty further offline cases passed with synthetic metadata. Three accepted the
+reviewed pins, including a case with a pre-release and a yanked update. Seventeen
+required failure, including changed lock bytes, altered checksums or build metadata,
+a yanked pin, a compatible update below the latest stable release and a driver
+exception applied to the main workspace.
 
 ## Outstanding evidence
 

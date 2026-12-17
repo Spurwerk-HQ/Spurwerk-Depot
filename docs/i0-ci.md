@@ -54,6 +54,13 @@ full x86-64 checks. Both jobs exercise single-binary images and the socket-only
 and native architecture of the local image before starting the database.
 Record the first hosted result separately from the Windows cross-build evidence.
 
+For the [Rust driver](i0-driver.md#repeatable-driver-check), check the approved
+lock digest, lint the musl test target and build it with the matching native
+architecture. Select exactly one test executable from [Cargo JSON output](https://doc.rust-lang.org/cargo/reference/external-tools.html#compiler-messages).
+Run the seven guard tests on the host. Execute the ignored transaction case
+only in a dedicated container for each engine. Demand the independent psql
+balance before running the normal profiles in a different cluster.
+
 The [cross-host comparison](i0-reproducibility.md#cross-host-comparison)
 compares both probe targets on independent builders. Only the comparison
 job receives their digests. It needs no checkout, token permissions, external
