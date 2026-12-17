@@ -152,6 +152,31 @@ The unused Unicode allowance warning remained visible.
 | `--grid-250` | grid-250 | 1 | 0 |
 | `--over-limit` | over-limit | 0 | 1 |
 
+### Single-input measurements
+
+On 17 December 2026 [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50134722980/job/154591079844)
+and [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50134722980/job/154591080668)
+at `f69c0b2` each completed five Docker jobs within the 120-second limit
+per file. Both hosts returned four previews and both expected refusals.
+Each line includes synthetic generation. The host deadline also covers
+startup and termination outside the worker's own elapsed time.
+
+| Host | Input | Elapsed (µs) | CPU (µs) | Peak (bytes) |
+|---|---|---:|---:|---:|
+| amd64 | heic | 26,439 | 55,227 | 4,595,712 |
+| amd64 | avif | 31,880 | 60,276 | 4,321,280 |
+| amd64 | grid-200 | 57,976,904 | 57,987,058 | 14,635,008 |
+| amd64 | grid-250 | 72,198,064 | 72,187,085 | 17,539,072 |
+| amd64 | over-limit | 984,157 | 1,013,048 | 6,692,864 |
+| arm64 | heic | 34,423 | 50,040 | 4,116,480 |
+| arm64 | avif | 43,893 | 61,514 | 4,100,096 |
+| arm64 | grid-200 | 69,788,780 | 69,779,668 | 14,028,800 |
+| arm64 | grid-250 | 86,949,887 | 86,925,658 | 16,879,616 |
+| arm64 | over-limit | 1,327,217 | 1,341,780 | 6,258,688 |
+
+The two largest inputs use [tiled images](#limits-of-this-evidence).
+Their memory peaks do not predict the cost of a full canvas allocation.
+
 ### Batch baseline
 
 The first measurements below covered all five files in one process. They
