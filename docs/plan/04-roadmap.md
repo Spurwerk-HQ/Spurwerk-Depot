@@ -112,7 +112,7 @@ only. Leave the source files untouched. Do not select a production codec in this
 2. Compare compression effort settings with JPEG reconstruction enabled. Reconstruct each
    candidate immediately and compare the entire file byte for byte with the upload. Count a
    saving only when the complete stored representation is smaller and the comparison passes.
-   On refusal, mismatch, interruption, exceeded limits or no saving, count the unchanged
+   On [refusal](../i0-jxl.md#refusal-and-interruption), mismatch, interruption, exceeded limits or no saving, count the unchanged
    original. Never strip data or fall back to a lossy encode.
 3. On Linux amd64 and arm64 measure total bytes after within-inventory deduplication, including
    reconstruction data and storage overhead. Report accepted and skipped bytes and files by

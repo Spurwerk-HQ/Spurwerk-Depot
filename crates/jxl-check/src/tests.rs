@@ -105,3 +105,38 @@ fn accepts_only_the_fixed_backup_operation() {
         assert_eq!(output.as_slice(), b"");
     }
 }
+
+#[test]
+fn accepts_only_the_fixed_retention_experiment() {
+    let mode = "--retention";
+    let argument = OsString::from(mode);
+    assert!(Request::parse([argument].into_iter()).is_ok());
+    let mut output = Vec::new();
+    assert!(super::run([mode, "extra"].map(OsString::from).into_iter(), &mut output).is_err());
+    assert_eq!(output.as_slice(), b"");
+}
+
+#[test]
+fn the_extended_control_changes_only_the_frame_marker_and_sample_precision() {
+    let mut baseline = super::fixture::tiny().unwrap();
+    let extended = super::fixture::extended().unwrap();
+    assert_eq!(baseline.len(), 139);
+    let at = baseline.windows(2).position(|w| w == [0xff, 0xc0]).unwrap();
+    assert_eq!(&baseline[at..at + 5], &[0xff, 0xc0, 0, 11, 8]);
+    baseline[at + 1] = 0xc1;
+    baseline[at + 4] = 12;
+    assert_eq!(baseline, extended);
+}
+
+#[test]
+fn counts_only_the_cancelled_import_as_eligible_without_credit_for_savings() {
+    use spwk_depot_media_study::api::Outcome;
+
+    let report = super::report::retained(&[1; 139], &[2; 1_896]).unwrap();
+    assert_eq!(report.collection.files(), 2);
+    assert_eq!(report.collection.stored().0, 2_035);
+    assert_eq!(report.collection.saved().0, 0);
+    assert_eq!(report.eligible, report.totals(Outcome::Interrupted));
+    assert_eq!(report.eligible.original().0, 1_896);
+    assert_eq!(report.totals(Outcome::Unsupported).stored().0, 139);
+}

@@ -12,6 +12,7 @@ pub(super) enum Request {
     Study(Effort),
     Original,
     Backup,
+    Retention,
 }
 
 impl Request {
@@ -22,6 +23,7 @@ impl Request {
             (Some("9"), None) => Ok(Self::Study(Effort::Nine)),
             (Some("--thumbnail-original"), None) => Ok(Self::Original),
             (Some("--thumbnail-backup"), None) => Ok(Self::Backup),
+            (Some("--retention"), None) => Ok(Self::Retention),
             _ => Err("expected one JPEG trial operation".into()),
         }
     }

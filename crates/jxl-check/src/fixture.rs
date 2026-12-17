@@ -22,6 +22,14 @@ pub(super) fn catalogue() -> Trial<Vec<(&'static str, Vec<u8>)>> {
     .collect()
 }
 
+pub(super) fn tiny() -> Trial<Vec<u8>> {
+    jpeg(Case::Tiny)
+}
+
+pub(super) fn extended() -> Trial<Vec<u8>> {
+    jpeg(Case::Extended)
+}
+
 pub(super) fn thumbnail() -> Trial<Vec<u8>> {
     jpeg(Case::Thumbnail)
 }
@@ -29,6 +37,7 @@ pub(super) fn thumbnail() -> Trial<Vec<u8>> {
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Case {
     Tiny,
+    Extended,
     Dark,
     Detail,
     Progressive,
@@ -40,7 +49,7 @@ enum Case {
 
 fn jpeg(case: Case) -> Trial<Vec<u8>> {
     let side: u16 = match case {
-        Case::Tiny => 8,
+        Case::Tiny | Case::Extended => 8,
         Case::Noise => 1024,
         Case::Detail
         | Case::Progressive
@@ -62,12 +71,19 @@ fn jpeg(case: Case) -> Trial<Vec<u8>> {
     file.extend([0xff, 0xdb, 0, 67, 0, 16]);
     let quantisation = if case == Case::Noise { 1 } else { 2 };
     file.extend([quantisation; 63]);
-    let frame = if case == Case::Progressive {
-        0xc2
-    } else {
-        0xc0
+    // T.81 B.2.2. Twelve-bit sequential data requires the extended frame header.
+    let (frame, precision) = match case {
+        Case::Extended => (0xc1, 12),
+        Case::Progressive => (0xc2, 8),
+        Case::Tiny
+        | Case::Dark
+        | Case::Detail
+        | Case::Metadata
+        | Case::Trailer
+        | Case::Thumbnail
+        | Case::Noise => (0xc0, 8),
     };
-    file.extend([0xff, frame, 0, 11, 8]);
+    file.extend([0xff, frame, 0, 11, precision]);
     file.extend(side.to_be_bytes());
     file.extend(side.to_be_bytes());
     file.extend([1, 1, 0x11, 0]);
@@ -153,7 +169,7 @@ fn scan(file: &mut Vec<u8>, case: Case, blocks: u16, first: u8, last: u8) {
                 }
             }
             if last != 0 {
-                if !matches!(case, Case::Tiny | Case::Dark) {
+                if !matches!(case, Case::Tiny | Case::Extended | Case::Dark) {
                     // Alternate +48 and -48 at zig-zag index 16.
                     bits.coefficient(if block.is_multiple_of(2) { 0x30 } else { 0x0f });
                 }

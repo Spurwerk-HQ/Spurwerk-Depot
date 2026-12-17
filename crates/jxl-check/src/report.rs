@@ -59,6 +59,26 @@ pub(super) fn summarise(files: &[Files]) -> Trial<Report> {
     Ok(api::evaluate(&samples, LIMITS)?)
 }
 
+pub(super) fn retained(unsupported: &[u8], interrupted: &[u8]) -> Trial<Report> {
+    let samples = [
+        Sample {
+            inventory: INVENTORY,
+            fixture: FixtureId(1),
+            original: unsupported,
+            attempt: Attempt::Unsupported,
+            measurements: None,
+        },
+        Sample {
+            inventory: INVENTORY,
+            fixture: FixtureId(2),
+            original: interrupted,
+            attempt: Attempt::Interrupted,
+            measurements: None,
+        },
+    ];
+    Ok(api::evaluate(&samples, LIMITS)?)
+}
+
 pub(super) fn write(out: &mut impl Write, report: &Report) -> Trial {
     for (name, totals) in [
         ("eligible", report.eligible),
@@ -67,6 +87,8 @@ pub(super) fn write(out: &mut impl Write, report: &Report) -> Trial {
         ("no-saving", report.totals(Outcome::NoSaving)),
         ("mismatch", report.totals(Outcome::Mismatch)),
         ("control", report.totals(Outcome::Control)),
+        ("unsupported", report.totals(Outcome::Unsupported)),
+        ("interrupted", report.totals(Outcome::Interrupted)),
     ] {
         writeln!(
             out,

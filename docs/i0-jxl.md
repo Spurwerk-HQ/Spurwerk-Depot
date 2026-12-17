@@ -278,10 +278,35 @@ tmpfs was 2,863,104 bytes at efforts 5 and 7 and 2,850,816 bytes at 9. This snap
 excludes other memory, transient codec allocations and persistent storage overhead.
 
 The [standalone recovery check](i0-jxl-restore.md) stages one candidate in a fresh
-image with only the decoder. It uses the same libjxl revision as the encoder trial.
+image with only the decoder. The [independent decoder](i0-independent-jxl.md)
+also recovered the thumbnail on both native architectures.
+
+## Refusal and interruption
+
+Use `/probe --retention` in a fresh [networkless worker](#reproducing-the-pilot).
+Run the [fixed cases](../crates/jxl-check/src/retention.rs) separately from the eight
+measurements. The baseline uses effort 9 and must recover the 139-byte, 8 × 8 image
+exactly before any expected refusal can count.
+
+- The extended sequential control uses 12-bit samples and the corresponding frame
+  marker. Only those two bytes differ from the 8-bit baseline. Both use a constant
+  block, an 8-bit quantisation table and Huffman coding. Checked on 17 December 2026
+  against [T.81 §§B.2.2, B.2.4.1 and F.1.5](https://www.w3.org/Graphics/JPEG/itu-t81.pdf).
+  The pinned [libjxl reconstruction reader](https://github.com/libjxl/libjxl/blob/v0.13.0/lib/jxl/jpeg/enc_jpeg_data_reader.cc#L75-L80)
+  accepts only 8-bit precision. Require the [encoder's specific failure](https://github.com/libjxl/libjxl/blob/v0.13.0/tools/cjxl_main.cc#L1220-L1224)
+  with exit 1 and no candidate file. Other tool failures fail the test.
+- For the 1,896-byte thumbnail stop after a successful, smaller encode. Discard that
+  candidate before any reconstruction. This exercises cancellation at a defined
+  boundary. It makes no claim about crash recovery after a power loss.
+
+For each control read back the read-only staged original, verify every byte, then remove
+only those test files and require an empty directory. On local Linux amd64 Docker
+29.10.2 all 2,035 bytes were preserved. The unsupported file stayed outside the
+eligible set. The interrupted file remained eligible with zero saving. The worker
+emitted accounting results only. Neither control alters the eight-file totals.
 
 **Keep original storage.** These synthetic samples cannot predict savings for a
 photographic collection. Test representative noisy scenes, lettering, colour, ICC,
-unsupported profiles, interruption and production limits. Measure persistent allocation,
-validate both hashes, exercise corruption and independent decoding, verify access rules
-and restore an isolated backup before any adoption decision.
+additional unsupported profiles, abrupt process loss and production limits. Measure
+persistent allocation, verify deployed access rules and restore an authenticated
+service backup before any adoption decision.

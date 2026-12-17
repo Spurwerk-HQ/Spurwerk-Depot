@@ -166,6 +166,15 @@ jobs:
                 throw "Unexpected JPEG study results at effort $effort."
               }
             }
+            $controls = docker --host $socket run @limits $id /probe --retention
+            if ($LASTEXITCODE -ne 0) { throw 'Retention experiment failed.' }
+            if ($controls -cnotcontains 'collection files=2 original=2035 stored=2035 saved=0' -or
+                $controls -cnotcontains 'eligible files=1 original=1896 stored=1896 saved=0' -or
+                $controls -cnotcontains 'unsupported files=1 original=139 stored=139 saved=0' -or
+                $controls -cnotcontains 'interrupted files=1 original=1896 stored=1896 saved=0') {
+              throw "Original retention failed on $platform."
+            }
+            Write-Output "Retained both originals on $platform, 2035 unchanged bytes."
             $original = "$env:RUNNER_TEMP/thumbnail.jpg"
             $candidate = "$env:RUNNER_TEMP/thumbnail.jxl"
             docker --host $socket run @limits $id /probe --thumbnail-original > $original

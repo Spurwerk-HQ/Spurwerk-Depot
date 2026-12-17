@@ -4,8 +4,8 @@
 //! Serial codec invocations on fixed inputs in the ephemeral worker.
 
 use std::fs;
-use std::path::Path;
-use std::process::Command;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
 use std::time::{Duration, Instant};
 
 use crate::Trial;
@@ -59,12 +59,15 @@ pub(super) struct Observations {
     pub(super) staging_bytes: u64,
 }
 
-fn invoke(directory: &Path, binary: &str, args: &[&str]) -> Trial {
-    let result = Command::new(binary)
+fn invoke(directory: &Path, binary: &str, args: &[&str]) -> Trial<Output> {
+    Ok(Command::new(binary)
         .env_clear()
         .current_dir(directory)
         .args(args)
-        .output()?;
+        .output()?)
+}
+
+pub(super) fn require_success(binary: &str, result: &Output) -> Trial {
     if !result.status.success() {
         return Err(format!(
             "{binary} exited with {}: {}",
@@ -76,25 +79,23 @@ fn invoke(directory: &Path, binary: &str, args: &[&str]) -> Trial {
     Ok(())
 }
 
-pub(super) fn run(
-    name: &'static str,
-    original: Vec<u8>,
-    effort: Effort,
-) -> Trial<(Files, Observations)> {
+pub(super) fn stage(name: &'static str, original: &[u8]) -> Trial<PathBuf> {
     if !cfg!(target_os = "linux") || !original.starts_with(&[0xff, 0xd8]) {
         return Err("expected a synthetic JPEG on Linux".into());
     }
     let directory = Path::new("/work").join(name);
     fs::create_dir(&directory)?;
     let input = directory.join("input.jpg");
-    let payload = directory.join("trial.jxl");
-    fs::write(&input, &original)?;
+    fs::write(&input, original)?;
     let mut permissions = fs::metadata(&input)?.permissions();
     permissions.set_readonly(true);
     fs::set_permissions(&input, permissions)?;
-    let start = Instant::now();
+    Ok(directory)
+}
+
+pub(super) fn encode(directory: &Path, effort: Effort) -> Trial<Output> {
     invoke(
-        &directory,
+        directory,
         "/cjxl",
         &[
             "--lossless_jpeg=1",
@@ -105,7 +106,19 @@ pub(super) fn run(
             "input.jpg",
             "trial.jxl",
         ],
-    )?;
+    )
+}
+
+pub(super) fn run(
+    name: &'static str,
+    original: Vec<u8>,
+    effort: Effort,
+) -> Trial<(Files, Observations)> {
+    let directory = stage(name, &original)?;
+    let input = directory.join("input.jpg");
+    let payload = directory.join("trial.jxl");
+    let start = Instant::now();
+    require_success("/cjxl", &encode(&directory, effort)?)?;
     let encoded = fs::read(&payload)?;
     let restored = reconstruct(&directory)?;
     if fs::read(&input)? != original {
@@ -151,7 +164,7 @@ fn replay(encoded: &[u8], expected: &[u8]) -> Trial<Duration> {
 }
 
 fn reconstruct(directory: &Path) -> Trial<Vec<u8>> {
-    invoke(
+    let result = invoke(
         directory,
         "/djxl",
         &[
@@ -161,5 +174,6 @@ fn reconstruct(directory: &Path) -> Trial<Vec<u8>> {
             RESTORED,
         ],
     )?;
+    require_success("/djxl", &result)?;
     Ok(fs::read(directory.join(RESTORED))?)
 }

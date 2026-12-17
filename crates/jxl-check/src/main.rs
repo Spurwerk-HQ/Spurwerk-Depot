@@ -8,6 +8,7 @@ mod fixture;
 mod measure;
 mod report;
 mod request;
+mod retention;
 #[cfg(test)]
 mod tests;
 
@@ -31,6 +32,7 @@ fn main() -> Trial {
 fn run(args: impl Iterator<Item = OsString>, out: &mut impl Write) -> Trial {
     match Request::parse(args)? {
         Request::Study(effort) => study(effort, out),
+        Request::Retention => retention::run(out),
         Request::Original => Ok(out.write_all(&fixture::thumbnail()?)?),
         Request::Backup => {
             let (file, _) = codec::run("thumbnail", fixture::thumbnail()?, Effort::Nine)?;
