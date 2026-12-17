@@ -166,3 +166,14 @@ fn refuses_additional_gallery_records_and_modified_worker_reports() {
         assert!(run::verify(Role::Preview, &changed).is_err());
     }
 }
+
+#[test]
+fn refuses_oversized_manifest_and_config_streams() {
+    let limit = super::MAX_MEMBER_BYTES;
+    let input = |size| std::io::Read::take(std::io::repeat(0), size);
+    assert!(super::bounded_member(input(0)).is_err());
+    assert!(super::bounded_member(input(limit)).is_ok());
+    let mut large = input(limit * 2);
+    assert!(super::bounded_member(&mut large).is_err());
+    assert_eq!(large.limit(), limit - 1);
+}

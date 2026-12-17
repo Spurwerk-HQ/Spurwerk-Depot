@@ -15,7 +15,7 @@ use crate::CheckResult;
 pub(super) const IMAGE: &str = include_str!("../../../postgres-check/postgres-image.txt");
 const MAX_ARCHIVE_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_PUBLIC_BYTES: usize = 4096;
-const MAX_CONFIG_BYTES: usize = 64 * 1024;
+pub(super) const MAX_MEMBER_BYTES: u64 = 64 * 1024;
 const PACKAGE_VERSION: &str = include_str!("../../../postgres-check/openssl-version.txt");
 
 pub(super) struct Tool(String);
@@ -178,10 +178,7 @@ impl Tool {
     }
 
     pub(super) fn sha256(&self, path: &Path) -> CheckResult<String> {
-        let metadata = path.symlink_metadata()?;
-        if !metadata.is_file() || !(1..=MAX_ARCHIVE_BYTES).contains(&metadata.len()) {
-            return Err("expected a bounded synthetic archive".into());
-        }
+        require_archive(path)?;
         let output = self
             .command()
             .args(["dgst", "-sha256", "-binary"])
@@ -194,11 +191,19 @@ impl Tool {
     }
 
     pub(super) fn hash_bytes(&self, data: &[u8]) -> CheckResult<String> {
-        if !(1..=MAX_CONFIG_BYTES).contains(&data.len()) {
+        if !(1..=MAX_MEMBER_BYTES).contains(&u64::try_from(data.len())?) {
             return Err("expected a bounded image configuration".into());
         }
         digest(&self.pipe(&["dgst", "-sha256", "-binary"], data)?)
     }
+}
+
+pub(super) fn require_archive(path: &Path) -> CheckResult {
+    let metadata = path.symlink_metadata()?;
+    if !metadata.is_file() || !(1..=MAX_ARCHIVE_BYTES).contains(&metadata.len()) {
+        return Err("expected a bounded synthetic archive".into());
+    }
+    Ok(())
 }
 
 fn digest(bytes: &[u8]) -> CheckResult<String> {

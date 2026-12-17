@@ -9,12 +9,14 @@ mod run;
 mod tests;
 
 use std::fs::File;
+use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{self, Command};
+use std::process::{self, Command, Stdio};
 use std::time::SystemTime;
 
 use identity::Identity;
 
+use super::tool::{MAX_MEMBER_BYTES, require_archive};
 use super::{Engine, Tool, checked, docker, platform};
 use crate::CheckResult;
 
@@ -124,6 +126,7 @@ fn inspect(engine: Engine, identity: &Identity, id: &str) -> CheckResult {
 }
 
 fn verify_archive(identity: &Identity, path: &Path, tool: &Tool) -> CheckResult<String> {
+    require_archive(path)?;
     let manifest = read_member(path, "manifest.json")?;
     let member = identity.config_member(str::from_utf8(&manifest)?)?;
     let config = read_member(path, &member)?;
@@ -136,16 +139,33 @@ fn verify_archive(identity: &Identity, path: &Path, tool: &Tool) -> CheckResult<
 }
 
 fn read_member(path: &Path, member: &str) -> CheckResult<Vec<u8>> {
-    let output = Command::new("tar")
+    let mut child = Command::new("tar")
         .arg("-xOf")
         .arg(path)
         .arg("--")
         .arg(member)
-        .output()?;
-    if !output.status.success() {
-        return Err(format!("cannot read {member} from saved archive: {}", output.status).into());
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let result = child
+        .stdout
+        .take()
+        .ok_or_else(|| "missing tar output".into())
+        .and_then(bounded_member);
+    let status = child.wait()?;
+    if !status.success() {
+        return Err(format!("cannot read {member} from saved archive: {status}").into());
     }
-    Ok(output.stdout)
+    result
+}
+
+fn bounded_member(input: impl Read) -> CheckResult<Vec<u8>> {
+    let mut bytes = Vec::new();
+    let size = input.take(MAX_MEMBER_BYTES + 1).read_to_end(&mut bytes)?;
+    if !(1..=MAX_MEMBER_BYTES).contains(&u64::try_from(size)?) {
+        return Err("expected a bounded image metadata member".into());
+    }
+    Ok(bytes)
 }
 
 fn tag_exists(engine: Engine, tag: &str) -> CheckResult<bool> {

@@ -140,15 +140,48 @@ impl Verdict {
     }
 
     fn check(self, code: Option<i32>, stdout: &[u8], stderr: &[u8]) -> CheckResult {
-        let (expected, line): (_, &[u8]) = match self {
-            Self::Verified => (0, b"Signature Verified Successfully\n"),
-            Self::Rejected => (1, b"Signature Verification Failure\n"),
+        let (expected, line, diagnostic): (_, &[u8], _) = match self {
+            Self::Verified => (0, b"Signature Verified Successfully\n", stderr.is_empty()),
+            Self::Rejected => (
+                1,
+                b"Signature Verification Failure\n",
+                provider_refusal(stderr),
+            ),
         };
-        if code != Some(expected) || stdout != line || !stderr.is_empty() {
-            return Err("unexpected offline signature verdict".into());
+        if code != Some(expected) || stdout != line || !diagnostic {
+            return Err(format!(
+                "unexpected offline signature verdict (status {code:?}, expected output {}, expected diagnostic {diagnostic}, stderr bytes {})",
+                stdout == line, stderr.len()
+            ).into());
         }
         Ok(())
     }
+}
+
+// OpenSSL 3.5.10 reports EVP_R_PROVIDER_SIGNATURE_FAILURE with the thread ID and source location.
+fn provider_refusal(stderr: &[u8]) -> bool {
+    let Some(line) = str::from_utf8(stderr)
+        .ok()
+        .and_then(|text| text.strip_suffix('\n'))
+    else {
+        return false;
+    };
+    let mut fields = line.split(':');
+    let thread = fields.next().unwrap_or_default();
+    thread.len() == 16
+        && thread.bytes().all(|byte| byte.is_ascii_hexdigit())
+        && fields.next() == Some("error")
+        && fields.next() == Some("030000EA")
+        && fields.next() == Some("digital envelope routines")
+        && fields.next() == Some("EVP_DigestVerify")
+        && fields.next() == Some("provider signature failure")
+        && fields
+            .next()
+            .is_some_and(|path| !path.contains('\n') && path.ends_with("crypto/evp/m_sigver.c"))
+        && fields
+            .next()
+            .is_some_and(|number| number.parse::<u32>().is_ok_and(|value| value > 0))
+        && fields.eq(["ML-DSA-44 digest_verify", ""])
 }
 
 #[cfg(test)]
@@ -188,14 +221,34 @@ mod tests {
     fn a_tool_error_or_a_surprising_success_cannot_pass_as_a_refusal() {
         let refusal = b"Signature Verification Failure\n";
         let success = b"Signature Verified Successfully\n";
-        assert!(Verdict::Rejected.check(Some(1), refusal, b"").is_ok());
+        let diagnostic = concat!(
+            "0011223344556677:error:030000EA:digital envelope routines:",
+            "EVP_DigestVerify:provider signature failure:../crypto/evp/m_sigver.c:781:",
+            "ML-DSA-44 digest_verify:\n"
+        );
+        let report = diagnostic.as_bytes();
+        assert!(Verdict::Rejected.check(Some(1), refusal, report).is_ok());
+        for other in [
+            diagnostic.replace("030000EA", "03000000"),
+            diagnostic.replace("EVP_DigestVerify", "EVP_DigestSign"),
+            diagnostic.replace("ML-DSA-44", "ML-DSA-65"),
+            diagnostic.repeat(2),
+        ] {
+            assert!(
+                Verdict::Rejected
+                    .check(Some(1), refusal, other.as_bytes())
+                    .is_err()
+            );
+        }
+        assert!(Verdict::Rejected.check(Some(1), refusal, b"").is_err());
+        assert!(Verdict::Verified.check(Some(0), success, report).is_err());
         assert!(Verdict::Verified.check(Some(0), success, b"").is_ok());
         assert!(Verdict::Verified.check(Some(1), refusal, b"").is_err());
         assert!(Verdict::Rejected.check(Some(0), success, b"").is_err());
         assert!(Verdict::Rejected.check(Some(1), b"", b"").is_err());
         assert!(Verdict::Rejected.check(Some(1), refusal, b"error").is_err());
-        assert!(Verdict::Rejected.check(Some(125), refusal, b"").is_err());
-        assert!(Verdict::Rejected.check(None, refusal, b"").is_err());
+        assert!(Verdict::Rejected.check(Some(125), refusal, report).is_err());
+        assert!(Verdict::Rejected.check(None, refusal, report).is_err());
     }
 
     #[test]

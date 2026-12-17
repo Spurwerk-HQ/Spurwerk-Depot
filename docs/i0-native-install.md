@@ -19,14 +19,16 @@ The [native workflow](../.github/workflows/check.yml) builds the two musl
 executables and prepares the local tool image before running
 `cargo run --locked --offline -p spwk-depot-xtask -- offline-images`.
 The [trial](../crates/xtask/src/offline.rs) requires the native Linux runner
-and a local Docker socket and checks rootless mode independently. No archive,
+and a local Docker socket and checks rootless mode independently. Require
+[GitHub-hosted](https://docs.github.com/en/actions/reference/workflows-and-actions/variables)
+execution and the exact two compatibility versions. No archive,
 signature or key goes to a registry, workflow artefact or other host.
 
 ## Archive preparation
 
 1. Start with one local file system tar per role. The only payload in each is
-   the corresponding gallery or worker binary. Use a fresh directory in runner
-   temporary storage. Check [image names](../crates/xtask/src/offline/images.rs)
+   the corresponding gallery or worker binary. Check the 256 MiB limit before
+   copying it into a fresh mode-0700 directory in runner temporary storage. Check [image names](../crates/xtask/src/offline/images.rs)
    for collisions. Use a unique local name per role.
 2. [Import](https://docs.docker.com/reference/cli/docker/image/import/) the
    synthetic seed with numeric user and group 65532 and the exact binary as
@@ -36,7 +38,8 @@ signature or key goes to a registry, workflow artefact or other host.
 3. [Save](https://docs.docker.com/reference/cli/docker/image/save/) each
    named image. Inspect the single manifest entry, tag and configuration
    path. Read only the manifest and the validated configuration member to
-   stdout with the existing runner tar. Recompute the configuration hash and
+   stdout with the existing runner tar. Stop reading each at the first byte
+   beyond 64 KiB. Recompute the configuration hash and
    check the [startup settings](../crates/xtask/src/offline/images/identity.rs).
    Remove only the new local tag and verify its absence before loading.
 
@@ -62,10 +65,15 @@ Require [successful verification](https://docs.openssl.org/3.5/man1/openssl-pkey
 of the original, the exact [signature refusal](https://github.com/openssl/openssl/blob/openssl-3.5.10/apps/pkeyutl.c#L557-L570)
 for a changed listing and a changed signature separately, then success again.
 The [proof checks](../crates/xtask/src/offline/proof.rs) reject tool errors.
+A rejection requires exit code 1, the refusal on standard output and one
+[OpenSSL provider diagnostic](https://github.com/openssl/openssl/blob/openssl-3.5.10/crypto/evp/m_sigver.c#L767-L785)
+for ML-DSA-44 verification. Check its reason code, operation and algorithm.
+An extra error or a silent failure stops installation. A successful check
+requires exit code 0, the success line and empty standard error.
 
 ## Offline installation
 
-Before each engine loads either archive, reconstruct the listing from the two
+Before each individual load, reconstruct the listing from the two
 local archives and require equality with the authenticated bytes. Use
 [Docker load](https://docs.docker.com/reference/cli/docker/image/load/) and
 [rootless Podman load](https://docs.podman.io/en/v4.9.3/markdown/podman-load.1.html)

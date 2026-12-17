@@ -57,10 +57,17 @@ impl Engine {
                 )?
             }
         };
-        match (self, version.as_str()) {
-            (Self::Docker, "29.10.2" | "28.0.4") | (Self::Podman, "6.2.1" | "4.9.3") => Ok(()),
-            _ => Err("unreviewed container engine".into()),
+        if !self.reviewed(&version) {
+            return Err("unreviewed container engine".into());
         }
+        Ok(())
+    }
+
+    fn reviewed(self, version: &str) -> bool {
+        matches!(
+            (self, version),
+            (Self::Docker, "28.0.4") | (Self::Podman, "4.9.3")
+        )
     }
 }
 
@@ -120,8 +127,17 @@ fn runner_temp() -> CheckResult<PathBuf> {
     Ok(root)
 }
 
+fn approved_host(actions: &str, environment: &str) -> bool {
+    actions == "true" && environment == "github-hosted"
+}
+
 pub(super) fn run() -> CheckResult {
-    if !cfg!(target_os = "linux") || env::var("GITHUB_ACTIONS")? != "true" {
+    if !cfg!(target_os = "linux")
+        || !approved_host(
+            &env::var("GITHUB_ACTIONS")?,
+            &env::var("RUNNER_ENVIRONMENT")?,
+        )
+    {
         return Err("offline installation requires the approved Linux CI hosts".into());
     }
     let source = runner_temp()?;
@@ -138,7 +154,16 @@ pub(super) fn run() -> CheckResult {
         return Err("unexpected signing tool platform".into());
     }
     let root = source.join("depot-offline-images");
-    fs::create_dir(&root)?;
+    let directory = fs::DirBuilder::new();
+    #[cfg(unix)]
+    let directory = {
+        use std::os::unix::fs::DirBuilderExt;
+
+        let mut builder = directory;
+        builder.mode(0o700);
+        builder
+    };
+    directory.create(&root)?;
     let result = stage(&source, &root).and_then(|()| isolated(|tool| install(&root, tool)));
     finish(result, cleanup(&root))
 }
@@ -148,9 +173,7 @@ const INPUTS: [&str; 2] = ["gallery.tar", "preview-probe.tar"];
 fn stage(source: &Path, root: &Path) -> CheckResult {
     for name in INPUTS {
         let input = source.join(name);
-        if !input.symlink_metadata()?.is_file() {
-            return Err("expected a regular root file system archive".into());
-        }
+        tool::require_archive(&input)?;
         fs::copy(input, root.join(name))?;
     }
     Ok(())
@@ -182,16 +205,30 @@ fn install(root: &Path, digests: &Tool) -> CheckResult {
         "Verified the offline ML-DSA inventory and rejected both modified inputs."
     )?;
     for engine in [Engine::Docker, Engine::Podman] {
-        let observed = inventory(&archives, digests)?;
-        verify_inventory(&signed, &observed)?;
-        for archive in &archives {
-            archive.exercise(engine)?;
-        }
+        install_pair(
+            &archives,
+            &signed,
+            || inventory(&archives, digests),
+            |archive| archive.exercise(engine),
+        )?;
         writeln!(
             report,
             "Offline {engine:?} installation passed for both roles on {}.",
             platform()?
         )?;
+    }
+    Ok(())
+}
+
+fn install_pair<T>(
+    archives: &[T; 2],
+    signed: &[u8],
+    mut inventory: impl FnMut() -> CheckResult<Vec<u8>>,
+    mut load: impl FnMut(&T) -> CheckResult,
+) -> CheckResult {
+    for archive in archives {
+        verify_inventory(signed, &inventory()?)?;
+        load(archive)?;
     }
     Ok(())
 }

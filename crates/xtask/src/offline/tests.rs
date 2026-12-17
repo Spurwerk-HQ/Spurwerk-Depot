@@ -9,6 +9,35 @@ use super::tool::{approved_packages, public_input, public_output, start_command}
 use super::{Engine, checked, verify_inventory};
 
 #[test]
+fn stops_if_the_second_archive_changes_after_the_first_load() {
+    let signed = b"original";
+    let mut listings = [signed.to_vec(), b"changed".to_vec()].into_iter();
+    let mut installed = Vec::new();
+    let result = super::install_pair(
+        &[1, 2],
+        signed,
+        || Ok(listings.next().unwrap()),
+        |item| {
+            installed.push(*item);
+            Ok(())
+        },
+    );
+    assert!(result.is_err());
+    assert_eq!(installed, [1]);
+}
+
+#[test]
+fn confines_the_trial_to_approved_hosted_engines() {
+    assert!(super::approved_host("true", "github-hosted"));
+    assert!(!super::approved_host("true", "self-hosted"));
+    assert!(!super::approved_host("false", "github-hosted"));
+    assert!(Engine::Docker.reviewed("28.0.4"));
+    assert!(Engine::Podman.reviewed("4.9.3"));
+    assert!(!Engine::Docker.reviewed("29.10.2"));
+    assert!(!Engine::Podman.reviewed("6.2.1"));
+}
+
+#[test]
 fn rejects_mistyped_or_mutated_inventories() {
     let signed = b"gallery\t123\nworker\t456\n";
     assert!(verify_inventory(signed, signed).is_ok());
