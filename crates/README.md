@@ -19,4 +19,4 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [signature-check](signature-check/src/main.rs) | 4 · support | Offline CMS trial with synthetic ML-DSA signers and a fixed inventory |
 | [tls-check](tls-check/src/main.rs) | 4 · support | Loopback TLS 1.3 group, certificate and trust rotation trials |
 | [label-check](label-check/src/main.rs) | 4 · support | Synthetic A4 and roll labels with independent QR and Code 128 readback |
-| [xtask](xtask/src/main.rs) | 4 · support | Local and CI dependency, architecture, source and documentation checks |
+| [xtask](xtask/src/main.rs) | 4 · support | Local and CI dependency, architecture, source, documentation and [offline configuration](xtask/fixtures/compose.i0.json) checks |
