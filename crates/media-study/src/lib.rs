@@ -6,6 +6,7 @@
 pub mod api;
 
 mod attempt;
+mod delivery;
 mod report;
 mod resources;
 mod study;

@@ -9,7 +9,7 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [equipment](equipment/src/lib.rs) | 1 · domain | Individual equipment, vehicle measurements and operating clearances without I/O |
 | [identity-policy](identity-policy/src/lib.rs) | 1 · domain | Confirming additional sign-in methods against a synthetic local account |
 | [preview-policy](preview-policy/src/lib.rs) | 1 · domain | Per-file limits and eligibility of an isolated preview worker |
-| [media-study](media-study/src/lib.rs) | 2 · engine | Reversible JPEG study results and per-inventory storage totals |
+| [media-study](media-study/src/lib.rs) | 2 · engine | Reversible JPEG accounting, per-inventory totals and verified original retrieval |
 | [gallery](gallery/src/main.rs) | 4 · app | Localised offline vehicle inspection with a synthetic record |
 | [postgres-check](postgres-check/src/main.rs) | 4 · support | Socket-only PostgreSQL migration, concurrency, restart and restore trial |
 | [preview-probe](preview-probe/src/main.rs) | 4 · app | Linux cgroup v2 deployment checks for an isolated test worker |

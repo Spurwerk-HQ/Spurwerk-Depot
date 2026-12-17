@@ -120,7 +120,7 @@ only. Leave the source files untouched. Do not select a production codec in this
 4. Keep original type, size and hash as the basis for identity and authorised downloads.
    Check the stored representation separately. Verify byte-exact export without a running Depot
    instance, restore from an isolated backup and repeat with a different decoder or codec
-   version. Detect corruption before delivery. Use local test doubles to verify the website and API
+   version. Detect corruption before delivery. Use [local test doubles](../../crates/media-study/tests/delivery.rs) to verify the website and API
    enforce the same original access controls. Keep metadata out of previews.
 
 [ISO/IEC 18181-1:2024 and 18181-2:2026](https://jpeg.org/jpegxl/workplan.html) and the
