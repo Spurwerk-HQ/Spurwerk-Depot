@@ -3,12 +3,12 @@
 
 //! Disposable, socket-only PostgreSQL test cluster.
 
-use std::process::{Command, Output};
+use std::process::Command;
 
-use super::Trial;
+use super::engine::Engine;
+use super::{Trial, verified};
 
 const DATA: &str = "/var/lib/postgresql/depot";
-const IMAGE: &str = include_str!("../postgres-image.txt");
 const SOCKET: &str = "/var/run/postgresql";
 
 #[derive(Clone, Copy)]
@@ -18,57 +18,24 @@ pub(super) enum ServerAction {
 }
 
 pub(super) struct Cluster {
+    engine: Engine,
     id: String,
 }
 
-fn docker() -> Command {
-    let mut command = Command::new("docker");
-    // Only the local Linux engine is eligible for synthetic tests.
-    let engine = if cfg!(windows) {
-        "npipe:////./pipe/dockerDesktopLinuxEngine"
-    } else {
-        "unix:///var/run/docker.sock"
-    };
-    command.args(["--host", engine]);
-    command
-}
-
-pub(super) fn verified(output: Output) -> Trial<String> {
-    if !output.status.success() {
-        return Err(format!(
-            "{}: {}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr)
-        )
-        .into());
-    }
-    Ok(String::from_utf8(output.stdout)?.trim().to_owned())
-}
-
 impl Cluster {
-    pub(super) fn start() -> Trial<Self> {
-        let id = verified(docker().args([
-            "run", "--pull=never", "--detach", "--rm", "--network=none",
-            "--user=postgres", "--read-only", "--cap-drop=ALL",
-            "--security-opt=no-new-privileges", "--memory=512m", "--memory-swap=512m",
-            "--cpus=1", "--pids-limit=64", "--tmpfs",
-            "/var/lib/postgresql:rw,noexec,nosuid,nodev,size=192m,uid=999,gid=999,mode=0700",
-            "--tmpfs",
-            "/var/run/postgresql:rw,noexec,nosuid,nodev,size=1m,uid=999,gid=999,mode=0700",
-            "--env=HTTP_PROXY=", "--env=http_proxy=", "--env=HTTPS_PROXY=", "--env=https_proxy=",
-            "--env=FTP_PROXY=", "--env=ftp_proxy=", "--env=ALL_PROXY=", "--env=all_proxy=",
-            "--env=NO_PROXY=", "--env=no_proxy=",
-            "--entrypoint=sleep", IMAGE.trim(), "300",
-        ]).output()?)?;
+    pub(super) fn start(engine: Engine) -> Trial<Self> {
+        engine.check_host()?;
+        let id = verified(engine.launch()?.output()?)?;
         if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err("expected a full container ID".into());
         }
-        Ok(Self { id })
+        Ok(Self { engine, id })
     }
 
     pub(super) fn stop(self) -> Trial {
         verified(
-            docker()
+            self.engine
+                .command()
                 .args(["stop", "--timeout", "3", &self.id])
                 .output()?,
         )?;
@@ -76,7 +43,7 @@ impl Cluster {
     }
 
     pub(super) fn command(&self, name: &str) -> Command {
-        let mut command = docker();
+        let mut command = self.engine.command();
         command.args(["exec", "-i", &self.id, name]);
         command
     }

@@ -5,7 +5,7 @@
 
 use super::Trial;
 use super::claims;
-use super::cluster::{self, Cluster, ServerAction};
+use super::cluster::{Cluster, ServerAction};
 
 const BALANCE: &str = "SELECT owned, owned-installed, installed, reserved,
     owned-installed-reserved FROM depot.lot WHERE inventory=1 AND article=2;";
@@ -58,7 +58,7 @@ fn backup(cluster: &Cluster) -> Trial {
     }
     claims::split_lot(cluster)?;
     cluster.expect("inventory", "UPDATE depot.original SET storage_id=101;", "")?;
-    cluster::verified(
+    super::verified(
         cluster
             .command("pg_dump")
             .args([
@@ -74,7 +74,7 @@ fn backup(cluster: &Cluster) -> Trial {
     observer.write("COMMIT;")?;
     observer.finish()?;
     cluster.expect("postgres", "CREATE DATABASE restored;", "")?;
-    cluster::verified(
+    super::verified(
         cluster
             .command("pg_restore")
             .args([

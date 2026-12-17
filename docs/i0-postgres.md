@@ -46,6 +46,25 @@ the native runner before starting either profile.
 | amd64 | `daf0de86e8e4383cbd4ed02785a77d0e86968feb0610c6e928720394a5d1f372` |
 | arm64 v8 | `753a971de9fba819bd67966456a66811da1c5365a14e220f6ae74f85df35184c` |
 
+The [engine selector](../crates/postgres-check/src/engine.rs) accepts only
+`docker` or `podman`. The latter requires a local rootless Linux engine. The
+workflow [saves the native platform](https://docs.docker.com/reference/cli/docker/image/save/)
+from Docker and [loads the archive](https://docs.podman.io/en/v4.9.3/markdown/podman-load.1.html)
+without a second pull. Use the full configuration digest as the local image
+identity with `--pull=never`. After checking each manifest above byte for byte
+against its SHA-256 on 17 December 2026, the configuration SHA-256 values were
+
+| Target | Image configuration SHA-256 |
+|---|---|
+| amd64 | `a74a5e6d9036770350c0f8083ffe5f4b21381453146a1cdde097f41f5572d657` |
+| arm64 | `9dbfaba38a0368181e5bb6189e40ad8d87c66b8901070948c007384ff9313028` |
+
+On local Docker the exported amd64 configuration matched. For Podman disable
+[automatic writable mounts, image volumes and proxy forwarding](https://docs.podman.io/en/v4.9.3/markdown/podman-run.1.html).
+Give the database a separate 64 MiB shared memory filesystem as well as the
+bounded data and socket directories. Do not mount engine sockets, pass an
+external host, publish ports or configure access to another database.
+
 ## Profile rehearsal
 
 The [profile harness](../crates/postgres-check/src/profiles.rs) provisions

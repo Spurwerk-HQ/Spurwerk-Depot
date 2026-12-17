@@ -276,6 +276,22 @@ jobs:
           cargo run --locked --offline -p spwk-depot-postgres-check -- docker
           if ($LASTEXITCODE -ne 0) { throw 'Isolated PostgreSQL trial failed.' }
 
+          if (!(Get-Command podman -CommandType Application -ErrorAction SilentlyContinue)) {
+            Write-Warning 'Podman unavailable. PostgreSQL coverage is limited to Docker.'
+            return
+          }
+          $archive = Join-Path $env:RUNNER_TEMP 'postgres-trial.tar'
+          try {
+            docker --host $engine image save --platform $expected --output $archive $image
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the pinned local image.' }
+            podman --remote=false load --input $archive
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot load the local database image.' }
+          } finally {
+            if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive }
+          }
+          cargo run --locked --offline -p spwk-depot-postgres-check -- podman
+          if ($LASTEXITCODE -ne 0) { throw 'Rootless PostgreSQL trial failed.' }
+
   arm64:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20

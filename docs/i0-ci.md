@@ -110,7 +110,10 @@ also lists both, with PowerShell 7.6.11. GitHub marked that image as a pre-relea
 the review date. Record the actual runner and engine versions for the
 [single-binary checks](i0-containers.md#native-hosted-compatibility-trials).
 The compatibility checks do not install engines or pull runtime images. The PostgreSQL
-trial retains its separate approved pull. JPEG XL tool admission remains subject to
+trial retains its separate approved Docker pull. Stage the platform in
+a temporary local archive for rootless Podman after checking its version
+and host mode. Remove the archive even on failure. The [database trial](i0-postgres.md#hosted-platforms)
+selects only the matching reviewed configuration ID. JPEG XL tool admission remains subject to
 [its own checks](i0-jxl.md#verified-inputs).
 
 ## Negative checks

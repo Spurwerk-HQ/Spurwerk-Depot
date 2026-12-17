@@ -7,7 +7,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdout, Stdio};
 
 use super::Trial;
-use super::cluster::{self, Cluster};
+use super::cluster::Cluster;
 
 pub(super) struct Session {
     child: Child,
@@ -103,7 +103,7 @@ impl Session {
                 _ => {}
             }
         }
-        cluster::verified(output)?;
+        super::verified(output)?;
         Ok(Response::Rows(result.trim().to_owned()))
     }
 }
