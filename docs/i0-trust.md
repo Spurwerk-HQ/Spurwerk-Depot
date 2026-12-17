@@ -68,6 +68,28 @@ Even an owner cannot write financial, warranty or related evidence fields throug
 A maintenance edit cannot change a cost. Revoke one grant during a pending send and check
 that its reads, writes and subscription stop while the second user continues.
 
+## Identity trial
+
+Run `cargo test --locked -p spwk-depot-identity-policy` for the
+[synthetic account cases](../crates/identity-policy/tests/linking.rs) in T07. Each local
+account starts with an independent local sign-in method. The evidence represents the
+output of a trusted verifier. Opaque identifiers denote exact comparisons within one
+fixture. Never pass a browser claim directly to this policy.
+
+A known issuer and subject identify one local account, even if its address changes.
+A new pair with a matching verified address gets a pending proposal and no access.
+Confirm once with a separately verified existing method on that same account. Resolve
+both identities again before recording the link. A second confirmation, disabled method,
+suspended account or mixed issuer fails. Local rights stay on the original account.
+
+Checked [claim stability](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability),
+[verified addresses](https://openid.net/specs/openid-connect-core-1_0.html#StandardClaims),
+[provider validation](https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfigurationValidation)
+and [issuer checks](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.4.2) on 17 December 2026.
+Competing confirmations run in sequence in memory. Issuer configuration, protocol verification,
+freshness, invitations, database uniqueness, session revocation and role enforcement still
+need their own checks. No external provider, real address or credential is used.
+
 ## Data flows and approvals
 
 [Development rules](development.md#dependencies-and-trust) require owner approval before
