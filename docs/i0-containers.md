@@ -178,6 +178,13 @@ this requests the container's own systemd scope without an extra subgroup.
 Keep the private namespace, all resource limits and the same three counter
 requirements. The test changes no host setting. Checked on 17 December 2026.
 
+The [rerun at a543d49](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50069142663)
+verified CPU throttling, the child signal and all three memory counters on Docker
+28.0.4 and rootless Podman 4.9.3 on native amd64 and arm64. All four combinations
+also refused each missing CPU, memory and process cap. Both PostgreSQL profiles
+verified the live and restored digests on all four combinations. These hosted results
+do not qualify other engine versions or an application worker.
+
 The CI function passed on the local amd64 Docker engine with the staged gallery and
 probe binaries. Each missing limit had to return status 1 and name the corresponding
 control. An engine error cannot satisfy this check. Set `--pids-limit=-1` for the
