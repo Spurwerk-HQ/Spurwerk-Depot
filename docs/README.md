@@ -14,6 +14,7 @@ lists technical work and approvals that remain before deployment.
 | [Offline ML-DSA trial](i0-signatures.md) | Tool provenance, full synthetic inventory, signer rotation and tampering | BUILD-02–03, T12 |
 | [Loopback TLS trial](i0-tls.md) | Hybrid requirements, peer verification and trust rotation on synthetic identities | SEC-06, T10 |
 | [Trust boundaries and controls](i0-trust.md) | Threats, roles, data flows, cryptographic inventory and initial ASVS review | SEC-01–08, T07–12 |
+| [Cargo software bill of materials](i0-sbom.md) | Locked graph, licence and distribution references, schema checks and scope | BUILD-03, T12 |
 | [Reproducibility](i0-reproducibility.md) | Cold debug builds on distinct paths for both Linux targets | BUILD-03, T12 |
 | [Daily version review](i0-updates.md) | Read-only checks for upstream changes and the approved exceptions | BUILD-01, BUILD-04, T12 |
 | [Continuous integration](i0-ci.md) | Pinned verification inputs and outstanding hosted checks | BUILD-01–04, T12 |

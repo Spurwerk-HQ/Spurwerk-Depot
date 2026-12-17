@@ -6,6 +6,7 @@
 mod architecture;
 mod documents;
 mod fragments;
+mod sbom;
 
 use std::env;
 use std::error::Error;
@@ -19,14 +20,22 @@ use architecture::Graph;
 type CheckResult<T = ()> = Result<T, Box<dyn Error>>;
 
 fn main() -> CheckResult {
-    if env::args_os().skip(1).ne([OsStr::new("check")]) {
-        return Err("usage: cargo xtask check".into());
-    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()
         .nth(2)
         .ok_or("missing workspace root")?;
     env::set_current_dir(root)?;
+    let mut args = env::args_os().skip(1);
+    match (args.next().as_deref(), args.next()) {
+        (Some(command), None) if command == OsStr::new("sbom") => {
+            sbom::write(&mut std::io::stdout().lock())
+        }
+        (Some(command), None) if command == OsStr::new("check") => check(root),
+        _ => Err("usage: cargo xtask check | sbom".into()),
+    }
+}
+
+fn check(root: &Path) -> CheckResult {
     let graph = metadata()?;
     graph.validate()?;
     let files = documents::files(root)?;

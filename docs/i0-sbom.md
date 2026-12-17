@@ -1,0 +1,101 @@
+# Spurwerk Depot | I0 Cargo software bill of materials
+
+> **Doc type:** Living reference — pre-build inventory verified. Last reviewed: 2026-12-17.
+
+[I0 evidence](i0.md) · [BUILD-03](plan/03-security-and-deployment.md) · [T12](plan/04-roadmap.md)
+
+## Coverage
+
+`cargo xtask sbom` writes one [CycloneDX 1.7 JSON](https://cyclonedx.org/docs/1.7/json/)
+document to standard output. It inventories the workspace as resolved before compilation,
+including development tools and transitive dependencies. The [generator](../crates/xtask/src/sbom.rs)
+runs in the existing verification binary with its reviewed Serde dependencies.
+Use a trusted checkout and a populated Cargo cache.
+
+- [Cargo metadata format 1](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html)
+  runs with `--locked --offline`. The generator joins package IDs to resolved dependencies
+  including renamed imports. It emits one node per component, with an empty list for leaves.
+  Duplicate identities, absent nodes, dangling references and unrecognised sources fail.
+- References use the workspace or crates.io origin, name and version. Sorting these
+  references and each set of dependency targets removes dependence on traversal order.
+  Package IDs, authors, local paths and arbitrary manifest fields stay out of the document.
+- [Cargo's generated version 4 lock file](https://github.com/rust-lang/cargo/blob/3acc79c0c841844675bc53a605922dbfc441e750/src/resolver/encode.rs)
+  supplies the SHA-256 digest of each registry archive. The [reader](../crates/xtask/src/sbom/lockfile.rs)
+  recognises the package records emitted by this Cargo version. It checks the source,
+  name, version and digest syntax. A missing checksum or a lock file that changes during
+  resolution fails the run. The digest belongs to the distribution reference. Its URL
+  follows the [crates.io configuration](https://index.crates.io/config.json) and
+  [registry download rules](https://doc.rust-lang.org/cargo/reference/registry-index.html).
+  The tool neither downloads nor rehashes archives.
+- The [manifest licence](https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields)
+  becomes a declared [SPDX expression](https://spdx.github.io/spdx-spec/v2.3/SPDX-license-expressions/).
+  The two observed legacy slash forms for MIT and Apache-2.0 become explicit alternatives
+  with `OR`. A new expression needs review before this limited mapping can emit it.
+  The original licensing alternatives remain visible. Licence acceptance stays with
+  the separate review and `cargo-deny`.
+
+## Isolated results on 2026-12-17
+
+The trial used copies of Depot's manifests and lock file with synthetic source targets
+and a private entry point for the verification module. Two runs produced byte-identical
+JSON. PowerShell 7.6.9 accepted the document against the unmodified release schema
+and rejected a copy with an invalid component type.
+Two additional runs in the actual 13-package checkout produced the same SHA-256
+digest as the validated sample. This checks the command entry point and the real
+workspace graph on Windows x86-64.
+
+| Observation | Result |
+|---|---|
+| Workspace components | 13 |
+| Registry libraries with SHA-256 distribution references | 31 |
+| Declared licence expressions | 44 |
+| Dependency nodes and distinct directed edges | 44 nodes, 57 edges |
+| SHA-256 of the isolated trial output | `b958044cf4b67ce05c1d94730b3d816f1cea0c6abebf98cf137c479dca190f09` |
+
+The [synthetic tests](../crates/xtask/src/sbom/tests.rs) cover moved paths, reordered
+metadata, renamed dependencies, libraries with optional binary targets, incomplete
+graphs, unreviewed sources and licences, and malformed, duplicate or missing checksums.
+
+## Repeat the schema check
+
+The [current specification](https://cyclonedx.org/specification/overview/) uses
+`specVersion` 1.7. The [1.7.2 release](https://github.com/CycloneDX/specification/releases/tag/1.7.2)
+supplied these [schema files](https://github.com/CycloneDX/specification/tree/1.7.2/schema).
+The published [web schema](https://cyclonedx.org/schema/bom-1.7.schema.json) and
+release schema had equivalent parsed JSON on 17 December 2026. The digests below
+apply to the release files.
+
+| File | SHA-256 |
+|---|---|
+| `bom-1.7.schema.json` | `73308edec3ab2d38bfffd993e96a042b594314143b6971a6e9ed98bbb6bd76ce` |
+| `spdx.schema.json` | `4b345e2329f209f34e960ae2a8e7cb46a166907e6a45e94978565925dc47b359` |
+| `jsf-0.82.schema.json` | `8bae002c25e723db7ee1f26afde680ae1a2b1a8f6b4b4b0fd65dc3becb090aae` |
+| `cryptography-defs.schema.json` | `027b059a729a06d591bac79a584ef04f83fc32d91a826fdba6ad3c98a10e5b44` |
+
+Use a fresh PowerShell 7.6.9 process with `$schemas` set to the absolute directory
+containing these four verified files outside the checkout. The first call loads
+[PowerShell's JSON validator](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/test-json?view=powershell-7.6).
+The process-local registry supplies each reference offline. Run from the repository root.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$env:CARGO_NET_OFFLINE = 'true'
+$bill = cargo xtask sbom
+if ($LASTEXITCODE -ne 0) { throw 'Cargo inventory failed' }
+if (-not (Test-Json -Json '{}' -Schema '{"type":"object"}')) { throw 'Validator unavailable' }
+foreach ($name in 'spdx.schema.json', 'jsf-0.82.schema.json', 'cryptography-defs.schema.json') {
+    $part = [Json.Schema.JsonSchema]::FromFile((Join-Path $schemas $name))
+    [Json.Schema.SchemaRegistry]::Global.Register([uri]"http://cyclonedx.org/schema/$name", $part)
+}
+$schema = Join-Path $schemas 'bom-1.7.schema.json'
+if (-not (Test-Json -Json $bill -SchemaFile $schema)) { throw 'Invalid CycloneDX document' }
+```
+
+## Remaining release evidence
+
+A workspace resolution can include dependencies omitted from a particular build.
+Reconcile the actual web service and worker separately for every shipped platform
+and feature selection. Account for native libraries, image bases, fonts and other
+bundled assets. Verify the archive and image contents independently, repeat builds
+on separate builders and bind the resulting release inventories into the
+[signed manifest](i0-signatures.md). BUILD-03 and T12 remain open.

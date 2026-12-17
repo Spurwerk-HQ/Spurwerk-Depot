@@ -30,6 +30,7 @@ own verified tools and isolation settings.
 | JPEG XL reconstruction | [Synthetic image pilot](docs/i0-jxl.md#reproducing-the-pilot) |
 | QR and Code 128 | [Print the same synthetic box identifier on A4 or roll stock](docs/i0-labels.md) |
 | TLS 1.3 | [Loopback negotiation and trust rotation](docs/i0-tls.md) |
+| Cargo dependency inventory | [Generate and validate a CycloneDX document](docs/i0-sbom.md) |
 | ML-DSA verification | [Offline synthetic signing trial](docs/i0-signatures.md#synthetic-format-trial) |
 
 ### Offline vehicle gallery
