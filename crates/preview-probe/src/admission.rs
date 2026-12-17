@@ -10,9 +10,11 @@ use spwk_depot_preview_policy::api::{
 use crate::ProbeResult;
 use crate::caps::Caps;
 
-/// Checks the worker after a successful CPU observation in this cgroup.
-pub(super) fn after_cpu(caps: Caps, memory: Enforcement<Bytes>) -> ProbeResult<PreviewRefusal> {
-    let worker = Worker {
+pub(super) const SCRATCH: Bytes = Bytes(1024 * 1024);
+
+/// Records the controls demonstrated for one cgroup.
+pub(super) fn after_cpu(caps: Caps, memory: Enforcement<Bytes>) -> Worker {
+    Worker {
         cpu: Limit {
             configured: caps.cpu,
             observed: Enforcement::Enforced(caps.cpu),
@@ -26,33 +28,87 @@ pub(super) fn after_cpu(caps: Caps, memory: Enforcement<Bytes>) -> ProbeResult<P
             observed: Enforcement::Unverified,
         },
         scratch: Limit {
-            configured: Bytes(0),
+            configured: SCRATCH,
             observed: Enforcement::Unverified,
         },
         isolation: Isolation::default(),
-    };
+    }
+}
+
+pub(super) fn refusal(worker: &Worker) -> ProbeResult<PreviewRefusal> {
     match worker.check_start(JobSlot::Unverified) {
         Err(refusal) => Ok(refusal),
         Ok(()) => Err("incomplete probe evidence authorised a preview".into()),
     }
 }
 
+#[cfg(any(test, target_os = "linux"))]
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Evidence {
+    CpuAndMemory,
+    AllLimits,
+}
+
+#[cfg(any(test, target_os = "linux"))]
+pub(super) fn report(mut output: impl std::io::Write, evidence: Evidence) -> ProbeResult<()> {
+    use crate::probe::TRIAL;
+
+    let mut worker = after_cpu(TRIAL, Enforcement::Enforced(TRIAL.memory));
+    let details = match evidence {
+        Evidence::CpuAndMemory => String::new(),
+        Evidence::AllLimits => {
+            worker.processes.observed = Enforcement::Enforced(TRIAL.processes);
+            worker.scratch.observed = Enforcement::Enforced(SCRATCH);
+            format!(
+                "pids.max={} max_delta=1 scratch.bytes={} overflow=ENOSPC ",
+                TRIAL.processes.0, SCRATCH.0
+            )
+        }
+    };
+    let refusal = refusal(&worker)?;
+    writeln!(
+        output,
+        "memory.max={} child=SIGKILL oom_kill_delta=1 {details}previews disabled: {refusal}",
+        TRIAL.memory.0
+    )?;
+    output.flush()?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use spwk_depot_preview_policy::api::{Control, Enforcement, PreviewRefusal};
 
-    use super::after_cpu;
+    use super::Evidence;
     use crate::probe::TRIAL;
 
     #[test]
     fn observing_a_process_cap_does_not_demonstrate_enforcement() {
-        let refusal = after_cpu(TRIAL, Enforcement::Enforced(TRIAL.memory)).unwrap();
-        assert_eq!(refusal, PreviewRefusal::Unverified(Control::Processes));
+        let mut output = Vec::new();
+        super::report(&mut output, Evidence::CpuAndMemory).unwrap();
+        assert_eq!(
+            String::from_utf8(output).unwrap(),
+            "memory.max=67108864 child=SIGKILL oom_kill_delta=1 \
+             previews disabled: unverified preview control Processes\n"
+        );
     }
 
     #[test]
     fn a_missing_memory_limit_disables_previews() {
-        let refusal = after_cpu(TRIAL, Enforcement::Missing).unwrap();
+        let worker = super::after_cpu(TRIAL, Enforcement::Missing);
+        let refusal = super::refusal(&worker).unwrap();
         assert_eq!(refusal, PreviewRefusal::Missing(Control::Memory));
+    }
+
+    #[test]
+    fn four_confirmed_limits_still_require_isolation_evidence() {
+        let mut output = Vec::new();
+        super::report(&mut output, Evidence::AllLimits).unwrap();
+        assert_eq!(
+            String::from_utf8(output).unwrap(),
+            "memory.max=67108864 child=SIGKILL oom_kill_delta=1 \
+             pids.max=16 max_delta=1 scratch.bytes=1048576 overflow=ENOSPC \
+             previews disabled: unverified preview control Unprivileged\n"
+        );
     }
 }

@@ -215,16 +215,20 @@ jobs:
       - &check-scratch
         name: Test isolated rendering and worker limits on Docker and rootless Podman
         run: |
-          function Test-DepotMemoryLimit($Engine, $Connection, $Options, $Image, $Binary) {
-            if ($Engine -ceq 'podman') {
-              $Options += '--annotation=run.oci.systemd.subgroup='
+          function Test-DepotWorkerLimits($Engine, $Connection, $Options, $Image, $Binary) {
+            if ($Engine -ceq 'podman') { $Options += '--annotation=run.oci.systemd.subgroup=' }
+            $absent = & $Engine $Connection run @Options $Image $Binary --limits-trial 2>&1
+            if ($LASTEXITCODE -ne 1 -or !($absent -cmatch 'missing private /scratch tmpfs')) {
+              throw "$Engine did not reject missing storage. $absent"
             }
-            $result = & $Engine $Connection run @Options $Image $Binary --memory-trial
+            Write-Output "Confirmed $Engine rejected missing scratch storage."
+            $Options += '--tmpfs=/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777'
+            $result = & $Engine $Connection run @Options $Image $Binary --limits-trial
+            if ($LASTEXITCODE -ne 0) { throw "$Engine worker limits unverified." }
             $expected = 'memory.max=67108864 child=SIGKILL oom_kill_delta=1 ' +
-              'previews disabled: unverified preview control Processes'
-            if ($LASTEXITCODE -ne 0 -or @($result).Count -ne 1 -or $result -cne $expected) {
-              throw "$Engine memory enforcement unverified. $result"
-            }
+              'pids.max=16 max_delta=1 scratch.bytes=1048576 overflow=ENOSPC ' +
+              'previews disabled: unverified preview control Unprivileged'
+            if (@($result).Count -ne 1 -or $result -cne $expected) { throw "Unexpected $Engine limits. $result" }
             Write-Output $result
             Write-Output "Verified $Engine memory enforcement at 64 MiB."
           }
@@ -260,7 +264,7 @@ jobs:
                 throw "$Engine CPU evidence incomplete or policy mismatch. Keep previews disabled."
               }
               Write-Output $cpu
-              Test-DepotMemoryLimit $Engine $Connection $limits $id $binary
+              Test-DepotWorkerLimits $Engine $Connection $limits $id $binary
               $omissions = @{ 'cpu.max' = '^--cpus='; 'memory.max' = '^--memory'; 'pids.max' = '^--pids-limit=' }
               foreach ($field in $omissions.Keys) {
                 $options = $limits -cnotmatch $omissions[$field]

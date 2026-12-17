@@ -159,7 +159,9 @@ and target share the two pre-existing roles and the private socket.
 On 17 December 2026 the negative control omitted restoration. Reading the
 schema version failed with SQLSTATE 42P01. With the archive restored, the
 local amd64 Docker 29.10.2 trial passed all checks including 200 metadata lookups.
-The hosted runs above predate this recovery check. The schema filter covers
+The [hosted runs at 2d3e027](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50085308468)
+passed the same checks on native Linux amd64 and arm64 with Docker and rootless Podman.
+The schema filter covers
 the self-contained test tables and their contents. It does not back up cluster
 roles, unrelated schemas, large objects or external originals.
 

@@ -204,15 +204,18 @@ fn only_successful_samples_emit_evidence_and_explain_its_limits() {
     assert!(output.contains("previews disabled: unverified preview control Memory"));
 }
 
-#[test]
-fn memory_trial_requires_the_fixed_private_disposable_container() {
-    let read = |file: &str| match file {
+fn disposable_fixture(file: &str) -> ProbeResult<String> {
+    match file {
         "/sys/fs/cgroup/memory.swap.max" | "/sys/fs/cgroup/memory.oom.group" => {
             Ok("0\n".to_owned())
         }
         _ => fixture(file),
-    };
-    assert!(memory::verify_trial(memory::PARENT, read).is_ok());
+    }
+}
+
+#[test]
+fn memory_trial_requires_the_fixed_private_disposable_container() {
+    assert!(memory::verify_trial(memory::PARENT, disposable_fixture).is_ok());
     for (name, value) in [
         ("/proc/self/cgroup", "0::/shared"),
         ("/sys/fs/cgroup/memory.max", "134217728"),
@@ -225,7 +228,7 @@ fn memory_trial_requires_the_fixed_private_disposable_container() {
             if file == name {
                 Ok(value.to_owned())
             } else {
-                read(file)
+                disposable_fixture(file)
             }
         });
         assert!(result.is_err(), "{name}");
@@ -264,4 +267,41 @@ fn missing_duplicated_or_invalid_local_counters_cannot_confirm_a_kill() {
     ] {
         assert!(Events::parse(text).is_err(), "{text}");
     }
+}
+
+fn task_trial(denial: std::io::Result<()>, counter: &str) -> ProbeResult<()> {
+    use std::cell::Cell;
+
+    use crate::tasks;
+
+    let attempts = Cell::new(0_u64);
+    let read = |file: &str| match file {
+        "/sys/fs/cgroup/pids.current" => Ok((1 + attempts.get().min(15)).to_string()),
+        "/sys/fs/cgroup/pids.events" if attempts.get() == 16 => Ok(counter.to_owned()),
+        "/sys/fs/cgroup/pids.events" => Ok("max 7\n".to_owned()),
+        _ => disposable_fixture(file),
+    };
+    let mut last_attempt = Some(denial);
+    let outcome = tasks::verify(read, || {
+        attempts.set(attempts.get() + 1);
+        if attempts.get() == 16 {
+            return last_attempt.take().unwrap();
+        }
+        Ok(())
+    });
+    assert_eq!(attempts.get(), 16);
+    outcome
+}
+
+#[test]
+fn task_limit_requires_one_denied_attempt_and_a_new_max_event() {
+    use std::io::ErrorKind;
+
+    let refusal = || Err(ErrorKind::WouldBlock.into());
+    assert!(task_trial(refusal(), "max 8").is_ok());
+    for text in ["max 7", "max 6", "max 9", "", "max 8\nmax 8"] {
+        assert!(task_trial(refusal(), text).is_err(), "{text}");
+    }
+    assert!(task_trial(Ok(()), "max 8").is_err());
+    assert!(task_trial(Err(ErrorKind::PermissionDenied.into()), "max 8").is_err());
 }

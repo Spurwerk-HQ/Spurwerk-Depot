@@ -104,6 +104,40 @@ configured task limit without exhausting it. The probe does not authorise a work
 The [admission policy](i0.md#preview-admission) also needs verified isolation,
 bounded staging space and exclusive job scheduling. Repeat after any platform change.
 
+## Task and scratch enforcement
+
+Use `--limits-trial` in a fresh container with the [memory settings](#worker-limit-experiment),
+the [rootless Podman annotation](#native-hosted-compatibility-trials) where applicable and
+`--tmpfs=/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777`. Keep the root read-only and
+the network disabled. No host paths or persistent volumes are involved. The following
+checks use the [Docker](https://docs.docker.com/engine/storage/tmpfs/) and
+[Podman 4.9.3](https://docs.podman.io/en/v4.9.3/markdown/podman-run.1.html#tmpfsfs)
+mount options and Linux interfaces reviewed on 17 December 2026.
+
+1. Check at most 64 KiB of [mount information](https://docs.kernel.org/filesystems/proc.html)
+   for a single writable `/scratch` [tmpfs](https://docs.kernel.org/filesystems/tmpfs.html)
+   with the required protections and `size=1024k`. Omitting this mount must give exit 1
+   and `missing private /scratch tmpfs` before the CPU or memory trial starts.
+2. Repeat the CPU observation and supervised memory kill in this cgroup. Create a new
+   [scratch file](../crates/preview-probe/src/scratch.rs) and unlink it immediately.
+   Write 1 MiB, try one extra byte and require [`ENOSPC`](https://man7.org/linux/man-pages/man2/write.2.html).
+   Check the synchronised file length before closing it. An early refusal, a different
+   error or a successful extra write fails the trial.
+3. Recheck all cgroup limits with the supervisor alone. Hold 15 [scoped threads](https://doc.rust-lang.org/std/thread/fn.scope.html)
+   with 128 KiB stacks. Linux counts threads against the [PID limit](https://docs.kernel.org/admin-guide/cgroup-v2.html).
+   Require [16 tasks](../crates/preview-probe/src/tasks.rs) immediately before and after
+   one further creation attempt. Require both `EAGAIN` and exactly one new `max` event
+   in `pids.events`. Release all tasks on success or error. Even an ineffective cap
+   permits only 16 creation attempts in this test.
+
+On 17 December 2026 synthetic Rust tests covered both limits, changed counters, missing
+or ambiguous mounts and incorrect refusal reasons. Both musl debug builds passed.
+Local Docker 29.10.2 on native Linux amd64 passed all four limits and reported
+the expected refusal for unverified privileges. Removing the scratch mount
+produced the expected rejection. Hosted Docker and rootless Podman runs on
+both architectures remain pending. This experiment covers the designated staging filesystem.
+Check all writable locations and the one-job guarantee on the deployed worker separately.
+
 ## Worker admission
 
 The [probe adapter](../crates/preview-probe/src/admission.rs) calls the
@@ -116,11 +150,15 @@ one disposable cgroup. Never combine observations from separate runs.
   confirmed memory kill it supplies both measured limits. The kernel reports the
   configured process cap but the experiment never exhausts that cap. Require a
   refusal identifying process enforcement.
+- The [combined trial](#task-and-scratch-enforcement) supplies all four measured limits
+  but leaves isolation unverified. Require a refusal identifying `Unprivileged`, the first
+  outstanding control. [Policy tests](../crates/preview-policy/tests/worker.rs) also verify
+  that an isolated worker without a confirmed exclusive slot refuses the job.
 
 An invalid setup or unsuccessful measurement stops the probe before admission.
-The trial has no staging budget, verified isolation record or reserved job slot.
+The probe never supplies verified isolation or a reserved job slot.
 A successful probe reports why previews remain disabled. Unexpected authorisation
-fails the experiment. Both refusals passed locally on Docker 29.10.2 on
+fails the experiment. The CPU and memory refusals passed locally on Docker 29.10.2 on
 17 December 2026. No image is decoded. These are command-line diagnostics.
 Operator delivery and continued inventory access in a deployed service still
 need separate integration tests.
@@ -173,15 +211,16 @@ binary per image. No registry access or engine socket mount is needed.
 
 Verify a filtered gallery response and a successful CPU throttling sample. A probe that
 cannot observe its limits must fail with a diagnostic. In particular, rootless Podman
-needs delegated cgroup v2 controllers. Keep its temporary filesystem mounts and proxy
+needs delegated cgroup v2 controllers. Keep its automatic temporary mounts and proxy
 forwarding disabled using the [Podman run options](https://docs.podman.io/en/v4.9.3/markdown/podman-run.1.html).
 Record any missing host support separately. A failed or unavailable check supplies no
 evidence of enforcement. Neither this trial nor an emulated run qualifies a production
 image or replaces the separate memory enforcement test.
 
-Run the [memory experiment](#worker-limit-experiment) in a separate disposable
+Run the [combined experiment](#task-and-scratch-enforcement) in a separate disposable
 container after the CPU trial. Require exit zero from the supervisor and its exact
-confirmation of the limit, signal and local kill count. Remove the container on exit.
+confirmation of the memory limit, signal, local kill count, task ceiling, new event,
+scratch capacity, refused extra byte and outstanding isolation check. Remove the container on exit.
 
 Corrected 2026-12-17. On local Docker 29.10.2 the engine reported a kill and exit 137
 when the only process exceeded its limit. In the [hosted trial](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50066985904)

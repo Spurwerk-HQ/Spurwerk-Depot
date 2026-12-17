@@ -9,6 +9,10 @@ mod caps;
 mod memory;
 mod probe;
 mod sample;
+#[cfg(any(test, target_os = "linux"))]
+mod scratch;
+#[cfg(any(test, target_os = "linux"))]
+mod tasks;
 #[cfg(test)]
 mod tests;
 
@@ -22,8 +26,21 @@ type ProbeResult<T> = Result<T, Box<dyn Error>>;
 fn main() -> ProbeResult<()> {
     #[cfg(target_os = "linux")]
     if let Some(mode) = env::args_os().nth(1).filter(|_| env::args_os().len() == 2) {
+        use std::fs::File;
+        use std::io;
+
+        use admission::Evidence;
+
         if mode == "--memory-trial" {
-            return memory::supervise();
+            memory::supervise()?;
+            return admission::report(io::stdout().lock(), Evidence::CpuAndMemory);
+        }
+        if mode == "--limits-trial" {
+            scratch::mount(File::open("/proc/self/mountinfo")?)?;
+            memory::supervise()?;
+            scratch::measure()?;
+            task_limit()?;
+            return admission::report(io::stdout().lock(), Evidence::AllLimits);
         }
         if mode == memory::CHILD {
             return memory::allocate();
@@ -31,4 +48,24 @@ fn main() -> ProbeResult<()> {
     }
     let expected = Caps::from_arguments(env::args_os().skip(1))?;
     probe::run(expected)
+}
+
+#[cfg(target_os = "linux")]
+fn task_limit() -> ProbeResult<()> {
+    use std::sync::mpsc;
+    use std::thread::{self, Builder};
+
+    const STACK_BYTES: usize = 128 * 1024;
+    thread::scope(|scope| {
+        // Dropping the senders releases every task before the scope joins them.
+        let mut holds = Vec::new();
+        tasks::verify(probe::read_control, || {
+            let (hold, wait) = mpsc::sync_channel::<()>(0);
+            Builder::new()
+                .stack_size(STACK_BYTES)
+                .spawn_scoped(scope, move || wait.into_iter().for_each(drop))?;
+            holds.push(hold);
+            Ok(())
+        })
+    })
 }

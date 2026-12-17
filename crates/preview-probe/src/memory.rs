@@ -6,9 +6,9 @@
 use spwk_depot_preview_policy::api::Processes;
 
 use crate::ProbeResult;
-use crate::probe::TRIAL;
 #[cfg(target_os = "linux")]
-use crate::probe::read_control;
+use crate::probe;
+use crate::probe::TRIAL;
 use crate::sample::{self, Sample};
 
 pub(super) const PARENT: Processes = Processes(1);
@@ -63,18 +63,14 @@ pub(super) const CHILD: &str = "--memory-child";
 
 #[cfg(target_os = "linux")]
 fn snapshot() -> ProbeResult<Events> {
-    verify_trial(PARENT, read_control)?;
-    Events::parse(&read_control("/sys/fs/cgroup/memory.events.local")?)
+    verify_trial(PARENT, probe::read_control)?;
+    Events::parse(&probe::read_control("/sys/fs/cgroup/memory.events.local")?)
 }
 
 #[cfg(target_os = "linux")]
 pub(super) fn supervise() -> ProbeResult<()> {
-    use spwk_depot_preview_policy::api::Enforcement;
-    use std::io::{self, Write};
     use std::os::unix::process::ExitStatusExt as _;
     use std::process::{self, Command};
-
-    use crate::{admission, probe};
 
     if process::id() != 1 {
         return Err("the test supervisor must be the container entry point".into());
@@ -82,23 +78,14 @@ pub(super) fn supervise() -> ProbeResult<()> {
     probe::sample_cpu(TRIAL)?;
     let before = snapshot()?;
     let status = Command::new("/proc/self/exe").arg(CHILD).status()?;
-    snapshot()?.verify_after(before, status.signal())?;
-    let refusal = admission::after_cpu(TRIAL, Enforcement::Enforced(TRIAL.memory))?;
-    let mut output = io::stdout().lock();
-    writeln!(
-        output,
-        "memory.max={} child=SIGKILL oom_kill_delta=1 previews disabled: {refusal}",
-        TRIAL.memory.0
-    )?;
-    output.flush()?;
-    Ok(())
+    snapshot()?.verify_after(before, status.signal())
 }
 
 #[cfg(target_os = "linux")]
 pub(super) fn allocate() -> ProbeResult<()> {
     const WITH_CHILD: Processes = Processes(2);
     const TRIAL_BYTES: usize = 72 * 1024 * 1024;
-    verify_trial(WITH_CHILD, read_control)?;
+    verify_trial(WITH_CHILD, probe::read_control)?;
     // Fault in every page under the disposable cgroup's 64 MiB limit.
     let pages = vec![1_u8; TRIAL_BYTES];
     std::hint::black_box(&pages);

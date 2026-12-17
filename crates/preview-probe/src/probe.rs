@@ -79,7 +79,15 @@ pub(super) fn read_control(path: &str) -> ProbeResult<String> {
 }
 
 pub(super) fn bounded(input: impl Read) -> ProbeResult<String> {
-    let mut reader = input.take(MAX_CONTROL_BYTES + 1);
+    bounded_text(input, MAX_CONTROL_BYTES)
+}
+
+pub(super) fn bounded_text(input: impl Read, max_bytes: u64) -> ProbeResult<String> {
+    let mut reader = input.take(
+        max_bytes
+            .checked_add(1)
+            .ok_or("invalid control file limit")?,
+    );
     let mut text = String::new();
     reader.read_to_string(&mut text)?;
     if reader.limit() == 0 {
@@ -111,7 +119,8 @@ pub(super) fn report(
         "memory.current_before={} memory.current_after={}",
         before.memory.0, after.memory.0
     )?;
-    let refusal = admission::after_cpu(caps, Enforcement::Unverified)?;
+    let worker = admission::after_cpu(caps, Enforcement::Unverified);
+    let refusal = admission::refusal(&worker)?;
     writeln!(output, "previews disabled: {refusal}")?;
     output.flush()?;
     Ok(())
