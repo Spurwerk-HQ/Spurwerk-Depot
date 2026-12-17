@@ -90,16 +90,5 @@ fn backup(cluster: &Cluster) -> Trial {
     observer.write("COMMIT;")?;
     observer.finish()?;
     cluster.expect("postgres", "CREATE DATABASE restored;", "")?;
-    super::verified(
-        cluster
-            .command("pg_restore")
-            .args([
-                "--exit-on-error",
-                "--single-transaction",
-                "--dbname=restored",
-                CHECKPOINT,
-            ])
-            .output()?,
-    )?;
-    Ok(())
+    cluster.restore("restored", CHECKPOINT)
 }

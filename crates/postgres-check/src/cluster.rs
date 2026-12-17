@@ -68,6 +68,25 @@ impl Cluster {
         )
     }
 
+    /// Restores an archive into the existing disposable target in one transaction.
+    ///
+    /// # Errors
+    /// Returns an error if the restore process fails.
+    pub(super) fn restore(&self, database: &str, archive: &str) -> Trial {
+        verified(
+            self.command("pg_restore")
+                .args([
+                    "--exit-on-error",
+                    "--single-transaction",
+                    "--dbname",
+                    database,
+                    archive,
+                ])
+                .output()?,
+        )?;
+        Ok(())
+    }
+
     pub(super) fn initialise(&self) -> Trial {
         verified(
             self.command("initdb")

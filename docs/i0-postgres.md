@@ -26,7 +26,7 @@ if ($LASTEXITCODE) { throw 'PostgreSQL trial failed' }
 The [test executable](../crates/postgres-check/src/main.rs) never pulls an image,
 accepts database endpoints or mounts a host directory. The dedicated container runs
 as the image's postgres user with no capabilities, no privilege escalation, read-only
-root, one CPU, 512 MiB of memory and a process limit of 64. Data and the dump share
+root, one CPU, 512 MiB of memory and a process limit of 64. Data and both dumps share
 192 MiB of tmpfs. The socket directory has 1 MiB. These are synthetic test budgets.
 [Docker networking is disabled](https://docs.docker.com/engine/network/drivers/none/).
 Clear both cases of the [client proxy variables](https://docs.docker.com/engine/cli/proxy/)
@@ -82,7 +82,8 @@ and 200 lookups. The binary file check below was a separate extension.
 ## Profile rehearsal
 
 The [profile harness](../crates/postgres-check/src/profiles.rs) provisions
-two databases in one disposable cluster. Before either migration the operator
+two source databases in one disposable cluster. Each has a separate recovery
+target. Before either migration the operator
 [creates two login roles](../crates/postgres-check/sql/peer-logins.sql) without
 passwords. The [psql client](https://www.postgresql.org/docs/19/app-psql.html)
 writes fixed peer rules and a name map inside the cluster’s private tmpfs.
@@ -92,7 +93,8 @@ The independent driver trial keeps the original empty cluster and peer rules.
 [PostgreSQL 19 peer authentication](https://www.postgresql.org/docs/19/auth-peer.html)
 identifies the existing container user `postgres`. A [user name map](https://www.postgresql.org/docs/19/auth-username-maps.html)
 allows this user to request either `depot_owner` or `depot_runtime` only for
-`provided` and `inventory`. The operator keeps its own local peer login. The
+`provided`, `provided_recovery` and `inventory`. The operator keeps its own
+local peer login. The
 [authentication rules](https://www.postgresql.org/docs/19/auth-pg-hba-conf.html)
 reject all other logins. This tests separate PostgreSQL session identities
 under one operating-system identity. It provides no isolation between processes
@@ -112,7 +114,7 @@ Both creating a table and assuming the migration role must fail with SQLSTATE
   close. Both reads must produce 17 on that same session. Neither Depot role
   may read the marker. The runtime can read the two test items.
 - In the bundled database the operator fixture prepares a fresh database.
-  The subsequent stock, restart and restore checks apply to this profile.
+  The stock conflict, restart and binary snapshot checks apply to this profile.
   Only the disposable cluster harness controls the server.
 
 Corrected 2026-12-17. The combined setup failed with SQLSTATE 42501 under
@@ -130,6 +132,36 @@ snapshot, restoration, restart and all 200 metadata lookups. The [hosted direct-
 passed both profiles on native amd64 and arm64 with Docker and rootless Podman.
 They used a single operating-system peer in each container. Independent client
 credentials and server authentication require separate tests.
+
+### Recovery of the provided profile
+
+The [provided profile](../crates/postgres-check/src/profiles.rs) restores into
+`provided_recovery`, a separate database in the same disposable cluster. Source
+and target share the two pre-existing roles and the private socket.
+
+1. As `depot_owner`, use [pg_dump](https://www.postgresql.org/docs/19/app-pgdump.html)
+   with `--schema=depot` in custom format. The unrelated `neighbour` schema must
+   stay outside the archive. The source lot has two items and no reservations.
+   After the dump, the runtime reserves one item and advances the revision to one.
+2. Seed `provided_recovery` with its own `neighbour.sentinel` holding 29. Confirm
+   there is no `depot` schema. The operator [restores](../crates/postgres-check/src/cluster.rs)
+   the complete archive with [pg_restore](https://www.postgresql.org/docs/19/app-pgrestore.html)
+   in a single transaction. A duplicate `neighbour` schema would cause the restore to fail.
+3. Check version 1 and the migration role's ownership of the schema and lot table.
+   The runtime can reserve one item and roll back. After rollback, the reserved
+   quantity and revision must both be zero. The live source must still show one
+   reservation and revision one.
+4. At the target, require SQLSTATE 42501 when the runtime tries to change the
+   owned quantity, create a table or switch to the migration role. Both Depot
+   logins must be denied access to each neighbour. Independent observer sessions
+   must read unchanged markers, 17 at the source and 29 at the target.
+
+On 17 December 2026 the negative control omitted restoration. Reading the
+schema version failed with SQLSTATE 42P01. With the archive restored, the
+local amd64 Docker 29.10.2 trial passed all checks including 200 metadata lookups.
+The hosted runs above predate this recovery check. The schema filter covers
+the self-contained test tables and their contents. It does not back up cluster
+roles, unrelated schemas, large objects or external originals.
 
 ## Evidence and limits
 
