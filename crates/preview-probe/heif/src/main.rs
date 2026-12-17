@@ -49,10 +49,13 @@ type Trial<T = ()> = Result<T, Box<dyn std::error::Error>>;
     any(target_arch = "x86_64", target_arch = "aarch64")
 ))]
 fn main() -> Trial {
-    if std::env::args_os().len() != 1 {
-        return Err("the HEIF trial takes no arguments".into());
-    }
-    worker::run(&mut std::io::stdout().lock())
+    use std::{env, io};
+
+    use crate::cases::Case;
+
+    let case =
+        Case::select(env::args_os().skip(1)).ok_or("expected exactly one HEIF input flag")?;
+    worker::run(case, &mut io::stdout().lock())
 }
 
 #[cfg(not(all(

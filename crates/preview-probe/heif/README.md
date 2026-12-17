@@ -28,6 +28,7 @@ Heifer packages. Remap local workspace, Cargo and build paths in debug
 information when staging the disposable executable.
 
 Run `spwk-depot-heif-check` only in the [isolated worker](../../../docs/i0-heif.md#combined-ci-trial).
-It takes no arguments or file inputs. The [encoder](src/encode.rs) builds
-the images in memory. The [worker](src/worker.rs) checks each generated
-file and reports a single summary after all six cases pass.
+Select one of `--heic`, `--avif`, `--grid-200`, `--grid-250` or `--over-limit`.
+The [encoder](src/encode.rs) builds one image in memory. The [worker](src/worker.rs)
+checks it and reports the result and resource counters. The host starts a fresh
+container for each input with a separate 120-second deadline. No file input is accepted.

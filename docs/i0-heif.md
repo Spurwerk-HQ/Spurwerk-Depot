@@ -129,20 +129,34 @@ The unused Unicode allowance warning remained visible.
    unprivileged user, private cgroup, read-only root and network isolation.
    Clear both cases of the proxy variables. Give it one CPU, 512 MiB of memory,
    no swap and 16 tasks as in the original experiment. Mount no host files.
-2. Run without arguments or input. The [worker](../crates/preview-probe/heif/src/worker.rs)
-   checks the [cgroup settings](../crates/preview-probe/measurement.rs) with
-   one task before each generated file and after the last. A single executable
-   generates and reads the five fixed files in memory, one at a time. This
-   test-only build contains both encoders. Keep it out of deployment images.
-3. Require the exact encoded sizes in the table above, one primary image,
-   the expected coding and the same preview checks as the separate trial.
-   Reject the small HEIC as AVIF and require the decoder's explicit size error
-   at 250.02 MP. The trial rejects a completed job taking 120 seconds or more.
-   Keep an external timeout around the batch to bound a stalled process.
-4. Require exit zero and one line starting with
-   `heif cases=6 previews=4 refusals=2 max_pixels=250000000` followed by
-   `elapsed_us`, `cpu_us` and `peak_bytes`. These measure the entire batch,
-   including generation. They cannot isolate the cost of a single decode.
+2. Run each input in a fresh container with exactly one option and no
+   file input. The [worker](../crates/preview-probe/heif/src/worker.rs)
+   verifies the [cgroup settings](../crates/preview-probe/measurement.rs)
+   before generation and after sampling the counters. The test binary
+   contains both encoders. Keep it out of deployment images.
+3. Require the exact encoded size, one primary image, the expected coding
+   and the same preview checks as the separate trial. The HEIC job must
+   also reject the AVIF profile without decoding a second surface. The
+   250.02 MP input must fail with the explicit canvas size error.
+4. Apply the [independent host deadline](i0-ci.md#host-deadline-check)
+   of 120 seconds to each input. Neither the worker nor the supervisor
+   can renew the deadline. Require exit zero and one line per job matching
+   the following fields, prefixed with `heif` and followed by
+   `max_pixels=250000000`, `elapsed_us`, `cpu_us` and `peak_bytes`.
+
+| Option | input | previews | refusals |
+|---|---|---:|---:|
+| `--heic` | heic | 1 | 1 |
+| `--avif` | avif | 1 | 0 |
+| `--grid-200` | grid-200 | 1 | 0 |
+| `--grid-250` | grid-250 | 1 | 0 |
+| `--over-limit` | over-limit | 0 | 1 |
+
+### Batch baseline
+
+The first measurements below covered all five files in one process. They
+include generation and cannot isolate a single decode. Use one process per
+input for the [approved I0 budget](i0.md#first-preview-budget).
 
 On 17 December 2026 the initial five host tests passed, including missing cgroup
 controls and incorrect RGBA8 output. Formatting, Clippy, rustdoc and both

@@ -47,45 +47,30 @@ impl WorkerLimits {
         read: impl Fn(&str) -> io::Result<String>,
     ) -> io::Result<Measurement> {
         self.verify(read)?;
-        let start = Instant::now();
         Ok(Measurement {
             limits: self,
-            start,
-            job: start,
+            start: Instant::now(),
         })
     }
 }
 
-/// One fresh cgroup per batch, with a separate deadline for each serial job.
+/// One monotonic deadline for the entire worker run.
 pub(super) struct Measurement {
     limits: WorkerLimits,
     start: Instant,
-    job: Instant,
 }
 
 impl Measurement {
-    pub(super) fn checkpoint(
-        &mut self,
-        read: impl Fn(&str) -> io::Result<String>,
-    ) -> io::Result<()> {
-        self.limits.verify(read)?;
-        let now = Instant::now();
-        check_time(now.duration_since(self.job))?;
-        self.job = now;
-        Ok(())
-    }
-
-    pub(super) fn finish(
-        mut self,
-        read: impl Fn(&str) -> io::Result<String>,
-    ) -> io::Result<Report> {
+    pub(super) fn finish(self, read: impl Fn(&str) -> io::Result<String>) -> io::Result<Report> {
         let cpu = usage(&read("/sys/fs/cgroup/cpu.stat")?)?;
         let peak = positive(read("/sys/fs/cgroup/memory.peak")?.trim_ascii())?;
         if peak.get() > self.limits.memory_bytes() {
             return Err(io::Error::other("memory peak exceeds trial budget"));
         }
-        self.checkpoint(read)?;
-        let elapsed_us = self.job.duration_since(self.start).as_micros();
+        self.limits.verify(read)?;
+        let elapsed = self.start.elapsed();
+        check_time(elapsed)?;
+        let elapsed_us = elapsed.as_micros();
         if elapsed_us == 0 {
             return Err(io::Error::other("no measurable elapsed time"));
         }
@@ -246,7 +231,6 @@ mod tests {
         };
         assert!(RASTER.start(raster).unwrap().finish(lost).is_err());
         let mut sample = RASTER.start(raster).unwrap();
-        sample.checkpoint(raster).unwrap();
         sample.start = sample.start.checked_sub(Duration::from_micros(1)).unwrap();
         let report = sample.finish(raster).unwrap().to_string();
         assert!(report.starts_with("elapsed_us="));
@@ -281,6 +265,16 @@ mod tests {
             });
             assert!(result.is_err());
         }
+    }
+
+    #[test]
+    fn finishing_checks_the_entire_lifetime_of_the_worker() {
+        let mut sample = RASTER.start(raster).unwrap();
+        sample.start = sample.start.checked_sub(JOB_LIMIT).unwrap();
+        assert_eq!(
+            sample.finish(raster).err().unwrap().kind(),
+            io::ErrorKind::TimedOut
+        );
     }
 
     #[test]

@@ -243,10 +243,10 @@ worker has no mounts, network access, extra capabilities or writable root.
    a new container without starting it. Record the full container ID.
 2. [Start attached](https://docs.docker.com/reference/cli/docker/container/start/)
    with a monotonic timer on the host. Allow 120 seconds including start
-   and exit for each raster run or nine-image JPEG XL batch. For HEIF the
-   outer limit is 720 seconds for six cases together. The internal
-   120-second limit for each case remains separate. No worker progress
-   signal can extend the host deadline.
+   and exit for each raster run, nine-image JPEG XL batch or individual
+   [HEIF input](i0-heif.md#combined-ci-trial). Run the five HEIF inputs
+   serially in separate containers. The two large grids cannot borrow
+   time from one another. No worker progress signal can extend the deadline.
 3. Poll at intervals of at most 25 ms. Reject late completions and
    [terminate](https://docs.docker.com/reference/cli/docker/container/kill/)
    an outstanding container at the deadline. A normal result requires both
@@ -299,7 +299,8 @@ and peak memory in bytes. Use [cgroup v2](https://docs.kernel.org/admin-guide/cg
 ambiguous counter and a peak above the configured limit. Wall time starts after
 the initial settings check and ends at the final check after reading both
 counters. The kernel counters include process startup up to
-sampling before output. They cover a batch and cannot establish per-image costs.
+sampling before output. HEIF counters cover one synthetic file including
+generation. The multi-image tests give batch costs only.
 
 Keep JPEG XL statistics separate from the [binary stream](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_redirection?view=powershell-7.6#redirecting-output-from-native-commands)
 using PowerShell's two redirections. Check the RGB digest and the single diagnostic
@@ -318,7 +319,7 @@ apiece and rejected all 26 raster controls. Both JPEG XL outputs matched the sam
 | [Linux amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50092255765/job/154441299503) | 4 / 2 | 89,028,389 | 89,038,712 | 17,743,872 |
 | [Linux arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50092255765/job/154441298891) | 4 / 2 | 157,293,103 | 157,286,935 | 17,162,240 |
 
-Times cover six serial cases in each debug worker. The 120-second limit applies
+These baseline times cover six serial checks on five files in each debug worker. The 120-second limit applies
 to each case. Both hosts reached 250,000,000 pixels through a tiled grid.
 Do not extrapolate its memory use to arbitrary 250 MP images.
 

@@ -408,5 +408,14 @@ jobs:
           $detail = '^raster detail scene=railway jpeg_pixels=12000000 jpeg_bytes=[1-9][0-9]* ' +
             'decoded_bytes=36000000 png=400x300 verified_pixels=120000 '
           Test-DepotPreview 'spwk-depot-raster' ($detail + $counters) @('--detail-trial')
-          $summary = '^heif cases=6 previews=4 refusals=2 max_pixels=250000000 '
-          Test-DepotPreview 'spwk-depot-heif-check' ($summary + $counters)
+          $profiles = [ordered]@{
+            heic = 'previews=1 refusals=1'
+            avif = 'previews=1 refusals=0'
+            'grid-200' = 'previews=1 refusals=0'
+            'grid-250' = 'previews=1 refusals=0'
+            'over-limit' = 'previews=0 refusals=1'
+          }
+          foreach ($profileName in $profiles.Keys) {
+            $summary = "^heif input=$profileName $($profiles[$profileName]) max_pixels=250000000 "
+            Test-DepotPreview 'spwk-depot-heif-check' ($summary + $counters) @("--$profileName")
+          }

@@ -79,31 +79,26 @@ fn preview(case: Case, info: &ImageInfo, file: &[u8]) -> Trial<Outcome> {
     Ok(Outcome::Preview)
 }
 
-pub(super) fn run(out: &mut impl Write) -> Trial {
+pub(super) fn run(case: Case, out: &mut impl Write) -> Trial {
     let read = |path: &str| fs::read_to_string(path);
-    let mut measurement = LIMITS.start(read)?;
-    let mut previews = 0;
-    let mut refusals = 0;
-    for case in Case::ALL {
-        let file = encode::generate(case)?;
-        let info = profile(case, &file)?;
-        if case == Case::Heic {
+    let measurement = LIMITS.start(read)?;
+    let file = encode::generate(case)?;
+    let info = profile(case, &file)?;
+    let (previews, refusals) = match preview(case, &info, &file)? {
+        Outcome::Preview if case == Case::Heic => {
             if matches_profile(Case::Avif, &info) {
                 return Err("accepted HEIC in place of AVIF".into());
             }
-            refusals += 1;
+            (1, 1)
         }
-        match preview(case, &info, &file)? {
-            Outcome::Preview => previews += 1,
-            Outcome::SizeRefusal => refusals += 1,
-        }
-        measurement.checkpoint(read)?;
-    }
+        Outcome::Preview => (1, 0),
+        Outcome::SizeRefusal => (0, 1),
+    };
     let report = measurement.finish(read)?;
-    let cases = previews + refusals;
+    let input = case.name();
     writeln!(
         out,
-        "heif cases={cases} previews={previews} refusals={refusals} \
+        "heif input={input} previews={previews} refusals={refusals} \
         max_pixels={CANVAS_PIXELS} {report}"
     )?;
     out.flush()?;

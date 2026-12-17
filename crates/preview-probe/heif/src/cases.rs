@@ -3,6 +3,8 @@
 
 //! Expected container and preview properties for five fixed synthetic images.
 
+use std::ffi::OsString;
+
 pub(super) const DARK: u8 = 32;
 pub(super) const LIGHT: u8 = 210;
 pub(super) const CANVAS_PIXELS: u64 = 250_000_000;
@@ -18,13 +20,31 @@ pub(super) enum Case {
 }
 
 impl Case {
-    pub(super) const ALL: [Self; 5] = [
+    const ALL: [Self; 5] = [
         Self::Heic,
         Self::Avif,
         Self::Grid200,
         Self::Grid250,
         Self::OverLimit,
     ];
+
+    pub(super) fn select(mut args: impl Iterator<Item = OsString>) -> Option<Self> {
+        let (Some(flag), None) = (args.next(), args.next()) else {
+            return None;
+        };
+        let name = flag.to_str()?.strip_prefix("--")?;
+        Self::ALL.into_iter().find(|case| case.name() == name)
+    }
+
+    pub(super) const fn name(self) -> &'static str {
+        match self {
+            Self::Heic => "heic",
+            Self::Avif => "avif",
+            Self::Grid200 => "grid-200",
+            Self::Grid250 => "grid-250",
+            Self::OverLimit => "over-limit",
+        }
+    }
 
     pub(super) const fn dimensions(self) -> (u32, u32) {
         match self {
@@ -90,7 +110,34 @@ fn close(pixel: [u8; 4], grey: u8, alpha: u8) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::ffi::OsString;
+
     use super::{CANVAS_PIXELS, Case};
+
+    #[test]
+    fn selects_exactly_one_named_input() {
+        let select = |args: &[&str]| Case::select(args.iter().copied().map(OsString::from));
+        for (flag, case) in [
+            ("--heic", Case::Heic),
+            ("--avif", Case::Avif),
+            ("--grid-200", Case::Grid200),
+            ("--grid-250", Case::Grid250),
+            ("--over-limit", Case::OverLimit),
+        ] {
+            assert_eq!(select(&[flag]), Some(case));
+            assert_eq!(format!("--{}", case.name()), flag);
+        }
+        for args in [
+            &[][..],
+            &["heic"],
+            &["--unknown"],
+            &["--heic", "--heic"],
+            &["--grid-200", "--grid-250"],
+            &["--avif", "file"],
+        ] {
+            assert_eq!(select(args), None, "{args:?}");
+        }
+    }
 
     #[test]
     fn checks_the_entire_preview_length_and_both_alpha_samples() {

@@ -26,15 +26,45 @@ enum Job {
     Stall,
     Jxl,
     Oxide,
-    Heif,
+    Heif(HeifInput),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum HeifInput {
+    Heic,
+    Avif,
+    Grid200,
+    Grid250,
+    OverLimit,
+}
+
+impl HeifInput {
+    const ALL: [Self; 5] = [
+        Self::Heic,
+        Self::Avif,
+        Self::Grid200,
+        Self::Grid250,
+        Self::OverLimit,
+    ];
+
+    fn flag(self) -> &'static str {
+        match self {
+            Self::Heic => "--heic",
+            Self::Avif => "--avif",
+            Self::Grid200 => "--grid-200",
+            Self::Grid250 => "--grid-250",
+            Self::OverLimit => "--over-limit",
+        }
+    }
 }
 
 impl Job {
     fn parse(program: &str, option: Option<&str>) -> CheckResult<Self> {
         use Job::{Detail, Heif, Jxl, Memory, Oxide, Raster, Stall};
 
-        [Raster, Memory, Detail, Stall, Jxl, Oxide, Heif]
+        [Raster, Memory, Detail, Stall, Jxl, Oxide]
             .into_iter()
+            .chain(HeifInput::ALL.map(Heif))
             .find(|job| job.command() == (program, option))
             .ok_or_else(|| "unexpected preview program or option".into())
     }
@@ -48,7 +78,7 @@ impl Job {
             Self::Stall => (RASTER, Some("--stall-trial")),
             Self::Jxl => ("spwk-depot-jxl-preview", None),
             Self::Oxide => ("spwk-depot-oxideav-preview", None),
-            Self::Heif => ("spwk-depot-heif-check", None),
+            Self::Heif(input) => ("spwk-depot-heif-check", Some(input.flag())),
         }
     }
 
@@ -56,7 +86,7 @@ impl Job {
         let (cpu, memory) = match self {
             Self::Raster | Self::Memory | Self::Detail | Self::Stall => ("0.1", 64),
             Self::Jxl | Self::Oxide => ("1", 256),
-            Self::Heif => ("1", 512),
+            Self::Heif(_) => ("1", 512),
         };
         let mut command = docker();
         command.arg("create");
@@ -69,18 +99,24 @@ impl Job {
     fn budget(self) -> Duration {
         match self {
             Self::Stall => Duration::from_secs(3),
-            // HEIF checks six cases internally, each with a separate deadline.
-            Self::Heif => CASE_LIMIT * 6,
-            Self::Raster | Self::Memory | Self::Detail | Self::Jxl | Self::Oxide => CASE_LIMIT,
+            Self::Raster
+            | Self::Memory
+            | Self::Detail
+            | Self::Jxl
+            | Self::Oxide
+            | Self::Heif(_) => CASE_LIMIT,
         }
     }
 
     fn verify(self, outcome: Outcome, state: &str) -> CheckResult {
         let valid = match self {
             Self::Stall => outcome == Outcome::Stalled && state == "exited:137:false",
-            Self::Raster | Self::Memory | Self::Detail | Self::Jxl | Self::Oxide | Self::Heif => {
-                outcome == Outcome::Complete && state == "exited:0:false"
-            }
+            Self::Raster
+            | Self::Memory
+            | Self::Detail
+            | Self::Jxl
+            | Self::Oxide
+            | Self::Heif(_) => outcome == Outcome::Complete && state == "exited:0:false",
         };
         if !valid {
             return Err(format!("unexpected {self:?} worker outcome {outcome:?} ({state})").into());

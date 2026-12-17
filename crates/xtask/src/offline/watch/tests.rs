@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use super::{Job, Outcome, classify, validate_id};
+use super::{HeifInput, Job, Outcome, classify, validate_id};
 
 #[test]
 fn the_deadline_is_exclusive_even_when_the_child_exits() {
@@ -68,6 +68,23 @@ fn rejects_container_names_and_arbitrary_programs_or_options() {
 }
 
 #[test]
+fn heif_requires_one_fixed_input_with_a_single_job_deadline() {
+    const PROGRAM: &str = "spwk-depot-heif-check";
+    assert!(Job::parse(PROGRAM, None).is_err());
+    for input in [
+        "--heic",
+        "--avif",
+        "--grid-200",
+        "--grid-250",
+        "--over-limit",
+    ] {
+        let job = Job::parse(PROGRAM, Some(input)).unwrap();
+        assert_eq!(job.budget(), Duration::from_secs(120));
+        assert_eq!(job.command(), (PROGRAM, Some(input)));
+    }
+}
+
+#[test]
 fn all_workers_keep_their_approved_resource_and_isolation_flags() {
     for (job, cpu, memory, seconds) in [
         (Job::Raster, "0.1", "64m", 120),
@@ -76,7 +93,7 @@ fn all_workers_keep_their_approved_resource_and_isolation_flags() {
         (Job::Stall, "0.1", "64m", 3),
         (Job::Jxl, "1", "256m", 120),
         (Job::Oxide, "1", "256m", 120),
-        (Job::Heif, "1", "512m", 720),
+        (Job::Heif(HeifInput::Grid250), "1", "512m", 120),
     ] {
         assert_eq!(job.budget().as_secs(), seconds);
         let command = job.create("image");
