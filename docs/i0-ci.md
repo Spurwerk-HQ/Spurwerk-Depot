@@ -106,6 +106,12 @@ exception when the runner moves to the reference version or I0 ends, whichever i
 
 ## Hosted container approval
 
+The [JPEG reconstruction workflow](../.github/workflows/jpeg-study.yml) uses
+[separately approved extraction tools](i0-jxl.md#native-ci-trial) on the same
+two native runner types. Each matrix job verifies the exact archive and binary
+digests before placing the two tools in a local scratch image with the locked
+Rust probe. Keep the synthetic worker offline and discard the image after use.
+
 On 17 December 2026 @greluc extended the hosted I0 compatibility scope to the gallery,
 preview probe and separately approved synthetic JPEG XL tests with preinstalled Docker
 28.0.4 on Linux amd64 and arm64. Rootless Podman 4.9.3 on those GitHub runners is also

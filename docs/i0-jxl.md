@@ -79,6 +79,48 @@ records subsequent security revisions 2.43-2ubuntu2.7 and 2.43-2ubuntu2.8. Their
 to the linked code remains unverified. Updating the worker base cannot patch static code.
 Retain the isolated synthetic scope and review this gap before expanding use.
 
+## Native CI trial
+
+The [JPEG workflow](../.github/workflows/jpeg-study.yml) checks pull requests and
+pushes to main on separate GitHub-hosted Ubuntu 24.04 amd64 and arm64 runners. It
+requires matching runner, kernel, Rust host and local Docker image architectures.
+Use the [hosted Docker approval](i0-ci.md#hosted-container-approval). The workflow
+checks each download against the attested archive digest above. Repeat the provenance
+review for any proposed pin change before seeking approval.
+
+**BUILD-01 and BUILD-02 exception.** On 17 December 2026 @greluc approved only the
+preinstalled `xz-utils` and `liblzma5` packages at `5.6.1+really5.4.5-1ubuntu0.4`
+for decompressing those two verified archives on these runners. Ubuntu packages
+the [5.4.5 source and patches](https://archive.ubuntu.com/ubuntu/pool/main/x/xz-utils/xz-utils_5.6.1+really5.4.5-1ubuntu0.4.dsc)
+with [Lzip fixes](https://changelogs.ubuntu.com/changelogs/pool/main/x/xz-utils/xz-utils_5.6.1+really5.4.5-1ubuntu0.4/changelog).
+[Upstream stable](https://github.com/tukaani-project/xz/releases/tag/v5.8.5) was
+5.8.5. Both the [amd64 inventory](https://github.com/actions/runner-images/blob/a79b01f108e09c7f5e154fada80444ddde41db4e/images/ubuntu/Ubuntu2404-Readme.md)
+and [arm64 inventory](https://github.com/actions/runner-images/blob/d5dc013e438e1d1ab1aea0b28888875be066469c/images/ubuntu/Ubuntu2404-Arm64-Readme.md)
+list this Ubuntu revision of `xz-utils`. Reuse it to avoid installing a separate native
+tool. Check both package versions at run time. Stop on any change and repeat the review,
+approval and trial. The exception expires at the end of I0.
+
+The [Ubuntu notices](https://changelogs.ubuntu.com/changelogs/pool/main/x/xz-utils/xz-utils_5.6.1+really5.4.5-1ubuntu0.4/copyright)
+and [upstream licence](https://github.com/tukaani-project/xz/blob/v5.4.5/COPYING)
+place liblzma and the XZ command in the public domain, subject to LGPL-2.1-or-later
+for the optional GNU argument parser. The host command uses the system library.
+Neither enters a Depot binary, worker or distribution. No package build or installation
+is authorised.
+
+Use [Lzip decompression](https://github.com/tukaani-project/xz/blob/v5.4.5/src/xz/xz.1)
+with a 128 MiB decoder budget and [binary redirection in PowerShell 7.4 or later](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_redirection?view=powershell-7.6).
+Require exactly one regular tar member for each tool. Stream only those members to
+fixed destinations and verify both executable digests before image import.
+The [local import](https://docs.docker.com/reference/cli/docker/image/import/)
+contains the locked native musl probe, the two verified tools and an empty work
+directory. Each effort gets a fresh networkless container with the limits below.
+
+Require eight exact reconstructions, one unchanged JPEG, one duplicate reference,
+zero mismatches and the [whole-collection totals](#eight-inputs-with-metadata-and-noise)
+at every effort. Record CPU, memory, staging and timings in the job log. A hosted
+run is still needed for native arm64 measurements. The pilot below used emulation
+on that target.
+
 ## Trial procedure
 
 Use a fresh scratch area for each input and effort on each native architecture. Enforce

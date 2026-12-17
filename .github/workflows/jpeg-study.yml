@@ -1,0 +1,160 @@
+name: Check reversible JPEG storage
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read # Read the commit under test.
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  study:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+            machine: x86_64
+            archive: 637599dae477dbb4e6d6ee71b0554e8a65c20dc25fd2892cf2bebb935d54d527
+            cjxl: 40ae9b84d12c29e69aea66f8a3899bb5dc7c3d766a0e6c385239f0bc4b83408c
+            djxl: 4e5b44ce62f2c8ee664c89874f00105f17222b3a6af6dd88b88ce5dc2d53c7c4
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+            machine: aarch64
+            archive: 387ccda06301ebda7128c33dc2cce39962cf978eca5ddb6fb288775fc53ee2fc
+            cjxl: af61194cee4614cc35cba5a56526d0c2a5e90158977fe08379afe3199f189d97
+            djxl: 2a4aa421972c1aa7e13acac8e82a3b81e5b04be8401240934c52fd49f90f1b49
+    name: Native JPEG trial (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      PLATFORM: ${{ matrix.arch }}
+      MACHINE: ${{ matrix.machine }}
+    steps:
+      - name: Read Depot sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check native runner and extraction tools
+        run: |
+          $format = git rev-parse --show-object-format=storage
+          if ($LASTEXITCODE -ne 0 -or $format -cne 'sha256') { throw 'Expected a SHA-256 checkout.' }
+          $machine = uname -m
+          if ($LASTEXITCODE -ne 0 -or $machine -cne $env:MACHINE -or
+              (@{ X64 = 'x86_64'; ARM64 = 'aarch64' })[$env:RUNNER_ARCH] -cne $machine) {
+            throw 'Unexpected runner or kernel architecture.'
+          }
+          $docker = docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}'
+          if ($LASTEXITCODE -ne 0 -or $docker -cnotin @('29.10.2', '28.0.4')) {
+            throw 'Expected the reviewed local Docker engine.'
+          }
+          if ($PSVersionTable.PSVersion -lt [version]'7.4') { throw 'Binary redirection requires PowerShell 7.4.' }
+          foreach ($package in 'xz-utils', "liblzma5:$env:PLATFORM") {
+            $version = dpkg-query -W '--showformat=${Version}' $package
+            if ($LASTEXITCODE -ne 0 -or $version -cne '5.6.1+really5.4.5-1ubuntu0.4') {
+              throw "Review $package before extracting the tools."
+            }
+            Write-Output "$package $version"
+          }
+
+      - name: Build the locked native probe
+        run: |
+          rustup toolchain install --no-self-update
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot install the project toolchain.' }
+          $compiler = rustc -vV
+          if ($LASTEXITCODE -ne 0 -or $compiler -cnotcontains "host: $env:MACHINE-unknown-linux-gnu") {
+            throw 'Expected a native Rust compiler.'
+          }
+          $target = "$env:MACHINE-unknown-linux-musl"
+          rustup target add $target
+          if ($LASTEXITCODE -ne 0) { throw "Cannot install $target." }
+          cargo fetch --locked --target $target
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve the locked workspace.' }
+          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:RUSTFLAGS = '-D warnings'
+          cargo build --locked --offline --target $target -p spwk-depot-jxl-check
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot build the JPEG probe.' }
+          $stage = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/jpeg-root"
+          Copy-Item -LiteralPath "target/$target/debug/spwk-depot-jxl-check" -Destination "$stage/probe"
+
+      - name: Verify the libjxl archive and both regular executables
+        env:
+          ARCHIVE_SHA: ${{ matrix.archive }}
+          CJXL_SHA: ${{ matrix.cjxl }}
+          DJXL_SHA: ${{ matrix.djxl }}
+        run: |
+          $archive = "$env:RUNNER_TEMP/libjxl.tar.lz"
+          $tar = "$env:RUNNER_TEMP/libjxl.tar"
+          $url = "https://github.com/libjxl/libjxl/releases/download/v0.13.0/jxl-linux-$env:MACHINE-static.tar.lz"
+          Invoke-WebRequest -Uri $url -OutFile $archive -TimeoutSec 90
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $env:ARCHIVE_SHA) {
+            throw 'Unexpected libjxl archive.'
+          }
+          $env:XZ_OPT = $env:XZ_DEFAULTS = $env:TAR_OPTIONS = ''
+          /usr/bin/xz --format=lzip --decompress --stdout --memlimit-decompress=128MiB -- $archive > $tar
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot decompress the verified archive.' }
+          $pins = @{ cjxl = $env:CJXL_SHA; djxl = $env:DJXL_SHA }
+          foreach ($tool in $pins.Keys) {
+            $entry = tar --list --verbose --file $tar -- "tools/$tool"
+            if ($LASTEXITCODE -ne 0 -or @($entry).Count -ne 1 -or $entry -cnotmatch "^-.*\stools/$tool$") {
+              throw "Expected a single regular tools/$tool."
+            }
+            $binary = "$env:RUNNER_TEMP/jpeg-root/$tool"
+            tar --extract --to-stdout --file $tar -- "tools/$tool" > $binary
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash -ne $pins[$tool]) {
+              throw "Cannot verify $tool."
+            }
+          }
+
+      - name: Reconstruct and restore all eight JPEGs at three efforts
+        run: |
+          $stage = "$env:RUNNER_TEMP/jpeg-root"
+          $rootfs = "$env:RUNNER_TEMP/jpeg-root.tar"
+          $null = New-Item -ItemType Directory -Path "$stage/work"
+          tar -cf $rootfs --mode=0555 --owner=0 --group=0 -C $stage probe cjxl djxl work
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the scratch worker.' }
+          $socket = 'unix:///var/run/docker.sock'
+          $id = docker --host $socket import --change 'USER 65532:65532' $rootfs
+          if ($LASTEXITCODE -ne 0 -or @($id).Count -ne 1 -or $id -cnotmatch '^sha256:[0-9a-f]{64}$') {
+            throw 'Cannot import the isolated worker.'
+          }
+          try {
+            $platform = docker --host $socket image inspect --format '{{.Os}}/{{.Architecture}}' $id
+            if ($LASTEXITCODE -ne 0 -or $platform -cne "linux/$env:PLATFORM") { throw 'Unexpected worker platform.' }
+            $limits = @('--rm', '--network=none', '--pull=never', '--read-only', '--cap-drop=ALL',
+              '--security-opt=no-new-privileges', '--user=65532:65532', '--cgroupns=private',
+              '--cpus=1', '--memory=256m', '--memory-swap=256m', '--pids-limit=16',
+              '--tmpfs', '/work:rw,noexec,nosuid,nodev,size=8m,uid=65532,gid=65532,mode=0700')
+            foreach ($proxy in 'HTTP_PROXY','HTTPS_PROXY','FTP_PROXY','ALL_PROXY','NO_PROXY') {
+              $limits += "--env=$proxy=", "--env=$($proxy.ToLowerInvariant())="
+            }
+            foreach ($effort in 5, 7, 9) {
+              Write-Output "Effort $effort on $platform"
+              $result = docker --host $socket run @limits $id /probe $effort
+              if ($LASTEXITCODE -ne 0) { throw "Reconstruction failed at effort $effort." }
+              Write-Output $result
+              $expected = if ($effort -eq 9) { 'stored=777163 saved=265395' } else { 'stored=794892 saved=247666' }
+              if (@($result -cmatch ' exact=true ').Count -ne 8 -or
+                  $result -cnotcontains "collection files=9 original=1042558 $expected" -or
+                  $result -cnotcontains 'no-saving files=1 original=139 stored=139 saved=0' -or
+                  $result -cnotcontains 'mismatch files=0 original=0 stored=0 saved=0' -or
+                  $result -cnotcontains 'duplicates=1') {
+                throw "Unexpected JPEG study results at effort $effort."
+              }
+            }
+          } finally {
+            docker --host $socket image rm --no-prune $id
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot remove the isolated worker.' }
+          }

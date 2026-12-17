@@ -229,10 +229,30 @@ jobs:
             }
           }
 
+          function Test-JpegPins($Release, [string]$Workflow) {
+            $tag = $Release.tag_name
+            if (!$Workflow.Contains("libjxl/libjxl/releases/download/$tag/jxl-linux-`$env:MACHINE-static.tar.lz")) {
+              throw "Check the JPEG trial URL against $tag."
+            }
+            foreach ($machine in 'x86_64', 'aarch64') {
+              $name = "jxl-linux-$machine-static.tar.lz"
+              $assets = @($Release.assets | Where-Object name -CEQ $name)
+              if ($assets.Count -ne 1 -or $assets[0].digest -cnotmatch '^sha256:([a-f0-9]{64})\z') {
+                throw "Review JPEG trial asset metadata for $machine."
+              }
+              $pattern = "(?m)^ +machine: $machine\r?\n +archive: $($Matches[1])\r?$"
+              if ([regex]::Matches($Workflow, $pattern).Count -ne 1) {
+                throw "Review the JPEG trial digest for $machine at $tag."
+              }
+            }
+          }
+
           function Test-Experiments {
             $native = Get-Content docs/i0.md -Raw
             $openssl = (Get-StableRelease 'openssl/openssl' 'openssl-').tag_name.Substring('openssl-'.Length)
-            $jxl = (Get-StableRelease 'libjxl/libjxl' 'v').tag_name.Substring(1)
+            $release = Get-StableRelease 'libjxl/libjxl' 'v'
+            Test-JpegPins $release (Get-Content .github/workflows/jpeg-study.yml -Raw)
+            $jxl = $release.tag_name.Substring(1)
             if (!$native.Contains("| [OpenSSL $openssl]")) { $review.Add("Review OpenSSL $openssl.") }
             if (!$native.Contains("| [libjxl $jxl]")) { $review.Add("Review libjxl $jxl.") }
 

@@ -93,6 +93,15 @@ required failure, including changed lock bytes, altered checksums or build metad
 a yanked pin, a compatible update below the latest stable release and a driver
 exception applied to the main workspace.
 
+### JPEG trial assets
+
+On 17 December 2026 both `archive` digests in the [native JPEG workflow](../.github/workflows/jpeg-study.yml)
+matched the latest stable [libjxl release](https://github.com/libjxl/libjxl/releases/tag/v0.13.0).
+The two architectures must each have one matching asset. Five negative controls failed as
+required with a changed URL, either altered digest, a replaced architecture or a duplicated
+matrix. Job-local checks cover the Ubuntu revision and the two extracted executables
+per architecture. See the [approval boundaries](i0-jxl.md#native-ci-trial).
+
 ## Outstanding evidence
 
 Confirm scheduled and manual execution after the workflow reaches main. Keep the checks
