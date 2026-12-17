@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Synthetic RAIL-01 vehicle for the T03 and T08 scenarios.
+//! Synthetic RAIL-01 and RAIL-05 equipment for the T03 and T08 scenarios.
 
 #![cfg(test)]
 
 use spwk_depot_equipment::api::{
-    Bend, ClearanceError, LateralProfile, Length, Margin, Measurement, Pantograph, Position,
-    Source, Track, VehicleDimensions,
+    Bend, ClearanceError, LateralProfile, Length, Margin, Measurement, Pantograph, PantographDrive,
+    Position, Source, Track, VehicleDimensions, VehicleEquipment,
 };
 
 fn mm(value: u32) -> Length {
@@ -50,17 +50,73 @@ fn dimensions_retain_sub_millimetre_precision_and_reject_invalid_lengths() {
 }
 
 #[test]
+fn powered_pantograph_search_requires_a_confirmed_drive() {
+    let drives = [
+        PantographDrive::Prepared,
+        PantographDrive::Absent,
+        PantographDrive::Fitted,
+        PantographDrive::Unknown,
+    ];
+    let mut fitted = drives.into_iter().filter(|drive| drive.is_fitted());
+    assert_eq!(fitted.next(), Some(PantographDrive::Fitted));
+    assert_eq!(fitted.next(), None);
+}
+
+#[test]
 fn coupling_change_preserves_sibling_and_other_measurements() {
-    let sibling = locomotive();
-    let mut modified = locomotive();
-    modified.over_couplings = measured(212);
-    assert_eq!(sibling.over_couplings, measured(208));
-    assert_eq!(modified.over_couplings, measured(212));
-    assert_eq!(modified.over_buffers, measured(200));
-    assert_eq!(modified.maximum_width, measured(36));
-    assert_eq!(modified.height(Position::Lowered), measured(48));
-    assert_eq!(modified.height(Position::Working), measured(63));
-    assert_eq!(modified.height(Position::FullyExtended), measured(70));
+    let article = locomotive();
+    let sibling = VehicleEquipment {
+        pantograph_drive: PantographDrive::Fitted,
+        coupling_override: None,
+    };
+    let modified = VehicleEquipment {
+        coupling_override: Some(measured(212)),
+        ..sibling
+    };
+    assert_eq!(modified.over_couplings(&article), measured(212));
+    assert_eq!(sibling.over_couplings(&article), measured(208));
+    assert_eq!(article.over_couplings, measured(208));
+    assert_eq!(article.over_buffers, measured(200));
+    assert_eq!(article.maximum_width, measured(36));
+    assert_eq!(article.height(Position::Lowered), measured(48));
+    assert_eq!(article.height(Position::Working), measured(63));
+    assert_eq!(article.height(Position::FullyExtended), measured(70));
+}
+
+#[test]
+fn catalogue_changes_preserve_an_individual_measurement_and_its_source() {
+    let mut article = locomotive();
+    let sibling = VehicleEquipment::default();
+    let measured_length = Measurement::Known {
+        length: Length::from_micrometres(208_125).unwrap(),
+        source: Source::Measured,
+    };
+    let mut item = VehicleEquipment {
+        coupling_override: Some(measured_length),
+        ..sibling
+    };
+    assert_eq!(item.over_couplings(&article), measured_length);
+    article.over_couplings = Measurement::Known {
+        length: mm(209),
+        source: Source::Manufacturer,
+    };
+    assert_eq!(sibling.over_couplings(&article), article.over_couplings);
+    assert_eq!(item.over_couplings(&article), measured_length);
+    item.coupling_override = None;
+    assert_eq!(item.over_couplings(&article), article.over_couplings);
+}
+
+#[test]
+fn explicit_unknown_and_inapplicable_coupling_lengths_mask_the_article_value() {
+    let article = locomotive();
+    for state in [Measurement::Unknown, Measurement::Inapplicable] {
+        let item = VehicleEquipment {
+            coupling_override: Some(state),
+            ..VehicleEquipment::default()
+        };
+        assert_eq!(item.over_couplings(&article), state);
+        assert_eq!(item.pantograph_drive, PantographDrive::Unknown);
+    }
 }
 
 #[test]
