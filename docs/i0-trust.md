@@ -104,6 +104,7 @@ storage positions and originals. Treat authentication and recovery material as s
 | Initiator and destination | Trigger, data and restrictions | Status |
 |---|---|---|
 | OpenSSL 4.1.1 test client to temporary test server at `127.0.0.1` on a dynamic port | Explicit I0 trial only. Synthetic TLS 1.3 credentials, group policy, certificate checks and rotation. No inventory or application requests. Remove test files and close the listener after the trial. | Approved 2026-12-17 by @greluc for the [registered package](i0.md#native-code-register) until I0 ends |
+| Isolated browser to OpenSSL on `127.0.0.1` | Synthetic gallery and label GET requests over HTTPS on temporary ports. No camera, credentials, trust installation or external hosts. Delete ephemeral keys and profiles. | Approved 2026-12-17 by @greluc through I0 only |
 | Local gallery to local browser | Open generated files or intercept synthetic form requests offline and render the response locally. No sign-in, user storage or remote assets. | I0 offline fixture |
 | Administrator to local setup and host storage | Configure loopback, trusted name, certificates, secret mounts, initial user, private inventory and backup destination. Explicit LAN publication only. | Planned · OPS-02 |
 | Browser to web service, directly or through configured proxy | User actions send authentication evidence, forms, uploads or an opaque label identifier. Return authorised pages, counts, files and exports. Keep camera frames local to scanning. Trust forwarded headers only from the configured proxy. | Planned · SEC-01–04 |

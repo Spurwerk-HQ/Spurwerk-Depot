@@ -106,6 +106,27 @@ Do not count a static example as a completed interaction.
   UI-04 and UI-05. Include current and previous supported Chrome, Edge, Firefox and Safari,
   Android Chrome, iOS Safari, NVDA, VoiceOver and TalkBack in the release matrix.
 
+## Scanner interaction
+
+Approved on 17 December 2026 for LOC-06, SEC-04 and T05. Start on a labelled short
+number field with a submit button. Support manual entry and a keyboard scanner
+throughout. Retain the current context, unsent edits and focus when switching methods.
+
+1. Request camera access only after the user activates Scan. Identify the active state
+   and offer Stop. Keep photo selection a separate explicit action.
+2. Read QR and Code 128 locally. Preserve leading zeroes. Never follow a scanned URL,
+   send a frame to the service or start a stock operation on recognition.
+3. On success stop the camera, check current access and show the matched box for
+   review. Confirm each stock change separately. Announce results without exposing
+   restricted fields or moving focus unexpectedly.
+4. On refusal, interruption, cancellation, unreadable content or unsupported decoding,
+   stop capture and show the manual alternative without clearing the form. Stop camera
+   tracks on leaving. A failed scan must be recoverable without a page reload.
+
+Test both codes and the keyboard path independently. Check permission prompts, a blocked
+module, interruption, loss of grant, focus restoration and fallback in both languages.
+See [rendered and phone observations](i0-labels.md#readback-after-browser-layout).
+
 ## Print and patterns requiring agreement
 
 Apply chapter 17 to labels. Print `print.ink` on `print.paper` (black on white) with
@@ -116,8 +137,7 @@ Exclude addresses, credentials and inventory contents from the code.
 Before implementing a missing pattern, agree its interaction, states, accessibility and
 tests using chapter 08. Extend the design system first where a new component is needed.
 
-- Agree how the scanner handles camera permission, interrupted capture and the switch to
-  manual entry, and how the print view selects label stock and checks physical size.
+- Agree how the print view selects label stock and checks physical size.
 - Agree the comparison of the original value and both edits, including the decision for
   competing movements. A confirmation dialog alone does not describe that workflow.
 - Check the web equivalents of chapter 11’s unit conversion and stepping and chapter 12’s
