@@ -12,6 +12,7 @@ lists technical work and approvals that remain before deployment.
 |---|---|---|
 | [I0 implementation evidence](i0.md) | Working components, checks, approvals and remaining evidence | I0, T03, T06, T11, T12 |
 | [Offline ML-DSA trial](i0-signatures.md) | Tool provenance, full synthetic inventory, signer rotation and tampering | BUILD-02–03, T12 |
+| [Loopback TLS trial](i0-tls.md) | Hybrid requirements, peer verification and trust rotation on synthetic identities | SEC-06, T10 |
 | [Trust boundaries and controls](i0-trust.md) | Threats, roles, data flows, cryptographic inventory and initial ASVS review | SEC-01–08, T07–12 |
 | [Continuous integration](i0-ci.md) | Pinned verification inputs and outstanding hosted checks | BUILD-01–04, T12 |
 | [Web design mapping](i0-web-design.md) | Spurwerk 1c tokens, web patterns and gallery acceptance | UI-01, T03, T05, T12 |

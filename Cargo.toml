@@ -10,6 +10,7 @@ members = [
     "crates/preview-policy",
     "crates/preview-probe",
     "crates/signature-check",
+    "crates/tls-check",
     "crates/units",
     "crates/xtask",
 ]

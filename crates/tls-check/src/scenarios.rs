@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! One independent handshake per synthetic policy case.
+
+use std::io::{self, Write};
+use std::time::{Duration, SystemTime};
+
+use crate::fixture::{Fixture, Identity};
+use crate::observation::{self, Group, NAME, Observation};
+use crate::{Trial, process};
+
+#[derive(Clone, Copy)]
+enum Profile {
+    Strict,
+    Compatible,
+    ClassicalOnly,
+}
+
+impl Profile {
+    const fn groups(self) -> &'static str {
+        match self {
+            Self::Strict => Group::Hybrid.name(),
+            Self::Compatible => "X25519MLKEM768:P-384",
+            Self::ClassicalOnly => Group::Classical.name(),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Verification {
+    Current,
+    WrongHost,
+    AfterExpiry,
+}
+
+#[derive(Clone, Copy)]
+struct Case {
+    server: Profile,
+    client: Profile,
+    identity: Identity,
+    trusted: Identity,
+    verification: Verification,
+}
+
+const STRICT: Case = Case {
+    server: Profile::Strict,
+    client: Profile::Strict,
+    identity: Identity::Initial,
+    trusted: Identity::Initial,
+    verification: Verification::Current,
+};
+
+impl Case {
+    fn check(self, fixture: &Fixture, name: &str, expected: Observation) -> Trial {
+        let mut server = fixture.command();
+        // The CLI reads the peer directly in this mode, without waiting for a console.
+        server.args([
+            "s_server",
+            "-rev",
+            "-4",
+            "-accept",
+            "127.0.0.1:0",
+            "-naccept",
+            "1",
+            "-tls1_3",
+            "-groups",
+            self.server.groups(),
+            "-cert",
+            self.identity.certificate(),
+            "-key",
+            self.identity.key(),
+            "-no_tx_cert_comp",
+            "-no_rx_cert_comp",
+            "-no_ticket",
+            "-no_cache",
+            "-num_tickets",
+            "0",
+            "-max_early_data",
+            "0",
+            "-recv_max_early_data",
+            "0",
+        ]);
+        let mut client = fixture.command();
+        client.args([
+            "s_client",
+            "-4",
+            "-tls1_3",
+            "-groups",
+            self.client.groups(),
+            "-servername",
+            NAME,
+            "-verify_return_error",
+            "-CAfile",
+            self.trusted.certificate(),
+            "-no-CApath",
+            "-no-CAstore",
+            "-no_tx_cert_comp",
+            "-no_rx_cert_comp",
+            "-no_ticket",
+            "-no-interactive",
+            "-nocommands",
+        ]);
+        let hostname = match self.verification {
+            Verification::Current => NAME,
+            Verification::WrongHost => "other.invalid",
+            Verification::AfterExpiry => {
+                let elapsed = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH)?;
+                let after = elapsed + Duration::from_hours(48);
+                client.arg("-attime").arg(after.as_secs().to_string());
+                NAME
+            }
+        };
+        client.args(["-verify_hostname", hostname]);
+        let (connection, listener) = process::exchange(&mut server, |port| {
+            process::complete(client.arg("-connect").arg(format!("127.0.0.1:{port}")))
+        })?;
+        let observed = observation::classify(
+            connection.status.code(),
+            &connection.output,
+            &connection.errors,
+            &listener.errors,
+        );
+        if !listener.status.success() || observed != Some(expected) {
+            return Err(format!(
+                "{name}: expected {expected:?}, saw {observed:?} (client {}, server {})",
+                connection.status, listener.status
+            )
+            .into());
+        }
+        writeln!(io::stdout(), "{name}: {expected:?}")?;
+        Ok(())
+    }
+}
+
+pub(crate) fn run(fixture: &Fixture) -> Trial {
+    use Group::{Classical, Hybrid};
+    use Identity::Rotated;
+    use Observation::{Expired, Fresh, NoCommonGroup, Untrusted, WrongName};
+    use Profile::{ClassicalOnly, Compatible};
+
+    STRICT.check(fixture, "Strict", Fresh(Hybrid))?;
+    let compatible = Case {
+        server: Compatible,
+        client: Compatible,
+        ..STRICT
+    };
+    compatible.check(fixture, "Hybrid preference", Fresh(Hybrid))?;
+    Case {
+        client: ClassicalOnly,
+        ..STRICT
+    }
+    .check(fixture, "Strict server", NoCommonGroup)?;
+    Case {
+        server: ClassicalOnly,
+        ..STRICT
+    }
+    .check(fixture, "Strict client", NoCommonGroup)?;
+    Case {
+        client: ClassicalOnly,
+        ..compatible
+    }
+    .check(fixture, "Compatibility", Fresh(Classical))?;
+    Case {
+        verification: Verification::WrongHost,
+        ..STRICT
+    }
+    .check(fixture, "Wrong host", WrongName)?;
+    Case {
+        verification: Verification::AfterExpiry,
+        ..STRICT
+    }
+    .check(fixture, "Expired", Expired)?;
+    let replacement = Case {
+        identity: Rotated,
+        ..STRICT
+    };
+    replacement.check(fixture, "Unknown replacement", Untrusted)?;
+    Case {
+        trusted: Rotated,
+        ..replacement
+    }
+    .check(fixture, "Rotation", Fresh(Hybrid))?;
+    Case {
+        trusted: Rotated,
+        ..STRICT
+    }
+    .check(fixture, "Retired identity", Untrusted)
+}

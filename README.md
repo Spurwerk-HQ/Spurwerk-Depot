@@ -28,6 +28,7 @@ own verified tools and isolation settings.
 | Concurrent stock claims and recovery | [PostgreSQL on a private socket](docs/i0-postgres.md) |
 | Preview isolation | [CPU and memory trials in disposable containers](docs/i0-containers.md#worker-limit-experiment) |
 | JPEG XL reconstruction | [Synthetic image pilot](docs/i0-jxl.md#reproducing-the-pilot) |
+| TLS 1.3 | [Loopback negotiation and trust rotation](docs/i0-tls.md) |
 | ML-DSA verification | [Offline synthetic signing trial](docs/i0-signatures.md#synthetic-format-trial) |
 
 ### Offline vehicle gallery
