@@ -83,7 +83,7 @@ No media files or database were involved.
 3. Pass `10000 100000 67108864 16` after the image ID. The first pair specifies
    microseconds of CPU budget and period, followed by bytes and the task ceiling.
    Reject a missing or different setting and any additional task. Check the kernel
-   counters at 250 ms intervals as described [below](#cpu-observation). The first test recorded three additional
+   counters at 250 ms intervals as described in [CPU observation](#cpu-observation). The first test recorded three additional
    throttled periods and 257,225 µs of throttling. Memory usage at both samples was
    2,240,512 bytes. Removing each of the three limits in turn caused exit 1 identifying
    the missing control. Remove the swap setting with the memory limit.
@@ -141,10 +141,11 @@ was pulled. No Podman command or Podman WSL machine was available on the test ho
 On 17 December 2026 @greluc approved the additional isolated I0 checks described in
 [hosted CI](i0-ci.md#hosted-container-approval). Use the existing GitHub Linux runners
 for amd64 and arm64. Never change host configuration or elevate permissions for these
-checks. The [workflow](../.github/workflows/check.yml) installs only the corresponding
-[musl target](https://rust-lang.github.io/rustup/cross-compilation.html) for the pinned
-toolchain in this step. It builds each probe offline and imports one local binary per
-image. No registry access or engine socket mount is needed.
+checks. Corrected 2026-12-17. The [workflow](../.github/workflows/check.yml)
+installs both [musl targets](https://rust-lang.github.io/rustup/cross-compilation.html)
+for the [cross-host comparison](i0-reproducibility.md#cross-host-comparison).
+The container trial builds each native probe offline and imports one local
+binary per image. No registry access or engine socket mount is needed.
 
 Verify a filtered gallery response and a successful CPU throttling sample. A probe that
 cannot observe its limits must fail with a diagnostic. In particular, rootless Podman
@@ -153,6 +154,15 @@ forwarding disabled using the [Podman run options](https://docs.podman.io/en/v4.
 Record any missing host support separately. A failed or unavailable check supplies no
 evidence of enforcement. Neither this trial nor an emulated run qualifies a production
 image or replaces the separate memory enforcement test.
+
+Run the [memory experiment](#worker-limit-experiment) in a separate disposable
+container after the CPU trial. Retain the stopped container only long enough to
+compare the [wait status](https://docs.podman.io/en/v4.9.3/markdown/podman-wait.1.html)
+with the [engine state](https://docs.podman.io/en/v4.9.3/markdown/podman-container-inspect.1.html).
+Both exit codes must be 137 and the engine must report an out-of-memory kill.
+The check uses the exact ID returned by this invocation. Remove only that
+container, including on an evidence mismatch. The same check passed locally
+with Docker 29.10.2 on 17 December 2026.
 
 The CI function passed on the local amd64 Docker engine with the staged gallery and
 probe binaries. Each missing limit had to return status 1 and name the corresponding
@@ -179,7 +189,7 @@ periods. The table shows the measured throttling in microseconds on that run.
 Each engine failed all three negative probes with the expected control. Docker exposed
 the finite values above instead of 16. Podman reported an unlimited process count.
 The probe rejected both. These checks cover isolation of the two test programs.
-Production image choice, actual memory enforcement on each engine and the complete
+Production image choice, memory enforcement on the reference engines and the complete
 installation profiles remain open.
 
 ## Outstanding deployment checks
