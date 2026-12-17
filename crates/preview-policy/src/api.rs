@@ -10,3 +10,4 @@ pub use crate::preview_refusal::{Control, PreviewRefusal};
 pub use crate::units::{Bytes, Pixels, Processes};
 pub use crate::upload_limits::{UploadLimits, UploadRefusal};
 pub use crate::worker::{JobSlot, Worker};
+pub use crate::worker_slot::{Reservation, WorkerSlot};

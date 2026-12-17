@@ -37,6 +37,7 @@ lists technical work and approvals that remain before deployment.
 | [Colour and fine print](i0-jxl-samples.md) | Byte-exact JPEG checks including an embedded ICC profile | MED-01–04, T06, T11 |
 | [Distroless experiment](i0-distroless.md) | Registry provenance, package notices and comparison against scratch | OPS-01, OPS-03, BUILD-02 |
 | [Container comparison](i0-containers.md) | Image candidates, platform evidence and outstanding runtime checks | OPS-01, OPS-03, T06, T11 |
+| [Worker reservations](i0-worker-slots.md) | One active job, revalidation, interruption and operator alert reasons | MED-03, OPS-03, T06 |
 | [Worker identity](i0-worker-identity.md) | Account, capability sets, root mount, network links and the limits of local evidence | MED-03, OPS-03, T06 |
 | [Product and inventory](plan/01-product-and-inventory.md) | §§1–4. Ownership, equipment, storage, QR and Code 128 labels, documents and accessible web workflows | INV, RAIL, LOC, MED, EXT, UI |
 | [Spurwerk interface](plan/02-spurwerk-interface.md) | §5. Data ownership, authentication, explicit saves, conflicts and the two Spurwerk builds | SYNC |

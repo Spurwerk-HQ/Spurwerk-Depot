@@ -5,7 +5,7 @@
 
 use spwk_depot_preview_policy::api::{
     Bytes, Check, Control, CpuQuota, Enforcement, Isolation, JobSlot, Limit, PreviewRefusal,
-    Processes, UploadLimits, Worker,
+    Processes, UploadLimits, Worker, WorkerSlot,
 };
 
 const REQUESTED_CPU: CpuQuota = CpuQuota {
@@ -182,4 +182,87 @@ fn every_isolation_control_requires_positive_evidence() {
         );
         *select(&mut worker.isolation) = Check::Verified;
     }
+}
+
+#[test]
+fn an_interrupted_job_holds_its_worker_until_the_reservation_is_dropped() {
+    let slot = WorkerSlot::default();
+    let worker = isolated_worker();
+    let running = slot.reserve(&worker).expect("idle worker");
+    assert_eq!(slot.reserve(&worker).unwrap_err(), PreviewRefusal::Busy);
+
+    drop(running);
+    let next = slot.reserve(&worker).expect("interrupted job has stopped");
+    drop(next);
+}
+
+#[test]
+fn a_refused_recheck_invalidates_the_job_until_it_stops() {
+    let slot = WorkerSlot::default();
+    let worker = isolated_worker();
+    let mut no_cpu = worker;
+    no_cpu.cpu.observed = Enforcement::Missing;
+    let mut no_memory = worker;
+    no_memory.memory.observed = Enforcement::Missing;
+    let mut incomplete = worker;
+    incomplete.isolation.job_staging = Check::Unverified;
+
+    for (changed, refusal) in [
+        (no_cpu, PreviewRefusal::Missing(Control::Cpu)),
+        (no_memory, PreviewRefusal::Missing(Control::Memory)),
+        (incomplete, PreviewRefusal::Unverified(Control::JobStaging)),
+    ] {
+        let mut running = slot.reserve(&worker).expect("verified worker");
+        assert_eq!(running.revalidate(&changed), Err(refusal));
+        assert_eq!(slot.reserve(&worker).unwrap_err(), PreviewRefusal::Busy);
+        assert_eq!(running.revalidate(&worker), Err(refusal));
+        assert_eq!(running.finish(&worker), Err(refusal));
+        assert_eq!(slot.reserve(&changed).unwrap_err(), refusal);
+    }
+
+    let next = slot.reserve(&worker).expect("fresh protected job");
+    assert_eq!(next.finish(&worker), Ok(()));
+}
+
+#[test]
+fn operator_alerts_distinguish_cpu_and_memory_loss_from_contention() {
+    let slot = WorkerSlot::default();
+    let worker = isolated_worker();
+    let mut changed = worker;
+    changed.cpu.observed = Enforcement::Missing;
+    let refused = slot.reserve(&changed).unwrap_err();
+    assert_eq!(refused.operator_alert(), Some(Control::Cpu));
+
+    let running = slot
+        .reserve(&worker)
+        .expect("refused start released the slot");
+    let busy = slot.reserve(&worker).unwrap_err();
+    assert_eq!(busy.operator_alert(), None);
+
+    changed = worker;
+    changed.memory.observed = Enforcement::Unverified;
+    let failure = running.finish(&changed).unwrap_err();
+    assert_eq!(failure, PreviewRefusal::Unverified(Control::Memory));
+    assert_eq!(failure.operator_alert(), Some(Control::Memory));
+}
+
+#[test]
+fn a_second_worker_can_run_while_the_first_keeps_its_slot() {
+    let first = WorkerSlot::default();
+    let second = WorkerSlot::default();
+    let worker = isolated_worker();
+    let mut running = first.reserve(&worker).expect("first worker");
+    let other = second.reserve(&worker).expect("independent worker");
+
+    let mut tighter = worker;
+    tighter.memory.observed = Enforcement::Enforced(Bytes(16_384));
+    assert_eq!(running.revalidate(&tighter), Ok(()));
+    assert_eq!(other.finish(&worker), Ok(()));
+    assert_eq!(first.reserve(&worker).unwrap_err(), PreviewRefusal::Busy);
+    assert_eq!(running.finish(&tighter), Ok(()));
+
+    let next = first
+        .reserve(&tighter)
+        .expect("completed job freed its slot");
+    drop(next);
 }

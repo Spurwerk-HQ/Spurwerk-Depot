@@ -10,7 +10,7 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [identity-policy](identity-policy/src/lib.rs) | 1 · domain | Confirming additional sign-in methods against a synthetic local account |
 | [inventory-policy](inventory-policy/src/lib.rs) | 1 · domain | Synthetic availability, assigned slots and delegation of custom field definitions |
 | [purchase](purchase/src/lib.rs) | 1 · domain | Exact shares of one purchase by weight and stable position ID |
-| [preview-policy](preview-policy/src/lib.rs) | 1 · domain | Per-file limits, cumulative decode budgets and isolated worker admission |
+| [preview-policy](preview-policy/src/lib.rs) | 1 · domain | Per-file limits, cumulative decode budgets, worker admission and exclusive job reservations |
 | [media-study](media-study/src/lib.rs) | 2 · engine | Reversible JPEG accounting, per-inventory totals and verified original retrieval |
 | [gallery](gallery/src/main.rs) | 4 · app | Localised offline vehicle inspection and synthetic box lookup |
 | [postgres-check](postgres-check/src/main.rs) | 4 · support | Socket-only PostgreSQL migration, concurrency, restart and restore trial |

@@ -144,8 +144,8 @@ On 17 December 2026 synthetic Rust tests covered both limits, changed counters, 
 or ambiguous mounts and incorrect refusal reasons. Both musl debug builds passed.
 Local Docker 29.10.2 on native Linux amd64 passed all four limits and reported
 the expected refusal for unverified privileges. Removing the scratch mount
-produced the expected rejection. Hosted Docker and rootless Podman runs on
-both architectures remain pending. This experiment covers the designated staging filesystem.
+produced the expected rejection. The hosted runs below confirm these results on both architectures.
+This experiment covers the designated staging filesystem.
 Check all writable locations and the one-job guarantee on the deployed worker separately.
 
 The [hosted run at 87c16b7](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50086652178)
@@ -171,6 +171,8 @@ one disposable cgroup. Never combine observations from separate runs.
   mount must be read-only. Require a refusal identifying `Unprivileged`, the first
   outstanding control. [Policy tests](../crates/preview-policy/tests/worker.rs) also verify
   that an isolated worker without a confirmed exclusive slot refuses the job.
+  A separate [reservation trial](i0-worker-slots.md) covers competing claims,
+  revalidation, release and operator alert reasons using synthetic observations.
 
 An invalid setup or unsuccessful measurement stops the probe before admission.
 The probe never supplies verified isolation or a reserved job slot.

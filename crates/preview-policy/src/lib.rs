@@ -12,3 +12,4 @@ mod preview_refusal;
 mod units;
 mod upload_limits;
 mod worker;
+mod worker_slot;

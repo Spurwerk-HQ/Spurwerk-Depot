@@ -54,6 +54,20 @@ pub enum PreviewRefusal {
     Busy,
 }
 
+impl PreviewRefusal {
+    /// Identifies the control to report to the operator, if any.
+    #[must_use]
+    pub fn operator_alert(self) -> Option<Control> {
+        match self {
+            Self::Unverified(control)
+            | Self::Missing(control)
+            | Self::Misconfigured(control)
+            | Self::TooPermissive(control) => Some(control),
+            Self::Busy => None,
+        }
+    }
+}
+
 impl fmt::Display for PreviewRefusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
