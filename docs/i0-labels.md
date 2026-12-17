@@ -118,9 +118,10 @@ frame offers manual input. Closing the guard releases the simulated capture once
 A review result never books a movement.
 
 The [loopback trial](i0-tls.md#gallery-and-labels-over-loopback-https) covers
-delivery of the sheets. Physical print scale, a real keyboard reader, phone
-scans in Depot, generated bindings, direct and proxied HTTPS and focus after a
-camera interruption still need evidence. Keep the reader restricted to synthetic
+delivery of the sheets. The [binding trial](i0-bindings.md#browser-results)
+covers synthetic browser readback. Physical print scale, a real keyboard reader,
+phone scans in Depot through both HTTPS paths and focus after a camera
+interruption still need evidence. Keep the reader restricted to synthetic
 frames. Before accepting camera or file data, bound resource use, fuzz the
 input path and complete the independent review under the
 [development rules](development.md).
@@ -154,5 +155,6 @@ correction and revealed no box. The focus check waited for the result fragment a
 navigation. An immediate check at load was too early in one Edge run. The field and
 button remained accessible by keyboard and at least 40 CSS pixels high at 320 pixels.
 There was no horizontal page overflow. These 64 submissions demonstrate the manual
-alternative. They do not test physical hardware, a populated camera form or a
-failed WebAssembly download.
+alternative. A [further 96 submissions](i0-bindings.md#browser-results) covered
+successful and failed WebAssembly loads. Physical hardware and a populated
+camera form remain untested.

@@ -1,6 +1,6 @@
 # I0 independent JPEG bitstream recovery
 
-> **Doc type:** Living reference — local recovery confirmed, hosted verification pending. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — verified on native Linux amd64 and arm64. Last reviewed: 2026-12-17.
 
 On 17 December 2026 @greluc approved the [isolated test workspace](../crates/jxl-check/independent/README.md)
 for the [reversible JPEG study](plan/04-roadmap.md#reversible-jpeg-storage-study).
@@ -86,5 +86,14 @@ or libjxl was available. The process ran as UID 65532 with a read-only root, one
 256 MiB of memory and a 16-process limit. The host verified the successful exit,
 all 1,896 bytes against the original and SHA-256
 `d3fd727eb0eea52d208557f4b979ef320ef7fdd23574b47b371682f9ffb81489`.
-The image was removed. Repeat this [check on both native runners](../.github/workflows/jpeg-study.yml).
+The image was removed.
+
+## Hosted evidence
+
+Both [native jobs at 53ebabd](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50083072009)
+ran the [recovery check](../.github/workflows/jpeg-study.yml) on 17 December 2026.
+On amd64 and arm64, libjxl and the independent decoder each reconstructed the
+same 1,896 bytes from the same 628-byte backup in separate images. All four outputs
+passed the host comparison. This result applies to one synthetic Exif thumbnail.
+It does not establish compatibility with arbitrary incoming JPEG files.
 This test cannot establish production readiness or encrypted service restoration.
