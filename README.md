@@ -17,6 +17,11 @@ cargo test --locked -p spwk-depot-equipment --test vehicle_clearance
 This runs entirely offline once the toolchain and dependencies are available. It needs no
 database, railway connection, accounts or real inventory.
 
+For all local checks, install [cargo-deny](docs/i0.md#local-checks) and run
+`cargo xtask check`. The toolchain includes the WebAssembly target used by domain checks.
+
+## Planned workflows
+
 Record a purchase once, then follow each locomotive, coach, decoder or spare part separately.
 Keep interchangeable stock in quantities until a piece needs its own record. Scan a box
 by QR or Code 128 to see its contents and the vehicles currently on a layout. A vehicle

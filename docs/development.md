@@ -150,8 +150,8 @@ The dated feasibility table lists candidates. It grants no dependency approval.
 
 ## Tests and delivery
 
-The following checks are requirements for I0 and later implementation. See the [I0 evidence
-register](i0.md) for what has actually been exercised.
+The following checks are requirements for I0 and later implementation. See the
+[I0 evidence register](i0.md) for what has actually been exercised.
 
 ### Per change
 
@@ -223,7 +223,7 @@ checked on that date. Introduce the CI checks at I0.
 
 ### Build and release checks
 
-- Use Cargo and the planned `cargo xtask check` entry point for local and CI checks. Include
+- Use Cargo and the `cargo xtask check` entry point for local and CI checks. Include
   formatting, workspace Clippy, rustdoc, tests, architecture, dependency policy, SPDX headers,
   localisation, design tokens and changelog fragments. Build browser modules separately.
   Exercise Docker and rootless Podman on Linux amd64 and arm64 for both database profiles,
