@@ -11,8 +11,9 @@ const PROVIDED: &str = "provided";
 const RECOVERY: &str = "provided_recovery";
 const ARCHIVE: &str = "/var/lib/postgresql/provided.dump";
 const SENTINEL: &str = "SELECT marker FROM neighbour.sentinel;";
+const PROVIDED_LOT: &str = "\\set inventory 9\n\\set article 1";
 const RESERVE: &str = "UPDATE depot.lot SET reserved = reserved + 1, revision = revision + 1
-    WHERE inventory = 9 AND article = 1 RETURNING owned, reserved, revision;";
+    WHERE inventory = :inventory AND article = :article RETURNING owned, reserved, revision;";
 const BALANCE: &str = "SELECT owned, reserved, revision FROM depot.lot;";
 
 pub(super) fn run(cluster: &Cluster) -> Trial {
@@ -123,39 +124,68 @@ fn existing_database(cluster: &Cluster) -> Trial {
             .output()?,
     )?;
     let mut runtime = cluster.login(PROVIDED, Login::Runtime)?;
+    runtime.write(PROVIDED_LOT)?;
     runtime.write(RESERVE)?;
     if runtime.finish()? != "2|1|1" {
         return Err("unexpected live reservation after the dump".into());
     }
-    check_recovery(cluster)?;
+    restore_provided(cluster)?;
     cluster.expect(PROVIDED, BALANCE, "2|1|1")?;
     verify_neighbour(cluster, PROVIDED, observer, SOURCE_MARKER)
 }
 
-fn check_recovery(cluster: &Cluster) -> Trial {
+fn restore_provided(cluster: &Cluster) -> Trial {
     const TARGET_MARKER: u32 = 29;
     cluster.expect("postgres", "CREATE DATABASE provided_recovery;", "")?;
     let observer = observe_neighbour(cluster, RECOVERY, TARGET_MARKER)?;
     cluster.expect(RECOVERY, "SELECT to_regnamespace('depot') IS NULL;", "t")?;
     cluster.restore(RECOVERY, ARCHIVE)?;
+    verify_recovery(cluster, Profile::Provided)?;
+    cluster.expect(RECOVERY, BALANCE, "2|0|0")?;
+    verify_neighbour(cluster, RECOVERY, observer, TARGET_MARKER)
+}
+
+/// Installation profile whose snapshot is under test.
+#[derive(Clone, Copy)]
+pub(super) enum Profile {
+    Provided,
+    Bundled,
+}
+
+/// Checks schema ownership and a reversible reservation through the restored role grants.
+///
+/// # Errors
+/// Returns an error if either login, its privileges or the recovered balance differs.
+pub(super) fn verify_recovery(cluster: &Cluster, profile: Profile) -> Trial {
+    let (database, lot, expected) = match profile {
+        Profile::Provided => (RECOVERY, PROVIDED_LOT, "2|1|1\n2|0|0"),
+        Profile::Bundled => (
+            "restored",
+            "\\set inventory 1\n\\set article 2",
+            "12|1|1\n12|0|0",
+        ),
+    };
     verify_schema(
         cluster,
-        RECOVERY,
-        cluster.login(RECOVERY, Login::Migration)?,
+        database,
+        cluster.login(database, Login::Migration)?,
     )?;
-    let mut runtime = cluster.login(RECOVERY, Login::Runtime)?;
+    let mut runtime = cluster.login(database, Login::Runtime)?;
+    runtime.write(lot)?;
     runtime.write("BEGIN;")?;
     runtime.write(RESERVE)?;
     runtime.write("ROLLBACK;")?;
-    runtime.write(BALANCE)?;
-    if runtime.finish()? != "2|1|1\n2|0|0" {
-        return Err("unexpected recovered balance or runtime grants".into());
+    runtime.write(
+        "SELECT owned, reserved, revision FROM depot.lot
+         WHERE inventory = :inventory AND article = :article;",
+    )?;
+    if runtime.finish()? != expected {
+        return Err(format!("unexpected recovered balance or runtime grants in {database}").into());
     }
     require_denial(
         cluster,
-        RECOVERY,
+        database,
         Login::Runtime,
-        "UPDATE depot.lot SET owned = owned + 1;",
-    )?;
-    verify_neighbour(cluster, RECOVERY, observer, TARGET_MARKER)
+        "BEGIN; UPDATE depot.lot SET owned = owned + 1;",
+    )
 }

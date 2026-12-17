@@ -97,7 +97,7 @@ The independent driver trial keeps the original empty cluster and peer rules.
 [PostgreSQL 19 peer authentication](https://www.postgresql.org/docs/19/auth-peer.html)
 identifies the existing container user `postgres`. A [user name map](https://www.postgresql.org/docs/19/auth-username-maps.html)
 allows this user to request either `depot_owner` or `depot_runtime` only for
-`provided`, `provided_recovery` and `inventory`. The operator keeps its own
+`provided`, `provided_recovery`, `inventory` and `restored`. The operator keeps its own
 local peer login. The
 [authentication rules](https://www.postgresql.org/docs/19/auth-pg-hba-conf.html)
 reject all other logins. This tests separate PostgreSQL session identities
@@ -168,6 +168,28 @@ passed the same checks on native Linux amd64 and arm64 with Docker and rootless 
 The schema filter covers
 the self-contained test tables and their contents. It does not back up cluster
 roles, unrelated schemas, large objects or external originals.
+
+### Recovery of the bundled profile
+
+After the server restart, the [stock rehearsal](../crates/postgres-check/src/scenarios.rs)
+repeats the [role checks](../crates/postgres-check/src/profiles.rs) on the restored
+bundled database. A peer rule limited to the other three databases stopped the
+test at login. With all four database names listed, both recovery targets must
+preserve the schema owner, table owner, version and runtime restrictions.
+Neither runtime may change the owned quantity, create a table or assume
+the migration role. Require SQLSTATE 42501 for each attempt.
+
+In `restored`, [reserve](https://www.postgresql.org/docs/19/sql-update.html)
+one of the twelve straight track pieces. Require one reservation and revision
+one, then [roll back](https://www.postgresql.org/docs/19/sql-rollback.html).
+Both values must return to zero. The live lot must still have three installed
+pieces, one reservation and revision two. These PostgreSQL 19 checks use
+existing cluster roles and the private peer socket throughout.
+
+On 17 December 2026 both restored databases passed these checks on local
+Linux amd64 with Docker 29.10.2. The same run completed all 200 metadata
+lookups across the two populations. It did not recreate missing server roles
+or exercise an external operator's recovery procedure.
 
 ## Evidence and limits
 
