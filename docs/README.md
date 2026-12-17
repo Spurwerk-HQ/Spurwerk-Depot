@@ -15,6 +15,7 @@ lists technical work and approvals that remain before deployment.
 | [Loopback TLS trial](i0-tls.md) | Hybrid requirements, peer verification and trust rotation on synthetic identities | SEC-06, T10 |
 | [Trust boundaries and controls](i0-trust.md) | Threats, roles, data flows, cryptographic inventory and initial ASVS review | SEC-01–08, T07–12 |
 | [Reproducibility](i0-reproducibility.md) | Cold debug builds on distinct paths for both Linux targets | BUILD-03, T12 |
+| [Daily version review](i0-updates.md) | Read-only checks for upstream changes and the approved exceptions | BUILD-01, BUILD-04, T12 |
 | [Continuous integration](i0-ci.md) | Pinned verification inputs and outstanding hosted checks | BUILD-01–04, T12 |
 | [Web design mapping](i0-web-design.md) | Spurwerk 1c tokens, web patterns and gallery acceptance | UI-01, T03, T05, T12 |
 | [Isolated PostgreSQL checks](i0-postgres.md) | Stock claims, privileges, restart and snapshot consistency | T02, T09, T11 |
