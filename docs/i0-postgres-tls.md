@@ -103,5 +103,19 @@ matched both reviewed versions. The two profiles each accepted both intended
 logins before and after renewal. All eight successful sessions met the role
 and TLS assertions. All sixteen negative connections failed with the expected
 diagnostic before returning a row. Both independent group observations passed.
-The container stopped successfully. This confirms the reference client path
-on one host only.
+The container stopped successfully. This confirms the local reference client path.
+
+## Native CI results
+
+On 17 December 2026 both native jobs at `c1af5f0` ran the three isolated
+invocations under Docker 28.0.4 and rootless Podman 4.9.3. Each TLS trial
+started its own cluster and verified the package pair on that architecture.
+
+| Host | Docker | Rootless Podman |
+|---|---|---|
+| [Linux amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50121480422/job/154544514495) | 8 logins, 16 refusals | 8 logins, 16 refusals |
+| [Linux arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50121480422/job/154544513777) | 8 logins, 16 refusals | 8 logins, 16 refusals |
+
+Both trust transitions and both group checks passed in each run. The separate
+Rust transaction and recovery checks also passed on each engine. Only the
+reference clients used TLS. The application driver remains unselected.
