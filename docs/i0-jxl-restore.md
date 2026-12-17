@@ -60,7 +60,8 @@ above for this specific fixture, codec version and effort on subsequent runs.
 Review any changed bytes before updating that expectation.
 
 The digest comparison tests accidental corruption against separate trusted values.
-It does not authenticate a backup. Both stages use the same decoder version.
-A second decoder or version, an encrypted [service backup](plan/03-security-and-deployment.md)
+It does not authenticate a backup. Both stages above use the same decoder version.
+A [separate recovery check](i0-independent-jxl.md) uses a second implementation
+with the same backup. An encrypted [service backup](plan/03-security-and-deployment.md)
 and an independent host restore still require separate evidence. Keep immutable
 originals under [ADR-0001](adr/0001-service-and-storage.md).

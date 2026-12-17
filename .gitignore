@@ -1,5 +1,6 @@
 /target/
 /crates/postgres-check/driver/target/
+/crates/jxl-check/independent/target/
 /out/
 .idea/
 *.iml

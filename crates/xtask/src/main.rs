@@ -39,7 +39,10 @@ fn main() -> CheckResult {
     }
 }
 
-const DRIVER_MANIFEST: &str = "crates/postgres-check/driver/Cargo.toml";
+const ISOLATED_MANIFESTS: [&str; 2] = [
+    "crates/postgres-check/driver/Cargo.toml",
+    "crates/jxl-check/independent/Cargo.toml",
+];
 
 fn check(root: &Path) -> CheckResult {
     let graph = metadata()?;
@@ -49,7 +52,10 @@ fn check(root: &Path) -> CheckResult {
     check_headers(&files)?;
     fragments::check(&files)?;
     verify_workspace("Cargo.toml")?;
-    verify_workspace(DRIVER_MANIFEST)?;
+    for manifest in ISOLATED_MANIFESTS {
+        verify_workspace(manifest)?;
+        verify_isolated_dependencies(manifest)?;
+    }
     for package in graph.portable_packages() {
         run(cargo().args([
             "build",
@@ -60,19 +66,22 @@ fn check(root: &Path) -> CheckResult {
             package,
         ]))?;
     }
-    run(cargo().args(["deny", "--locked", "check"]))?;
-    let driver = [
+    run(cargo().args(["deny", "--locked", "check"]))
+}
+
+fn verify_isolated_dependencies(manifest: &str) -> CheckResult {
+    let policy = [
         "deny",
         "--locked",
         "--manifest-path",
-        DRIVER_MANIFEST,
+        manifest,
         "--config",
         "deny.toml",
     ];
     run(cargo()
-        .args(driver)
+        .args(policy)
         .args(["check", "advisories", "licenses", "sources"]))?;
-    run(cargo().args(driver).args([
+    run(cargo().args(policy).args([
         "--target",
         "x86_64-unknown-linux-musl",
         "--target",
@@ -142,7 +151,7 @@ fn check_headers(files: &[PathBuf]) -> CheckResult {
 }
 
 #[test]
-fn the_isolated_trial_shares_the_workspace_lints_and_rust_floor() {
+fn isolated_trials_share_the_workspace_lints_and_rust_floor() {
     fn policy(manifest: &str) -> (&str, &str) {
         let minimum = manifest
             .lines()
@@ -152,12 +161,11 @@ fn the_isolated_trial_shares_the_workspace_lints_and_rust_floor() {
         (minimum, lints.trim())
     }
     let depot = include_str!("../../../Cargo.toml").replace("\r\n", "\n");
-    let trial = fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../..")
-            .join(DRIVER_MANIFEST),
-    )
-    .unwrap()
-    .replace("\r\n", "\n");
-    assert_eq!(policy(&depot), policy(&trial));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for manifest in ISOLATED_MANIFESTS {
+        let trial = fs::read_to_string(root.join(manifest))
+            .unwrap()
+            .replace("\r\n", "\n");
+        assert_eq!(policy(&depot), policy(&trial), "{manifest}");
+    }
 }

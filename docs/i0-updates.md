@@ -102,6 +102,32 @@ required with a changed URL, either altered digest, a replaced architecture or a
 matrix. Job-local checks cover the Ubuntu revision and the two extracted executables
 per architecture. See the [approval boundaries](i0-jxl.md#native-ci-trial).
 
+### Independent JPEG reconstruction
+
+On 17 December 2026 the daily registry check was extended to the separate
+[synthetic JPEG reconstruction trial](i0-independent-jxl.md). Its
+[lock file](../crates/jxl-check/independent/Cargo.lock) must match SHA-256
+`3dddbab9e6a314c5fe6beda76b383d9b61662a4cc248265ae828842b951a980d`.
+The only local package in that graph is `spwk-depot-independent-jxl` 0.1.0.
+For this graph the workflow sends only the two registry names to crates.io.
+
+The isolated PowerShell 7.6.9 check confirmed both checksums against the public
+sparse index. [oxideav-jpegxl 0.0.16](https://index.crates.io/ox/id/oxideav-jpegxl)
+was the latest stable release. The owner-approved BUILD-01 exception for
+[compcol 0.6.11](https://index.crates.io/co/mp/compcol) applies only to this
+test graph while the latest stable release is 0.8.3. It expires on the next
+compatible stable update or at the end of I0, whichever comes first.
+Any change to the lock file or the latest stable version also requires review.
+
+Twenty offline cases used synthetic metadata for 31 main workspace, 82 driver
+and two JPEG reconstruction registry pins. Four cases passed, including a
+pre-release, a yanked update and an older incompatible update. The other sixteen
+failed as expected, including changed trial locks, incorrect local identity, altered
+checksums, yanked pins, changed WASI metadata, a new compatible 0.6 release
+and applying either trial's exception in the main workspace. The separate native
+JPEG asset check also accepted the reviewed fixture and rejected all five
+mutations above.
+
 ## Outstanding evidence
 
 Confirm scheduled and manual execution after the workflow reaches main. Keep the checks

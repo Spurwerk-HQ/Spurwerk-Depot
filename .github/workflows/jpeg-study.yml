@@ -89,6 +89,18 @@ jobs:
           $stage = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/jpeg-root"
           Copy-Item -LiteralPath "target/$target/debug/spwk-depot-jxl-check" -Destination "$stage/probe"
 
+          $manifest = 'crates/jxl-check/independent/Cargo.toml'
+          $digest = (Get-FileHash -LiteralPath 'crates/jxl-check/independent/Cargo.lock' -Algorithm SHA256).Hash
+          if ($digest -cne '3DDDBAB9E6A314C5FE6BEDA76B383D9B61662A4CC248265AE828842B951A980D') {
+            throw 'Review the independent decoder and lock before compiling.'
+          }
+          cargo clippy --locked --manifest-path $manifest --all-targets --target $target -- -D warnings
+          if ($LASTEXITCODE) { throw 'Independent decoder lint failed.' }
+          cargo build --locked --offline --manifest-path $manifest --target $target
+          if ($LASTEXITCODE) { throw 'Cannot build the independent decoder.' }
+          $secondary = "crates/jxl-check/independent/target/$target/debug/spwk-depot-independent-jxl"
+          Copy-Item -LiteralPath $secondary -Destination "$env:RUNNER_TEMP/independent"
+
       - name: Verify the libjxl archive and both regular executables
         env:
           ARCHIVE_SHA: ${{ matrix.archive }}
@@ -194,30 +206,34 @@ jobs:
           Copy-Item -LiteralPath $candidate -Destination $backup
           Confirm-DepotCopy $backup $storedSize $storedHash
 
-          $restore = "$env:RUNNER_TEMP/jpeg-recovery.tar"
-          tar -cf $restore --mode=0555 --owner=0 --group=0 -C $stage djxl
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the recovery decoder.' }
-          tar -rf $restore --mode=0444 --owner=0 --group=0 -C $env:RUNNER_TEMP backup.jxl
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the backup.' }
-          $decoder = docker --host $socket import --change 'USER 65532:65532' $restore
-          if ($LASTEXITCODE -ne 0 -or @($decoder).Count -ne 1 -or $decoder -cnotmatch '^sha256:[0-9a-f]{64}$') {
-            throw 'Cannot import the recovery image.'
+          function Test-DepotRecovery($Source, $Program, [string[]]$Options) {
+            $restore = "$env:RUNNER_TEMP/$Program-recovery.tar"
+            tar -cf $restore --mode=0555 --owner=0 --group=0 -C $Source $Program
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the recovery decoder.' }
+            tar -rf $restore --mode=0444 --owner=0 --group=0 -C $env:RUNNER_TEMP backup.jxl
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the backup.' }
+            $decoder = docker --host $socket import --change 'USER 65532:65532' $restore
+            if ($LASTEXITCODE -ne 0 -or @($decoder).Count -ne 1 -or $decoder -cnotmatch '^sha256:[0-9a-f]{64}$') {
+              throw 'Cannot import the recovery image.'
+            }
+            try {
+              $target = docker --host $socket image inspect --format '{{.Os}}/{{.Architecture}}' $decoder
+              if ($LASTEXITCODE -ne 0 -or $target -cne $platform) { throw 'Unexpected decoder platform.' }
+              $restored = "$env:RUNNER_TEMP/$Program.jpg"
+              docker --host $socket run @limits $decoder "/$Program" @Options > $restored
+              if ($LASTEXITCODE -ne 0) { throw "$Program recovery failed." }
+            } finally {
+              docker --host $socket image rm --no-prune $decoder
+              if ($LASTEXITCODE -ne 0) { throw 'Cannot remove the recovery image.' }
+            }
+            Confirm-DepotCopy $restored $sourceSize $sourceHash
+            if (![Linq.Enumerable]::SequenceEqual([IO.File]::ReadAllBytes($original), [IO.File]::ReadAllBytes($restored))) {
+              throw 'Recovered JPEG differs from the original.'
+            }
+            Write-Output "Verified $Program reconstruction of the exact reference JPEG on $platform."
           }
-          try {
-            $target = docker --host $socket image inspect --format '{{.Os}}/{{.Architecture}}' $decoder
-            if ($LASTEXITCODE -ne 0 -or $target -cne $platform) { throw 'Unexpected decoder platform.' }
-            $restored = "$env:RUNNER_TEMP/restored.jpg"
-            $options = @('--reconstruct_jpeg', '--num_threads=0', '--output_format=jpg')
-            docker --host $socket run @limits $decoder /djxl @options /backup.jxl - > $restored
-            if ($LASTEXITCODE -ne 0) { throw 'Independent recovery failed.' }
-          } finally {
-            docker --host $socket image rm --no-prune $decoder
-            if ($LASTEXITCODE -ne 0) { throw 'Cannot remove the recovery image.' }
-          }
-          Confirm-DepotCopy $restored $sourceSize $sourceHash
-          if (![Linq.Enumerable]::SequenceEqual([IO.File]::ReadAllBytes($original), [IO.File]::ReadAllBytes($restored))) {
-            throw 'Recovered JPEG differs from the original.'
-          }
+          Test-DepotRecovery $stage 'djxl' @('--reconstruct_jpeg', '--num_threads=0', '--output_format=jpg', '/backup.jxl', '-')
+          Test-DepotRecovery $env:RUNNER_TEMP 'independent' @()
           Write-Output "Verified thumbnail recovery on $platform, $storedSize bytes to $sourceSize bytes."
           Write-Output "Stored SHA-256 $storedHash and original SHA-256 $sourceHash."
           Write-Output 'Rejected missing, truncated and bit-flipped copies of both files.'

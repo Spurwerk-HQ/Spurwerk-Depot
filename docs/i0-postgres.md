@@ -126,9 +126,10 @@ On 17 December 2026 the added login check rejected the earlier role-switch
 fixture. Its initial session user was still `postgres`. With the two direct
 PostgreSQL logins mapped to this one container OS peer, the complete trial passed
 on local Linux amd64 Docker 29.10.2. It checked the marker, stock conflicts,
-snapshot, restoration, restart and all 200 metadata lookups. The earlier hosted
-results cover role switching. Repeat the direct-login checks on both hosted
-architectures and engines.
+snapshot, restoration, restart and all 200 metadata lookups. The [hosted direct-login checks at 0b11b34](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50081259820)
+passed both profiles on native amd64 and arm64 with Docker and rootless Podman.
+They used a single operating-system peer in each container. Independent client
+credentials and server authentication require separate tests.
 
 ## Evidence and limits
 
