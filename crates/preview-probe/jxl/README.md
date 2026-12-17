@@ -20,7 +20,9 @@ cargo doc --locked --offline --no-deps --target <target>
 cargo build --locked --offline --target <target>
 ```
 
-[Host tests](src/pixels.rs) cover reduction without a decoder. The two musl targets
+[Host tests](src/pixels.rs) cover reduction without a decoder. Both JPEG XL
+workers use the same [stream contract](src/stream_tests.rs) to reject invalid
+lengths, partial streams, a failed frame and trailing input. The two musl targets
 include the actual decoder. Run `spwk-depot-jxl-preview` without arguments only
 in the [networkless CI trial](../../../docs/i0-ci.md#native-preview-checks).
 Read the fixed input file and check binary standard output before accepting the result.

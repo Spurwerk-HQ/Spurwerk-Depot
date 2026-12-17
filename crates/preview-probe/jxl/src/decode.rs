@@ -3,45 +3,16 @@
 
 //! Decode the pinned stills with the scalar JPEG XL implementation.
 
-use std::error::Error;
-use std::io::Read;
-
 use jxl::api::{
     Event, JxlBitDepth, JxlDecoder, JxlDecoderOptions, JxlOutputBuffer, JxlPixelFormat,
     JxlTransferFunction,
 };
 
-use crate::pixels;
+use crate::trial::{CHANNELS, MAX_SIDE, Trial};
 
-type Trial<T> = Result<T, Box<dyn Error>>;
+const MAX_RGB: usize = MAX_SIDE * MAX_SIDE * CHANNELS;
 
-const CHANNELS: usize = 3;
-const MAX_INPUT: usize = 1 << 20;
-const MAX_PIXELS: usize = 1024 * 1024;
-const MAX_RGB: usize = MAX_PIXELS * CHANNELS;
-const SIDES: [usize; 9] = [8, 256, 256, 256, 256, 256, 256, 1024, 8];
-
-pub(super) fn previews(mut stream: impl Read) -> Trial<Vec<u8>> {
-    let mut output = Vec::new();
-    for side in SIDES {
-        let mut bytes = [0; 4];
-        stream.read_exact(&mut bytes)?;
-        let size = usize::try_from(u32::from_le_bytes(bytes))?;
-        if !(1..=MAX_INPUT).contains(&size) {
-            return Err("unexpected container size".into());
-        }
-        let mut frame = vec![0; size];
-        stream.read_exact(&mut frame)?;
-        let rgb = decode(&frame, side)?;
-        output.extend(pixels::reduce(&rgb, side)?);
-    }
-    if stream.read(&mut [0])? != 0 {
-        return Err("extra data after the last container".into());
-    }
-    Ok(output)
-}
-
-fn decode(mut input: &[u8], side: usize) -> Trial<Vec<u8>> {
+pub(super) fn decode(mut input: &[u8], side: usize) -> Trial<Vec<u8>> {
     let mut options = JxlDecoderOptions::default();
     // The sample limit is exclusive. No auxiliary boxes are requested.
     options.sample_limit = Some(MAX_RGB + 1);

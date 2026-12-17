@@ -5,11 +5,12 @@
 
 use std::io;
 
-const CHANNELS: usize = 3;
+use super::{CHANNELS, MAX_SIDE};
+
 const THUMBNAIL: usize = 64;
 
 pub(super) fn reduce(pixels: &[u8], side: usize) -> io::Result<Vec<u8>> {
-    if !matches!(side, 8 | 256 | 1024) || pixels.len() != side * side * CHANNELS {
+    if !matches!(side, 8 | 256 | MAX_SIDE) || pixels.len() != side * side * CHANNELS {
         return Err(io::ErrorKind::InvalidData.into());
     }
     let width = side.min(THUMBNAIL);

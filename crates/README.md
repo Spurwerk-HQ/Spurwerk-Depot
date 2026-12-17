@@ -17,7 +17,7 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [driver trial](postgres-check/driver/README.md) | 4 · support | Separate test workspace for native Linux musl clients in the disposable cluster |
 | [preview-probe](preview-probe/src/main.rs) | 4 · app | Linux cgroup v2 deployment checks for an isolated test worker |
 | [jxl-check](jxl-check/src/main.rs) | 4 · support | Isolated synthetic JPEG reconstruction and storage measurements |
-| [Independent JPEG recovery](jxl-check/independent/README.md) | 4 · support | Separate test workspace for a second decoder on a single verified backup |
+| [Independent JPEG XL checks](jxl-check/independent/README.md) | 4 · support | Separate recovery and RGB comparison binaries under one test lock |
 | [Raster trial](preview-probe/raster/README.md) | 4 · support | Isolated JPEG, PNG, GIF, BMP, TIFF and WebP to PNG checks |
 | [JPEG XL trial](preview-probe/jxl/README.md) | 4 · support | Scalar JPEG XL decoding and pixel comparison |
 | [HEIF trial](preview-probe/heif/README.md) | 4 · support | Synthetic HEIC grids and AVIF stills under measured limits |

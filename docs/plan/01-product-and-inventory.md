@@ -185,7 +185,8 @@ migration and recovery.
 **Preview support.** In I0, test every listed photo format on both CPU architectures
 alongside work on the Spurwerk interface. Evaluate [image-rs](https://github.com/image-rs/image)
 for common formats and [the JPEG XL project’s Rust decoder](https://github.com/libjxl/jxl-rs)
-for JXL. Check HEIF containers and HEVC decoding separately. [libheif](https://github.com/strukturag/libheif)
+for JXL. Compare the [alternative JPEG XL decoders](../i0-jxl-alternatives.md)
+before closing I0. Check HEIF containers and HEVC decoding separately. [libheif](https://github.com/strukturag/libheif)
 is a native candidate requiring codec, licence and maintenance review and prior approval.
 Test decoding and preview generation before choosing the worker image. A successful upload
 alone cannot satisfy MED-02. Missing preview support for any listed photo format blocks

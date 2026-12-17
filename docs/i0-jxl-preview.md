@@ -73,7 +73,8 @@ Package-level licence checks alone miss this item. On 17 December 2026 the
 [0.8.0 feature list](https://github.com/libjxl/jxl-rs/blob/9a08ca643fd2d01f803dd0be6a5bebc9cc11e597/jxl/Cargo.toml)
 and [module declarations](https://github.com/libjxl/jxl-rs/blob/9a08ca643fd2d01f803dd0be6a5bebc9cc11e597/jxl/src/util/mod.rs)
 showed no feature to exclude the table. Disabling SIMD leaves the unconditional
-byte inclusion in the dithering module.
+byte inclusion in the dithering module. See the separate
+[alternative decoder review and pixel comparison](i0-jxl-alternatives.md).
 
 ## Reproducing the trial
 

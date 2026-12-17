@@ -101,8 +101,9 @@ jobs:
           if ($LASTEXITCODE) { throw 'Independent decoder lint failed.' }
           cargo build --locked --offline --manifest-path $manifest --target $target
           if ($LASTEXITCODE) { throw 'Cannot build the independent decoder.' }
-          $secondary = "crates/jxl-check/independent/target/$target/debug/spwk-depot-independent-jxl"
-          Copy-Item -LiteralPath $secondary -Destination "$env:RUNNER_TEMP/independent"
+          $secondary = "crates/jxl-check/independent/target/$target/debug"
+          Copy-Item -LiteralPath "$secondary/spwk-depot-independent-jxl" -Destination "$env:RUNNER_TEMP/independent"
+          Copy-Item -LiteralPath "$secondary/spwk-depot-oxideav-preview" -Destination $env:RUNNER_TEMP
 
       - name: Build the three isolated preview workspaces
         run: |
@@ -200,7 +201,7 @@ jobs:
               $target = docker --host $socket image inspect --format '{{.Os}}/{{.Architecture}}' $decoder
               if ($LASTEXITCODE -ne 0 -or $target -cne $platform) { throw 'Unexpected decoder platform.' }
               $arguments = @('--host', $socket, 'run') + $Flags + @($decoder, "/$Program") + $Options
-              if ($Program -ceq 'spwk-depot-jxl-preview') {
+              if ($InputFile -ceq 'previews.bin') {
                 docker @arguments > $Result 2> "$Result.stderr"
                 if ($LASTEXITCODE) { throw 'JPEG XL preview failed.' }
               } else {
@@ -383,14 +384,20 @@ jobs:
           $counters = 'elapsed_us=[1-9][0-9]* cpu_us=[1-9][0-9]* peak_bytes=[1-9][0-9]*$'
           $frames = 'A13709438113A8F7D168400866E05ADBBDB3C76317A65E95DAF9CEB3880D0132'
           if (!(Test-DepotCopy "$env:RUNNER_TEMP/previews.bin" 794952 $frames)) { throw 'Unexpected JPEG XL inputs.' }
-          $rgb = "$env:RUNNER_TEMP/previews.rgb"
           $flags = $common + @('--cpus=1', '--memory=256m', '--memory-swap=256m')
-          Invoke-DepotWorker $env:RUNNER_TEMP 'spwk-depot-jxl-preview' 'previews.bin' $rgb $flags @()
-          $pixels = '762351C208B70B8447F8CFFD4F17BD9FF0F620C01D3456D9916AF2E83E1CCFF1'
-          if (!(Test-DepotCopy $rgb 86400 $pixels)) { throw 'Unexpected JPEG XL preview pixels.' }
-          $report = @(Get-Content -LiteralPath "$rgb.stderr")
-          if ($report.Count -ne 1 -or $report[0] -cnotmatch ('^' + $counters)) { throw 'Invalid JPEG XL counters.' }
-          Write-Output "Verified on $platform jxl previews=9 rgb_bytes=86400 sha256=$pixels $($report[0])"
+          $decoders = [ordered]@{
+            jxl = '762351C208B70B8447F8CFFD4F17BD9FF0F620C01D3456D9916AF2E83E1CCFF1'
+            oxideav = 'C1DDE2955E8BD960EB77969C79E9F1871F4A0F706CFB15FB5CDA16B607A6BB38'
+          }
+          foreach ($codec in $decoders.Keys) {
+            $rgb = "$env:RUNNER_TEMP/$codec.rgb"
+            Invoke-DepotWorker $env:RUNNER_TEMP "spwk-depot-$codec-preview" 'previews.bin' $rgb $flags @()
+            $pixels = $decoders[$codec]
+            if (!(Test-DepotCopy $rgb 86400 $pixels)) { throw "Unexpected $codec preview pixels." }
+            $report = @(Get-Content -LiteralPath "$rgb.stderr")
+            if ($report.Count -ne 1 -or $report[0] -cnotmatch ('^' + $counters)) { throw "Invalid $codec counters." }
+            Write-Output "Verified on $platform $codec previews=9 rgb_bytes=86400 sha256=$pixels $($report[0])"
+          }
           $raster = '^raster previews=6 rejected=26 originals=unchanged metadata=stripped '
           Test-DepotPreview 'spwk-depot-raster' '0.1' '64m' ($raster + $counters)
           $summary = '^heif cases=6 previews=4 refusals=2 max_pixels=250000000 '

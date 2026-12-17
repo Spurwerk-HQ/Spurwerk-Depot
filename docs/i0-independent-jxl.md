@@ -23,7 +23,10 @@ recorded in the archives.
 
 **BUILD-01 exception.** The newest stable decoder requires
 [compcol 0.6](https://github.com/OxideAV/oxideav-jpegxl/blob/122fd55d3e02168ba1b0c2d95214ae525ddde1a2/Cargo.toml).
-Use the latest compatible 0.6.11 only for this trial, while
+On 17 December 2026 @greluc extended the exception to the [isolated RGB
+comparison](i0-jxl-alternatives.md#isolated-rgb-comparison) on the same nine
+synthetic JPEG XL samples. Use the latest compatible 0.6.11 only for these
+two trials, while
 [0.8.3](https://crates.io/crates/compcol/0.8.3) is current. The exception expires
 when a compatible decoder supports the current dependency or I0 ends, whichever
 comes first. Recheck versions, licences, source, advisories, both targets and the

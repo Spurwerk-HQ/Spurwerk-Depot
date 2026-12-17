@@ -193,7 +193,9 @@ temporary image even on failure. No image, test input or preview is published.
 | [JPEG XL](i0-jxl-preview.md#native-preview-worker) | 1 CPU / 256 MiB | Nine independently generated containers, exact input digest and 86,400 matching RGB bytes |
 | [HEIC and AVIF](i0-heif.md#combined-ci-trial) | 1 CPU / 512 MiB | Four previews, two refusals and positive wall time, CPU time and peak memory counters |
 
-Only the JPEG XL image contains a separate input file. The other workers create
+The [OxideAV comparison](i0-jxl-alternatives.md#isolated-rgb-comparison)
+uses a separate binary and output digest with the same JPEG XL input hash and
+resource settings. Only the two JPEG XL images contain a separate input file. The other workers create
 their fixtures in memory. Treat the results as format and resource evidence for
 these inputs. Browser delivery, device coverage and production approval are separate.
 

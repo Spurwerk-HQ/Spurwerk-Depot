@@ -1,9 +1,11 @@
-# Independent I0 JPEG recovery trial
+# Independent I0 JPEG XL trials
 
-This unpublished [workspace](Cargo.toml) checks only the
-[synthetic thumbnail backup](../../../docs/i0-independent-jxl.md). Its
+This unpublished [workspace](Cargo.toml) checks the
+[synthetic thumbnail backup](../../../docs/i0-independent-jxl.md) and
+[nine RGB previews](../../../docs/i0-jxl-alternatives.md#isolated-rgb-comparison)
+in separate workers. Its
 [lock file](Cargo.lock) and mirrored [Depot lints](../../../Cargo.toml) keep the
-test separate from both application builds. Never ship this binary.
+test separate from both application builds. Never ship either binary.
 
 Run the following checks from this directory with the [pinned toolchain](../../../rust-toolchain.toml).
 Check both `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl` as `<target>`.
@@ -22,4 +24,9 @@ cargo build --locked --offline --target <target>
 The seven [guard tests](src/recovery.rs) use synthetic buffers and a decoder double.
 Only the two musl targets include the real decoder. Run the
 [executable](src/main.rs) only in the [isolated trial](../../../docs/i0-independent-jxl.md#recovery-check).
-It takes no arguments and reads only `/backup.jxl`. Discard all output on any failure.
+It takes no arguments and reads only `/backup.jxl`.
+
+Run [spwk-depot-oxideav-preview](src/bin/spwk-depot-oxideav-preview.rs) without
+arguments in a different worker with only `/previews.bin`. It shares the
+[stream checks and reduction](../../preview-probe/jxl/src/trial.rs) with the
+reference worker. Discard all output on any failure.
