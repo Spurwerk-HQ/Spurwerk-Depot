@@ -90,8 +90,41 @@ Parallel work on the two products uses a released contract and isolated test dat
 | Deployment | Compare the three candidate bases per Depot role. Verify effective worker limits and disabled previews when limits are missing. Test the network-isolated worker, PostgreSQL driver and both installation profiles, schema migration, backup consistency and competing stock claims. Document reference CPU, RAM, storage, network and the archive workload. | Verify licences and obtain native dependency approvals before adoption. Test actual images on both architectures before selection. |
 | Access and privacy | Threat model, role and data-flow registers, OIDC provider restrictions, TLS trust and rotation, browser compatibility, mandatory hybrid adapter, direct and proxy configurations. | Approve exact destinations before enabling connections. Resolve Spurwerk O-14 and O-54 before its first TLS connection. |
 | Web and media | Demonstrate a server-rendered form, reviewed generated browser bindings, QR and Code 128 on phones and paper, every preview format and the configured upload limits. Measure peak memory and set job, frame, page and time budgets. | Agree any missing design patterns before UI work. Test codecs early. Incomplete preview coverage blocks I3 completion and I5. |
+| JPEG storage | Run the [reversible JPEG study](#reversible-jpeg-storage-study) for MED-01–04, T06 and T11. Report net savings, failures, resource use and recovery evidence. | Record the result in I0. An unsuitable codec leaves original storage in place and does not delay the Spurwerk interface. |
 | Development | Record the [best-practice review](../development.md#reviewing-best-practices) and owner decisions. Demonstrate separate locked builds, workspace lints with warnings denied, layer checks, the native-code register, CI isolation and failure handling. | Establish in I0. Recheck affected tools on change. |
 | Build and release | Verify the stable Rust floor, direct and transitive dependencies, CI tools, Action commit IDs, image digests, SHA-256 support, SBOM, release signing and offline ML-DSA verification. Record key authority, rotation, tooling exceptions and reproducibility. | Prove feasibility in I0. Require owner approval of exceptions and external publication. |
+
+### Reversible JPEG storage study
+
+Compare the [unchanged storage baseline](01-product-and-inventory.md#34-media-documents-and-extensibility)
+with reversible JPEG-to-JPEG XL recompression in the isolated worker. Use synthetic fixtures
+only. Leave the source files untouched. Do not select a production codec in this study.
+
+1. Test baseline and progressive JPEGs, fine lettering, dark and noisy scenes, orientation,
+   EXIF, XMP, ICC profiles, embedded thumbnails and trailing data. Include unsupported files,
+   duplicates, already compact files and cases near the configured limits. Keep other photo
+   formats as unchanged controls.
+2. Compare compression effort settings with JPEG reconstruction enabled. Reconstruct each
+   candidate immediately and compare the entire file byte for byte with the upload. Count a
+   saving only when the complete stored representation is smaller and the comparison passes.
+   On refusal, mismatch, interruption, exceeded limits or no saving, count the unchanged
+   original. Never strip data or fall back to a lossy encode.
+3. On Linux amd64 and arm64 measure total bytes after within-inventory deduplication, including
+   reconstruction data and storage overhead. Report accepted and skipped bytes and files by
+   reason, CPU time, peak memory, temporary space and latency for import and original retrieval.
+   Show savings for eligible JPEGs and the whole collection separately.
+4. Keep original type, size and hash as the basis for identity and authorised downloads.
+   Check the stored representation separately. Verify byte-exact export without a running Depot
+   instance, restore from an isolated backup and repeat with a different decoder or codec
+   version. Detect corruption before delivery. Use local test doubles to verify the website and API
+   enforce the same original access controls. Keep metadata out of previews.
+
+[ISO/IEC 18181-1:2024 and 18181-2:2026](https://jpeg.org/jpegxl/workplan.html) and the
+[libjxl reconstruction API](https://libjxl.readthedocs.io/en/latest/api_encoder.html)
+were checked on 17 December 2026. Verify both directions separately from preview decoding.
+Compare stable Rust options with [libjxl 0.13.0](https://github.com/libjxl/libjxl/releases/tag/v0.13.0)
+as a reference candidate. Recheck versions and licences at I0. Obtain prior approval and
+register native code under [BUILD-02](03-security-and-deployment.md) before use.
 
 ### Later additions
 

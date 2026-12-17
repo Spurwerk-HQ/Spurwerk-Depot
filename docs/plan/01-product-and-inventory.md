@@ -162,6 +162,24 @@ copy of the large collection’s **originals alone** needs about 146.5 GiB. Keep
 off the server and test restoration. Run the [OPS-07](03-security-and-deployment.md) load
 test with 40,000 photos and exercise the high-resolution archive with 80,000 photos separately.
 
+**Reversible JPEG storage study (I0).** Keep immutable originals under MED-01 and
+[ADR-0001](../adr/0001-service-and-storage.md). Investigate a smaller internal representation
+for eligible JPEG photographs only. [JPEG XL](https://jpeg.org/jpegxl/) can preserve the
+information needed to reconstruct the original JPEG file. Preserving decoded pixels alone
+does not preserve file bytes, metadata or container structure. Keep all other formats as
+uploaded. Continue to generate separate, metadata-free browser previews.
+
+For planning, [ShortPixel's 50-photo study](https://shortpixel.com/blog/jpeg-xl-in-practice-50-photos-four-formats-and-a-15-17-size-advantage/)
+reported about 15–17% savings on optimised JPEGs. A [comparison across four datasets](https://arxiv.org/pdf/2208.11673#page=4)
+reported about 17–19.5%. If eligible, distinct JPEGs account for 70% of the large example's
+146.5 GiB of originals, a 15–20% reduction on those bytes would save about 15.4–20.5 GiB.
+This illustration excludes previews and backups from the savings. Keep the capacity estimates
+above unchanged. Sources checked 17 December 2026.
+
+Only the [I0 comparison](04-roadmap.md#reversible-jpeg-storage-study) is approved. Changing
+production storage needs a separate owner decision and ADR covering MED-01, ADR-0001,
+migration and recovery.
+
 **Preview support.** In I0, test every listed photo format on both CPU architectures
 alongside work on the Spurwerk interface. Evaluate [image-rs](https://github.com/image-rs/image)
 for common formats and [the JPEG XL project’s Rust decoder](https://github.com/libjxl/jxl-rs)
