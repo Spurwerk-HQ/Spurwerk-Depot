@@ -1,6 +1,6 @@
 # I0 continuous integration
 
-> **Doc type:** Living reference — hosted verification pending. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-17.
 
 The [check workflow](../.github/workflows/check.yml) covers pull requests and pushes to
 `main`. Its only permission is read access to repository contents. Checkout fetches full
@@ -34,15 +34,35 @@ label. [rustup](https://rust-lang.github.io/rustup/overrides.html) installs the
 `wasm32-unknown-unknown` before running the [locked alias](../.cargo/config.toml).
 [ADR-0004](adr/0004-i0-toolchain.md) limits Rust 1.100.1 to I0 development and tests.
 
+## Hosted evidence
+
+[Check Depot on f380c5b](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50040567695)
+passed on 17 December 2026 on runner 2.338.2, Ubuntu 24.04 image 20261129.29.1 and Git
+2.56.1. The SHA-256 object check, four archive digest checks, tool extraction, full-history
+gitleaks scan, actionlint, offline zizmor and locked workspace checks passed with 26 tests.
+The run did not exercise the contribution and minimum-version steps described below.
+
+For pull requests compare [base and head](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
+using [git rev-list](https://git-scm.com/docs/git-rev-list). Exclude the synthetic merge commit.
+Use the central [CLA roster](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/cla-signatures.md)
+and [CLA §11](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CLA.md#11-how-to-sign).
+Check the PR author's handle, each commit email under an individual CLA of version 1.1 or
+later and the exact author identity in the [DCO trailers](https://git-scm.com/docs/pretty-formats).
+An unavailable roster, unknown contributor or missing sign-off blocks the check. The entity
+list has no signatories. Entity contributions need a separate check before acceptance.
+No email addresses are printed. This check is separate from verifying signing keys.
+
+Use [Cargo metadata](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html) to read
+the common Rust floor. If it differs from the newer stable pin, install that exact minimum
+and build all targets with the committed lock file. Equal versions use the workspace check.
+Sources and the equal-version result were checked on 17 December 2026.
+
 ## Outstanding evidence
 
-- Run the workflow on a hosted SHA-256 checkout. Record the actual runner and tool versions,
-  archive extraction, full-history scan, workflow audits and Rust results. Use isolated
-  synthetic cases to prove rejection of an altered archive, a redacted test finding in an
-  earlier commit, a workflow violation and a failed workspace check.
-- Complete DCO and central CLA checks and verify GitHub secret scanning with the owner.
-  When the compiler exceeds the declared minimum, require a separate locked minimum-version
-  build on Rust, toolchain, dependency and manifest changes.
+- Use isolated cases to prove rejection of an altered archive, a redacted test finding
+  in an earlier commit, a workflow violation and a failed workspace check.
+- Verify GitHub secret scanning with the owner. Demonstrate a separate minimum-version
+  build once the project's stable pin exceeds its floor.
 - Track isolated daily update checks, independent builds, release signatures, SBOM and
   remaining [BUILD-01–04 evidence](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
   separately. This workflow grants no release or deployment authority.

@@ -33,6 +33,34 @@ jobs:
             throw 'Depot requires a SHA-256 checkout.'
           }
 
+      - name: Check DCO and organisation CLA
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          $roster = Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/Spurwerk-HQ/Spurwerk/refs/heads/main/docs/cla-signatures.md' -MaximumRedirection 0 -TimeoutSec 30
+          $addresses = @{}
+          foreach ($line in ($roster.Content -split '\r?\n')) {
+            if ($line -notmatch '^\|\s*[^|]+\|\s*\[@(?<user>[\w-]+)\]\(https://github\.com/\k<user>\)\s*\|\s*(?<email>[^|\s]+@[^|\s]+)\s*\|\s*\d{4}-\d{2}-\d{2}\s*\|\s*(?<version>\d+\.\d+)\s*\|\s*$') {
+              continue
+            }
+            if ([version]$Matches.version -ge [version]'1.1') {
+              $addresses[$Matches.email] = $Matches.user
+            }
+          }
+          if ($addresses.Values -notcontains $env:PR_AUTHOR) { throw 'PR author missing from the individual CLA roster.' }
+          $commits = git rev-list "$env:BASE_SHA..$env:HEAD_SHA"
+          if ($LASTEXITCODE -ne 0 -or !$commits) { throw 'Cannot determine PR commits.' }
+          foreach ($commit in $commits) {
+            $identity = git show -s --no-notes --format='%an <%ae>%n%ae%n%(trailers:key=Signed-off-by,valueonly,unfold)' $commit
+            if ($LASTEXITCODE -ne 0 -or $identity.Count -lt 3) { throw "Cannot read author and sign-off on $commit." }
+            if (!$addresses.ContainsKey($identity[1])) { throw "Missing CLA on $commit." }
+            if (($identity | Select-Object -Skip 2) -cnotcontains $identity[0]) { throw "Missing matching DCO sign-off on $commit." }
+          }
+          Write-Output "Validated $(@($commits).Count) commits against the central individual CLA roster and DCO."
+
       - name: Verify and install the Linux x86-64 checks
         run: |
           function Install-DepotCheck($Asset, $Digest, $Member, $Strip = 0) {
@@ -77,3 +105,25 @@ jobs:
 
       - name: Check the workspace
         run: cargo xtask check
+
+      - name: Check the minimum Rust version separately when it differs
+        run: |
+          $metadata = cargo metadata --format-version 1 --no-deps --locked
+          if ($LASTEXITCODE -ne 0) { throw 'Cargo metadata failed.' }
+          $versions = @(($metadata | ConvertFrom-Json).packages.rust_version | Sort-Object -Unique)
+          if ($versions.Count -ne 1 -or $versions[0] -notmatch '^\d+\.\d+(\.\d+)?$') {
+            throw 'Every workspace member must declare the same stable minimum.'
+          }
+          $minimum = [version]$versions[0]
+          if ($minimum.Build -lt 0) { $minimum = [version]"$minimum.0" }
+          $compiler = rustc --version
+          if ($LASTEXITCODE -ne 0 -or $compiler -notmatch '^rustc (\d+\.\d+\.\d+) ') { throw 'Expected stable rustc.' }
+          if ([version]$Matches[1] -lt $minimum) { throw 'Pinned Rust is below the declared minimum.' }
+          if ([version]$Matches[1] -gt $minimum) {
+            rustup toolchain install "$minimum" --profile minimal --no-self-update
+            if ($LASTEXITCODE -ne 0) { throw 'Minimum toolchain unavailable.' }
+            cargo "+$minimum" build --locked --workspace --all-targets
+            if ($LASTEXITCODE -ne 0) { throw 'Minimum Rust build failed.' }
+          } else {
+            Write-Output "The workspace checks use the minimum Rust version $minimum."
+          }
