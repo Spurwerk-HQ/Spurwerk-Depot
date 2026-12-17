@@ -59,6 +59,7 @@ fn mismatches_never_save_bytes() {
 fn allocated_bytes_count_all_three_files_and_reject_overflow() {
     use super::measure::allocated_bytes;
 
+    assert_eq!(allocated_bytes([8]).unwrap(), 4_096);
     assert_eq!(allocated_bytes([8, 24, 8]).unwrap(), 20_480);
     assert_eq!(allocated_bytes([0, 0, 0]).unwrap(), 0);
     assert!(allocated_bytes([u64::MAX, 1, 0]).is_err());
@@ -149,4 +150,19 @@ fn accepts_only_the_fixed_preview_export() {
     let args = [mode, "extra"].map(OsString::from);
     assert!(super::run(args.into_iter(), &mut output).is_err());
     assert_eq!(output.as_slice(), b"");
+}
+
+#[test]
+fn accepts_allocation_without_an_effort_or_input_path() {
+    let mode = "--allocation";
+    assert!(matches!(
+        Request::parse([OsString::from(mode)].into_iter()),
+        Ok(Request::Allocation)
+    ));
+    for excess in ["5", "image.jpg"] {
+        let mut output = Vec::new();
+        let args = [mode, excess].map(OsString::from);
+        assert!(super::run(args.into_iter(), &mut output).is_err());
+        assert_eq!(output.as_slice(), b"");
+    }
 }

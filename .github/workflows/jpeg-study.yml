@@ -214,6 +214,24 @@ jobs:
                 throw "Unexpected JPEG study results at effort $effort."
               }
             }
+            $allocation = @(docker --host $socket run @limits $id /probe --allocation)
+            if ($LASTEXITCODE -ne 0 -or $allocation.Count -ne 6) { throw 'Incomplete file allocation trial.' }
+            $index = 0
+            foreach ($effort in 5, 7, 9) {
+              $stored = if ($effort -eq 9) { 777150 } else { 794879 }
+              foreach ($scope in "eligible files=8 original=1042545 stored=$stored",
+                  "collection files=9 original=1042558 stored=$($stored + 13)") {
+                $line = $allocation[$index++]
+                $expected = "^allocation effort=$effort scope=$scope " +
+                  'allocated_original=([1-9][0-9]*) allocated_stored=([1-9][0-9]*) allocated_saved=(-?[0-9]+)$'
+                if ($line -cnotmatch $expected) { throw "Invalid allocation record for $scope." }
+                $originalBytes, $storedBytes, $savedBytes = [long]$Matches[1], [long]$Matches[2], [long]$Matches[3]
+                if ($originalBytes % 512 -or $storedBytes % 512 -or $originalBytes - $storedBytes -ne $savedBytes) {
+                  throw 'Allocation counters disagree.'
+                }
+                Write-Output $line
+              }
+            }
             $controls = docker --host $socket run @limits $id /probe --retention
             if ($LASTEXITCODE -ne 0) { throw 'Retention experiment failed.' }
             if ($controls -cnotcontains 'collection files=2 original=2035 stored=2035 saved=0' -or

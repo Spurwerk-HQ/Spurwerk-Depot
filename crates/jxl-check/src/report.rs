@@ -12,8 +12,14 @@ use spwk_depot_media_study::api::{
 use crate::Trial;
 use crate::codec::Files;
 
-// One representation discriminator and a separate 32-byte payload digest.
-const EXTRA_BYTES: Bytes = Bytes(33);
+pub(super) const CONTROL: &[u8] = b"P5\n2 1\n255\n\x00\xff";
+// One representation discriminator followed by space for a 32-byte digest.
+const EXTRA_BYTES: usize = 1 + 32;
+pub(super) const PREFIX: [u8; EXTRA_BYTES] = {
+    let mut prefix = [0; EXTRA_BYTES];
+    prefix[0] = 1;
+    prefix
+};
 const LIMITS: Limits = Limits {
     samples: 32,
     bytes_per_buffer: Bytes(1024 * 1024),
@@ -27,19 +33,20 @@ fn sample(fixture: FixtureId, file: &Files) -> Sample<'_> {
         original: &file.original,
         attempt: Attempt::Reconstructed {
             payload: &file.payload,
-            overhead: EXTRA_BYTES,
+            overhead: Bytes(PREFIX.len() as u64),
             restored: &file.recovered,
         },
         measurements: None,
     }
 }
 
-pub(super) fn backup(file: &Files) -> Trial<&[u8]> {
+pub(super) fn selected(file: &Files) -> Trial<Option<&[u8]>> {
     let report = api::evaluate(&[sample(FixtureId(1), file)], LIMITS)?;
-    if report.totals(Outcome::Accepted).files() != 1 {
-        return Err("no verified storage saving for the recovery trial".into());
-    }
-    Ok(&file.payload)
+    Ok((report.totals(Outcome::Accepted).files() == 1).then_some(file.payload.as_slice()))
+}
+
+pub(super) fn backup(file: &Files) -> Trial<&[u8]> {
+    selected(file)?.ok_or_else(|| "no verified storage saving for the recovery trial".into())
 }
 
 pub(super) fn summarise(files: &[Files]) -> Trial<Report> {
@@ -52,7 +59,7 @@ pub(super) fn summarise(files: &[Files]) -> Trial<Report> {
     samples.push(Sample {
         inventory: INVENTORY,
         fixture: FixtureId(0),
-        original: b"P5\n2 1\n255\n\x00\xff",
+        original: CONTROL,
         attempt: Attempt::Control,
         measurements: None,
     });

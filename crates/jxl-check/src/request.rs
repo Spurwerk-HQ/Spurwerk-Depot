@@ -13,6 +13,7 @@ pub(super) enum Request {
     Original,
     Backup,
     Retention,
+    Allocation,
     Previews,
 }
 
@@ -25,6 +26,7 @@ impl Request {
             (Some("--thumbnail-original"), None) => Ok(Self::Original),
             (Some("--thumbnail-backup"), None) => Ok(Self::Backup),
             (Some("--retention"), None) => Ok(Self::Retention),
+            (Some("--allocation"), None) => Ok(Self::Allocation),
             (Some("--preview-fixtures"), None) => Ok(Self::Previews),
             _ => Err("expected one JPEG trial operation".into()),
         }

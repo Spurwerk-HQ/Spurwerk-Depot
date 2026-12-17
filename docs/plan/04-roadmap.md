@@ -115,7 +115,7 @@ only. Leave the source files untouched. Do not select a production codec in this
    On [refusal](../i0-jxl.md#refusal-and-interruption), mismatch, interruption, exceeded limits or no saving, count the unchanged
    original. Never strip data or fall back to a lossy encode.
 3. On Linux amd64 and arm64 measure total bytes after within-inventory deduplication, including
-   reconstruction data and storage overhead. Report accepted and skipped bytes and files by
+   reconstruction data and storage overhead. Compare [actual file allocations](../i0-jxl-allocation.md) separately. Report accepted and skipped bytes and files by
    reason, CPU time, peak memory, temporary space and latency for import and original retrieval.
    Show savings for eligible JPEGs and the whole collection separately.
 4. Keep original type, size and hash as the basis for identity and authorised downloads.

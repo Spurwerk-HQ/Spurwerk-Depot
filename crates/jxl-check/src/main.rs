@@ -3,6 +3,7 @@
 
 //! Networkless synthetic JPEG reconstruction experiment.
 
+mod allocation;
 mod codec;
 mod fixture;
 mod measure;
@@ -34,6 +35,7 @@ fn run(args: impl Iterator<Item = OsString>, out: &mut impl Write) -> Trial {
         Request::Study(effort) => study(effort, out),
         Request::Previews => previews(out),
         Request::Retention => retention::run(out),
+        Request::Allocation => allocation::run(out),
         Request::Original => Ok(out.write_all(&fixture::thumbnail()?)?),
         Request::Backup => {
             let (file, _) = codec::run("thumbnail", fixture::thumbnail()?, Effort::Nine)?;

@@ -29,7 +29,7 @@ pub(super) fn write(out: &mut impl Write) -> Trial {
 }
 
 #[cfg(any(test, target_os = "linux"))]
-pub(super) fn allocated_bytes(blocks: [u64; 3]) -> Trial<u64> {
+pub(super) fn allocated_bytes<const N: usize>(blocks: [u64; N]) -> Trial<u64> {
     // MetadataExt::blocks counts units of 512 bytes, independent of the filesystem page size.
     const BLOCK_BYTES: u64 = 512;
     blocks
