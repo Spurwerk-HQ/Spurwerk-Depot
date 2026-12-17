@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Shared head, application name and language navigation.
+
+use std::fmt::Write;
+
+use super::GalleryResult;
+use super::catalogue::{Catalogue, Language, Message};
+
+pub(super) fn start(
+    language: Language,
+    catalogue: &Catalogue,
+    title: Message,
+    destination: impl Fn(Language) -> String,
+) -> GalleryResult<String> {
+    let text = |id| catalogue.text(id);
+    let mut page = format!(
+        r#"<!doctype html>
+<html lang="{}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{}</title>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header class="masthead">
+<strong class="wordmark">{}</strong>
+<nav aria-label="{}">"#,
+        language.tag(),
+        text(title)?,
+        text(Message::BRAND)?,
+        text(Message::LANGUAGES)?,
+    );
+    for choice in Language::ALL {
+        let current = if choice == language {
+            r#" aria-current="page""#
+        } else {
+            ""
+        };
+        let tag = choice.tag();
+        let href = destination(choice);
+        write!(
+            page,
+            r#"<a lang="{tag}" hreflang="{tag}" href="{href}"{current}>{}</a>"#,
+            text(choice.name())?
+        )?;
+    }
+    page.push_str("</nav>\n</header>\n<main>\n");
+    Ok(page)
+}

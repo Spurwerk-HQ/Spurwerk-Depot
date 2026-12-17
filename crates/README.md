@@ -10,7 +10,7 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [identity-policy](identity-policy/src/lib.rs) | 1 · domain | Confirming additional sign-in methods against a synthetic local account |
 | [preview-policy](preview-policy/src/lib.rs) | 1 · domain | Per-file limits, cumulative decode budgets and isolated worker admission |
 | [media-study](media-study/src/lib.rs) | 2 · engine | Reversible JPEG accounting, per-inventory totals and verified original retrieval |
-| [gallery](gallery/src/main.rs) | 4 · app | Localised offline vehicle inspection with a synthetic record |
+| [gallery](gallery/src/main.rs) | 4 · app | Localised offline vehicle inspection and synthetic box lookup |
 | [postgres-check](postgres-check/src/main.rs) | 4 · support | Socket-only PostgreSQL migration, concurrency, restart and restore trial |
 | [preview-probe](preview-probe/src/main.rs) | 4 · app | Linux cgroup v2 deployment checks for an isolated test worker |
 | [jxl-check](jxl-check/src/main.rs) | 4 · support | Isolated synthetic JPEG reconstruction and storage measurements |

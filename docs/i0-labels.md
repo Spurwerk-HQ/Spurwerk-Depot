@@ -119,8 +119,40 @@ A review result never books a movement.
 
 The [loopback trial](i0-tls.md#gallery-and-labels-over-loopback-https) covers
 delivery of the sheets. Physical print scale, a real keyboard reader, phone
-scans in Depot, generated bindings, direct and proxied HTTPS, focus and manual
-entry in a browser still need evidence. Keep the reader restricted to synthetic
+scans in Depot, generated bindings, direct and proxied HTTPS and focus after a
+camera interruption still need evidence. Keep the reader restricted to synthetic
 frames. Before accepting camera or file data, bound resource use, fuzz the
 input path and complete the independent review under the
 [development rules](development.md).
+
+### Camera-free box lookup
+
+On 17 December 2026 the [gallery](../crates/gallery/src/boxes.rs) used the same
+synthetic lookup as the [label trial](../crates/label-check/src/interaction.rs).
+Only the fixed box is visible. The test supplies a permitted grant. No authentication,
+storage operation or network listener is included.
+
+Render the blank form with `cargo run --locked -p spwk-depot-gallery -- --box-form de-DE`.
+For a response use `--check-box de-DE` and supply only the decoded field on standard
+input as UTF-8, without a line ending. Both modes also accept `en-GB`. The test adapter
+rejects control characters, invalid UTF-8 and more than 64 bytes. Never truncate to a
+valid identifier. These are limits on the [synthetic test input](../crates/gallery/src/boxes/tests.rs).
+A deployed HTTP parser and its review are separate.
+
+A temporary Playwright 1.66.0 adapter intercepted the form in offline profiles of
+Chrome 159.0.8154.59 and Edge 159.0.4402.55 on Windows x86-64. It served the local
+stylesheet and passed the decoded field to the Rust renderer. The response policy
+blocked scripts and camera access. No browser request reached a server.
+The [HTML form](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html)
+uses POST, keeping the number out of the URL.
+
+Each browser exercised both languages at 320 CSS pixels in light, dark and forced
+colours and at 1280 CSS pixels in light mode. All 16 runs submitted four cases by
+keyboard. The short number and the exact printed payload produced the same review.
+Removing the leading zero or entering markup kept the literal edit with a linked
+correction and revealed no box. The focus check waited for the result fragment after
+navigation. An immediate check at load was too early in one Edge run. The field and
+button remained accessible by keyboard and at least 40 CSS pixels high at 320 pixels.
+There was no horizontal page overflow. These 64 submissions demonstrate the manual
+alternative. They do not test physical hardware, a populated camera form or a
+failed WebAssembly download.

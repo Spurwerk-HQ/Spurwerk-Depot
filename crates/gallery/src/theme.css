@@ -5,6 +5,12 @@
     color-scheme: light dark;
     --surface-window: #ecedef;
     --surface-panel: #f7f8f9;
+    --surface-sunken: #fff;
+    --border-control: #7a7f87;
+    --status-error: #c9302c;
+    --status-error-text: #b42318;
+    --stroke-icon: 1.5px;
+    --size-icon: 1.25rem;
     --surface-hover: #eef0f2;
     --surface-pressed: #e2e5e8;
     --border-hairline: #d9dce0;
@@ -54,6 +60,10 @@
     :root {
         --surface-window: #17181a;
         --surface-panel: #1d1f22;
+        --surface-sunken: #121315;
+        --border-control: #767b83;
+        --status-error: #e5484d;
+        --status-error-text: #ff9592;
         --surface-hover: #2e3136;
         --surface-pressed: #373a40;
         --border-hairline: #2f3237;
@@ -72,6 +82,10 @@
     :root {
         --surface-window: Canvas;
         --surface-panel: Canvas;
+        --surface-sunken: Field;
+        --border-control: FieldText;
+        --status-error: CanvasText;
+        --status-error-text: CanvasText;
         --border-hairline: CanvasText;
         --text-primary: CanvasText;
         --text-secondary: CanvasText;
@@ -259,14 +273,44 @@ thead th { padding-block: var(--space-1); }
     border-inline-start-color: var(--selection-indicator);
 }
 .vehicles a[aria-current] span { color: inherit; }
-.vehicles :is(button, a):focus-visible, #measured:focus-visible {
+.vehicles a:focus-visible, .tools :is(button, input):focus-visible,
+.feedback:focus, #measured:focus-visible {
     outline: var(--stroke-focus) solid var(--focus-ring);
     outline-offset: var(--stroke-hairline);
     box-shadow: 0 0 0 var(--stroke-hairline) var(--focus-inner);
 }
+.lookup { max-inline-size: calc(2 * var(--panel-min)); }
+.lookup form { margin: 0; }
+.lookup label { padding: 0; font: var(--type-body-strong); }
+.lookup .tools { margin-block-start: var(--space-2); }
+.lookup input {
+    flex: 1 1 var(--panel-min);
+    min-inline-size: 0;
+    min-block-size: var(--size-control);
+    border: var(--stroke-hairline) solid var(--border-control);
+    border-radius: var(--radius-control);
+    color: var(--text-primary);
+    background: var(--surface-sunken);
+    font: var(--type-number);
+    padding-inline: var(--space-2);
+}
+.lookup input:hover { border-color: var(--text-secondary); }
+.lookup input[aria-invalid] { border-color: var(--status-error); }
+.feedback {
+    margin-block-start: var(--space-4);
+    padding: var(--space-2);
+}
+.error { color: var(--status-error-text); }
+.error svg {
+    inline-size: var(--size-icon);
+    block-size: var(--size-icon);
+    vertical-align: middle;
+    stroke-width: var(--stroke-icon);
+}
+
 .source { flex-wrap: wrap; padding-block: var(--space-1); }
 .source dd { font: var(--type-body-strong); white-space: normal; }
 
 @media (any-pointer: coarse), (max-width: 40rem) {
-    .vehicles a, .tools button { min-block-size: var(--size-touch-target); }
+    .vehicles a, .tools button, .lookup input { min-block-size: var(--size-touch-target); }
 }

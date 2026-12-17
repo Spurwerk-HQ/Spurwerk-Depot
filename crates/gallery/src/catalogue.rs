@@ -43,6 +43,15 @@ impl Language {
 pub(super) struct Message(&'static str);
 
 impl Message {
+    pub(super) const BOX_AREA: Self = Self("box-area");
+    pub(super) const BOX_TITLE: Self = Self("box-title");
+    pub(super) const BOX_INTRO: Self = Self("box-intro");
+    pub(super) const BOX_FIELD: Self = Self("box-field");
+    pub(super) const BOX_SUBMIT: Self = Self("box-submit");
+    pub(super) const BOX_HINT: Self = Self("box-hint");
+    pub(super) const BOX_FOUND: Self = Self("box-found");
+    pub(super) const BOX_NOTE: Self = Self("box-note");
+    pub(super) const BOX_ERROR: Self = Self("box-error");
     pub(super) const COUNT: Self = Self("vehicle-count");
     pub(super) const FILTER_DRIVE: Self = Self("vehicle-filter-drive");
     pub(super) const CLEAR_FILTER: Self = Self("vehicle-clear-filter");
@@ -125,7 +134,7 @@ impl Catalogue {
     }
 }
 
-fn escape_html(text: &str) -> String {
+pub(super) fn escape_html(text: &str) -> String {
     let mut escaped = String::with_capacity(text.len());
     for character in text.chars() {
         match character {
@@ -153,7 +162,8 @@ mod tests {
             let mut previous = "";
             for line in language.resource().lines() {
                 if let Some((id, _)) = line.split_once(" = ")
-                    && id.starts_with("vehicle-")
+                    && !id.starts_with(char::is_whitespace)
+                    && !id.starts_with('#')
                 {
                     if language == Language::English {
                         assert!(previous.starts_with("# "), "missing context for {id}");

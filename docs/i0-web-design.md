@@ -125,7 +125,11 @@ throughout. Retain the current context, unsent edits and focus when switching me
 
 Test both codes and the keyboard path independently. Check permission prompts, a blocked
 module, interruption, loss of grant, focus restoration and fallback in both languages.
-See [rendered and phone observations](i0-labels.md#readback-after-browser-layout).
+See [rendered and phone observations](i0-labels.md#readback-after-browser-layout) and
+the [camera-free form](i0-labels.md#camera-free-box-lookup). Rechecked the chapter 11
+text field and chapter 03 light and dark tokens against the unchanged 1c baseline
+on 17 December 2026. A full-page lookup targets the result fragment. Keep a missed
+entry editable and link its visible correction to the field.
 
 ## Print and patterns requiring agreement
 

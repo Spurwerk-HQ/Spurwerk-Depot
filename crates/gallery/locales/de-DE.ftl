@@ -43,3 +43,13 @@ vehicle-prepared = Stromabnehmerantrieb vorbereitet
 vehicle-coupling-source = Quelle des Kupplungsmaßes
 vehicle-individual = An dieser Lok gemessen
 vehicle-inherited = Artikelwert
+
+box-area = Lager · Testetikett
+box-title = Box finden
+box-intro = Prüfe das Etikett, bevor du den Bestand umbuchst.
+box-field = Boxnummer
+box-submit = Box suchen
+box-hint = Gib die Kurznummer ein oder scanne den Code mit einem Tastaturscanner. Drücke zum Suchen die Eingabetaste.
+box-found = Gefundene Box
+box-note = Vergleiche die Nummer mit dem Etikett. Der Bestand ist unverändert.
+box-error = Box nicht verfügbar. Prüfe die Nummer einschließlich führender Nullen und versuche es erneut.

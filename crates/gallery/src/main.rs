@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Offline gallery for a synthetic vehicle inspection.
+//! Offline gallery for a synthetic vehicle inspection and box lookup.
 
+mod banner;
+mod boxes;
 mod catalogue;
 #[cfg(test)]
 mod filtering;
@@ -32,8 +34,29 @@ fn main() -> GalleryResult<()> {
             io::stdout().write_all(view::render(page)?.as_bytes())?;
             return Ok(());
         }
-        (Some(path), None, None) if path != "--render" => PathBuf::from(path),
-        _ => return Err("usage: spwk-depot-gallery <new directory> | --render <page>".into()),
+        (Some(mode), Some(tag), None) if mode == "--box-form" || mode == "--check-box" => {
+            let language = catalogue::Language::ALL
+                .into_iter()
+                .find(|lang| lang.tag() == tag)
+                .ok_or("unknown box form language")?;
+            let entry = if mode == "--check-box" {
+                Some(boxes::read_entry(io::stdin().lock())?)
+            } else {
+                None
+            };
+            io::stdout().write_all(boxes::render(language, entry.as_deref())?.as_bytes())?;
+            return Ok(());
+        }
+        (Some(path), None, None) if !path.as_encoded_bytes().starts_with(b"--") => {
+            PathBuf::from(path)
+        }
+        _ => {
+            return Err(concat!(
+                "usage: spwk-depot-gallery <new directory> | --render <page> | ",
+                "--box-form <language> | --check-box <language>"
+            )
+            .into());
+        }
     };
     let pages = Page::all()
         .map(|page| view::render(page).map(|html| (destination.join(page.name()), html)))

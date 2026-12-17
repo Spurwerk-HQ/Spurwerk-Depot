@@ -121,3 +121,30 @@ vehicle-individual = Measured on this locomotive
 
 # The measurement comes from the article.
 vehicle-inherited = Article default
+
+# Section label above the offline box lookup.
+box-area = Storage · Trial label
+
+# Page title for locating a single storage box.
+box-title = Find a box
+
+# Explains the read-only trial before entry.
+box-intro = Check a printed label before moving any stock.
+
+# Visible label for manual entry and a keyboard reader.
+box-field = Box number
+
+# Submit only the current number for review.
+box-submit = Find box
+
+# Description of the box number field.
+box-hint = Type the short number or scan the code with a keyboard reader. Press Enter to search.
+
+# Heading next to the matched box number.
+box-found = Found box
+
+# Review reminder after a match.
+box-note = Check the number against the label. No stock has moved.
+
+# Correction when the lookup cannot show a box.
+box-error = Box unavailable. Check the number, including any leading zeroes, and try again.

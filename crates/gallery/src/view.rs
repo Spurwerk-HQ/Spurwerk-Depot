@@ -10,7 +10,7 @@ use spwk_depot_equipment::api::{
 };
 
 use super::GalleryResult;
-use super::catalogue::{Catalogue, Language, Message};
+use super::catalogue::{Catalogue, Message};
 use super::inventory;
 use super::page::Page;
 use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE};
@@ -22,48 +22,12 @@ pub(super) fn render(route: Page) -> GalleryResult<String> {
     let catalogue = Catalogue::load(language)?;
     let vehicle = sample::locomotive()?;
     let text = |id| catalogue.text(id);
-    let mut page = format!(
-        r#"<!doctype html>
-<html lang="{}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{}</title>
-<link rel="stylesheet" href="theme.css">
-</head>
-<body>
-<header class="masthead">
-<strong class="wordmark">{}</strong>
-<nav aria-label="{}">"#,
-        language.tag(),
-        text(Message::TITLE)?,
-        text(Message::BRAND)?,
-        text(Message::LANGUAGES)?,
-    );
-    for choice in Language::ALL {
-        let current = if choice == language {
-            r#" aria-current="page""#
-        } else {
-            ""
-        };
-        let tag = choice.tag();
-        let href = Page {
-            language: choice,
-            ..route
-        }
-        .name();
-        write!(
-            page,
-            r#"<a lang="{tag}" hreflang="{tag}" href="{href}"{current}>{}</a>"#,
-            text(choice.name())?
-        )?;
-    }
+    let mut page = super::banner::start(language, &catalogue, Message::TITLE, |language| {
+        Page { language, ..route }.name()
+    })?;
     write!(
         page,
-        r#"</nav>
-</header>
-<main>
-<header class="intro">
+        r#"<header class="intro">
 <p class="eyebrow">{}</p>
 <h1>{}</h1>
 <p>{}</p>

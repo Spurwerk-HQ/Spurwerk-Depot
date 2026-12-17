@@ -47,6 +47,10 @@ Open `out/en-GB.html` or `out/de-DE.html` in a browser. Filter by fitted pantogr
 drive or compare the two locomotives. Select the extra space above the locomotive to compare required heights for three pantograph positions. The gallery
 uses synthetic data and starts no server. Choose a different directory for another run.
 
+Render the [camera-free box form](docs/i0-labels.md#camera-free-box-lookup) with
+`cargo run --locked -p spwk-depot-gallery -- --box-form en-GB`. This writes HTML
+to standard output. The browser trial uses an offline test adapter for submissions.
+
 ## Planned workflows
 
 Record a purchase once, then follow each locomotive, coach, decoder or spare part separately.

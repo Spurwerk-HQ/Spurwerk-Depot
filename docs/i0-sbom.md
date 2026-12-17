@@ -56,6 +56,14 @@ The [synthetic tests](../crates/xtask/src/sbom/tests.rs) cover moved paths, reor
 metadata, renamed dependencies, libraries with optional binary targets, incomplete
 graphs, unreviewed sources and licences, and malformed, duplicate or missing checksums.
 
+### Gallery dependency check
+
+On 17 December 2026 the [box form](i0-labels.md#camera-free-box-lookup) added a
+workspace edge from the gallery to the existing label trial. No registry package
+changed. Two fresh inventories matched with 44 components and 58 edges.
+The SHA-256 was `27b320d82b6f289b2cb8c43d390389688517127f802f656d531a0351caedb5b6`.
+The four verified 1.7.2 schema files below accepted the document.
+
 ## Repeat the schema check
 
 The [current specification](https://cyclonedx.org/specification/overview/) uses
