@@ -246,3 +246,26 @@ apiece and rejected all 26 raster controls. Both JPEG XL outputs matched the sam
 Times cover six serial cases in each debug worker. The 120-second limit applies
 to each case. Both hosts reached 250,000,000 pixels through a tiled grid.
 Do not extrapolate its memory use to arbitrary 250 MP images.
+
+### Same-host results
+
+On 17 December 2026 [both native jobs at 68cd37d](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624)
+confirmed the combined enforcement check before running the first codec. All six
+batches passed the resource and output checks. The JPEG XL RGB digest above was
+unchanged. Both raster workers still rejected all 26 controls. Each HEIF run
+returned four previews and two expected refusals. Each individual job completed
+within the 120-second limit, including when a batch took longer in total.
+
+| Host | Batch | Elapsed µs | CPU µs | Peak bytes |
+|---|---|---:|---:|---:|
+| [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481799340) | HEIC and AVIF | 127,002,240 | 127,015,380 | 17,653,760 |
+| [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481799340) | JPEG XL | 2,009,144 | 2,031,565 | 10,018,816 |
+| [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481799340) | Six raster formats | 86,843 | 33,080 | 4,354,048 |
+| [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481798678) | HEIC and AVIF | 156,547,460 | 156,543,438 | 17,158,144 |
+| [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481798678) | JPEG XL | 2,343,260 | 2,357,023 | 9,580,544 |
+| [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481798678) | Six raster formats | 59,907 | 23,827 | 3,825,664 |
+
+These figures describe the locked debug executables and synthetic inputs only.
+The JPEG XL sample has at most 1,024 pixels per side. The raster fixtures are
+32 × 16 pixels. Neither estimates peak usage on a high-resolution phone photo.
+Keep production budgets open until representative measurements are available.
