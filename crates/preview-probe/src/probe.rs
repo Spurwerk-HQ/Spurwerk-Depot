@@ -8,10 +8,12 @@ use std::hint;
 use std::io::{self, Read, Write};
 use std::time::{Duration, Instant};
 
+use spwk_depot_preview_policy::api::Enforcement;
 #[cfg(any(test, target_os = "linux"))]
 use spwk_depot_preview_policy::api::{Bytes, CpuQuota, Processes};
 
 use crate::ProbeResult;
+use crate::admission;
 use crate::caps::Caps;
 use crate::sample::Sample;
 
@@ -33,6 +35,16 @@ pub(super) fn run(expected: Caps) -> ProbeResult<()> {
     if !cfg!(target_os = "linux") {
         return Err("this probe requires Linux cgroup v2".into());
     }
+    let trial = sample_cpu(expected)?;
+    report(io::stdout().lock(), expected, trial.before, trial.after)
+}
+
+pub(super) struct CpuSample {
+    before: Sample,
+    after: Sample,
+}
+
+pub(super) fn sample_cpu(expected: Caps) -> ProbeResult<CpuSample> {
     let before = Sample::capture(expected, read_control)?;
     let after = observe(before, || {
         let start = Instant::now();
@@ -41,7 +53,7 @@ pub(super) fn run(expected: Caps) -> ProbeResult<()> {
         }
         Sample::capture(expected, read_control)
     })?;
-    report(io::stdout().lock(), expected, before, after)
+    Ok(CpuSample { before, after })
 }
 
 pub(super) fn observe(
@@ -99,10 +111,8 @@ pub(super) fn report(
         "memory.current_before={} memory.current_after={}",
         before.memory.0, after.memory.0
     )?;
-    writeln!(
-        output,
-        "memory enforcement unverified, worker admission not evaluated"
-    )?;
+    let refusal = admission::after_cpu(caps, Enforcement::Unverified)?;
+    writeln!(output, "previews disabled: {refusal}")?;
     output.flush()?;
     Ok(())
 }

@@ -69,20 +69,25 @@ fn snapshot() -> ProbeResult<Events> {
 
 #[cfg(target_os = "linux")]
 pub(super) fn supervise() -> ProbeResult<()> {
+    use spwk_depot_preview_policy::api::Enforcement;
     use std::io::{self, Write};
     use std::os::unix::process::ExitStatusExt as _;
     use std::process::{self, Command};
 
+    use crate::{admission, probe};
+
     if process::id() != 1 {
         return Err("the test supervisor must be the container entry point".into());
     }
+    probe::sample_cpu(TRIAL)?;
     let before = snapshot()?;
     let status = Command::new("/proc/self/exe").arg(CHILD).status()?;
     snapshot()?.verify_after(before, status.signal())?;
+    let refusal = admission::after_cpu(TRIAL, Enforcement::Enforced(TRIAL.memory))?;
     let mut output = io::stdout().lock();
     writeln!(
         output,
-        "memory.max={} child=SIGKILL oom_kill_delta=1",
+        "memory.max={} child=SIGKILL oom_kill_delta=1 previews disabled: {refusal}",
         TRIAL.memory.0
     )?;
     output.flush()?;

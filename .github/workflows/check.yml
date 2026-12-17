@@ -220,10 +220,12 @@ jobs:
               $Options += '--annotation=run.oci.systemd.subgroup='
             }
             $result = & $Engine $Connection run @Options $Image $Binary --memory-trial
-            $expected = 'memory.max=67108864 child=SIGKILL oom_kill_delta=1'
+            $expected = 'memory.max=67108864 child=SIGKILL oom_kill_delta=1 ' +
+              'previews disabled: unverified preview control Processes'
             if ($LASTEXITCODE -ne 0 -or @($result).Count -ne 1 -or $result -cne $expected) {
               throw "$Engine memory enforcement unverified. $result"
             }
+            Write-Output $result
             Write-Output "Verified $Engine memory enforcement at 64 MiB."
           }
 
@@ -253,8 +255,11 @@ jobs:
                 return
               }
               $expected = @('10000', '100000', '67108864', '16')
-              & $Engine $Connection run @limits $id $binary @expected
-              if ($LASTEXITCODE -ne 0) { throw "$Engine worker limits unverified. Keep previews disabled." }
+              $cpu = & $Engine $Connection run @limits $id $binary @expected
+              if ($LASTEXITCODE -ne 0 -or $cpu -cnotcontains 'previews disabled: unverified preview control Memory') {
+                throw "$Engine CPU evidence incomplete or policy mismatch. Keep previews disabled."
+              }
+              Write-Output $cpu
               Test-DepotMemoryLimit $Engine $Connection $limits $id $binary
               $omissions = @{ 'cpu.max' = '^--cpus='; 'memory.max' = '^--memory'; 'pids.max' = '^--pids-limit=' }
               foreach ($field in $omissions.Keys) {

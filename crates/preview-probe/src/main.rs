@@ -3,6 +3,7 @@
 
 //! Linux cgroup v2 trials for an isolated preview test container.
 
+mod admission;
 mod caps;
 #[cfg(any(test, target_os = "linux"))]
 mod memory;

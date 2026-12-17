@@ -104,6 +104,27 @@ configured task limit without exhausting it. The probe does not authorise a work
 The [admission policy](i0.md#preview-admission) also needs verified isolation,
 bounded staging space and exclusive job scheduling. Repeat after any platform change.
 
+## Worker admission
+
+The [probe adapter](../crates/preview-probe/src/admission.rs) calls the
+[worker policy](../crates/preview-policy/src/worker.rs) with evidence from
+one disposable cgroup. Never combine observations from separate runs.
+
+- The CPU trial confirms throttling. Its memory ceiling alone leaves enforcement
+  unverified. Require a refusal identifying memory.
+- The memory trial first repeats the CPU measurement in its own cgroup. After a
+  confirmed memory kill it supplies both measured limits. The kernel reports the
+  configured process cap but the experiment never exhausts that cap. Require a
+  refusal identifying process enforcement.
+
+An invalid setup or unsuccessful measurement stops the probe before admission.
+The trial has no staging budget, verified isolation record or reserved job slot.
+A successful probe reports why previews remain disabled. Unexpected authorisation
+fails the experiment. Both refusals passed locally on Docker 29.10.2 on
+17 December 2026. No image is decoded. These are command-line diagnostics.
+Operator delivery and continued inventory access in a deployed service still
+need separate integration tests.
+
 ## Single-binary scratch trials
 
 On 17 December 2026 the same local Docker engine ran the [offline gallery](../crates/gallery/src/main.rs)

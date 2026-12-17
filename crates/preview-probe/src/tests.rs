@@ -201,8 +201,7 @@ fn only_successful_samples_emit_evidence_and_explain_its_limits() {
     assert!(output.contains("nr_throttled_delta=1 throttled_usec_delta=201"));
     assert!(output.contains("memory.max=67108864"));
     assert!(output.contains("memory.current_before=32768 memory.current_after=32768"));
-    assert!(output.contains("memory enforcement unverified"));
-    assert!(output.contains("worker admission not evaluated"));
+    assert!(output.contains("previews disabled: unverified preview control Memory"));
 }
 
 #[test]
