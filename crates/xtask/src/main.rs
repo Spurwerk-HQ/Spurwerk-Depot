@@ -7,6 +7,7 @@ mod architecture;
 mod deployment;
 mod documents;
 mod fragments;
+mod offline;
 mod sbom;
 
 use std::env;
@@ -35,7 +36,8 @@ fn main() -> CheckResult {
             deployment::write(&mut std::io::stdout().lock())
         }
         (Some(command), None) if command == OsStr::new("check") => check(root),
-        _ => Err("usage: cargo xtask check | sbom | deployment-sbom".into()),
+        (Some(command), None) if command == OsStr::new("offline-images") => offline::run(),
+        _ => Err("usage: cargo xtask check | sbom | deployment-sbom | offline-images".into()),
     }
 }
 

@@ -362,6 +362,10 @@ jobs:
           }
           Test-Cluster podman
 
+      - &offline-images
+        name: Verify the signed native archives and install them on both local engines
+        run: cargo run --locked --offline -p spwk-depot-xtask -- offline-images
+
   arm64:
     outputs: *probe-digests
     runs-on: ubuntu-24.04-arm
@@ -396,6 +400,7 @@ jobs:
       - *prepare-scratch
       - *check-scratch
       - *check-postgres
+      - *offline-images
 
   compare-probes:
     needs: [check, arm64]

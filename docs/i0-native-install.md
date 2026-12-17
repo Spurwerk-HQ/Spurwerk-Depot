@@ -1,0 +1,84 @@
+# I0 signed archive installation on native Linux
+
+> **Doc type:** Living reference — isolated CI trial. Last reviewed: 2026-12-17.
+
+[Installation plan](i0-offline.md) · [Earlier two-platform OCI archives](i0-oci.md) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
+
+## Approval and limits
+
+On 17 December 2026 @greluc approved internal native archive tests on the
+two Linux CI hosts with Docker 28.0.4 and rootless Podman 4.9.3 under the
+[hosted compatibility exceptions](i0-ci.md#hosted-container-approval). The
+temporary BUILD-01 and BUILD-02 approval also covers the reviewed Debian
+`openssl` and `libssl3t64` pair from the [pinned PostgreSQL image](i0.md#postgresql-test-tools)
+only as a networkless test tool for the two archives. No database runs in
+the signing containers. Review any change of tool, platform, input, version
+or scope first. These approvals end with I0.
+
+The [native workflow](../.github/workflows/check.yml) builds the two musl
+executables and prepares the local tool image before running
+`cargo run --locked --offline -p spwk-depot-xtask -- offline-images`.
+The [trial](../crates/xtask/src/offline.rs) requires the native Linux runner
+and a local Docker socket and checks rootless mode independently. No archive,
+signature or key goes to a registry, workflow artefact or other host.
+
+## Archive preparation
+
+1. Start with one local file system tar per role. The only payload in each is
+   the corresponding gallery or worker binary. Use a fresh directory in runner
+   temporary storage. Check [image names](../crates/xtask/src/offline/images.rs)
+   for collisions. Use a unique local name per role.
+2. [Import](https://docs.docker.com/reference/cli/docker/image/import/) the
+   synthetic seed with numeric user and group 65532 and the exact binary as
+   its entry point. Record and check the platform, Docker ID and [single layer
+   digest](https://github.com/opencontainers/image-spec/blob/v1.1.1/config.md).
+   The uncompressed layer digest must match the input tar.
+3. [Save](https://docs.docker.com/reference/cli/docker/image/save/) each
+   named image. Inspect the single manifest entry, tag and configuration
+   path. Read only the manifest and the validated configuration member to
+   stdout with the existing runner tar. Recompute the configuration hash and
+   check the [startup settings](../crates/xtask/src/offline/images/identity.rs).
+   Remove only the new local tag and verify its absence before loading.
+
+## Signing and verification
+
+The [isolated tools](../crates/xtask/src/offline/tool.rs) run with no network,
+capabilities, host mounts or published ports. Use a read-only root, a private
+1 MiB scratch tmpfs, no additional swap allowance, 64 MiB of memory, one CPU
+and 16 tasks. Verify the two installed package records, exact version and
+architecture before the first OpenSSL invocation in each container. Only
+the public package record is copied for this check. Remove it after reading.
+Use [SHA-256](https://docs.openssl.org/3.5/man1/openssl-dgst/) on each archive
+of at most 256 MiB and its configuration of at most 64 KiB.
+
+The synthetic listing binds the native platform, tool image reference, both
+archive names, lengths, SHA-256 values and image configuration digests.
+Use a [disposable ML-DSA-44 key](https://github.com/openssl/openssl/blob/openssl-3.5.10/apps/genpkey.c#L285-L290)
+for this one listing. Only its public key and signature may leave the signer.
+Check the [public key encoding and lengths](https://www.rfc-editor.org/rfc/rfc9881.html#section-4).
+The public files pass through [OpenSSL's byte copy mode](https://docs.openssl.org/3.5/man1/openssl-enc/)
+using a fixed list of names. Stop the signer before starting a fresh verifier.
+Require [successful verification](https://docs.openssl.org/3.5/man1/openssl-pkeyutl/)
+of the original, the exact [signature refusal](https://github.com/openssl/openssl/blob/openssl-3.5.10/apps/pkeyutl.c#L557-L570)
+for a changed listing and a changed signature separately, then success again.
+The [proof checks](../crates/xtask/src/offline/proof.rs) reject tool errors.
+
+## Offline installation
+
+Before each engine loads either archive, reconstruct the listing from the two
+local archives and require equality with the authenticated bytes. Use
+[Docker load](https://docs.docker.com/reference/cli/docker/image/load/) and
+[rootless Podman load](https://docs.podman.io/en/v4.9.3/markdown/podman-load.1.html)
+without any fallback import. Require the original Docker ID or the saved
+configuration digest on Podman. Check the user, entry point, layer, platform
+and tag again. Start by local ID with pulls and networking disabled.
+[Exercise](../crates/xtask/src/offline/images/run.rs) the fitted-drive filter
+and the entire [limit report](../crates/preview-probe/limits-trial.txt).
+Remove the temporary tags, archives and private staging directory.
+
+The two engines install the same archive bytes on each host. Each host builds
+its own files. This is a local round trip of synthetic debug images. It does
+not attest the earlier multi-platform archive, establish an independently
+provisioned trust root or authorise a release. Keep final profile installation,
+release signatures, registry provenance, SBOM reconciliation and operator
+key custody under [T12](plan/04-roadmap.md#9-verification-plan).

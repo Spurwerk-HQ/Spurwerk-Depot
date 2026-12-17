@@ -141,6 +141,8 @@ The amd64 probe with arguments `10000 100000 67108864 16` reported three throttl
 periods and 259,957 µs of throttling. The emulated arm64 probe exited 1 because its
 cgroup contained more than one task. The [native scratch runs](i0-containers.md#native-hosted-compatibility-trials) are
 separate. Native arm64 execution of this exact signed archive remains open.
+For the separate native single-platform archives and their joint signed
+inventory, see the [Linux installation check](i0-native-install.md).
 No memory exhaustion test ran here.
 
 Remove only the new local tags with `docker image rm --no-prune <tag>` and verify

@@ -12,6 +12,7 @@ lists technical work and approvals that remain before deployment.
 |---|---|---|
 | [I0 implementation evidence](i0.md) | Working components, checks, approvals and remaining evidence | I0, T03, T06, T11, T12 |
 | [Offline installation plan](i0-offline.md) | Profile contents, local engine commands, isolated Compose example and reference workload | OPS-01, OPS-03, OPS-07 |
+| [Native archive installation](i0-native-install.md) | Signed inventory, altered inputs and loading both roles in Docker and rootless Podman | OPS-01, OPS-03, BUILD-03, T12 |
 | [Internal OCI archives](i0-oci.md) | Offline image assembly, platform identities, signatures, tamper checks and local load | OPS-01, BUILD-03, T11–12 |
 | [Offline ML-DSA trial](i0-signatures.md) | Tool provenance, full synthetic inventory, signer rotation and tampering | BUILD-02–03, T12 |
 | [Independent CMS verification](i0-independent-signature.md) | Separate Rust verification of synthetic ML-DSA proofs and payload inventories | BUILD-02–03, T12 |

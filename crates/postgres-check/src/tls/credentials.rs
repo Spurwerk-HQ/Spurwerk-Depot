@@ -12,7 +12,7 @@ use crate::session::Login;
 pub(super) const HOST: &str = "db.test";
 pub(super) const OPENSSL: &str = "/usr/bin/openssl";
 const PREFIX: &str = "/var/lib/postgresql/";
-const PACKAGE_VERSION: &str = "3.5.10-1~deb13u1";
+const PACKAGE_VERSION: &str = include_str!("../../openssl-version.txt");
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Identity {
@@ -136,7 +136,7 @@ pub(super) fn approved(packages: &str, arch: &str) -> bool {
         "aarch64" => "arm64",
         _ => return false,
     };
-    let required = format!("install ok installed|{platform}|{PACKAGE_VERSION}");
+    let required = format!("install ok installed|{platform}|{}", PACKAGE_VERSION.trim());
     packages == format!("libssl3t64|{required}\nopenssl|{required}")
 }
 

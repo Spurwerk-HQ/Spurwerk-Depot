@@ -70,7 +70,9 @@ Checked on 17 December 2026 against
 [Podman load](https://docs.podman.io/en/latest/markdown/podman-load.1.html)
 and [Podman run](https://docs.podman.io/en/latest/markdown/podman-run.1.html).
 The [signed archive exercise](i0-oci.md#local-load-and-execution) used Docker.
-Podman image loading and a full offline install on either engine remain unverified.
+The [native installation trial](i0-native-install.md) exercises locally signed
+inventories of synthetic images with both engines. Full product installation
+on a clean host remains unverified.
 
 ## Isolated Compose example
 
