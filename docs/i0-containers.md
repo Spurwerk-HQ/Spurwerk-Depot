@@ -147,7 +147,23 @@ failed to match the local diagnostic. Distinguish an unlimited value from a diff
 finite host limit. Both must fail in the probe. Require status 1 and the exact affected
 control. Report the observed reason. If Podman is absent the workflow reports the missing
 coverage. If present, an unexpected version, failed rootless check or missing control
-fails the trial. Native hosted results remain outstanding.
+fails the trial.
+
+On 17 December 2026 the [native Linux trial](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50056117339)
+passed on both architectures. Each runner built the two static debug binaries locally.
+Both engines rendered the filtered gallery and the worker observed three new throttled
+periods. The table shows the measured throttling in microseconds on that run.
+
+| Ubuntu 24.04 runner image | Docker 28.0.4 | Rootless Podman 4.9.3 | Docker process limit without the requested cap |
+|---|---:|---:|---:|
+| amd64 20261129.29 | 264,871 | 240,289 | 16,666 |
+| arm64 20261213.212 | 257,052 | 250,457 | 17,491 |
+
+Each engine failed all three negative probes with the expected control. Docker exposed
+the finite values above instead of 16. Podman reported an unlimited process count.
+The probe rejected both. These checks cover isolation of the two test programs.
+Production image choice, actual memory enforcement on each engine and the complete
+installation profiles remain open.
 
 ## Outstanding deployment checks
 
