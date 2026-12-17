@@ -59,8 +59,18 @@ Sources and the equal-version result were checked on 17 December 2026.
 
 The workflow also pulls the exact [PostgreSQL image](../crates/postgres-check/postgres-image.txt)
 for the [isolated transaction check](i0-postgres.md). The check runs against a disposable
-local container, using the hosted engine as a compatibility target. Record that engine
-version separately from reference platform results.
+local container, using the hosted engine as a compatibility target. Use [Docker 29.10.2](https://github.com/moby/moby/releases/tag/docker-v29.10.2)
+as the reference engine. Record hosted compatibility separately.
+
+**BUILD-01 exception.** On 17 December 2026 the
+[hosted run at 0e12f52](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50045574566)
+passed the DCO and CLA checks for 13 commits, the Rust floor check, all 43 workspace
+tests and the PostgreSQL trial. GitHub supplied Docker 28.0.4. After that observation,
+@greluc authorised that exact preinstalled engine only for additional isolated I0
+PostgreSQL compatibility runs on the hosted runner. No build, release or deployment
+relies on it as a reference engine. Check the version before the pull. Block unreviewed
+versions. Recheck the upstream release and repeat the trial on change. Remove the
+exception when the runner moves to the reference version or I0 ends, whichever is first.
 
 ## Outstanding evidence
 

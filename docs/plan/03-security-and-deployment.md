@@ -222,6 +222,10 @@ and a rejected altered manifest with synthetic test material. Review the standar
 container, maintained tooling and any extra supply-chain exception before adoption. Keep
 the operator's release keys and release approval outside this plan.
 
+Corrected 2026-12-17. [Hosted CI](../i0-ci.md#hosted-evidence) has exercised checkout,
+the Rust checks and the isolated PostgreSQL trial. The approved Docker 28.0.4 exception
+applies only to the extra I0 compatibility run on GitHub.
+
 ### Dated feasibility snapshot
 
 These are candidates checked on 17 December 2026. Registry values were checked against crates.io and upstream project information. They are not implementation pins. Re-resolve all versions, including indirect dependencies, when implementation is approved.
@@ -233,6 +237,6 @@ These are candidates checked on 17 December 2026. Registry values were checked a
 | TLS | rustls 0.23.49 | [Registry](https://crates.io/crates/rustls), [upstream release](https://github.com/rustls/rustls/releases/tag/v%2F0.23.49), [groups](https://docs.rs/rustls/latest/rustls/crypto/aws_lc_rs/kx_group/index.html). Verify the strict profile explicitly. The [AWS-LC](https://github.com/aws/aws-lc) provider requires native-code review. |
 | Database | PostgreSQL 19.0 and tokio-postgres 0.7.19 | [PostgreSQL versions](https://www.postgresql.org/support/versioning/), [driver registry](https://crates.io/crates/tokio-postgres/0.7.19) and [upstream manifest](https://github.com/rust-postgres/rust-postgres/blob/tokio-postgres-v0.7.19/tokio-postgres/Cargo.toml). PostgreSQL is decided. Qualify the driver, TLS integration, server support matrix and image digests in I0. |
 | Images | image 0.25.10, jxl 0.8.0 | [image registry](https://crates.io/crates/image), [project](https://github.com/image-rs/image), [jxl registry](https://crates.io/crates/jxl), [project releases](https://github.com/libjxl/jxl-rs/releases). Verify enabled formats, resource budgets and codec licences separately. |
-| CI checkout | actions/checkout v7.0.1 | [Releases](https://github.com/actions/checkout/releases). The [I0 workflow](../i0-ci.md) pins the verified commit. Hosted execution and deployment images remain open. |
+| CI checkout | actions/checkout v7.0.1 | [Releases](https://github.com/actions/checkout/releases). The [I0 workflow](../i0-ci.md) pins the verified commit. [Hosted checks](../i0-ci.md#hosted-evidence) passed. Deployment images remain open. |
 
 Use the [Google Rust Style Guide](https://google.github.io/styleguide/rustguide.html) as required by the project, [Cargo locked builds](https://doc.rust-lang.org/cargo/commands/cargo-build.html), [GitHub secure use](https://docs.github.com/en/actions/reference/security/secure-use) and [Docker digest pinning](https://docs.docker.com/build/building/best-practices/). The installed application must not contact these services.

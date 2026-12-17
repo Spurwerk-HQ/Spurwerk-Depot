@@ -135,8 +135,12 @@ jobs:
             throw 'Expected the approved PostgreSQL image with a full digest.'
           }
           $engine = 'unix:///var/run/docker.sock'
-          docker --host $engine version --format '{{.Server.Version}}'
+          $version = docker --host $engine version --format '{{.Server.Version}}'
           if ($LASTEXITCODE -ne 0) { throw 'Local Docker engine unavailable.' }
+          if ($version -cnotin @('29.10.2', '28.0.4')) {
+            throw 'Review the hosted Docker version and rerun compatibility checks.'
+          }
+          Write-Output "PostgreSQL compatibility target: Docker $version"
           docker --host $engine pull --quiet $image
           if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL image unavailable.' }
           cargo run --locked --offline -p spwk-depot-postgres-check -- docker
