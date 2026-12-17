@@ -4,6 +4,7 @@ members = [
     "crates/equipment",
     "crates/gallery",
     "crates/identity-policy",
+    "crates/inventory-policy",
     "crates/jxl-check",
     "crates/label-check",
     "crates/media-study",

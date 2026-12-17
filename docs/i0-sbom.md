@@ -74,6 +74,13 @@ matched with 45 components and 58 edges. The 31 registry packages were unchanged
 Both inventories passed the four-file schema check below. SHA-256 was
 `3971ad96176f64148bf2840d76ba1ede8a48ee0b2653d6a7077e27e37c8c508d`.
 
+### Inventory permissions
+
+Two runs on 17 December 2026 with the [inventory policy](i0-trust.md#inventory-role-trial)
+gave 46 components, 58 edges and the same 31 registry packages. Both inventories
+passed the schema check. SHA-256 was
+`52fb6614ce71432d332df20cf8b789f7d6dfea06ee15bfecf9050b7453597662`.
+
 ## Repeat the schema check
 
 The [current specification](https://cyclonedx.org/specification/overview/) uses

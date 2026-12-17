@@ -24,11 +24,17 @@ Depot owns its local users and inventory permissions. A server may also accept s
 | Preset | Ordinary actions | Additional grants needed |
 |---|---|---|
 | Viewer | Browse permitted objects and available counts | Exact location, price, originals and export |
-| Storekeeper | Viewer plus stocktake and movements for assigned locations | Delete, price changes, administration |
-| Editor | Maintain articles, objects, equipment and permitted media | Financial details, sensitive documents, bulk export |
+| Storekeeper | Viewer plus stocktake and movements for assigned locations. Check the slot number, occupancy and expected stock at each assigned slot. | Other locations, movement history, deletion, price changes, administration |
+| Editor | Maintain articles, objects, equipment and permitted media. Check available quantities of permitted articles. | Financial details, sensitive documents, bulk export |
 | Inventory owner | Full rights within the owned inventory, including membership, grants and recovery. The first private inventory starts with its owner alone. | Host operation and other inventories |
 | Instance administrator | Configure service, backups, updates and local users | Application access to each inventory is explicit. Host administrators remain trusted at machine level. |
 | Paired installation | Acts only within the intersection of user rights and device grants | Separate grants for creation, editing, movement, locations, maintenance, media and custom fields. Finance and warranty grants are read-only in Spurwerk. No hardware rights exist here. |
+
+Only the inventory owner can delegate custom field definition rights under EXT-01.
+A delegate cannot pass them on. Field values retain their own restrictions.
+[In-memory decisions](../i0-trust.md#inventory-role-trial) use current membership
+within one inventory. A stocktake assignment grants no general location
+or movement history access.
 
 **Local authority and external sign-in.** OpenID Connect (OIDC) is optional. Configure each
 trusted issuer independently, including its client registration, permitted HTTPS endpoints

@@ -31,7 +31,9 @@ with an authorised local copy may retain it after revocation.
 
 ## Role and action checks
 
-Begin in I1 with the [approved presets](plan/03-security-and-deployment.md#61-access-model).
+The [I0 role trial](#inventory-role-trial) covers a subset of the
+[approved presets](plan/03-security-and-deployment.md#61-access-model).
+Verify the complete matrix in the service in I1.
 Test each action first with that preset alone. **Yes** applies only within the assigned
 inventory and permitted records. **Grant** means denied until the exact additional right
 is present. It gives no entitlement to receive that grant. **No** means this preset supplies no such authority. **Own** covers the owner's
@@ -39,10 +41,15 @@ inventory only. A separate inventory role is needed for an instance administrato
 
 | Action | Viewer | Storekeeper | Editor | Inventory owner | Instance administrator |
 |---|---|---|---|---|---|
-| Browse permitted objects and available counts | Yes | Yes | See below | Own | No |
+| Read available quantities of permitted articles | Yes | Yes | Yes | Own | No |
+| Browse permitted objects | Yes | Yes | Within editing scope | Own | No |
 | Maintain articles, objects and equipment | No | No | Yes | Own | No |
 | Stocktake and move within assigned locations | No | Yes | Grant | Own | No |
-| See exact locations or restricted movement history | Grant | Grant | Grant | Own | No |
+| Check the assigned slot's number, occupancy and expected stock during stocktake | No | Yes | Grant | Own | No |
+| See exact locations | Grant | Grant | Grant | Own | No |
+| See restricted movement history | Grant | Grant | Grant | Own | No |
+| Define custom fields | Grant | Grant | Grant | Own | No |
+| Grant a member permission to define custom fields | No | No | No | Own | No |
 | Maintain permitted media | No | No | Yes | Own | No |
 | Read an original, receipt or warranty file | Grant | Grant | Grant | Own | No |
 | Read financial details or warranties | Grant | Grant | Grant | Own | No |
@@ -59,9 +66,7 @@ The [original retrieval tests](../crates/media-study/tests/delivery.rs) omit eac
 photo and original grants in turn, then both. An incomplete pairing prevents storage reads
 through the API while the authorised website request still succeeds.
 Test read and write independently. No grant permits removal of the last administrator by
-accident. Confirm delegation details before encoding the presets, especially who may
-administer custom definitions under EXT-01, which stock counts an editor can browse and
-what a storekeeper sees at an assigned slot. Until resolved, deny any unspecified access.
+accident. Deny any unspecified access.
 
 A paired installation is an additional restriction on the current user. Intersect instance,
 destination, inventory, user, installation, record, field, operation and direction on every
@@ -70,6 +75,27 @@ and custom rights separately. Use the complete [direction matrix](plan/02-spurwe
 Even an owner cannot write financial, warranty or related evidence fields through Spurwerk.
 A maintenance edit cannot change a cost. Revoke one grant during a pending send and check
 that its reads, writes and subscription stop while the second user continues.
+
+## Inventory role trial
+
+Run `cargo test --locked -p spwk-depot-inventory-policy` for the
+[synthetic T07 cases](../crates/inventory-policy/tests/roles.rs). Each fixture represents
+one inventory within a single instance. A request must match that inventory and a unique
+current member. Instance administration alone gives no inventory access.
+
+- Editors see available quantities only for permitted articles.
+- Storekeepers can check the number, occupancy and expected stock at an assigned slot.
+  Other locations need explicit access. A movement history needs its own grant even at
+  an assigned slot. Location and history grants apply to individual slots.
+- Only the inventory owner can define custom fields by default or grant that right
+  to a specific member of the same inventory under EXT-01. The recipient cannot pass
+  the right on. Defining a field gives no access to its values.
+
+The six tests vary membership, record, inventory and grant independently. They include
+ambiguous membership, a different inventory with the same record number and a fresh
+snapshot without a previous grant. The trial makes decisions in memory. I1 still needs
+trusted membership loading, live revocation, per-field checks on returned values and
+enforcement across all service routes. Device restrictions remain separate under SEC-05.
 
 ## Identity trial
 

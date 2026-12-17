@@ -226,7 +226,8 @@ The linked trials cover only the stated subsets.
 
 - Confirm the remaining logical model and unit conventions, input bounds, date
   precision and representation of exact amounts before defining persistent types.
-- Confirm delegation for custom fields, treatment of stored history on account
+- Follow the [delegation rules](i0-trust.md#inventory-role-trial) for custom fields.
+  Confirm treatment of stored history on account
   closure and the [open retention windows](i0-trust.md#retention-and-deletion).
   Backup counts supply no duration for audit, staging, reclamation or retry data.
 - Verify migrations, simultaneous edits, both PostgreSQL profiles, permissions,

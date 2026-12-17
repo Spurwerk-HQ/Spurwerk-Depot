@@ -195,6 +195,10 @@ name = "spwk-depot-identity-policy"
 version = "0.1.0"
 
 [[package]]
+name = "spwk-depot-inventory-policy"
+version = "0.1.0"
+
+[[package]]
 name = "spwk-depot-jxl-check"
 version = "0.1.0"
 dependencies = [
