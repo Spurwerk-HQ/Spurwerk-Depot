@@ -25,7 +25,7 @@ own verified tools and isolation settings.
 
 | Experiment | Reproduction and limits |
 |---|---|
-| Concurrent stock claims and recovery | [PostgreSQL on a private socket](docs/i0-postgres.md) |
+| Concurrent stock claims, recovery and transport | [Private socket checks](docs/i0-postgres.md) and [PostgreSQL TLS on container loopback](docs/i0-postgres-tls.md) |
 | Preview isolation | [CPU and memory trials in disposable containers](docs/i0-containers.md#worker-limit-experiment) |
 | Photo previews | [Nine formats, synthetic inputs and limits](docs/i0.md#preview-admission) |
 | JPEG XL reconstruction | [Synthetic image pilot](docs/i0-jxl.md#reproducing-the-pilot) |

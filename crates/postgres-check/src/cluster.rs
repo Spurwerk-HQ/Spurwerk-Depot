@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Disposable, socket-only PostgreSQL test cluster.
+//! Disposable PostgreSQL cluster with socket-only initialisation.
 
 use std::process::Command;
 
@@ -16,6 +16,7 @@ const SOCKET: &str = "/var/run/postgresql";
 pub(super) enum ServerAction {
     Start,
     Restart,
+    RestartTls,
 }
 
 pub(super) struct Cluster {
@@ -99,12 +100,13 @@ impl Cluster {
     }
 
     pub(super) fn control(&self, action: ServerAction) -> Trial {
-        let verb = match action {
-            ServerAction::Start => "start",
-            ServerAction::Restart => "restart",
+        let (verb, address) = match action {
+            ServerAction::Start => ("start", "''"),
+            ServerAction::Restart => ("restart", "''"),
+            ServerAction::RestartTls => ("restart", "127.0.0.1"),
         };
         let options = format!(
-            "-h '' -k {SOCKET} -c statement_timeout=15000 \
+            "-h {address} -k {SOCKET} -c statement_timeout=15000 \
              -c idle_in_transaction_session_timeout=30000"
         );
         verified(

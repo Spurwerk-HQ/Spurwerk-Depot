@@ -49,8 +49,10 @@ Require an ARM64 [runner](https://docs.github.com/en/actions/reference/workflows
 an `aarch64` kernel and the native `aarch64-unknown-linux-gnu` rustc host. Run Clippy on all
 targets with warnings denied and [execute the workspace tests](https://doc.rust-lang.org/cargo/commands/cargo-test.html)
 for that explicit target using the committed lockfile. The existing `check` job retains the
-full x86-64 checks. Both jobs exercise single-binary images and the socket-only
-[PostgreSQL profiles](i0-postgres.md#profile-rehearsal). Verify the operating system
+full x86-64 checks. Both jobs exercise single-binary images, both
+[PostgreSQL profiles](i0-postgres.md#profile-rehearsal) on private sockets and
+the [TLS reference checks](i0-postgres-tls.md) on container loopback.
+Verify the operating system
 and native architecture of the local image before starting the database.
 Record the first hosted result separately from the Windows cross-build evidence.
 

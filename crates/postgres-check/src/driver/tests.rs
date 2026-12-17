@@ -7,19 +7,6 @@ use super::{Driver, check_output, validate_name};
 use crate::engine::Engine;
 
 #[test]
-fn the_default_run_has_no_driver_and_invalid_requests_never_start_a_cluster() {
-    assert!(Driver::parse(std::iter::empty()).unwrap().is_none());
-    for args in [
-        "--driver",
-        "--driver missing",
-        "--test file",
-        "--driver missing extra",
-    ] {
-        assert!(Driver::parse(args.split_whitespace().map(Into::into)).is_err());
-    }
-}
-
-#[test]
 fn accept_only_the_compiled_harness_and_no_extra_mount_fields() {
     let binary = "depot_i0_driver_review-0123456789abcdef";
     assert!(validate_name(binary).is_ok());

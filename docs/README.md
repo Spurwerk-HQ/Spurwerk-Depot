@@ -29,6 +29,7 @@ lists technical work and approvals that remain before deployment.
 | [Movement review](i0-conflict.md) | Compare a pending wagon move with the recorded workshop, cancel or confirm | UI-01, UI-03–05, T09 |
 | [Web design mapping](i0-web-design.md) | Spurwerk 1c tokens, web patterns, mobile photography and gallery acceptance | UI-01, MED-05, T03, T05, T06, T12 |
 | [Isolated PostgreSQL checks](i0-postgres.md) | Stock claims, privileges, restart and snapshot consistency | T02, T09, T11 |
+| [PostgreSQL transport](i0-postgres-tls.md) | TLS 1.3, client identities, host verification and certificate rotation on container loopback | SEC-06, OPS-01, T11 |
 | [JPEG XL previews](i0-jxl-preview.md) | RGB samples, refusal cases, scalar builds and third-party table review | MED-02–04, T06 |
 | [JPEG XL alternatives](i0-jxl-alternatives.md) | Compare nine RGB outputs with OxideAV and review jxl-oxide dependencies | MED-02–04, T06 |
 | [JPEG preview memory](i0-raster-memory.md) | Full 12 MP JPEG, checked PNG pixels and refusal before a 200 MP allocation | MED-02–04, T06 |

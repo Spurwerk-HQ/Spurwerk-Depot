@@ -26,7 +26,9 @@ impl Engine {
         ) {
             (Some("docker"), None) => Ok(Self::Docker),
             (Some("podman"), None) => Ok(Self::RootlessPodman),
-            _ => Err("usage: spwk-depot-postgres-check docker|podman [--driver <test>]".into()),
+            _ => Err(
+                "usage: spwk-depot-postgres-check docker|podman [--tls | --driver <test>]".into(),
+            ),
         }
     }
 

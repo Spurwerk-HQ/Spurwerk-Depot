@@ -9,10 +9,19 @@ use std::process::{Child, ChildStdout, Stdio};
 use super::Trial;
 use super::cluster::Cluster;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub(super) enum Login {
     Migration,
     Runtime,
+}
+
+impl Login {
+    pub(super) const fn role(self) -> &'static str {
+        match self {
+            Self::Migration => "depot_owner",
+            Self::Runtime => "depot_runtime",
+        }
+    }
 }
 
 pub(super) struct Session {
@@ -26,10 +35,7 @@ impl Cluster {
     }
 
     pub(super) fn login(&self, database: &str, login: Login) -> Trial<Session> {
-        let role = match login {
-            Login::Migration => "depot_owner",
-            Login::Runtime => "depot_runtime",
-        };
+        let role = login.role();
         let mut session = self.open_session(database, role)?;
         session.write(
             "RESET ROLE;

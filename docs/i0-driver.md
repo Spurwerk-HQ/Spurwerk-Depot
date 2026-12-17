@@ -14,6 +14,8 @@ whichever comes first. Review any change before rerunning. Use synthetic data, t
 [peer authentication](https://www.postgresql.org/docs/19/auth-peer.html) inside
 that container and no networking. No deployed service, real database, TLS provider,
 Spurwerk adapter, release build or change to Depot’s dependency graph.
+The separate [psql TLS reference check](i0-postgres-tls.md) runs only in the
+`--tls` profile trial. The Rust client never joins that container or uses its keys.
 
 ### BUILD-01 version exceptions
 

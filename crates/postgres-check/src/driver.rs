@@ -6,7 +6,6 @@
 #[cfg(test)]
 mod tests;
 
-use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
 
@@ -23,17 +22,7 @@ const BALANCE: &str = "SELECT quantity, (SELECT count(*) FROM depot.movement),
 pub(super) struct Driver(String);
 
 impl Driver {
-    pub(super) fn parse(mut args: impl Iterator<Item = OsString>) -> Trial<Option<Self>> {
-        match (args.next(), args.next(), args.next()) {
-            (None, None, None) => Ok(None),
-            (Some(mode), Some(file), None) if mode == "--driver" => {
-                Self::from_path(Path::new(&file)).map(Some)
-            }
-            _ => Err("expected --driver followed by the Cargo test executable".into()),
-        }
-    }
-
-    fn from_path(file: &Path) -> Trial<Self> {
+    pub(super) fn from_path(file: &Path) -> Trial<Self> {
         let path = file.to_str().ok_or("expected a UTF-8 test path")?;
         if !file.is_absolute() || path.contains([',', '"']) || path.chars().any(char::is_control) {
             return Err("invalid driver mount source".into());

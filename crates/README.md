@@ -13,7 +13,7 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [preview-policy](preview-policy/src/lib.rs) | 1 · domain | Per-file limits, cumulative decode budgets, worker admission and exclusive job reservations |
 | [media-study](media-study/src/lib.rs) | 2 · engine | Reversible JPEG accounting, per-inventory totals and verified original retrieval |
 | [gallery](gallery/src/main.rs) | 4 · app | Localised offline vehicle inspection, movement review and synthetic box lookup |
-| [postgres-check](postgres-check/src/main.rs) | 4 · support | Socket-only PostgreSQL migration, concurrency, restart and restore trial |
+| [postgres-check](postgres-check/src/main.rs) | 4 · support | Socket-only migration, concurrency and recovery plus separate in-container PostgreSQL TLS checks |
 | [driver trial](postgres-check/driver/README.md) | 4 · support | Separate test workspace for native Linux musl clients in the disposable cluster |
 | [preview-probe](preview-probe/src/main.rs) | 4 · app | Linux cgroup v2 deployment checks for an isolated test worker |
 | [jxl-check](jxl-check/src/main.rs) | 4 · support | Isolated synthetic JPEG reconstruction and storage measurements |

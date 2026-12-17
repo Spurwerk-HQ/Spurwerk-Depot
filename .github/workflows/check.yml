@@ -311,7 +311,7 @@ jobs:
           }
 
       - &check-postgres
-        name: Exercise PostgreSQL driver, profiles, claims and snapshot recovery without networking
+        name: Check PostgreSQL profiles, transactions, recovery and TLS inside the isolated container
         run: |
           $image = (Get-Content crates/postgres-check/postgres-image.txt -Raw).Trim()
           if ($image -cnotmatch '^docker\.io/library/postgres:19\.0-trixie@sha256:[0-9a-f]{64}$') {
@@ -343,6 +343,8 @@ jobs:
             if ($LASTEXITCODE) { throw 'Isolated Rust driver trial failed.' }
             cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName
             if ($LASTEXITCODE) { throw 'Isolated PostgreSQL trial failed.' }
+            cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName --tls
+            if ($LASTEXITCODE) { throw 'PostgreSQL TLS reference trial failed.' }
           }
           Test-Cluster docker
           if (!(Get-Command podman -CommandType Application -ErrorAction SilentlyContinue)) {
