@@ -149,7 +149,9 @@ Only the test harness uses the [psql client transfer commands](https://www.postg
 and [temporary large objects](https://www.postgresql.org/docs/19/lo-funcs.html)
 to transfer fixed fixtures inside this networkless container. Roll back each
 transfer transaction and verify zero retained large objects. This test covers
-one predetermined reference. Automated retention, configuration, independent
+one predetermined reference. The [native hosted checks](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50065803397)
+passed this check on amd64 and arm64 with Docker and rootless Podman.
+Automated retention, configuration, independent
 media storage, encryption and recovery on another machine remain open.
 
 ## Metadata workloads

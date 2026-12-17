@@ -90,6 +90,17 @@ produced matching digests. The comparison refused empty, truncated, malformed
 and well-formed but different inputs. Hosted evidence belongs to the exact
 commit tested. These development builds do not prove release reproducibility.
 
+On 17 December 2026 both [hosted builders](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50065803397)
+reported the following values at [4a32e8b](https://github.com/Spurwerk-HQ/Spurwerk-Depot/commit/4a32e8b6ed1c0d26ba1acb1389c26e079b9f96b714833be1fb550fe37fe63841).
+The comparison job accepted all four pairs.
+
+| Linux musl target | Rust tool | SHA-256 on both Linux hosts |
+|---|---|---|
+| x86_64 | `preview-probe` | `f91227504e58ffd2962cbf0f667b9afec4b0736bdd2805c91d2c158e956a0fd5` |
+| x86_64 | `jxl-check` | `4a97debb8d8cd77db1185693c4bad1bdb7d96d07467cd782d75b2861b5e1c01f` |
+| aarch64 | `preview-probe` | `5c1bc6ae83c976d4bc9dd4bb2739d99a7359c7c5d259937ca13b76f1d526ab5f` |
+| aarch64 | `jxl-check` | `f0b3856cca57f87ddd8baa7234061ad603af165859ef0dd09a257dd0bd25c57f` |
+
 ## Limits
 
 The initial Windows trials shared one host and one toolchain installation. The Linux executables were

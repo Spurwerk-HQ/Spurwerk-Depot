@@ -2,7 +2,7 @@
 
 A self-hosted web application for model railway collections, from a single wagon to the stock
 of a whole club. The owner has confirmed the [planning decisions](docs/adr/README.md).
-[I0 feasibility work](docs/i0.md) is in progress. There is no software release yet.
+[I0 feasibility work](docs/i0.md#feasibility-review) is in progress. There is no software release yet.
 
 ## Development
 
@@ -27,9 +27,11 @@ own verified tools and isolation settings.
 |---|---|
 | Concurrent stock claims and recovery | [PostgreSQL on a private socket](docs/i0-postgres.md) |
 | Preview isolation | [CPU and memory trials in disposable containers](docs/i0-containers.md#worker-limit-experiment) |
+| Photo previews | [Nine formats, synthetic inputs and limits](docs/i0.md#preview-admission) |
 | JPEG XL reconstruction | [Synthetic image pilot](docs/i0-jxl.md#reproducing-the-pilot) |
 | QR and Code 128 | [Print the same synthetic box identifier on A4 or roll stock](docs/i0-labels.md) |
 | TLS 1.3 | [Loopback negotiation and trust rotation](docs/i0-tls.md) |
+| Independent debug builds | [Four digests on two Linux hosts](docs/i0-reproducibility.md#cross-host-comparison) |
 | Cargo dependency inventory | [Generate and validate a CycloneDX document](docs/i0-sbom.md) |
 | ML-DSA verification | [Offline synthetic signing trial](docs/i0-signatures.md#synthetic-format-trial) |
 
