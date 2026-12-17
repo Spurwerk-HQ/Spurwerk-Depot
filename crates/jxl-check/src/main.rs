@@ -32,6 +32,7 @@ fn main() -> Trial {
 fn run(args: impl Iterator<Item = OsString>, out: &mut impl Write) -> Trial {
     match Request::parse(args)? {
         Request::Study(effort) => study(effort, out),
+        Request::Previews => previews(out),
         Request::Retention => retention::run(out),
         Request::Original => Ok(out.write_all(&fixture::thumbnail()?)?),
         Request::Backup => {
@@ -39,6 +40,20 @@ fn run(args: impl Iterator<Item = OsString>, out: &mut impl Write) -> Trial {
             Ok(out.write_all(report::backup(&file)?)?)
         }
     }
+}
+
+fn previews(out: &mut impl Write) -> Trial {
+    let inputs = fixture::catalogue()?;
+    for (name, original) in inputs.into_iter().chain([("colour", fixture::colour())]) {
+        let (file, _) = codec::run(name, original, Effort::Seven)?;
+        if file.recovered != file.original {
+            return Err("unverified preview input".into());
+        }
+        let length = u32::try_from(file.payload.len())?;
+        out.write_all(&length.to_le_bytes())?;
+        out.write_all(&file.payload)?;
+    }
+    Ok(())
 }
 
 fn study(effort: Effort, out: &mut impl Write) -> Trial {

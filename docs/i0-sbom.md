@@ -11,9 +11,9 @@ document to standard output. It inventories the workspace as resolved before com
 including development tools and transitive dependencies. The [generator](../crates/xtask/src/sbom.rs)
 runs in the existing verification binary with its reviewed Serde dependencies.
 Use a trusted checkout and a populated Cargo cache.
-The [isolated driver test](i0-driver.md#repeatable-driver-check) and the
-[second JPEG decoder](i0-independent-jxl.md) have separate locks and licence
-reviews. Their packages are outside this root workspace inventory.
+The [isolated driver test](i0-driver.md#repeatable-driver-check), the
+[second JPEG decoder](i0-independent-jxl.md) and [three preview experiments](i0-ci.md#native-preview-checks)
+have separate locks and licence reviews. Their packages are outside this root workspace inventory.
 
 - [Cargo metadata format 1](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html)
   runs with `--locked --offline`. The generator joins package IDs to resolved dependencies

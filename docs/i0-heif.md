@@ -13,8 +13,8 @@ one AVIF profile. The memory figures apply only to these synthetic files.
 
 On 17 December 2026 all six packages reported 1.7.0 as their latest stable release.
 Their archive SHA-256 values matched the crates.io index and the separate trial lock
-file. The published source identifiers and Git blob IDs of all 143 Rust files, original
-manifests and licence files together matched
+file. The published source identifiers and Git blob IDs of all 143 files (Rust sources, original
+manifests and licence files) matched
 [Heifer v1.7.0](https://github.com/HarpeLm/Heifer/tree/83d41123b064734cb6a9fbca8833f2313b995c6d).
 Each package offers [MIT](https://github.com/HarpeLm/Heifer/blob/v1.7.0/LICENSE-MIT)
 or [Apache-2.0](https://github.com/HarpeLm/Heifer/blob/v1.7.0/LICENSE-APACHE).
@@ -102,6 +102,57 @@ container cgroup v2 samples taken before exit. Generation is separate.
 
 The emulated arm64 decoder also passed both small cases and both refusals.
 Neither large positive case ran on arm64. No native arm64 timings were collected.
+
+## Combined CI trial
+
+On 17 December 2026 the owner approved native amd64 and arm64 CI for the
+isolated preview experiments. Use the [separate workspace](../crates/preview-probe/heif/README.md)
+and [lock](../crates/preview-probe/heif/Cargo.lock) with SHA-256
+`ab1baa521df5c83e462a319c18cf1a3d957376c76ec53ffa532eddb1f2555cf2`.
+The two Linux musl targets enable `heic`, `avif` and `avif-encoder` on
+`heifer` with defaults off. The last feature also enables `encoder`.
+Both targets use only the six versions above. The Windows host uses none.
+
+Corrected 2026-12-17. The source comparison covered 143 files in total.
+Rechecking the six archives against the [registry index](https://index.crates.io/he/if/heifer)
+and the [upstream tree](https://github.com/HarpeLm/Heifer/tree/83d41123b064734cb6a9fbca8833f2313b995c6d)
+matched **125 Rust files, six original manifests and twelve licence files**.
+All six pins remained the latest stable versions. The review found no build
+script, native linkage, assembly, unsafe block or network client in the selected
+libraries. Cargo-deny 0.22.3 passed the lock and both target graphs with
+[RustSec 79da0be](https://github.com/RustSec/advisory-db/commit/79da0be5562ad9d0ef2455b2ec0144c376375db4).
+The unused Unicode allowance warning remained visible.
+
+1. Complete the [worker limit experiment](i0-containers.md#worker-limit-experiment).
+   Stage only `spwk-depot-heif-check` in a fresh scratch image. Use the same
+   unprivileged user, private cgroup, read-only root and network isolation.
+   Clear both cases of the proxy variables. Give it one CPU, 512 MiB of memory,
+   no swap and 16 tasks as in the original experiment. Mount no host files.
+2. Run without arguments or input. The [worker](../crates/preview-probe/heif/src/worker.rs)
+   checks the [cgroup settings](../crates/preview-probe/heif/src/limits.rs) with
+   one task before each generated file and after the last. A single executable
+   generates and reads the five fixed files in memory, one at a time. This
+   test-only build contains both encoders. Keep it out of deployment images.
+3. Require the exact encoded sizes in the table above, one primary image,
+   the expected coding and the same preview checks as the separate trial.
+   Reject the small HEIC as AVIF and require the decoder's explicit size error
+   at 250.02 MP. The trial rejects a completed job taking 120 seconds or more.
+   Keep an external timeout around the batch to bound a stalled process.
+4. Require exit zero and one line starting with
+   `heif cases=6 previews=4 refusals=2 max_pixels=250000000` followed by
+   `elapsed_us`, `cpu_us` and `peak_bytes`. These measure the entire batch,
+   including generation. They cannot isolate the cost of a single decode.
+
+On 17 December 2026 all five host tests passed, including missing cgroup
+controls and incorrect RGBA8 output. Formatting, Clippy, rustdoc and both
+locked musl debug builds passed. A separate local generator run under the
+same isolation reproduced all five SHA-256 values above. The host compared
+those digests independently. The combined worker checks lengths, profiles
+and preview samples in memory. It does not compute hashes.
+
+The local Docker 29.10.2 amd64 run produced four previews and two expected
+refusals in 72,601,119 µs, with 72,606,998 µs of cgroup CPU time and a peak
+of 18,894,848 bytes. This observation covers one Linux amd64 run only.
 
 ## Limits of this evidence
 

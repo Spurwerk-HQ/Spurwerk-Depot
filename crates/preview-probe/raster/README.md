@@ -1,0 +1,27 @@
+# Isolated I0 raster trial
+
+The [test binary](src/main.rs) reads no arguments, files or standard input.
+It creates [synthetic fixtures](src/trial/fixture.rs) and checks their [PNG previews](src/trial.rs)
+in memory. Use the [registered versions and controls](../../../docs/i0-raster.md#native-linux-trial)
+only in a disposable, offline worker. Never ship this binary.
+
+This [workspace](Cargo.toml) has its own [lock file](Cargo.lock) and mirrors the
+[Depot lints](../../../Cargo.toml). From this directory use the [pinned toolchain](../../../rust-toolchain.toml)
+and a dedicated target directory. Check both `x86_64-unknown-linux-musl` and
+`aarch64-unknown-linux-musl` as `<target>`. Review the lock digest and source register
+before building. Use the bundled `rust-lld` and the [remapping rules](../../../docs/i0-reproducibility.md#procedure).
+
+```text
+cargo fetch --locked
+cargo deny --locked --config ../../../deny.toml check
+cargo deny --offline --locked --config ../../../deny.toml --target <target> check
+cargo fmt --all --check
+cargo test --locked --offline
+cargo clippy --locked --offline --all-targets --target <target> -- -D warnings
+cargo doc --locked --offline --target <target> --no-deps
+cargo build --locked --offline --target <target>
+```
+
+The two [host tests](src/budget.rs) exercise pixel and byte ceilings without a codec.
+Only the two musl targets include `image`. Stage just `spwk-depot-raster` from the target's
+debug directory. Require exit zero and one line matching the registered result.

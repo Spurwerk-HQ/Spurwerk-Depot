@@ -160,6 +160,30 @@ jobs:
             Write-Output "$Path - checked $count registry pins."
           }
 
+          function Test-PreviewRegistry {
+            $heifLock = 'crates/preview-probe/heif/Cargo.lock'
+            $heifDigest = 'AB1BAA521DF5C83E462A319C18CF1A3D957376C76EC53FFA532EDDB1F2555CF2'
+            Test-LockedPackages $heifLock 'spwk-depot-heif-check' $heifDigest @{}
+
+            $jxlLock = 'crates/preview-probe/jxl/Cargo.lock'
+            $jxlDigest = 'B95EC6D042D23F3C2DF060ED318DE2D25CC006F3D8A5A176FC5279D4409BC9BB'
+            Test-LockedPackages $jxlLock 'spwk-depot-jxl-preview' $jxlDigest @{
+              'num-derive@0.4.2' = '0.5.1'
+              'syn@2.0.119' = '3.0.10'
+            }
+
+            $rasterLock = 'crates/preview-probe/raster/Cargo.lock'
+            $rasterDigest = '58B6CC955FCC69BB37FC524F171223B7F4F4B9CF7577AB18273B575A6C08B19D'
+            Test-LockedPackages $rasterLock 'spwk-depot-raster' $rasterDigest @{
+              'color_quant@1.1.0' = '2.0.0'
+              'fax@0.2.7' = '0.3.0'
+              'miniz_oxide@0.8.9' = '0.9.1'
+              'moxcms@0.8.2' = '0.9.3'
+              'syn@2.0.119' = '3.0.10'
+              'weezl@0.1.12' = '0.2.1'
+            }
+          }
+
           function Test-Registry {
             Test-LockedPackages 'Cargo.lock'
             $driverLock = 'crates/postgres-check/driver/Cargo.lock'
@@ -184,6 +208,7 @@ jobs:
             Test-LockedPackages $jpegLock 'spwk-depot-independent-jxl' $jpegDigest @{
               'compcol@0.6.11' = '0.8.3'
             }
+            Test-PreviewRegistry
           }
 
           function Test-WorkflowInputs {

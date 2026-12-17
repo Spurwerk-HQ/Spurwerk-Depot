@@ -16,6 +16,9 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [preview-probe](preview-probe/src/main.rs) | 4 · app | Linux cgroup v2 deployment checks for an isolated test worker |
 | [jxl-check](jxl-check/src/main.rs) | 4 · support | Isolated synthetic JPEG reconstruction and storage measurements |
 | [Independent JPEG recovery](jxl-check/independent/README.md) | 4 · support | Separate test workspace for a second decoder on a single verified backup |
+| [Raster trial](preview-probe/raster/README.md) | 4 · support | Isolated JPEG, PNG, GIF, BMP, TIFF and WebP to PNG checks |
+| [JPEG XL trial](preview-probe/jxl/README.md) | 4 · support | Scalar JPEG XL decoding and pixel comparison |
+| [HEIF trial](preview-probe/heif/README.md) | 4 · support | Synthetic HEIC grids and AVIF stills under measured limits |
 | [signature-check](signature-check/src/main.rs) | 4 · support | Offline CMS trial with synthetic ML-DSA signers and a fixed inventory |
 | [tls-check](tls-check/src/main.rs) | 4 · support | Loopback TLS 1.3 group, certificate and trust rotation trials |
 | [label-check](label-check/src/main.rs) | 4 · support | Synthetic A4 and roll labels with independent QR and Code 128 readback |

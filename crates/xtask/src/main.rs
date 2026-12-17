@@ -39,9 +39,15 @@ fn main() -> CheckResult {
     }
 }
 
-const ISOLATED_MANIFESTS: [&str; 2] = [
-    "crates/postgres-check/driver/Cargo.toml",
-    "crates/jxl-check/independent/Cargo.toml",
+const ISOLATED_MANIFESTS: [(&str, &str); 5] = [
+    ("crates/postgres-check/driver/Cargo.toml", "deny.toml"),
+    ("crates/jxl-check/independent/Cargo.toml", "deny.toml"),
+    ("crates/preview-probe/raster/Cargo.toml", "deny.toml"),
+    ("crates/preview-probe/heif/Cargo.toml", "deny.toml"),
+    (
+        "crates/preview-probe/jxl/Cargo.toml",
+        "crates/preview-probe/jxl/deny.toml",
+    ),
 ];
 
 fn check(root: &Path) -> CheckResult {
@@ -52,9 +58,9 @@ fn check(root: &Path) -> CheckResult {
     check_headers(&files)?;
     fragments::check(&files)?;
     verify_workspace("Cargo.toml")?;
-    for manifest in ISOLATED_MANIFESTS {
+    for (manifest, config) in ISOLATED_MANIFESTS {
         verify_workspace(manifest)?;
-        verify_isolated_dependencies(manifest)?;
+        verify_isolated_dependencies(manifest, config)?;
     }
     for package in graph.portable_packages() {
         run(cargo().args([
@@ -69,14 +75,14 @@ fn check(root: &Path) -> CheckResult {
     run(cargo().args(["deny", "--locked", "check"]))
 }
 
-fn verify_isolated_dependencies(manifest: &str) -> CheckResult {
+fn verify_isolated_dependencies(manifest: &str, config: &str) -> CheckResult {
     let policy = [
         "deny",
         "--locked",
         "--manifest-path",
         manifest,
         "--config",
-        "deny.toml",
+        config,
     ];
     run(cargo()
         .args(policy)
@@ -162,10 +168,37 @@ fn isolated_trials_share_the_workspace_lints_and_rust_floor() {
     }
     let depot = include_str!("../../../Cargo.toml").replace("\r\n", "\n");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    for manifest in ISOLATED_MANIFESTS {
+    for (manifest, _) in ISOLATED_MANIFESTS {
         let trial = fs::read_to_string(root.join(manifest))
             .unwrap()
             .replace("\r\n", "\n");
         assert_eq!(policy(&depot), policy(&trial), "{manifest}");
     }
+}
+
+#[test]
+fn only_the_jxl_preview_extends_the_root_policy_with_four_exact_exceptions() {
+    use std::fmt::Write as _;
+
+    let mut overrides = ISOLATED_MANIFESTS
+        .into_iter()
+        .filter(|(_, policy)| *policy != "deny.toml");
+    let (manifest, policy) = overrides.next().expect("JPEG XL preview policy");
+    assert_eq!(manifest, "crates/preview-probe/jxl/Cargo.toml");
+    assert_eq!(policy, "crates/preview-probe/jxl/deny.toml");
+    assert_eq!(overrides.next(), None);
+
+    let mut expected = include_str!("../../../deny.toml").replace("\r\n", "\n");
+    assert!(!expected.contains("BSD-3-Clause"));
+    for name in ["jxl", "jxl_macros", "jxl_simd", "jxl_transforms"] {
+        writeln!(
+            expected,
+            "\n[[licenses.exceptions]]\nname = \"{name}\"\n\
+             version = \"=0.8.0\"\nallow = [\"BSD-3-Clause\"]"
+        )
+        .unwrap();
+    }
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let actual = fs::read_to_string(root.join(policy)).unwrap();
+    assert_eq!(actual.replace("\r\n", "\n"), expected);
 }

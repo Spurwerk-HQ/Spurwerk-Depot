@@ -173,3 +173,26 @@ redaction test in CI.
   [debug experiment](i0-reproducibility.md), release signatures, SBOM and
   remaining [BUILD-01–04 evidence](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
   separately. This workflow grants no release or deployment authority.
+
+## Native preview checks
+
+On 17 December 2026 @greluc approved the nine-format extension of the isolated
+[hosted container trial](#hosted-container-approval). The [JPEG workflow](../.github/workflows/jpeg-study.yml)
+builds one locked musl executable per trial on each native host. Check the
+[registry version and digest rules](i0-updates.md#preview-trial-workspaces) on change.
+The compiler, operating system and Docker guards also apply to these builds.
+
+Run each programme as UID and GID 65532 in a fresh read-only image, with a private cgroup
+namespace, no added mounts, no network, no proxy settings, no capabilities, no new
+privileges, no swap and a 16-task limit. Verify the imported platform and remove each
+temporary image even on failure. No image, test input or preview is published.
+
+| Isolated trial | CPU / memory | Required result per native platform |
+|---|---|---|
+| [Raster](i0-raster.md#native-linux-trial) | 0.1 CPU / 64 MiB | Six PNG previews, 26 refusals, originals intact and metadata absent |
+| [JPEG XL](i0-jxl-preview.md#native-preview-worker) | 1 CPU / 256 MiB | Nine independently generated containers, exact input digest and 86,400 matching RGB bytes |
+| [HEIC and AVIF](i0-heif.md#combined-ci-trial) | 1 CPU / 512 MiB | Four previews, two refusals and positive wall time, CPU time and peak memory counters |
+
+Only the JPEG XL image contains a separate input file. The other workers create
+their fixtures in memory. Treat the results as format and resource evidence for
+these inputs. Browser delivery, device coverage and production approval are separate.

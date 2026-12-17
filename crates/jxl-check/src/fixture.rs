@@ -67,10 +67,7 @@ fn jpeg(case: Case) -> Trial<Vec<u8>> {
         append_exif(&mut file, None)?;
     }
 
-    // T.81 B.2.4.1. Quantisation steps for the DC and 63 AC coefficients.
-    file.extend([0xff, 0xdb, 0, 67, 0, 16]);
-    let quantisation = if case == Case::Noise { 1 } else { 2 };
-    file.extend([quantisation; 63]);
+    quantisation(&mut file, case);
     // T.81 B.2.2. Twelve-bit sequential data requires the extended frame header.
     let (frame, precision) = match case {
         Case::Extended => (0xc1, 12),
@@ -88,15 +85,7 @@ fn jpeg(case: Case) -> Trial<Vec<u8>> {
     file.extend(side.to_be_bytes());
     file.extend([1, 1, 0x11, 0]);
 
-    // T.81 Annex C. In both tables 0 means zero difference or end of block.
-    // Code 10 introduces a six-bit value. Noise skips no AC coefficients.
-    let ac = if case == Case::Noise { 0x06 } else { 0xf6 };
-    file.extend([0xff, 0xc4, 0, 40]);
-    for (table, symbol) in [(0, 6), (0x10, ac)] {
-        file.extend([table, 1, 1]);
-        file.extend([0; 14]);
-        file.extend([0, symbol]);
-    }
+    huffman(&mut file, case);
 
     let blocks = (side / 8).pow(2);
     if case == Case::Progressive {
@@ -110,6 +99,40 @@ fn jpeg(case: Case) -> Trial<Vec<u8>> {
         file.extend(b"Depot\0tail");
     }
     Ok(file)
+}
+
+fn quantisation(file: &mut Vec<u8>, case: Case) {
+    // T.81 B.2.4.1. Quantisation steps for the DC and 63 AC coefficients.
+    file.extend([0xff, 0xdb, 0, 67, 0, 16]);
+    let quantisation = if case == Case::Noise { 1 } else { 2 };
+    file.extend([quantisation; 63]);
+}
+
+fn huffman(file: &mut Vec<u8>, case: Case) {
+    // T.81 Annex C. In both tables 0 means zero difference or end of block.
+    // Code 10 introduces a six-bit value. Noise skips no AC coefficients.
+    let ac = if case == Case::Noise { 0x06 } else { 0xf6 };
+    file.extend([0xff, 0xc4, 0, 40]);
+    for (table, symbol) in [(0, 6), (0x10, ac)] {
+        file.extend([table, 1, 1]);
+        file.extend([0; 14]);
+        file.extend([0, symbol]);
+    }
+}
+
+pub(super) fn colour() -> Vec<u8> {
+    // T.871. JFIF 1.01, square pixels, no embedded thumbnail.
+    let mut file = b"\xff\xd8\xff\xe0\0\x10JFIF\0\x01\x01\0\0\x01\0\x01\0\0".to_vec();
+    quantisation(&mut file, Case::Tiny);
+    file.extend([0xff, 0xc0, 0, 17, 8, 0, 8, 0, 8, 3]);
+    for component in 1..=3 {
+        file.extend([component, 0x11, 0]);
+    }
+    huffman(&mut file, Case::Tiny);
+    file.extend([0xff, 0xda, 0, 12, 3, 1, 0, 2, 0, 3, 0, 0, 63, 0]);
+    // Interleaved DC values 0, -32 and +32, each followed by end of block.
+    file.extend([0x27, 0xd4, 0x0f, 0xff, 0xd9]);
+    file
 }
 
 fn append_app1(file: &mut Vec<u8>, data: &[u8]) -> Trial {

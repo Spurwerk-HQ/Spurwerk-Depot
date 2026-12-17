@@ -10,7 +10,7 @@
 
 On 17 December 2026 @greluc approved an isolated debug trial of six formats on Linux
 amd64 with [image 0.25.10](https://crates.io/crates/image/0.25.10). Use synthetic data
-only, no worker network or host volumes. The test uses a disposable Cargo workspace and
+only, no worker network or host volumes. The test uses an isolated Cargo workspace and
 a temporary image. No production codec, release, upload path or change to Depot’s lock file.
 
 The following BUILD-01 exceptions expire at the next compatible update or the end of I0,
@@ -73,30 +73,66 @@ does not establish memory safety. Preserve process isolation even for small inpu
 
 ## Repeating the experiment
 
-Use a fresh scratch directory with separate Cargo home and target directories. Copy
-Depot’s lint tables and Clippy configuration. The disposable library used this manifest
-before the workspace lint tables. Resolve in isolation, record every crate version and
-checksum, and repeat the source review on any difference. Keep the approved exceptions
-local to the experiment.
+Both trials use the same synthetic inputs and limits. Use the [native Linux trial](#native-linux-trial)
+for CI. The [first experiment](#initial-amd64-experiment) used a temporary test harness.
 
-```toml
-[package]
-name = "depot-i0-raster"
-edition = "2024"
-version = "0.1.0"
-license = "GPL-3.0-or-later"
-rust-version = "1.100.1"
-publish = false
+### Native Linux trial
 
-[workspace]
-resolver = "3"
+On 17 December 2026 @greluc extended the [isolated preview scope](i0.md#additional-i0-trial-approvals)
+to native Linux amd64 and arm64 CI. The same six BUILD-01 exceptions, BUILD-02
+approvals and expiry conditions apply to this test only. The scope includes the
+AArch64 code in `half` and `pxfm`. No production use, publication or additional
+dependencies are authorised.
 
-[dependencies]
-image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "gif", "bmp", "tiff", "webp"] }
+The [unpublished workspace](../crates/preview-probe/raster/README.md) contains the
+[fixture generator](../crates/preview-probe/raster/src/trial/fixture.rs) and
+[preview checks](../crates/preview-probe/raster/src/trial.rs). Its [lock file](../crates/preview-probe/raster/Cargo.lock)
+has SHA-256 `58b6cc955fcc69bb37fc524f171223b7f4f4b9cf7577ab18273b575a6c08b19d`.
+Restoring the original local package name and sort position reproduced the
+[initial lock digest](#input-verification). Depot's application lock remains separate.
 
-[lints]
-workspace = true
+The 17 December recheck confirmed all 35 registry archive digests against the current
+sparse index, stable versions and six exceptions. It repeated the 33 manifest matches,
+60 source comparisons for weezl and the zune packages, and the licence, build script,
+assembly and unsafe-code checks above. Both targets had the same 33 active registry
+packages. Use `cargo tree --locked --offline --target <target> --edges normal,build`
+and check the compilation list. Cargo metadata alone also listed `zlib-rs` through an
+[optional feature](https://docs.rs/crate/flate2/1.1.11/source/Cargo.toml). Neither
+build compiled it or `crunchy`. cargo-deny 0.22.3 passed with the unmodified
+[policy](../deny.toml) at [RustSec revision 79da0be](https://github.com/RustSec/advisory-db/commit/79da0be5562ad9d0ef2455b2ec0144c376375db4)
+on the full graph and both targets. The duplicate miniz_oxide warning remains visible.
+
+1. Follow the [build checks](../crates/preview-probe/raster/README.md) with Rust 1.100.1.
+   Remap the source directory to `/depot` and the Cargo home to `/cargo`. Run the
+   [worker limit checks](i0-containers.md#worker-limit-experiment) on the host.
+2. Stage only `/spwk-depot-raster` with mode 0555 and user `65532:65532`. Import locally
+   for the runner's architecture and verify the image ID. Keep the read-only root,
+   private cgroup, zero capabilities, no privilege escalation, no network, no pulls
+   and no proxy forwarding. Use the same 0.1 CPU, 64 MiB with no swap and 16-task limits.
+   Use no host mounts or scratch volume. Run once without arguments, then remove the
+   container and its temporary image.
+3. Require exit zero and this single line. The four per-format rejections below make
+   24 cases. Empty input and SVG bring the total to 26. The metadata check covers
+   EXIF and ICC. Verify [JPEG orientation](https://docs.rs/image/0.25.10/image/metadata/enum.Orientation.html),
+   the synthetic ICC marker and both GIF frames in the generated inputs.
+
+```text
+raster previews=6 rejected=26 originals=unchanged metadata=stripped
 ```
+
+On 17 December the two host budget tests, formatting, Clippy, rustdoc and both musl
+debug builds passed. Neither executable contained the checked scratch or user profile
+paths in either slash convention. Local Docker 29.10.2 on native Linux amd64
+(kernel 7.0.14-linuxkit) produced the exact line above. The single imported layer
+matched the local archive digest and the container ran as the specified user.
+Native hosted results on both architectures remain pending.
+
+### Initial amd64 experiment
+
+The initial temporary package was `depot-i0-raster` 0.1.0, a Rust 2024 library with
+the same toolchain, lints and exact image dependency as the
+[current manifest](../crates/preview-probe/raster/Cargo.toml). The following procedure
+describes that original seven-test run.
 
 1. On Windows amd64 select [Rust 1.100.1](adr/0004-i0-toolchain.md) and its bundled
    rust-lld as linker for `x86_64-unknown-linux-musl`. After source verification, build
@@ -149,7 +185,7 @@ also rejected an eight-byte prefix, a width limit of 31, a pixel limit of 511
 and a decoded-byte ceiling one below the decoder’s reported requirement.
 The seventh test rejected empty input and a short SVG string.
 
-This disposable trial establishes a small common preview path. The synthetic marker
+This isolated trial establishes a small common preview path. The synthetic marker
 exercises metadata handling only. Colour-managed ICC conversion, HDR tone mapping,
 other bit depths and codec profiles, lossy WebP, multi-page TIFF, frame-count and
 aggregate byte limits, timeouts, hostile-input fuzzing, high-resolution resource

@@ -128,6 +128,32 @@ and applying either trial's exception in the main workspace. The separate native
 JPEG asset check also accepted the reviewed fixture and rejected all five
 mutations above.
 
+### Preview trial workspaces
+
+On 17 December 2026 the workflow's registry functions ran under PowerShell 7.6.9
+against the three isolated preview locks. The [crates.io sparse index](https://doc.rust-lang.org/cargo/reference/registry-index.html)
+confirmed all 57 registry entries, including inactive targets and each locked
+version of `syn` and `miniz_oxide`. All checksums matched and no pin was yanked.
+
+| Preview trial | Registry entries | Scoped BUILD-01 exceptions | Reviewed lock SHA-256 |
+|---|---:|---|---|
+| [HEIC and AVIF](i0-heif.md#combined-ci-trial) | 6 | None | [`ab1baa521df5c83e462a319c18cf1a3d957376c76ec53ffa532eddb1f2555cf2`](../crates/preview-probe/heif/Cargo.lock) |
+| [JPEG XL](i0-jxl-preview.md#scope-and-exceptions) | 16 | `num-derive` 0.4.2 and `syn` 2.0.119 | [`b95ec6d042d23f3c2df060ed318de2d25cc006f3d8a5a176fc5279d4409bc9bb`](../crates/preview-probe/jxl/Cargo.lock) |
+| [Six raster formats](i0-raster.md#scope-and-approvals) | 35 | `color_quant` 1.1.0, `fax` 0.2.7, `miniz_oxide` 0.8.9, `moxcms` 0.8.2, `syn` 2.0.119 and `weezl` 0.1.12 | [`58b6cc955fcc69bb37fc524f171223b7f4f4b9cf7577ab18273b575a6c08b19d`](../crates/preview-probe/raster/Cargo.lock) |
+
+Each exception applies only to its listed graph and the latest stable version
+recorded in that trial. Review any change to the lock or upstream version.
+Retire the exception at the next compatible update or the end of I0, whichever
+comes first. The main workspace and the separate JPEG reconstruction and
+PostgreSQL driver trials keep their own rules.
+
+Offline tests used temporary copies of all six lock files and synthetic
+registry responses. Five positive cases passed, including a pre-release and
+a yanked update. All 38 negative cases required review, covering changed
+preview locks, wrong local package names, altered checksums, yanked pins,
+new compatible and latest versions and attempts to reuse a preview exception
+in the main workspace.
+
 ## Outstanding evidence
 
 Confirm scheduled and manual execution after the workflow reaches main. Keep the checks

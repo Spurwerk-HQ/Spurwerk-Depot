@@ -140,3 +140,13 @@ fn counts_only_the_cancelled_import_as_eligible_without_credit_for_savings() {
     assert_eq!(report.eligible.original().0, 1_896);
     assert_eq!(report.totals(Outcome::Unsupported).stored().0, 139);
 }
+
+#[test]
+fn accepts_only_the_fixed_preview_export() {
+    let mode = "--preview-fixtures";
+    assert!(Request::parse([OsString::from(mode)].into_iter()).is_ok());
+    let mut output = Vec::new();
+    let args = [mode, "extra"].map(OsString::from);
+    assert!(super::run(args.into_iter(), &mut output).is_err());
+    assert_eq!(output.as_slice(), b"");
+}

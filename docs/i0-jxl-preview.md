@@ -146,3 +146,32 @@ This demonstrates raw previews of reconstructed JPEG content. Browser encoding,
 native JPEG XL inputs beyond this subset, ICC conversion, HDR, alpha, animation,
 malformed-input fuzzing, full-size memory tests and native arm64 verification
 remain open. The trial leaves originals and Depot's workspace dependencies unchanged.
+
+## Native preview worker
+
+The [repeatable workspace](../crates/preview-probe/jxl/README.md) has its own lock
+with SHA-256 `b95ec6d042d23f3c2df060ed318de2d25cc006f3d8a5a176fc5279d4409bc9bb`.
+On 17 December 2026 all 16 archive checksums and original manifests matched
+the registry and recorded source revisions. Both target graphs had no selected
+features on the four JPEG XL packages. Inspect the compiler input lists for
+`jxl_simd` as well. Only lib.rs, scalar.rs, float16.rs and the target's mod.rs
+are expected. The architecture module declares the optional implementations.
+None of their implementation files may occur in these builds.
+
+The [trial policy](../crates/preview-probe/jxl/deny.toml) adds only the four
+version-specific BSD-3-Clause exceptions to [Depot policy](../deny.toml).
+An [xtask test](../crates/xtask/src/main.rs) compares both policies and scopes.
+The unchanged root policy rejected the trial dependency set. This approval
+does not clear the dithering table for redistribution.
+
+The [fixture producer](../crates/jxl-check/src/main.rs) accepts
+`--preview-fixtures` in the approved libjxl worker. It exports the eight
+study samples at effort 7 followed by the colour sample, framed as above.
+Use a fresh image containing just the [decoder](../crates/preview-probe/jxl/src/decode.rs)
+and read-only `/previews.bin`. Check the 794,952 input bytes and 86,400 output
+bytes against both [reference hashes](#rgb-results-and-limits). The exact output
+matched on local Linux amd64 with Docker 29.10.2. Three host tests covered
+averaging, rounding, row boundaries, dimensions and invalid buffer lengths.
+Both musl builds and Clippy passed. Run the [native checks](i0-ci.md#native-preview-checks)
+on both GitHub runners. This repeat covers the nine positive samples.
+The seven refusal controls above belong to the initial trial.
