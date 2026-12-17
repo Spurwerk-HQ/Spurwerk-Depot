@@ -27,6 +27,7 @@ lists technical work and approvals that remain before deployment.
 | [JPEG XL previews](i0-jxl-preview.md) | RGB samples, refusal cases, scalar builds and third-party table review | MED-02–04, T06 |
 | [Six raster formats](i0-raster.md) | PNG previews, orientation, transparency, first frame and metadata removal | MED-02–04, T06 |
 | [HEIC and AVIF previews](i0-heif.md) | Still images, alpha, tiled decoding, resource measurements and pixel ceiling | MED-02–03, T06 |
+| [Standalone JPEG recovery](i0-jxl-restore.md) | Isolated decoder, backup integrity and damage controls | MED-01–04, T06, T11 |
 | [Reversible JPEG pilot](i0-jxl.md) | Native tool provenance, isolation, byte reconstruction and measured costs | MED-01–04, T06, T11 |
 | [Distroless experiment](i0-distroless.md) | Registry provenance, package notices and comparison against scratch | OPS-01, OPS-03, BUILD-02 |
 | [Container comparison](i0-containers.md) | Image candidates, platform evidence and outstanding runtime checks | OPS-01, OPS-03, T06, T11 |

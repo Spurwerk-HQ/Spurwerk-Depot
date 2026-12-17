@@ -277,6 +277,9 @@ for the input, candidate and restored JPEG. The largest `staging_bytes` sample o
 tmpfs was 2,863,104 bytes at efforts 5 and 7 and 2,850,816 bytes at 9. This snapshot
 excludes other memory, transient codec allocations and persistent storage overhead.
 
+The [standalone recovery check](i0-jxl-restore.md) stages one candidate in a fresh
+image with only the decoder. It uses the same libjxl revision as the encoder trial.
+
 **Keep original storage.** These synthetic samples cannot predict savings for a
 photographic collection. Test representative noisy scenes, lettering, colour, ICC,
 unsupported profiles, interruption and production limits. Measure persistent allocation,

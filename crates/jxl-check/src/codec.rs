@@ -3,7 +3,6 @@
 
 //! Serial codec invocations on fixed inputs in the ephemeral worker.
 
-use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
@@ -22,18 +21,6 @@ pub(super) enum Effort {
 }
 
 impl Effort {
-    pub(super) fn parse(mut args: impl Iterator<Item = OsString>) -> Trial<Self> {
-        match (
-            args.next().as_deref().and_then(std::ffi::OsStr::to_str),
-            args.next(),
-        ) {
-            (Some("5"), None) => Ok(Self::Five),
-            (Some("7"), None) => Ok(Self::Seven),
-            (Some("9"), None) => Ok(Self::Nine),
-            _ => Err("expected one effort setting (5, 7 or 9)".into()),
-        }
-    }
-
     fn option(self) -> &'static str {
         match self {
             Self::Five => "--effort=5",

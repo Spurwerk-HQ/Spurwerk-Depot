@@ -5,17 +5,21 @@
 
 use std::ffi::OsString;
 
-use super::codec::{Effort, Files};
+use super::codec::Files;
 use super::measure::usage;
 use super::report::summarise;
+use super::request::Request;
 
 #[test]
 fn accepts_only_the_three_approved_efforts() {
     for number in ["5", "7", "9"] {
-        assert!(Effort::parse([OsString::from(number)].into_iter()).is_ok());
+        assert!(matches!(
+            Request::parse([OsString::from(number)].into_iter()),
+            Ok(Request::Study(_))
+        ));
     }
     for value in ["", "4", "07", "10", "9 7"] {
-        assert!(Effort::parse(value.split_whitespace().map(OsString::from)).is_err());
+        assert!(Request::parse(value.split_whitespace().map(OsString::from)).is_err());
     }
 }
 
@@ -59,4 +63,45 @@ fn allocated_bytes_count_all_three_files_and_reject_overflow() {
     assert_eq!(allocated_bytes([0, 0, 0]).unwrap(), 0);
     assert!(allocated_bytes([u64::MAX, 1, 0]).is_err());
     assert!(allocated_bytes([u64::MAX / 512, 0, 1]).is_err());
+}
+
+#[test]
+fn exports_only_the_original_thumbnail_fixture() {
+    let mut output = Vec::new();
+    super::run(
+        [OsString::from("--thumbnail-original")].into_iter(),
+        &mut output,
+    )
+    .expect("synthetic original");
+    assert_eq!(output.len(), 1_896);
+    assert!(output.starts_with(b"\xff\xd8\xff\xe1"));
+    assert!(output.ends_with(b"\xff\xd9"));
+    assert!(output.windows(6).any(|part| part == b"Exif\0\0"));
+    assert!(output.windows(7).any(|part| part == b"xmpmeta"));
+}
+
+#[test]
+fn exports_only_an_exact_candidate_with_a_net_saving() {
+    let candidate = |size, byte| Files::new("trial", vec![1; 100], vec![7; size], vec![byte; 100]);
+    assert_eq!(
+        super::report::backup(&candidate(66, 1)).expect("one byte saved"),
+        &[7; 66]
+    );
+    for file in [candidate(67, 1), candidate(0, 1), candidate(66, 0)] {
+        assert!(super::report::backup(&file).is_err());
+    }
+}
+
+#[test]
+fn accepts_only_the_fixed_backup_operation() {
+    assert!(matches!(
+        Request::parse([OsString::from("--thumbnail-backup")].into_iter()),
+        Ok(Request::Backup)
+    ));
+    for mode in ["--thumbnail-original", "--thumbnail-backup"] {
+        let mut output = Vec::new();
+        let args = [mode, "extra.jpg"].map(OsString::from);
+        assert!(super::run(args.into_iter(), &mut output).is_err());
+        assert_eq!(output.as_slice(), b"");
+    }
 }

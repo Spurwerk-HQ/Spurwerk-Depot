@@ -120,7 +120,7 @@ only. Leave the source files untouched. Do not select a production codec in this
    Show savings for eligible JPEGs and the whole collection separately.
 4. Keep original type, size and hash as the basis for identity and authorised downloads.
    Check the stored representation separately. Verify byte-exact export without a running Depot
-   instance, restore from an isolated backup and repeat with a different decoder or codec
+   instance, [restore from an isolated backup](../i0-jxl-restore.md) and repeat with a different decoder or codec
    version. Detect corruption before delivery. Use [local test doubles](../../crates/media-study/tests/delivery.rs) to verify the website and API
    enforce the same original access controls. Keep metadata out of previews.
 

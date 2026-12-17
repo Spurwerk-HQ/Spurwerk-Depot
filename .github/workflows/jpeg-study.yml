@@ -154,7 +154,69 @@ jobs:
                 throw "Unexpected JPEG study results at effort $effort."
               }
             }
+            $original = "$env:RUNNER_TEMP/thumbnail.jpg"
+            $candidate = "$env:RUNNER_TEMP/thumbnail.jxl"
+            docker --host $socket run @limits $id /probe --thumbnail-original > $original
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot export the synthetic original.' }
+            docker --host $socket run @limits $id /probe --thumbnail-backup > $candidate
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot export the verified candidate.' }
           } finally {
             docker --host $socket image rm --no-prune $id
             if ($LASTEXITCODE -ne 0) { throw 'Cannot remove the isolated worker.' }
           }
+
+          function Test-DepotCopy($Path, $Length, $Digest) {
+            (Test-Path -LiteralPath $Path -PathType Leaf) -and
+              (Get-Item -LiteralPath $Path).Length -eq $Length -and
+              (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ceq $Digest
+          }
+
+          function Confirm-DepotCopy($Path, $Length, $Digest) {
+            if (!(Test-DepotCopy $Path $Length $Digest)) { throw 'Invalid recovery material.' }
+            $damaged = "$Path.damaged"
+            if (Test-Path -LiteralPath $damaged) { throw 'Expected an unused damage-test path.' }
+            if (Test-DepotCopy $damaged $Length $Digest) { throw 'Accepted a missing copy.' }
+            $bytes = [IO.File]::ReadAllBytes($Path)
+            $bytes[-1] = $bytes[-1] -bxor 1
+            [IO.File]::WriteAllBytes($damaged, $bytes)
+            if (Test-DepotCopy $damaged $Length $Digest) { throw 'Accepted a bit flip.' }
+            [IO.File]::WriteAllBytes($damaged, $bytes[0..($Length - 2)])
+            if (Test-DepotCopy $damaged $Length $Digest) { throw 'Accepted a truncated copy.' }
+          }
+
+          $sourceSize = 1896
+          $storedSize = 628
+          $sourceHash = 'D3FD727EB0EEA52D208557F4B979EF320EF7FDD23574B47B371682F9FFB81489'
+          if (!(Test-DepotCopy $original $sourceSize $sourceHash)) { throw 'Unexpected thumbnail original.' }
+          $storedHash = (Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash
+          $backup = "$env:RUNNER_TEMP/backup.jxl"
+          Copy-Item -LiteralPath $candidate -Destination $backup
+          Confirm-DepotCopy $backup $storedSize $storedHash
+
+          $restore = "$env:RUNNER_TEMP/jpeg-recovery.tar"
+          tar -cf $restore --mode=0555 --owner=0 --group=0 -C $stage djxl
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the recovery decoder.' }
+          tar -rf $restore --mode=0444 --owner=0 --group=0 -C $env:RUNNER_TEMP backup.jxl
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the backup.' }
+          $decoder = docker --host $socket import --change 'USER 65532:65532' $restore
+          if ($LASTEXITCODE -ne 0 -or @($decoder).Count -ne 1 -or $decoder -cnotmatch '^sha256:[0-9a-f]{64}$') {
+            throw 'Cannot import the recovery image.'
+          }
+          try {
+            $target = docker --host $socket image inspect --format '{{.Os}}/{{.Architecture}}' $decoder
+            if ($LASTEXITCODE -ne 0 -or $target -cne $platform) { throw 'Unexpected decoder platform.' }
+            $restored = "$env:RUNNER_TEMP/restored.jpg"
+            $options = @('--reconstruct_jpeg', '--num_threads=0', '--output_format=jpg')
+            docker --host $socket run @limits $decoder /djxl @options /backup.jxl - > $restored
+            if ($LASTEXITCODE -ne 0) { throw 'Independent recovery failed.' }
+          } finally {
+            docker --host $socket image rm --no-prune $decoder
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot remove the recovery image.' }
+          }
+          Confirm-DepotCopy $restored $sourceSize $sourceHash
+          if (![Linq.Enumerable]::SequenceEqual([IO.File]::ReadAllBytes($original), [IO.File]::ReadAllBytes($restored))) {
+            throw 'Recovered JPEG differs from the original.'
+          }
+          Write-Output "Verified thumbnail recovery on $platform, $storedSize bytes to $sourceSize bytes."
+          Write-Output "Stored SHA-256 $storedHash and original SHA-256 $sourceHash."
+          Write-Output 'Rejected missing, truncated and bit-flipped copies of both files.'

@@ -20,20 +20,33 @@ const LIMITS: Limits = Limits {
 };
 const INVENTORY: InventoryId = InventoryId(1);
 
+fn sample(fixture: FixtureId, file: &Files) -> Sample<'_> {
+    Sample {
+        inventory: INVENTORY,
+        fixture,
+        original: &file.original,
+        attempt: Attempt::Reconstructed {
+            payload: &file.payload,
+            overhead: EXTRA_BYTES,
+            restored: &file.recovered,
+        },
+        measurements: None,
+    }
+}
+
+pub(super) fn backup(file: &Files) -> Trial<&[u8]> {
+    let report = api::evaluate(&[sample(FixtureId(1), file)], LIMITS)?;
+    if report.totals(Outcome::Accepted).files() != 1 {
+        return Err("no verified storage saving for the recovery trial".into());
+    }
+    Ok(&file.payload)
+}
+
 pub(super) fn summarise(files: &[Files]) -> Trial<Report> {
     let mut samples = Vec::new();
     for (number, file) in files.iter().enumerate() {
-        samples.push(Sample {
-            inventory: INVENTORY,
-            fixture: FixtureId(u64::try_from(number)? + 1),
-            original: &file.original,
-            attempt: Attempt::Reconstructed {
-                payload: &file.payload,
-                overhead: EXTRA_BYTES,
-                restored: &file.recovered,
-            },
-            measurements: None,
-        });
+        let fixture = FixtureId(u64::try_from(number)? + 1);
+        samples.push(sample(fixture, file));
     }
     samples.push(*samples.first().ok_or("no JPEGs in this run")?);
     samples.push(Sample {

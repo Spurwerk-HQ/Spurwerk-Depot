@@ -22,6 +22,10 @@ pub(super) fn catalogue() -> Trial<Vec<(&'static str, Vec<u8>)>> {
     .collect()
 }
 
+pub(super) fn thumbnail() -> Trial<Vec<u8>> {
+    jpeg(Case::Thumbnail)
+}
+
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Case {
     Tiny,
