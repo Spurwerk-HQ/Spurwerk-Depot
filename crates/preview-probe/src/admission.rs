@@ -46,7 +46,7 @@ pub(super) fn refusal(worker: &Worker) -> ProbeResult<PreviewRefusal> {
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Evidence {
     CpuAndMemory,
-    AllLimits,
+    AllLimits(crate::identity::Snapshot),
 }
 
 #[cfg(any(test, target_os = "linux"))]
@@ -56,11 +56,16 @@ pub(super) fn report(mut output: impl std::io::Write, evidence: Evidence) -> Pro
     let mut worker = after_cpu(TRIAL, Enforcement::Enforced(TRIAL.memory));
     let details = match evidence {
         Evidence::CpuAndMemory => String::new(),
-        Evidence::AllLimits => {
+        Evidence::AllLimits(snapshot) => {
+            use crate::identity::ACCOUNT;
+
+            worker.isolation = snapshot.isolation();
             worker.processes.observed = Enforcement::Enforced(TRIAL.processes);
             worker.scratch.observed = Enforcement::Enforced(SCRATCH);
             format!(
-                "pids.max={} max_delta=1 scratch.bytes={} overflow=ENOSPC ",
+                "pids.max={} max_delta=1 scratch.bytes={} overflow=ENOSPC \
+                 uid={ACCOUNT} gid={ACCOUNT} caps=empty no_new_privs=1 \
+                 root=ro links=loopback-only ",
                 TRIAL.processes.0, SCRATCH.0
             )
         }
@@ -103,11 +108,13 @@ mod tests {
     #[test]
     fn four_confirmed_limits_still_require_isolation_evidence() {
         let mut output = Vec::new();
-        super::report(&mut output, Evidence::AllLimits).unwrap();
+        let snapshot = crate::identity::tests::complete();
+        super::report(&mut output, Evidence::AllLimits(snapshot)).unwrap();
         assert_eq!(
             String::from_utf8(output).unwrap(),
             "memory.max=67108864 child=SIGKILL oom_kill_delta=1 \
              pids.max=16 max_delta=1 scratch.bytes=1048576 overflow=ENOSPC \
+             uid=65532 gid=65532 caps=empty no_new_privs=1 root=ro links=loopback-only \
              previews disabled: unverified preview control Unprivileged\n"
         );
     }

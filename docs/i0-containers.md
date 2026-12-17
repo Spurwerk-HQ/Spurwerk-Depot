@@ -166,8 +166,9 @@ one disposable cgroup. Never combine observations from separate runs.
   confirmed memory kill it supplies both measured limits. The kernel reports the
   configured process cap but the experiment never exhausts that cap. Require a
   refusal identifying process enforcement.
-- The [combined trial](#task-and-scratch-enforcement) supplies all four measured limits
-  but leaves isolation unverified. Require a refusal identifying `Unprivileged`, the first
+- The [combined trial](#task-and-scratch-enforcement) supplies all four measured limits.
+  It also checks [local identity and isolation evidence](i0-worker-identity.md). The root
+  mount must be read-only. Require a refusal identifying `Unprivileged`, the first
   outstanding control. [Policy tests](../crates/preview-policy/tests/worker.rs) also verify
   that an isolated worker without a confirmed exclusive slot refuses the job.
 

@@ -9,7 +9,7 @@ use crate::ProbeResult;
 use crate::admission::SCRATCH;
 use crate::probe;
 
-pub(super) fn mount(input: impl Read) -> ProbeResult<()> {
+pub(super) fn mount(input: impl Read) -> ProbeResult<String> {
     const MAX_MOUNT_BYTES: u64 = 64 * 1024;
     let text = probe::bounded_text(input, MAX_MOUNT_BYTES)?;
     // Linux proc, section 3.5. Optional fields precede the separator.
@@ -38,7 +38,7 @@ pub(super) fn mount(input: impl Read) -> ProbeResult<()> {
     if sizes.next() != Some(size.as_str()) || sizes.next().is_some() {
         return Err("unexpected /scratch size".into());
     }
-    Ok(())
+    Ok(text)
 }
 
 fn fill(output: &mut impl std::io::Write) -> ProbeResult<()> {

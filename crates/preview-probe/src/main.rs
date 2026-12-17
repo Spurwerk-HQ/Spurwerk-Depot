@@ -6,6 +6,10 @@
 mod admission;
 mod caps;
 #[cfg(any(test, target_os = "linux"))]
+mod identity;
+#[cfg(any(test, target_os = "linux"))]
+mod links;
+#[cfg(any(test, target_os = "linux"))]
 mod memory;
 mod probe;
 mod sample;
@@ -36,11 +40,13 @@ fn main() -> ProbeResult<()> {
             return admission::report(io::stdout().lock(), Evidence::CpuAndMemory);
         }
         if mode == "--limits-trial" {
-            scratch::mount(File::open("/proc/self/mountinfo")?)?;
+            let snapshot =
+                || identity::observe(File::open("/proc/self/mountinfo")?, probe::read_control);
+            snapshot()?;
             memory::supervise()?;
             scratch::measure()?;
             task_limit()?;
-            return admission::report(io::stdout().lock(), Evidence::AllLimits);
+            return admission::report(io::stdout().lock(), Evidence::AllLimits(snapshot()?));
         }
         if mode == memory::CHILD {
             return memory::allocate();
