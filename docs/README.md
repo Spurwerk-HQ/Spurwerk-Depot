@@ -11,6 +11,7 @@ lists technical work and approvals that remain before deployment.
 | Document | Scope | Requirement families |
 |---|---|---|
 | [I0 implementation evidence](i0.md) | Working components, checks, approvals and remaining evidence | I0, T03, T06, T11, T12 |
+| [Internal OCI archives](i0-oci.md) | Offline image assembly, platform identities, signatures, tamper checks and local load | OPS-01, BUILD-03, T11–12 |
 | [Offline ML-DSA trial](i0-signatures.md) | Tool provenance, full synthetic inventory, signer rotation and tampering | BUILD-02–03, T12 |
 | [Loopback TLS trial](i0-tls.md) | Hybrid requirements, peer verification and trust rotation on synthetic identities | SEC-06, T10 |
 | [Field dictionary and lifecycle](i0-data.md) | Record ownership, physical units, provenance, storage lifecycle and worked examples | INV-01–10, RAIL-01–10, LOC-01–07 |
