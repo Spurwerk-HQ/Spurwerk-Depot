@@ -4,7 +4,8 @@
 //! Synthetic measured locomotive and lateral profiles from T03.
 
 use spwk_depot_equipment::api::{
-    Bend, LateralProfile, Length, Margin, Measurement, Pantograph, Source, Track, VehicleDimensions,
+    Bend, LateralProfile, Length, Margin, Measurement, Pantograph, PantographDrive, Source, Track,
+    VehicleDimensions, VehicleEquipment,
 };
 
 use super::GalleryResult;
@@ -60,4 +61,38 @@ pub(super) fn profiles() -> GalleryResult<[LateralProfile; 2]> {
             right: mm(22)?,
         },
     ])
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Locomotive {
+    Standard,
+    Modified,
+}
+
+impl Locomotive {
+    pub(super) const ALL: [Self; 2] = [Self::Standard, Self::Modified];
+
+    pub(super) const fn number(self) -> &'static str {
+        match self {
+            Self::Standard => "H0-001",
+            Self::Modified => "H0-002",
+        }
+    }
+
+    pub(super) const fn drive(self) -> PantographDrive {
+        match self {
+            Self::Standard => PantographDrive::Fitted,
+            Self::Modified => PantographDrive::Prepared,
+        }
+    }
+
+    pub(super) fn equipment(self) -> GalleryResult<VehicleEquipment> {
+        Ok(VehicleEquipment {
+            pantograph_drive: self.drive(),
+            coupling_override: match self {
+                Self::Standard => None,
+                Self::Modified => Some(measured(212)?),
+            },
+        })
+    }
 }

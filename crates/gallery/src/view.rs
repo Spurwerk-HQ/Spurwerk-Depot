@@ -6,14 +6,19 @@
 use std::fmt::Write;
 
 use spwk_depot_equipment::api::{
-    Bend, Length, Measurement, Pantograph, Position, Track, VehicleDimensions,
+    Bend, Length, Measurement, Pantograph, Position, Track, VehicleDimensions, VehicleEquipment,
 };
 
 use super::GalleryResult;
 use super::catalogue::{Catalogue, Language, Message};
+use super::inventory;
+use super::page::Page;
 use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE};
 
-pub(super) fn render(language: Language) -> GalleryResult<String> {
+pub(super) fn render(route: Page) -> GalleryResult<String> {
+    let language = route.language;
+    let selected = route.selection.selected().ok_or("missing sample vehicle")?;
+    let equipment = selected.equipment()?;
     let catalogue = Catalogue::load(language)?;
     let vehicle = sample::locomotive()?;
     let text = |id| catalogue.text(id);
@@ -42,9 +47,14 @@ pub(super) fn render(language: Language) -> GalleryResult<String> {
             ""
         };
         let tag = choice.tag();
+        let href = Page {
+            language: choice,
+            ..route
+        }
+        .name();
         write!(
             page,
-            r#"<a lang="{tag}" hreflang="{tag}" href="{tag}.html"{current}>{}</a>"#,
+            r#"<a lang="{tag}" hreflang="{tag}" href="{href}"{current}>{}</a>"#,
             text(choice.name())?
         )?;
     }
@@ -59,18 +69,24 @@ pub(super) fn render(language: Language) -> GalleryResult<String> {
 <p>{}</p>
 </header>
 <div class="inspector">
-<section aria-labelledby="measured">
-<h2 id="measured">{}</h2>"#,
+<div class="side">"#,
         text(Message::EYEBROW)?,
         text(Message::TITLE)?,
         text(Message::INTRO)?,
-        text(Message::MEASUREMENTS)?,
     )?;
-    dimensions(&mut page, &catalogue, &vehicle)?;
+    inventory::list(&mut page, &catalogue, route)?;
+    write!(
+        page,
+        r#"<section aria-labelledby="measured">
+<h2 id="measured" tabindex="-1">{} <span class="number">{}</span></h2>"#,
+        text(Message::MEASUREMENTS)?,
+        selected.number()
+    )?;
+    dimensions(&mut page, &catalogue, &vehicle, equipment)?;
     allowance_form(&mut page, &catalogue)?;
     write!(
         page,
-        r#"</section>
+        r#"</section></div>
 <section aria-labelledby="openings">
 <h2 id="openings">{}</h2>"#,
         text(Message::OPENINGS)?
@@ -109,6 +125,7 @@ fn dimensions(
     page: &mut String,
     catalogue: &Catalogue,
     vehicle: &VehicleDimensions,
+    equipment: VehicleEquipment,
 ) -> GalleryResult<()> {
     let Pantograph::Fitted {
         contact_wire_height,
@@ -120,7 +137,7 @@ fn dimensions(
     page.push_str(r#"<dl class="metrics">"#);
     for (label, data) in [
         (Message::BUFFERS, vehicle.over_buffers),
-        (Message::COUPLINGS, vehicle.over_couplings),
+        (Message::COUPLINGS, equipment.over_couplings(vehicle)),
         (Message::WIDTH, vehicle.maximum_width),
         (Message::WIRE, contact_wire_height),
     ] {
@@ -131,7 +148,17 @@ fn dimensions(
             measurement(catalogue, data)?
         )?;
     }
-    page.push_str("</dl>");
+    let source = if equipment.coupling_override.is_some() {
+        Message::INDIVIDUAL
+    } else {
+        Message::INHERITED
+    };
+    write!(
+        page,
+        "<div class=\"source\"><dt>{}</dt><dd>{}</dd></div></dl>",
+        catalogue.text(Message::COUPLING_SOURCE)?,
+        catalogue.text(source)?,
+    )?;
     Ok(())
 }
 

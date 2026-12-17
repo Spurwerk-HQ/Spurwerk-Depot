@@ -4,30 +4,40 @@
 //! Offline gallery for a synthetic vehicle inspection.
 
 mod catalogue;
+#[cfg(test)]
+mod filtering;
+mod inventory;
+mod page;
 mod sample;
 mod view;
 
 use std::env;
 use std::error::Error;
 use std::fs;
+use std::io::{self, Write};
 use std::path::PathBuf;
 
-use catalogue::Language;
+use page::Page;
 
 type GalleryResult<T> = Result<T, Box<dyn Error>>;
 
 fn main() -> GalleryResult<()> {
     let mut args = env::args_os().skip(1);
-    let (Some(destination), None) = (args.next(), args.next()) else {
-        return Err("usage: spwk-depot-gallery <new directory>".into());
+    let destination = match (args.next(), args.next(), args.next()) {
+        (Some(mode), Some(name), None) if mode == "--render" => {
+            let page = name
+                .to_str()
+                .and_then(Page::named)
+                .ok_or("unknown sample page")?;
+            io::stdout().write_all(view::render(page)?.as_bytes())?;
+            return Ok(());
+        }
+        (Some(path), None, None) if path != "--render" => PathBuf::from(path),
+        _ => return Err("usage: spwk-depot-gallery <new directory> | --render <page>".into()),
     };
-    let destination = PathBuf::from(destination);
-    let pages = Language::ALL.map(|language| {
-        let path = destination.join(format!("{}.html", language.tag()));
-        view::render(language).map(|page| (path, page))
-    });
-    let [english, german] = pages;
-    let pages = [english?, german?];
+    let pages = Page::all()
+        .map(|page| view::render(page).map(|html| (destination.join(page.name()), html)))
+        .collect::<GalleryResult<Vec<_>>>()?;
     fs::create_dir(&destination)?;
     for (path, page) in pages {
         fs::write(path, page)?;
@@ -38,12 +48,18 @@ fn main() -> GalleryResult<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Language, view};
+    use super::catalogue::Language;
+    use super::page::{Page, Selection};
+    use super::sample::Locomotive;
+    use super::view;
 
     fn visible_text(language: Language) -> String {
-        view::render(language)
-            .unwrap()
-            .replace(['\u{2068}', '\u{2069}'], "")
+        view::render(Page {
+            language,
+            selection: Selection::All(Locomotive::Standard),
+        })
+        .unwrap()
+        .replace(['\u{2068}', '\u{2069}'], "")
     }
 
     #[test]

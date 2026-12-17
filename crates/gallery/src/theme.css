@@ -11,6 +11,13 @@
     --text-primary: #1a1c1f;
     --text-secondary: #53585f;
     --accent-fill: #3c1f66;
+    --accent-on-fill: #fff;
+    --accent-edge: var(--accent-fill);
+    --selection-fill: #e6dff2;
+    --selection-on-fill: var(--text-primary);
+    --selection-indicator: var(--accent-edge);
+    --stroke-selection: 3px;
+    --radius-control: 2px;
     --text-link: var(--accent-fill);
     --focus-ring: var(--accent-fill);
     --focus-inner: #fff;
@@ -54,6 +61,10 @@
         --text-secondary: #a8acb2;
         --text-link: var(--text-primary);
         --focus-ring: #8e63db;
+        --accent-edge: #8e63db;
+        --selection-fill: var(--accent-fill);
+        --selection-on-fill: var(--accent-on-fill);
+        --selection-indicator: var(--accent-edge);
     }
 }
 
@@ -66,6 +77,11 @@
         --text-secondary: CanvasText;
         --text-link: LinkText;
         --accent-fill: Highlight;
+        --accent-on-fill: HighlightText;
+        --accent-edge: CanvasText;
+        --selection-fill: Highlight;
+        --selection-on-fill: HighlightText;
+        --selection-indicator: CanvasText;
         --focus-inner: HighlightText;
         --focus-ring: CanvasText;
     }
@@ -198,4 +214,59 @@ thead th { padding-block: var(--space-1); }
 .inspector:has(input[name="margin"][value="2"]:checked) .heights :is(.margin-0, .margin-4),
 .inspector:has(input[name="margin"][value="4"]:checked) .heights :is(.margin-0, .margin-2) {
     display: none;
+}
+
+.side { display: grid; align-content: start; gap: var(--space-4); min-inline-size: 0; }
+.tools, .vehicles a, #measured {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.tools form, .tools h2 { margin: 0; padding: 0; border: 0; }
+.tools button {
+    background: var(--accent-fill);
+    color: var(--accent-on-fill);
+    border: var(--stroke-hairline) solid var(--accent-edge);
+    border-radius: var(--radius-control);
+    min-block-size: var(--size-control);
+    max-inline-size: 100%;
+    padding-inline: var(--space-3);
+    font: var(--type-body-strong);
+    cursor: pointer;
+}
+.tools button:hover { border-color: var(--accent-on-fill); text-decoration: underline; }
+.tools button:active { outline: var(--stroke-hairline) solid var(--accent-edge); }
+
+.vehicles ul { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
+.vehicles li { border-block-start: var(--divider); }
+.vehicles a {
+    padding: var(--space-2);
+    color: var(--text-link);
+    border-inline-start: var(--stroke-selection) solid transparent;
+    text-decoration: none;
+}
+.vehicles a strong, .number { font: var(--type-number); }
+.vehicles a strong { text-decoration: underline; }
+.vehicles a span { color: var(--text-secondary); }
+.vehicles a:hover { background: var(--surface-hover); }
+.vehicles a:active { background: var(--surface-pressed); }
+.vehicles a[aria-current] {
+    background: var(--selection-fill);
+    color: var(--selection-on-fill);
+    border-inline-start-color: var(--selection-indicator);
+}
+.vehicles a[aria-current] span { color: inherit; }
+.vehicles :is(button, a):focus-visible, #measured:focus-visible {
+    outline: var(--stroke-focus) solid var(--focus-ring);
+    outline-offset: var(--stroke-hairline);
+    box-shadow: 0 0 0 var(--stroke-hairline) var(--focus-inner);
+}
+.source { flex-wrap: wrap; padding-block: var(--space-1); }
+.source dd { font: var(--type-body-strong); white-space: normal; }
+
+@media (any-pointer: coarse), (max-width: 40rem) {
+    .vehicles a, .tools button { min-block-size: var(--size-touch-target); }
 }

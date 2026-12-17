@@ -8,7 +8,7 @@ use unic_langid::LanguageIdentifier;
 
 use super::GalleryResult;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Language {
     English,
     German,
@@ -43,6 +43,14 @@ impl Language {
 pub(super) struct Message(&'static str);
 
 impl Message {
+    pub(super) const COUNT: Self = Self("vehicle-count");
+    pub(super) const FILTER_DRIVE: Self = Self("vehicle-filter-drive");
+    pub(super) const CLEAR_FILTER: Self = Self("vehicle-clear-filter");
+    pub(super) const FITTED: Self = Self("vehicle-fitted");
+    pub(super) const PREPARED: Self = Self("vehicle-prepared");
+    pub(super) const INDIVIDUAL: Self = Self("vehicle-individual");
+    pub(super) const INHERITED: Self = Self("vehicle-inherited");
+    pub(super) const COUPLING_SOURCE: Self = Self("vehicle-coupling-source");
     pub(super) const BRAND: Self = Self("vehicle-brand");
     pub(super) const LANGUAGES: Self = Self("vehicle-languages");
     pub(super) const ENGLISH: Self = Self("vehicle-english");

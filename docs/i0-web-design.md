@@ -60,6 +60,23 @@ Use whole, sentence-case Fluent messages with typed IDs. Include translator comm
 Check locale-specific decimal separators, units and plural forms without altering stored
 values. Include dates and amounts when those fields appear.
 
+## Vehicle filter and inspector
+
+On 17 December 2026 the upstream system at 2b8eb85 was still current. Apply chapters
+03, 05 and 10–13 to the search and inspection case below. Use a single-column list
+alongside the inspector, stacking the sections on narrow screens. Each item link
+shows its inventory number and drive status. Use `aria-current`, selected text,
+the selection fill and a three-unit leading bar for the current vehicle. Keep an
+explicit heading identifying the inspected item. Distinguish the article value
+from a measurement on this particular item.
+
+Use a native [GET form](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#form-submission-algorithm)
+for the fitted-drive filter. Offer a single button to apply or clear the filter.
+Keep the selected item when it still matches and the filter on language change.
+Use a full-page response with a [Fluent plural](https://projectfluent.org/fluent/guide/selectors.html)
+for the result count. Keep the two measurement tables and the local allowance control.
+Show all three states in each language, including focus and forced colours.
+
 ## Gallery and acceptance
 
 Use the [synthetic vehicle in T03 and T08](plan/04-roadmap.md#9-verification-plan).

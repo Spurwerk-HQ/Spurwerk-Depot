@@ -30,3 +30,16 @@ vehicle-curve = Linksbogen, R = { $value } mm
 vehicle-note = Die seitlichen Zugaben sind im Bogen bereits enthalten. Andere Radien brauchen eigene Messwerte.
 vehicle-footer = Beispielfahrzeug · Es werden keine Inventardaten gespeichert.
 vehicle-millimetres = { $value } mm
+
+vehicle-count =
+    { $value ->
+        [one] { $value } Lokomotive
+       *[other] { $value } Lokomotiven
+    }
+vehicle-filter-drive = Nur mit Stromabnehmerantrieb
+vehicle-clear-filter = Alle anzeigen
+vehicle-fitted = Stromabnehmerantrieb eingebaut
+vehicle-prepared = Stromabnehmerantrieb vorbereitet
+vehicle-coupling-source = Quelle des Kupplungsmaßes
+vehicle-individual = An dieser Lok gemessen
+vehicle-inherited = Artikelwert

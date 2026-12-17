@@ -93,3 +93,31 @@ vehicle-footer = Sample vehicle · No inventory data is saved.
 
 # Measurement or option. $value is the number of millimetres.
 vehicle-millimetres = { $value } mm
+
+# Number of locomotives matching the filter. $value is the result count.
+vehicle-count =
+    { $value ->
+        [one] { $value } locomotive
+       *[other] { $value } locomotives
+    }
+
+# Submit button to find only locomotives with a confirmed pantograph drive.
+vehicle-filter-drive = Fitted pantograph drives only
+
+# Submit button to remove the pantograph drive filter.
+vehicle-clear-filter = Show all
+
+# Drive state in the result list.
+vehicle-fitted = Pantograph drive fitted
+
+# The vehicle has provision for the drive but none is installed.
+vehicle-prepared = Prepared for a pantograph drive
+
+# Source label for the selected locomotive’s length over couplings.
+vehicle-coupling-source = Coupling length source
+
+# The source is specific to the physical vehicle.
+vehicle-individual = Measured on this locomotive
+
+# The measurement comes from the article.
+vehicle-inherited = Article default
