@@ -1,0 +1,116 @@
+# Spurwerk Depot | Web design mapping
+
+> **Doc type:** Living reference — I0 mapping 1 for review. Last reviewed: 2026-12-17.
+
+[Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
+
+## Scope and baseline
+
+UI-01 maps [Spurwerk design system 1c](https://github.com/Spurwerk-HQ/Spurwerk/tree/2b8eb85f80bfdc66f8d668946132059519ddb11dfb2663ee9d28d0ef10c14a55/docs/design/system)
+to Rust-rendered HTML. Chapter numbers below refer to that revision, including chapters
+carried forward from earlier editions. Recheck the upstream revision before UI work.
+Record any changed mappings, affected gallery cases and results together. This review
+defines the comparison for I0. It records no browser test results or production UI approval.
+
+Follow [Depot’s development rules](development.md) for assets, localisation and testing.
+Keep fonts, styles and icons local. Only published, licensed assets or approved specifications
+may be used. The references below name design roles and do not supply assets.
+
+## Visual mapping
+
+Follow chapters 01–09. Resolve typed component identifiers through semantic roles in the
+selected theme. Keep values in theme data. Chapter 03 §10 provides the colour reference.
+The figures below are logical sizes at baseline scale. Allow controls to grow with text.
+
+| Surface or state | Spurwerk tokens and web use |
+|---|---|
+| Application and details | Use `surface.window` for the page and `component.panel.fill` → `surface.panel` for the inspector. Use `border.hairline` for decorative dividers and `border.control` for control boundaries. Keep panels flat with `radius.none`. |
+| Headings and labels | Use Noto Sans with `type.title` (20/28), `type.subtitle` (16/24), `type.body` (14/20) and `type.caption-strong` (12/16 for table headings). Use `text.primary` for content and `text.secondary` for supporting text. Underline `text.link`. |
+| Measurements | Use Noto Sans Mono for identifiers and numeric columns. Align `type.number` (14/20) to the end and use `component.field.unit` → `text.secondary` for units. Keep a value and its unit together. |
+| Spacing and density | Use the four-unit grid. Apply `space.2` (8) between related controls, `space.3` (12) inside panels, `space.4` (16) between groups and `space.6` (24) inside dialogs. Use `radius.control` (2) on controls. |
+| Targets | Read-mostly rows use `size.row-dense` (24), editable rows and buttons use `size.control` (28). Keep targets at least `size.target-min` (24) on both axes. Apply `size.touch-target` (40) to phone actions. Wrap action rows. |
+| Icons | Pair the registered outline symbols with text, e.g. `search`, `printer` and `alert-triangle`. Use `size.icon` (20) and `stroke.icon` (1.5). Hide redundant symbols from assistive technology. |
+| Primary action | Map `component.button.primary-fill-rest`, `component.button.primary-label-rest` and `component.button.primary-border-rest` to `accent.fill`, `accent.on-fill` and `accent.edge`. Reserve Deep Violet for interaction. Use at most one primary per context. |
+| Selection | Map `component.table.row-selected`, `component.table.text-selected` and `component.table.indicator` to `selection.fill`, `selection.on-fill` and `selection.indicator`. Keep the leading bar and expose the selection through the control. |
+| Focus and motion | Draw `focus.inner` (1) and `focus.ring` (2) around keyboard focus, including on a selected row. Keep both visible and unclipped. Use `motion.instant` for focus and selection. Respect reduced motion and provide a still busy indicator with text. |
+
+Keep Spurwerk’s emergency-stop shape, red fill, shortcut and track-power symbol out of
+Depot. Use the standard destructive button with `status.error-text` and `status.error`
+outline where an action destroys data.
+
+## Components and interaction
+
+Map the component contracts in chapters 10–13 to native HTML first. Search, entry and
+movement must work with ordinary forms. Keep camera access in the Rust/WebAssembly
+scanner with reviewed generated bindings. Keep the current filters and
+selection when returning from details. Show list and inspector side by side where space
+allows. On phones, prioritise search, scan, move and quick entry.
+
+| Component | Behaviour to demonstrate |
+|---|---|
+| Buttons and links (10) | Use links for destinations and buttons for actions. Activate buttons with Enter, Space or pointer release. Show rest, hover, pressed, focused, disabled and busy states. Keep the label during submission. |
+| Search and entry (11) | Associate each control with a visible `label`. Group related choices with `fieldset` and `legend`. Provide a search field, submit and clear actions, and a result count. Support a normal form submission. Announce in-place count changes politely. |
+| Measurements and errors (11, 13) | Use `component.field.fill-rest` → `surface.sunken` and `component.field.border-rest` → `border.control`. Include the unit in the label. On commit or leaving an invalid field, keep the input, set `aria-invalid` and link the correction with `aria-describedby`. Combine `component.field.border-error` → `status.error` with a symbol and `status.error-text`. |
+| Inspector and results (12) | Use headings for sections, labelled values for measurements and explicit source labels for defaults and overrides. Use a captioned `table` with scoped headers and a link to each record. Use a button in a sortable header and put `aria-sort` on the currently sorted header. Provide native selection controls for batch actions. |
+| Confirmation (12) | Use `component.dialog.fill` → `surface.raised` and `component.dialog.border` → `border.control`. Give the dialog a name. Start on the first field or the safe choice. Confine Tab only while modal. Escape cancels and closing returns focus to the opener. Never default to a destructive choice. |
+| Status and recovery (12, 13) | Offer an action in an empty state. Distinguish pending, offline, permission denied and conflicting edits in text. Announce changed status without stealing focus. Preserve unsent edits until saved or deliberately discarded. Omit restricted data from the response, including accessible descriptions. |
+
+Use whole, sentence-case Fluent messages with typed IDs. Include translator comments in
+`en-GB` and update `de-DE` together. Match the accessible name to the visible action.
+Check locale-specific decimal separators, units and plural forms without altering stored
+values. Include dates and amounts when those fields appear.
+
+## Gallery and acceptance
+
+Use the [synthetic vehicle in T03 and T08](plan/04-roadmap.md#9-verification-plan).
+The gallery illustrates expected states. Persistence, exchange and movement tests stay
+with their respective milestones.
+
+| Case | Expected observation |
+|---|---|
+| Search and inspect | Searching for fitted pantograph drives excludes prepared-only examples. The inspector distinguishes 200 mm over buffers, 208 mm over couplings and 36 mm maximum vehicle width. Show a coupling override on only one of two otherwise identical locomotives. |
+| Dimensions and clearance | Show 48, 63 and 70 mm above the rail head for lowered, working and fully extended pantographs. Show the explicit 2 mm margin and corresponding 50, 65 and 72 mm required heights separately. Show a 40 mm opening on straight track (20 left, 20 right) and 46 mm on a 500 mm radius left curve (24 left, 22 right, allowances included). |
+| Absent or invalid data | Distinguish a wagon with no applicable raised height from a missing measurement. Neither becomes zero. An unmeasured curve gives no assurance of fit. Submit invalid numeric input and find its correction by keyboard and screen reader. |
+| Locate and move (T05) | Enter H0-017 manually, choose compartment 04 and check the destination. A short box needs an explicit override. A second occupant of a single space is refused. Verify the result and undo action are discoverable without colour or a camera. |
+
+For the manual usability check, add a wagon from its name and category, locate it, move it
+and resolve a concurrent edit. Record the step, observed result and any missing pattern.
+Do not count a static example as a completed interaction.
+
+- Exercise each variant and state in Dark, Light, Dimmed, High contrast dark and High
+  contrast light. Measure rendered text at 4.5:1 or better (7:1 in bundled high contrast).
+  Check meaningful boundaries, state marks and the stronger focus tone at 3:1 or better.
+  With system colours forced, use the keyboard to find controls, focus, state and errors
+  without relying on shadows or author colours.
+- Check keyboard order, accessible names, roles, values, relations, actions and feedback
+  in both languages. At 320 CSS px and at 400% zoom from 1280 CSS px, keep forms and
+  actions reachable. Offer alternatives to drag, hover and camera access.
+- Record actual browser and assistive technology versions, results and gaps against
+  UI-04 and UI-05. Include current and previous supported Chrome, Edge, Firefox and Safari,
+  Android Chrome, iOS Safari, NVDA, VoiceOver and TalkBack in the release matrix.
+
+## Print and patterns requiring agreement
+
+Apply chapter 17 to labels. Print `print.ink` on `print.paper` (black on white) with
+physical dimensions in millimetres and type in points. Keep the short number legible
+beside the code. Check QR and Code 128 on A4 and rolls, including a physical scan.
+Exclude addresses, credentials and inventory contents from the code.
+
+Before implementing a missing pattern, agree its interaction, states, accessibility and
+tests using chapter 08. Extend the design system first where a new component is needed.
+
+- Agree how the scanner handles camera permission, interrupted capture and the switch to
+  manual entry, and how the print view selects label stock and checks physical size.
+- Agree the comparison of the original value and both edits, including the decision for
+  competing movements. A confirmation dialog alone does not describe that workflow.
+- Check the web equivalents of chapter 11’s unit conversion and stepping and chapter 12’s
+  interactive row navigation. A read-only table or a labelled input demonstrates only
+  part of those contracts. Agree any differences before adopting them.
+
+## Reference checks
+
+Checked on 2026-12-17 against the [HTML Living Standard on forms](https://html.spec.whatwg.org/multipage/forms.html),
+[WAI-ARIA 1.2](https://www.w3.org/TR/wai-aria-1.2/),
+[WCAG 2.2](https://www.w3.org/TR/2024/REC-WCAG22-20241212/) and
+[EN 301 549 V4.1.1, clause 9](https://www.etsi.org/deliver/etsi_en/301500_301599/301549/04.01.01_60/en_301549v040101p.pdf).
+The gallery checks cover selected risks. UI-04 applies to every web change.

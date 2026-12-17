@@ -11,6 +11,8 @@ lists technical work and approvals that remain before deployment.
 | Document | Scope | Requirement families |
 |---|---|---|
 | [I0 implementation evidence](i0.md) | Working components, checks, approvals and remaining evidence | I0, T03, T06, T11, T12 |
+| [Web design mapping](i0-web-design.md) | Spurwerk 1c tokens, web patterns and gallery acceptance | UI-01, T03, T05, T12 |
+| [Container comparison](i0-containers.md) | Image candidates, platform evidence and outstanding runtime checks | OPS-01, OPS-03, T06, T11 |
 | [Product and inventory](plan/01-product-and-inventory.md) | §§1–4. Ownership, equipment, storage, QR and Code 128 labels, documents and accessible web workflows | INV, RAIL, LOC, MED, EXT, UI |
 | [Spurwerk interface](plan/02-spurwerk-interface.md) | §5. Data ownership, authentication, explicit saves, conflicts and the two Spurwerk builds | SYNC |
 | [Security and deployment](plan/03-security-and-deployment.md) | §§6–8. Roles, cryptography, Rust, operations, container options and dependency checks | SEC, OPS, BUILD |
