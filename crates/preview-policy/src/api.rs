@@ -3,6 +3,7 @@
 
 //! Public attachment checks and preview admission rules.
 
+pub use crate::decoding::{DecodeJob, DecodeLimits, DecodeRefusal, Frames, Pages, Surface, Usage};
 pub use crate::isolation::{Check, Isolation};
 pub use crate::limit::{CpuQuota, Enforcement, Limit};
 pub use crate::preview_refusal::{Control, PreviewRefusal};

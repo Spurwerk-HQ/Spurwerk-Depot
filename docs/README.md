@@ -23,6 +23,7 @@ lists technical work and approvals that remain before deployment.
 | [Printable test labels](i0-labels.md) | QR and Code 128, pixel readback, paper dimensions and physical checks | LOC-05–06, T05 |
 | [Web design mapping](i0-web-design.md) | Spurwerk 1c tokens, web patterns and gallery acceptance | UI-01, T03, T05, T12 |
 | [Isolated PostgreSQL checks](i0-postgres.md) | Stock claims, privileges, restart and snapshot consistency | T02, T09, T11 |
+| [Six raster formats](i0-raster.md) | PNG previews, orientation, transparency, first frame and metadata removal | MED-02–04, T06 |
 | [HEIC and AVIF previews](i0-heif.md) | Still images, alpha, tiled decoding, resource measurements and pixel ceiling | MED-02–03, T06 |
 | [Reversible JPEG pilot](i0-jxl.md) | Native tool provenance, isolation, byte reconstruction and measured costs | MED-01–04, T06, T11 |
 | [Distroless experiment](i0-distroless.md) | Registry provenance, package notices and comparison against scratch | OPS-01, OPS-03, BUILD-02 |

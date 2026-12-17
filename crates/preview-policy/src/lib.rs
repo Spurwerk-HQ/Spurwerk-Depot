@@ -5,6 +5,7 @@
 
 pub mod api;
 
+mod decoding;
 mod isolation;
 mod limit;
 mod preview_refusal;

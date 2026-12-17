@@ -8,7 +8,7 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [units](units/src/lib.rs) | 0 · kernel | Exact byte counts for storage, upload and worker limits |
 | [equipment](equipment/src/lib.rs) | 1 · domain | Individual equipment, vehicle measurements and operating clearances without I/O |
 | [identity-policy](identity-policy/src/lib.rs) | 1 · domain | Confirming additional sign-in methods against a synthetic local account |
-| [preview-policy](preview-policy/src/lib.rs) | 1 · domain | Per-file limits and eligibility of an isolated preview worker |
+| [preview-policy](preview-policy/src/lib.rs) | 1 · domain | Per-file limits, cumulative decode budgets and isolated worker admission |
 | [media-study](media-study/src/lib.rs) | 2 · engine | Reversible JPEG accounting, per-inventory totals and verified original retrieval |
 | [gallery](gallery/src/main.rs) | 4 · app | Localised offline vehicle inspection with a synthetic record |
 | [postgres-check](postgres-check/src/main.rs) | 4 · support | Socket-only PostgreSQL migration, concurrency, restart and restore trial |
