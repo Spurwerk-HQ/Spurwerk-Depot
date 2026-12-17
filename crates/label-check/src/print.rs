@@ -4,9 +4,8 @@
 //! Fixed paper sizes and print tokens for the I0 fixture.
 
 use crate::api::Sheets;
+use crate::interaction::NUMBER;
 use crate::pattern::Pattern;
-
-const NUMBER: &str = "H0-017";
 
 pub(super) fn render(qr: &Pattern, barcode: &Pattern) -> Sheets {
     let label =

@@ -4,5 +4,6 @@
 //! Offline label trial with independent recognition of two synthetic symbols.
 
 pub mod api;
+mod interaction;
 mod pattern;
 mod print;

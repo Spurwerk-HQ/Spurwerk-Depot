@@ -14,8 +14,9 @@ The upstream chapter matched the local copy on 17 December 2026. Use `print.ink`
 `print.paper` for both symbols, Noto Sans Mono for the human-readable number and
 dimensions, type of at least 8 pt and a calibration frame with a 0.25 mm line.
 Keep the number outside the clear area. Use a single static page per stock, with
-no controls, scripts, external fonts or network requests. Interactive stock selection,
-calibration and camera handling still need design agreement.
+no controls, scripts, external fonts or network requests. Interactive stock selection
+and calibration still need design agreement. Follow the
+[approved scanner interaction](i0-web-design.md#scanner-interaction).
 
 Both symbols identify the same synthetic box **H0-017**. Each carries only
 `04270361589204617385`, including the leading zero. This deterministic test value has
@@ -105,7 +106,21 @@ and the physical medium are unconfirmed. Keep both symbologies. For T05 exercise
 the in-page reader for both symbols and retain keyboard and manual entry. Do not
 rely on automatic detection by a phone's camera application.
 
-Physical print scale, the keyboard reader, phone scans in Depot, generated
-bindings, the HTTPS paths and the manual fallback still need their own evidence. Keep the reader restricted to fixed synthetic frames. Before accepting
-camera or file data, agree the interaction, bound resource use, fuzz the input path
-and complete the independent review under the [development rules](development.md).
+### Manual and scan decisions
+
+Corrected 2026-12-17. The interaction is approved. Four [local interaction
+tests](../crates/label-check/tests/interaction.rs) exercise a simulated capture.
+Both exact symbol payloads resolve to the printed number only after the capture
+stops and the current grant passes. A manual number or keyboard payload uses
+the same permission check. Unknown, edited and denied values reveal no number.
+The trial rejects URL text and a payload missing its initial zero. An unreadable
+frame offers manual input. Closing the guard releases the simulated capture once.
+A review result never books a movement.
+
+The [loopback trial](i0-tls.md#gallery-and-labels-over-loopback-https) covers
+delivery of the sheets. Physical print scale, a real keyboard reader, phone
+scans in Depot, generated bindings, direct and proxied HTTPS, focus and manual
+entry in a browser still need evidence. Keep the reader restricted to synthetic
+frames. Before accepting camera or file data, bound resource use, fuzz the
+input path and complete the independent review under the
+[development rules](development.md).

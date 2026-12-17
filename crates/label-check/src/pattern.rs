@@ -13,9 +13,9 @@ use barcoders::sym::code128::Code128;
 use qrcode::{Color, EcLevel, QrCode, Version};
 
 use crate::api::Error;
+use crate::interaction::IDENTIFIER;
 
 const TENTHS_PER_MM: usize = 10;
-const IDENTIFIER: &str = "04270361589204617385";
 const QR_MODULE: usize = 8;
 const BAR_MODULE: usize = 4;
 const QR_MARGIN: usize = 4;
