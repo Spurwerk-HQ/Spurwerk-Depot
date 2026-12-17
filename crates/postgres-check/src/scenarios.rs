@@ -12,9 +12,6 @@ const BALANCE: &str = "SELECT owned, owned-installed, installed, reserved,
 const CHECKPOINT: &str = "/var/lib/postgresql/snapshot.dump";
 
 pub(super) fn run(cluster: &Cluster) -> Trial {
-    cluster.initialise()?;
-    cluster.expect("postgres", "SHOW listen_addresses;", "")?;
-    cluster.expect("postgres", "SHOW server_version_num;", "190000")?;
     super::profiles::run(cluster)?;
     cluster.expect("inventory", include_str!("../sql/seed.sql"), "")?;
     cluster.expect("postgres", include_str!("../sql/stage-originals.sql"), "")?;

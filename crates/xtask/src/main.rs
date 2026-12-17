@@ -35,6 +35,8 @@ fn main() -> CheckResult {
     }
 }
 
+const DRIVER_MANIFEST: &str = "crates/postgres-check/driver/Cargo.toml";
+
 fn check(root: &Path) -> CheckResult {
     let graph = metadata()?;
     graph.validate()?;
@@ -42,23 +44,8 @@ fn check(root: &Path) -> CheckResult {
     documents::check(root, &files)?;
     check_headers(&files)?;
     fragments::check(&files)?;
-    run(cargo().args(["fmt", "--all", "--", "--check"]))?;
-    run(cargo().args([
-        "clippy",
-        "--locked",
-        "--workspace",
-        "--all-targets",
-        "--",
-        "-D",
-        "warnings",
-    ]))?;
-    run(cargo().args(["test", "--locked", "--workspace"]))?;
-    run(cargo().env("RUSTDOCFLAGS", "-D warnings").args([
-        "doc",
-        "--locked",
-        "--workspace",
-        "--no-deps",
-    ]))?;
+    verify_workspace("Cargo.toml")?;
+    verify_workspace(DRIVER_MANIFEST)?;
     for package in graph.portable_packages() {
         run(cargo().args([
             "build",
@@ -69,7 +56,45 @@ fn check(root: &Path) -> CheckResult {
             package,
         ]))?;
     }
-    run(cargo().args(["deny", "--locked", "check"]))
+    run(cargo().args(["deny", "--locked", "check"]))?;
+    let driver = [
+        "deny",
+        "--locked",
+        "--manifest-path",
+        DRIVER_MANIFEST,
+        "--config",
+        "deny.toml",
+    ];
+    run(cargo()
+        .args(driver)
+        .args(["check", "advisories", "licenses", "sources"]))?;
+    run(cargo().args(driver).args([
+        "--target",
+        "x86_64-unknown-linux-musl",
+        "--target",
+        "aarch64-unknown-linux-musl",
+        "check",
+        "bans",
+    ]))
+}
+
+fn verify_workspace(manifest: &str) -> CheckResult {
+    let path = ["--manifest-path", manifest];
+    let locked = ["--locked", "--workspace"];
+    run(cargo().arg("fmt").args(path).args(["--all", "--check"]))?;
+    run(cargo().arg("clippy").args(path).args(locked).args([
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings",
+    ]))?;
+    run(cargo().arg("test").args(path).args(locked))?;
+    run(cargo()
+        .env("RUSTDOCFLAGS", "-D warnings")
+        .arg("doc")
+        .args(path)
+        .args(locked)
+        .arg("--no-deps"))
 }
 
 fn cargo() -> Command {
@@ -110,4 +135,25 @@ fn check_headers(files: &[PathBuf]) -> CheckResult {
         }
     }
     Ok(())
+}
+
+#[test]
+fn the_isolated_trial_shares_the_workspace_lints_and_rust_floor() {
+    fn policy(manifest: &str) -> (&str, &str) {
+        let minimum = manifest
+            .lines()
+            .find(|line| line.starts_with("rust-version = "))
+            .unwrap();
+        let (_, lints) = manifest.split_once("[workspace.lints.rust]").unwrap();
+        (minimum, lints.trim())
+    }
+    let depot = include_str!("../../../Cargo.toml").replace("\r\n", "\n");
+    let trial = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(DRIVER_MANIFEST),
+    )
+    .unwrap()
+    .replace("\r\n", "\n");
+    assert_eq!(policy(&depot), policy(&trial));
 }

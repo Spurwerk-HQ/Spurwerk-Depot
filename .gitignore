@@ -1,4 +1,5 @@
 /target/
+/crates/postgres-check/driver/target/
 /out/
 .idea/
 *.iml

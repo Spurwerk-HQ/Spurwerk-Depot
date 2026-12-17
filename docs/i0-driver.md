@@ -40,7 +40,8 @@ the next compatible update. Repeat the socket and transaction tests on any chang
 ### BUILD-02 native-code register
 
 The following packages permit MIT or Apache-2.0. The source review covers the
-Windows amd64 build host and Linux amd64 and arm64 musl dependency graphs. Keep
+Windows amd64 and Linux amd64 and arm64 GNU build hosts and both Linux musl
+targets. On Linux the proc-macro2 probe also cleans up its temporary files. Keep
 the excluded assembly paths disabled. A build for a new target or with a different
 backend needs a fresh review.
 
@@ -79,7 +80,31 @@ additional build scripts in quote and parking_lot_core inspect compiler or envir
 settings. The driver includes password-authentication dependencies even in a peer-only
 test. No password is supplied.
 
-## Repeating the trial
+## Repeatable driver check
+
+The [test workspace](../crates/postgres-check/driver/README.md) retains the original
+lock bytes and puts both direct dependencies behind the Linux musl test target.
+It does not contribute dependencies to the root build. The [version review](i0-updates.md)
+verifies both locks separately. The 13 exceptions above apply only to the exact driver lock.
+The regular test run exercises the guards without starting a database.
+
+On 17 December 2026 cargo-deny 0.22.3 checked the complete lock for advisories,
+sources and licences against [RustSec 79da0be](https://github.com/RustSec/advisory-db/commit/79da0be5562ad9d0ef2455b2ec0144c376375db4).
+Include [development dependencies](https://embarkstudios.github.io/cargo-deny/checks/licenses/cfg.html)
+and check [duplicate versions](https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html)
+on both musl targets. The two-target licence list contained 57 dependencies and the
+harness. A separate policy copy without MIT and Apache-2.0 rejected the driver.
+The unfiltered duplicate report still identifies the two inactive wasi versions.
+
+The [host launcher](../crates/postgres-check/src/driver.rs) passes one Cargo-built
+test file through a read-only mount. It creates a separate cluster and requires one
+successful named test before checking the balance with psql. The trial passed on
+Docker Desktop Engine 29.10.2 on amd64. With networking disabled this kernel exposes
+disabled tunnel devices and a bonding control alongside loopback. Before opening
+the socket, verify [interface flags](../crates/postgres-check/driver/src/isolation.rs)
+and require exactly one enabled loopback, no other enabled device and complete data.
+
+## Original disposable build
 
 Create a disposable library package named `depot-i0-driver-review` version 0.1.0,
 Rust edition 2024, with its own resolver 3 workspace, the [Depot lint tables](../Cargo.toml)
@@ -145,4 +170,4 @@ The arm64 binary was cross-built only. This experiment used role switching withi
 peer-authenticated sessions. It did not test separate login identities, a complete
 retry and replay algorithm, application migrations, a network endpoint, TLS, a
 connection pool, native arm64 execution or the final installation profiles. It makes
-no production driver selection. The harness and test images are disposable.
+no production driver selection. The test workspace remains separate. The containers are disposable.

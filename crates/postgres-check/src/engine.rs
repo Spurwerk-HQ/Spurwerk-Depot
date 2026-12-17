@@ -7,6 +7,7 @@ use std::env;
 use std::ffi::OsString;
 use std::process::Command;
 
+use super::driver::Driver;
 use super::{Trial, verified};
 
 const IMAGE: &str = include_str!("../postgres-image.txt");
@@ -25,7 +26,7 @@ impl Engine {
         ) {
             (Some("docker"), None) => Ok(Self::Docker),
             (Some("podman"), None) => Ok(Self::RootlessPodman),
-            _ => Err("usage: spwk-depot-postgres-check docker|podman".into()),
+            _ => Err("usage: spwk-depot-postgres-check docker|podman [--driver <test>]".into()),
         }
     }
 
@@ -66,7 +67,7 @@ impl Engine {
         Ok(())
     }
 
-    pub(super) fn launch(self) -> Trial<Command> {
+    pub(super) fn launch(self, driver: Option<&Driver>) -> Trial<Command> {
         let mut command = self.command();
         command.args([
             "run",
@@ -104,6 +105,9 @@ impl Engine {
             command.arg("--tmpfs").arg(format!(
                 "{path}:rw,noexec,nosuid,nodev,size={size},{owner},mode=0700"
             ));
+        }
+        if let Some(executable) = driver {
+            command.arg("--mount").arg(executable.mount());
         }
         let image = match self {
             Self::Docker => IMAGE.trim(),
@@ -162,7 +166,7 @@ mod tests {
     #[test]
     fn both_engines_keep_the_disposable_database_offline() {
         for engine in [Engine::Docker, Engine::RootlessPodman] {
-            let command = engine.launch().unwrap();
+            let command = engine.launch(None).unwrap();
             let arguments = command
                 .get_args()
                 .map(|arg| arg.to_str().unwrap())
@@ -209,7 +213,7 @@ mod tests {
             (Engine::Docker, "uid=999,gid=999"),
             (Engine::RootlessPodman, "U"),
         ] {
-            let cmd = engine.launch().unwrap();
+            let cmd = engine.launch(None).unwrap();
             let args = cmd
                 .get_args()
                 .map(|arg| arg.to_str().unwrap())

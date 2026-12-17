@@ -5,6 +5,7 @@
 
 use std::process::Command;
 
+use super::driver::Driver;
 use super::engine::Engine;
 use super::{Trial, verified};
 
@@ -23,9 +24,9 @@ pub(super) struct Cluster {
 }
 
 impl Cluster {
-    pub(super) fn start(engine: Engine) -> Trial<Self> {
+    pub(super) fn start(engine: Engine, driver: Option<&Driver>) -> Trial<Self> {
         engine.check_host()?;
-        let id = verified(engine.launch()?.output()?)?;
+        let id = verified(engine.launch(driver)?.output()?)?;
         if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err("expected a full container ID".into());
         }
@@ -48,13 +49,34 @@ impl Cluster {
         command
     }
 
+    pub(super) fn run_driver(&self, program: &str, test: &str) -> Trial<String> {
+        verified(
+            self.engine
+                .command()
+                .args([
+                    "exec",
+                    "--env=SPWK_I0_DISPOSABLE_DRIVER=1",
+                    &self.id,
+                    program,
+                    "--ignored",
+                    "--exact",
+                    test,
+                    "--test-threads=1",
+                    "--no-capture",
+                ])
+                .output()?,
+        )
+    }
+
     pub(super) fn initialise(&self) -> Trial {
         verified(
             self.command("initdb")
                 .args(["-D", DATA, "--auth-local=peer", "--auth-host=reject"])
                 .output()?,
         )?;
-        self.control(ServerAction::Start)
+        self.control(ServerAction::Start)?;
+        self.expect("postgres", "SHOW listen_addresses;", "")?;
+        self.expect("postgres", "SHOW server_version_num;", "190000")
     }
 
     pub(super) fn control(&self, action: ServerAction) -> Trial {

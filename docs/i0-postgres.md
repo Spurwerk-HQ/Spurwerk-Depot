@@ -33,6 +33,8 @@ Clear both cases of the [client proxy variables](https://docs.docker.com/engine/
 when creating the container. PostgreSQL accepts only Unix socket connections with peer authentication. No credentials
 are created. The harness stops only the new container by its full ID and the engine
 removes it. A five-minute lifetime also bounds abandoned runs.
+The separate [driver invocation](i0-driver.md#repeatable-driver-check) permits one
+read-only file mount for the test executable. The regular profiles run without it.
 
 ## Hosted platforms
 
