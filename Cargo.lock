@@ -172,6 +172,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-depot-media-study"
+version = "0.1.0"
+dependencies = [
+ "spwk-depot-units",
+]
+
+[[package]]
 name = "spwk-depot-preview-policy"
 version = "0.1.0"
 dependencies = [
