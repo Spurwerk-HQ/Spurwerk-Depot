@@ -42,6 +42,48 @@ has an [official image](https://hub.docker.com/_/postgres) for both targets. Mou
 storage at `/var/lib/postgresql`. Its default `PGDATA` is `/var/lib/postgresql/19/docker`.
 The external profile uses only the two Depot containers.
 
+## Worker limit experiment
+
+On 17 December 2026 two separate [probe](../crates/preview-probe/src/main.rs) runs
+tested the local Docker Desktop 4.103.0 Linux amd64 engine 29.10.2, kernel
+7.0.14-linuxkit with a private [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html).
+No media files or database were involved.
+
+1. With Rust 1.100.1 build the development binary using
+   `cargo build --locked --target x86_64-unknown-linux-musl -p spwk-depot-preview-probe`.
+   [Both musl targets](https://doc.rust-lang.org/rustc/platform-support.html) built using
+   the toolchain's rust-lld as Cargo's target linker on Windows x86-64. The arm64 target
+   was cross-built only.
+2. Use a fresh build context containing only the [Dockerfile](../crates/preview-probe/Dockerfile)
+   and the executable under the name `probe`. Build locally with networking disabled.
+   Run that image by ID with no mounts, the local engine, cleared proxy variables and
+   the following options. Never run the memory experiment in an application container.
+
+   ```text
+   --network=none --pull=never --read-only --cap-drop=ALL --security-opt=no-new-privileges
+   --user=65532:65532 --cgroupns=private --cpus=0.1 --memory=64m --memory-swap=64m --pids-limit=16
+   ```
+3. Pass `10000 100000 67108864 16` after the image ID. The first pair specifies
+   microseconds of CPU budget and period, followed by bytes and the task ceiling.
+   Reject a missing or different setting and any additional task. Check the kernel
+   counters before and after a 250 ms busy interval. The test recorded three additional
+   throttled periods and 257,225 µs of throttling. Memory usage at both samples was
+   2,240,512 bytes. Removing each of the three limits in turn caused exit 1 identifying
+   the missing control. Remove the swap setting with the memory limit.
+4. In a separate disposable container pass only `--memory-trial`. The probe requires the
+   exact settings above for CPU, memory and tasks, a private cgroup with one task and
+   [no swap](https://docs.docker.com/engine/containers/resource_constraints/).
+   Only then does it try to fill 72 MiB. Check the stopped container by ID with
+   [docker inspect](https://docs.docker.com/reference/cli/docker/inspect/) before removing
+   it. Require both `State.OOMKilled=true` and exit 137. A non-zero exit alone proves
+   nothing. Both matched with memory and combined memory plus swap set to 67,108,864
+   bytes. The engine stopped only the disposable test process.
+
+The experiment exercises CPU and memory enforcement on this host. It checks the
+configured task limit without exhausting it. The probe does not authorise a worker.
+The [admission policy](i0.md#preview-admission) also needs verified isolation,
+bounded staging space and exclusive job scheduling. Repeat after any platform change.
+
 ## Outstanding deployment checks
 
 Run all eight combinations of Linux amd64 and arm64, [Docker Engine 29.10.2](https://docs.docker.com/engine/release-notes/29/)

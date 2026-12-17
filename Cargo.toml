@@ -6,6 +6,7 @@ members = [
     "crates/media-study",
     "crates/postgres-check",
     "crates/preview-policy",
+    "crates/preview-probe",
     "crates/units",
     "crates/xtask",
 ]

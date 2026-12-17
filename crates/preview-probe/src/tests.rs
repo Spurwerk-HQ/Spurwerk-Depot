@@ -1,0 +1,178 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Synthetic cgroup v2 observations with no host access.
+
+use std::ffi::OsString;
+
+use spwk_depot_preview_policy::api::Bytes;
+
+use crate::ProbeResult;
+use crate::caps::Caps;
+use crate::probe;
+use crate::sample::Sample;
+
+const EXPECTED: Caps = probe::TRIAL;
+
+#[test]
+fn accepts_positive_decimal_caps_from_the_cli_and_kernel() {
+    let args = ["10000", "100000", "67108864", "16"].map(OsString::from);
+    assert_eq!(Caps::from_arguments(args.into_iter()).unwrap(), EXPECTED);
+    let caps = Caps::parse("10000 100000\n", "67108864\n", "16\n").unwrap();
+    assert_eq!(caps, EXPECTED);
+}
+
+#[test]
+fn rejects_partial_extra_or_invalid_arguments() {
+    for args in [
+        "10000 100000 67108864",
+        "10000 100000 67108864 16 extra",
+        "10000 0 67108864 16",
+        "10000 100000 max 16",
+    ] {
+        assert!(Caps::from_arguments(args.split_whitespace().map(OsString::from)).is_err());
+    }
+}
+
+#[test]
+fn rejects_unlimited_zero_malformed_and_overflowing_controls() {
+    for cpu in ["max 100000", "0 100000", "1 0", "1", "1 2 3", "-1 100000"] {
+        assert!(Caps::parse(cpu, "1", "1").is_err(), "{cpu}");
+    }
+    for value in ["max", "", "0", "1 2", "+1", "18446744073709551616"] {
+        assert!(Caps::parse("1 2", value, "1").is_err(), "{value}");
+        assert!(Caps::parse("1 2", "1", value).is_err(), "{value}");
+    }
+}
+
+const CPU_BEFORE: &str = "usage_usec 100\nnr_throttled 3\nthrottled_usec 500\n";
+
+fn fixture(name: &str) -> ProbeResult<String> {
+    let value = match name {
+        "/proc/self/cgroup" => "0::/\n",
+        "/sys/fs/cgroup/cpu.max" => "10000 100000\n",
+        "/sys/fs/cgroup/memory.max" => "67108864\n",
+        "/sys/fs/cgroup/pids.max" => "16\n",
+        "/sys/fs/cgroup/pids.current" => "1\n",
+        "/sys/fs/cgroup/memory.current" => "32768\n",
+        "/sys/fs/cgroup/cpu.stat" => CPU_BEFORE,
+        _ => return Err("unrecognised kernel file".into()),
+    };
+    Ok(value.to_owned())
+}
+
+fn with_override(name: &str, value: &str) -> ProbeResult<Sample> {
+    Sample::capture(EXPECTED, |file| {
+        if file == name {
+            Ok(value.to_owned())
+        } else {
+            fixture(file)
+        }
+    })
+}
+
+#[test]
+fn rejects_missing_mismatched_and_shared_evidence() {
+    for (name, value) in [
+        ("/proc/self/cgroup", "0::/other"),
+        ("/sys/fs/cgroup/cpu.max", "20000 100000"),
+        ("/sys/fs/cgroup/memory.max", "33554432"),
+        ("/sys/fs/cgroup/pids.max", "32"),
+        ("/sys/fs/cgroup/pids.current", "2"),
+        ("/sys/fs/cgroup/memory.current", "67108865"),
+    ] {
+        assert!(with_override(name, value).is_err(), "{name}");
+        let result = Sample::capture(EXPECTED, |file| {
+            if file == name {
+                Err("missing file".into())
+            } else {
+                fixture(file)
+            }
+        });
+        assert!(result.is_err(), "{name}");
+    }
+}
+
+#[test]
+fn requires_distinct_complete_cpu_counters() {
+    for value in [
+        "",
+        "nr_throttled 1",
+        "nr_throttled 0\nthrottled_usec invalid",
+        "nr_throttled 0 1\nthrottled_usec 2",
+        "nr_throttled 0\nnr_throttled 1\nthrottled_usec 1",
+    ] {
+        assert!(with_override("/sys/fs/cgroup/cpu.stat", value).is_err());
+    }
+}
+
+#[test]
+fn reports_only_new_throttling_and_rejects_stale_or_reset_counters() {
+    let before = Sample::capture(EXPECTED, fixture).unwrap();
+    let after = |stats| with_override("/sys/fs/cgroup/cpu.stat", stats).unwrap();
+    for counters in [
+        CPU_BEFORE,
+        "nr_throttled 4\nthrottled_usec 500",
+        "nr_throttled 1\nthrottled_usec 900",
+        "nr_throttled 4\nthrottled_usec 1",
+    ] {
+        assert!(after(counters).since(before).is_err(), "{counters}");
+    }
+    let sample = after("nr_throttled 5\nthrottled_usec 701");
+    assert_eq!(sample.memory, Bytes(32_768));
+    let delta = sample.since(before).unwrap();
+    assert_eq!(delta.periods, 2);
+    assert_eq!(delta.duration.as_micros(), 201);
+}
+
+#[test]
+fn bounds_kernel_reads_and_rejects_invalid_text() {
+    let bytes = vec![b'0'; 4_096];
+    assert!(probe::bounded(bytes.as_slice()).is_ok());
+    let oversized = vec![b'0'; 4_097];
+    assert!(probe::bounded(oversized.as_slice()).is_err());
+    assert!(probe::bounded([0xff].as_slice()).is_err());
+}
+
+#[test]
+fn only_successful_samples_emit_evidence_and_explain_its_limits() {
+    let before = Sample::capture(EXPECTED, fixture).unwrap();
+    let mut report = Vec::new();
+    assert!(probe::report(&mut report, EXPECTED, before, before).is_err());
+    assert_eq!(report, b"");
+    let stats = "nr_throttled 4\nthrottled_usec 701";
+    let after = with_override("/sys/fs/cgroup/cpu.stat", stats).unwrap();
+    probe::report(&mut report, EXPECTED, before, after).unwrap();
+    let output = String::from_utf8(report).unwrap();
+    assert!(output.contains("nr_throttled_delta=1 throttled_usec_delta=201"));
+    assert!(output.contains("memory.max=67108864"));
+    assert!(output.contains("memory.current_before=32768 memory.current_after=32768"));
+    assert!(output.contains("memory enforcement unverified"));
+    assert!(output.contains("worker admission not evaluated"));
+}
+
+#[test]
+fn memory_trial_requires_the_fixed_private_disposable_container() {
+    let read = |file: &str| match file {
+        "/sys/fs/cgroup/memory.swap.max" => Ok("0\n".to_owned()),
+        _ => fixture(file),
+    };
+    assert!(probe::verify_trial(read).is_ok());
+    for (name, value) in [
+        ("/proc/self/cgroup", "0::/shared"),
+        ("/sys/fs/cgroup/memory.max", "134217728"),
+        ("/sys/fs/cgroup/memory.swap.max", "max"),
+        ("/sys/fs/cgroup/memory.swap.max", "4096"),
+        ("/sys/fs/cgroup/pids.current", "2"),
+    ] {
+        let result = probe::verify_trial(|file| {
+            if file == name {
+                Ok(value.to_owned())
+            } else {
+                read(file)
+            }
+        });
+        assert!(result.is_err(), "{name}");
+    }
+    assert!(probe::verify_trial(fixture).is_err());
+}

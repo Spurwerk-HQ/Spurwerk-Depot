@@ -190,6 +190,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-depot-preview-probe"
+version = "0.1.0"
+dependencies = [
+ "spwk-depot-preview-policy",
+]
+
+[[package]]
 name = "spwk-depot-units"
 version = "0.1.0"
 
