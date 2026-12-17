@@ -12,21 +12,24 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+defaults:
+  run:
+    shell: pwsh
+
 jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    defaults:
-      run:
-        shell: pwsh
     steps:
-      - name: Check out the full history
+      - &depot-checkout
+        name: Check out the full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Verify the Git object format
+      - &verify-format
+        name: Verify the Git object format
         run: |
           $format = git rev-parse --show-object-format=storage
           if ($LASTEXITCODE -ne 0 -or $format -cne 'sha256') {
@@ -131,7 +134,8 @@ jobs:
       - name: Audit GitHub Actions offline
         run: zizmor --offline --strict-collection .
 
-      - name: Install the project toolchain
+      - &install-toolchain
+        name: Install the project toolchain
         run: rustup toolchain install --no-self-update
 
       - name: Check the workspace
@@ -176,3 +180,29 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL image unavailable.' }
           cargo run --locked --offline -p spwk-depot-postgres-check -- docker
           if ($LASTEXITCODE -ne 0) { throw 'Isolated PostgreSQL trial failed.' }
+
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - *depot-checkout
+      - *verify-format
+      - *install-toolchain
+
+      - name: Verify the native Linux arm64 host
+        run: |
+          $machine = uname -m
+          if ($LASTEXITCODE -ne 0 -or $env:RUNNER_ARCH -cne 'ARM64' -or $machine -cne 'aarch64') {
+            throw 'Expected an arm64 runner and kernel.'
+          }
+          $compiler = rustc -vV
+          if ($LASTEXITCODE -ne 0 -or $compiler -cnotcontains 'host: aarch64-unknown-linux-gnu') {
+            throw 'Expected native Linux arm64 Rust.'
+          }
+          Write-Output $compiler
+
+      - name: Lint native arm64 targets
+        run: cargo clippy --locked --workspace --all-targets --target aarch64-unknown-linux-gnu -- -D warnings
+
+      - name: Run native arm64 workspace tests
+        run: cargo test --locked --workspace --target aarch64-unknown-linux-gnu

@@ -34,6 +34,24 @@ label. [rustup](https://rust-lang.github.io/rustup/overrides.html) installs the
 `wasm32-unknown-unknown` before running the [locked alias](../.cargo/config.toml).
 [ADR-0004](adr/0004-i0-toolchain.md) limits Rust 1.100.1 to I0 development and tests.
 
+## Native Linux arm64
+
+The `arm64` job uses `ubuntu-24.04-arm`. On 17 December 2026 GitHub listed that
+[standard runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+for public and private repositories. Its
+[20261207.207.1 inventory](https://github.com/actions/runner-images/blob/45e98672e23dd58f9289702990981faf4cf9ecb9/images/ubuntu/Ubuntu2404-Arm64-Readme.md)
+lists Git 2.56.1, PowerShell 7.6.10 and rustup 1.29.3. The label is recognised by
+[actionlint 1.7.12](https://github.com/rhysd/actionlint/blob/v1.7.12/docs/checks.md).
+
+Both jobs share the pinned checkout, Git object format check and toolchain installation
+via [YAML aliases](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#yaml-anchors-and-aliases).
+Require an ARM64 [runner](https://docs.github.com/en/actions/reference/workflows-and-actions/variables),
+an `aarch64` kernel and the native `aarch64-unknown-linux-gnu` rustc host. Run Clippy on all
+targets with warnings denied and [execute the workspace tests](https://doc.rust-lang.org/cargo/commands/cargo-test.html)
+for that explicit target using the committed lockfile. The existing `check` job retains the
+full x86-64 checks and the PostgreSQL container trial. The arm64 job uses no container
+engine. Record the first hosted result separately from the Windows cross-build evidence.
+
 ## Hosted evidence
 
 [Check Depot on f380c5b](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50040567695)
@@ -94,6 +112,7 @@ keep their original rules.
 ## Outstanding evidence
 - Verify GitHub secret scanning with the owner. Demonstrate a separate minimum-version
   build once the project's stable pin exceeds its floor.
-- Track isolated daily update checks, independent builds, release signatures, SBOM and
+- Confirm [daily scheduling](i0-updates.md) on main. Track independent builds beyond the
+  [debug experiment](i0-reproducibility.md), release signatures, SBOM and
   remaining [BUILD-01–04 evidence](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
   separately. This workflow grants no release or deployment authority.
