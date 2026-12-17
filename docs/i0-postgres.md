@@ -120,7 +120,9 @@ The initial test rejected the missing schema. The following cases passed after m
 | T11 snapshot | While an [exported snapshot](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION) remains open, another session changes stock and an attachment reference. [pg_dump](https://www.postgresql.org/docs/19/app-pgdump.html) imports that snapshot. A [single-transaction restore](https://www.postgresql.org/docs/19/app-pgrestore.html) to another database has version 1, all twelve straights free, one event and the original reference. The live database has the updated reference. |
 
 The SQL is a disposable fixture. Role switches exercise privileges inside the test session.
-Replaying a full saved response, acknowledgement loss, membership enforcement, separate authenticated connections, the Rust driver,
+The [isolated Rust client trial](i0-driver.md) checks two transactions and their
+failure outcomes on amd64. Replaying a full saved response, acknowledgement loss,
+membership enforcement, separate authenticated connections, production driver selection,
 TLS, external PostgreSQL, realistic original sizes, encryption and clean-host recovery
 remain open. The retry ceiling of two is specific to these tests. No deployed schema
 or compatibility promise is created here.
