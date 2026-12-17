@@ -49,8 +49,8 @@ Require an ARM64 [runner](https://docs.github.com/en/actions/reference/workflows
 an `aarch64` kernel and the native `aarch64-unknown-linux-gnu` rustc host. Run Clippy on all
 targets with warnings denied and [execute the workspace tests](https://doc.rust-lang.org/cargo/commands/cargo-test.html)
 for that explicit target using the committed lockfile. The existing `check` job retains the
-full x86-64 checks and the PostgreSQL container trial. The arm64 job uses no container
-engine. Record the first hosted result separately from the Windows cross-build evidence.
+full x86-64 checks and the PostgreSQL container trial. Both jobs exercise single-binary images.
+Record the first hosted result separately from the Windows cross-build evidence.
 
 ## Hosted evidence
 
@@ -89,6 +89,27 @@ PostgreSQL compatibility runs on the hosted runner. No build, release or deploym
 relies on it as a reference engine. Check the version before the pull. Block unreviewed
 versions. Recheck the upstream release and repeat the trial on change. Remove the
 exception when the runner moves to the reference version or I0 ends, whichever is first.
+
+## Hosted container approval
+
+On 17 December 2026 @greluc extended the hosted I0 compatibility scope to the gallery,
+preview probe and separately approved synthetic JPEG XL tests with preinstalled Docker
+28.0.4 on Linux amd64 and arm64. Rootless Podman 4.9.3 on those GitHub runners is also
+approved for additional isolated I0 compatibility tests. These limited BUILD-01 exceptions
+allow no system changes, privileged containers or worker networking. Recheck each engine
+before use. Review runner changes and repeat the trial on change. Retire each exception
+when the runner moves to the reference version or I0 ends, whichever comes first.
+Reference and deployment versions remain in the [container plan](i0-containers.md#outstanding-deployment-checks).
+
+The [amd64 inventory](https://github.com/actions/runner-images/blob/869a8c5bac4db14fb1aa56a3a3aa28db5b23e253/images/ubuntu/Ubuntu2404-Readme.md)
+and [arm64 inventory](https://github.com/actions/runner-images/blob/45e98672e23dd58f9289702990981faf4cf9ecb9/images/ubuntu/Ubuntu2404-Arm64-Readme.md)
+list both versions. The [arm64 rollout candidate 20261213.212.1](https://github.com/actions/runner-images/blob/d5dc013e438e1d1ab1aea0b28888875be066469c/images/ubuntu/Ubuntu2404-Arm64-Readme.md)
+also lists both, with PowerShell 7.6.11. GitHub marked that image as a pre-release on
+the review date. Record the actual runner and engine versions for the
+[single-binary checks](i0-containers.md#native-hosted-compatibility-trials).
+The compatibility checks do not install engines or pull runtime images. The PostgreSQL
+trial retains its separate approved pull. JPEG XL tool admission remains subject to
+[its own checks](i0-jxl.md#verified-inputs).
 
 ## Negative checks
 

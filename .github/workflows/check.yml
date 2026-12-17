@@ -163,6 +163,96 @@ jobs:
             Write-Output "The workspace checks use the minimum Rust version $minimum."
           }
 
+      - &prepare-scratch
+        name: Check Docker and build the native scratch executables
+        run: |
+          $version = docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}'
+          if ($LASTEXITCODE -ne 0) { throw 'Local Docker engine unavailable.' }
+          if ($version -cnotin @('29.10.2', '28.0.4')) {
+            throw 'Review the hosted Docker version and rerun compatibility checks.'
+          }
+          Write-Output "Docker compatibility target: $version"
+          $machine = uname -m
+          if ($LASTEXITCODE -ne 0 -or
+              (@{ X64 = 'x86_64'; ARM64 = 'aarch64' })[$env:RUNNER_ARCH] -cne $machine) {
+            throw 'Expected a native Linux target.'
+          }
+          $target = "$machine-unknown-linux-musl"
+          rustup target add $target
+          if ($LASTEXITCODE -ne 0) { throw 'Pinned musl target unavailable.' }
+          foreach ($part in 'gallery', 'preview-probe') {
+            $binary = "spwk-depot-$part"
+            cargo build --locked --offline --target $target -p $binary
+            if ($LASTEXITCODE -ne 0) { throw "Cannot build $binary." }
+            tar -cf "$env:RUNNER_TEMP/$part.tar" --mode=0555 --owner=0 --group=0 -C "target/$target/debug" $binary
+            if ($LASTEXITCODE -ne 0) { throw "Cannot stage $binary." }
+          }
+
+      - &check-scratch
+        name: Test isolated rendering and worker limits on Docker and rootless Podman
+        run: |
+          function Test-DepotImage($Engine, $Connection, $Part) {
+            $archive = Join-Path $env:RUNNER_TEMP "$Part.tar"
+            $id = & $Engine $Connection import --change 'USER 65532:65532' $archive
+            if ($LASTEXITCODE -ne 0 -or @($id).Count -ne 1 -or $id -cnotmatch '^(sha256:)?[0-9a-f]{64}$') {
+              throw "Cannot import the local $Part image on $Engine."
+            }
+            try {
+              $limits = @('--rm', '--network=none', '--pull=never', '--read-only', '--cap-drop=ALL',
+                '--security-opt=no-new-privileges', '--user=65532:65532', '--cgroupns=private',
+                '--cpus=0.1', '--memory=64m', '--memory-swap=64m', '--pids-limit=16')
+              if ($Engine -ceq 'podman') {
+                $limits += '--read-only-tmpfs=false', '--http-proxy=false'
+              } else {
+                foreach ($proxy in 'HTTP_PROXY','HTTPS_PROXY','FTP_PROXY','ALL_PROXY','NO_PROXY') {
+                  $limits += "--env=$proxy=", "--env=$($proxy.ToLowerInvariant())="
+                }
+              }
+              $binary = "/spwk-depot-$Part"
+              if ($Part -ceq 'gallery') {
+                $page = & $Engine $Connection run @limits $id $binary --render de-DE-fitted.html
+                if ($LASTEXITCODE -ne 0 -or !($page -cmatch 'H0-001') -or ($page -cmatch 'H0-002')) {
+                  throw "$Engine failed the gallery filter."
+                }
+                return
+              }
+              $expected = @('10000', '100000', '67108864', '16')
+              & $Engine $Connection run @limits $id $binary @expected
+              if ($LASTEXITCODE -ne 0) { throw "$Engine worker limits unverified. Keep previews disabled." }
+              $omissions = @{ 'cpu.max' = '^--cpus='; 'memory.max' = '^--memory'; 'pids.max' = '^--pids-limit=' }
+              foreach ($field in $omissions.Keys) {
+                $options = $limits -cnotmatch $omissions[$field]
+                if ($field -ceq 'pids.max') { $options += '--pids-limit=-1' }
+                $log = & $Engine $Connection run @options $id $binary @expected 2>&1
+                if ($LASTEXITCODE -ne 1 -or !($log -join ' ').Contains("$field requires a finite positive value")) {
+                  throw "Expected $Engine to report missing $field."
+                }
+                Write-Output "Verified $Engine refusal without $field."
+              }
+            } finally {
+              & $Engine $Connection rmi --no-prune $id
+              if ($LASTEXITCODE -ne 0) { throw "Cannot remove the $Engine test image." }
+            }
+          }
+
+          foreach ($part in 'gallery', 'preview-probe') {
+            Test-DepotImage docker '--host=unix:///var/run/docker.sock' $part
+          }
+          if (!(Get-Command podman -CommandType Application -ErrorAction SilentlyContinue)) {
+            Write-Warning 'Podman unavailable on this runner. Rootless support remains unverified.'
+            return
+          }
+          $version = podman --remote=false version --format '{{.Client.Version}}'
+          if ($LASTEXITCODE -ne 0 -or $version -cnotin @('6.2.1', '4.9.3')) {
+            throw 'Review the hosted Podman version before use.'
+          }
+          $rootless = podman --remote=false info --format '{{.Host.Security.Rootless}}'
+          if ($LASTEXITCODE -ne 0 -or $rootless -cne 'true') { throw 'Expected rootless Podman.' }
+          Write-Output "Rootless Podman compatibility target: $version"
+          foreach ($part in 'gallery', 'preview-probe') {
+            Test-DepotImage podman '--remote=false' $part
+          }
+
       - name: Exercise PostgreSQL claims and snapshot recovery without networking
         run: |
           $image = (Get-Content crates/postgres-check/postgres-image.txt -Raw).Trim()
@@ -170,12 +260,6 @@ jobs:
             throw 'Expected the approved PostgreSQL image with a full digest.'
           }
           $engine = 'unix:///var/run/docker.sock'
-          $version = docker --host $engine version --format '{{.Server.Version}}'
-          if ($LASTEXITCODE -ne 0) { throw 'Local Docker engine unavailable.' }
-          if ($version -cnotin @('29.10.2', '28.0.4')) {
-            throw 'Review the hosted Docker version and rerun compatibility checks.'
-          }
-          Write-Output "PostgreSQL compatibility target: Docker $version"
           docker --host $engine pull --quiet $image
           if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL image unavailable.' }
           cargo run --locked --offline -p spwk-depot-postgres-check -- docker
@@ -206,3 +290,6 @@ jobs:
 
       - name: Run native arm64 workspace tests
         run: cargo test --locked --workspace --target aarch64-unknown-linux-gnu
+
+      - *prepare-scratch
+      - *check-scratch

@@ -53,7 +53,7 @@ No media files or database were involved.
    `cargo build --locked --target x86_64-unknown-linux-musl -p spwk-depot-preview-probe`.
    [Both musl targets](https://doc.rust-lang.org/rustc/platform-support.html) built using
    the toolchain's rust-lld as Cargo's target linker on Windows x86-64. The arm64 target
-   was cross-built only.
+   was cross-built only in that experiment.
 2. Use a fresh build context containing only the [Dockerfile](../crates/preview-probe/Dockerfile)
    and the executable under the name `probe`. Build locally with networking disabled.
    Run that image by ID with no mounts, the local engine, cleared proxy variables and
@@ -83,6 +83,67 @@ The experiment exercises CPU and memory enforcement on this host. It checks the
 configured task limit without exhausting it. The probe does not authorise a worker.
 The [admission policy](i0.md#preview-admission) also needs verified isolation,
 bounded staging space and exclusive job scheduling. Repeat after any platform change.
+
+## Single-binary scratch trials
+
+On 17 December 2026 the same local Docker engine ran the [offline gallery](../crates/gallery/src/main.rs)
+and [cgroup probe](../crates/preview-probe/src/main.rs) from commit `6e99f88`. They exercise
+the HTML renderer and worker limits respectively. Neither is a deployable service.
+
+1. Extract the tracked workspace. With Rust 1.100.1, the [isolated build settings](i0-reproducibility.md#procedure)
+   and locally cached crates checked against the lockfile, build each package separately
+   with `cargo build --locked --offline --target <target> -p <package>`. Use
+   `spwk-depot-gallery` and `spwk-depot-preview-probe` on both musl targets.
+2. Put just one executable, mode `0555`, in each root filesystem tar. Use a
+   [local image import](https://docs.docker.com/reference/cli/docker/image/import/)
+   with the matching Linux platform and user `65532:65532`. Verify one layer, user and
+   architecture. Run by image ID with the [worker trial flags](#worker-limit-experiment).
+   Use the same synthetic limits for the gallery. Remove only the new containers and images.
+3. Render all six English and German pages separately with `--render <page>`. Compare the
+   full output bytes and SHA-256 across architectures. Check the locale, fitted-drive filter
+   and 208 mm article and 212 mm individual coupling lengths.
+
+| Linux target | Execution | Gallery binary bytes | Probe binary bytes | Probe result |
+|---|---|---:|---:|---|
+| amd64 | Native | 10,067,304 | 5,370,864 | Three throttled periods and 257,465 µs of throttling |
+| arm64 | [Emulated](https://docs.docker.com/build/building/multi-platform/) on amd64 | 10,058,912 | 5,554,944 | Exit 1 at the single-task check. No throttling result. |
+
+All six pairs of HTML responses matched byte for byte. On each platform a separate
+gallery container had zero user mounts, networking disabled, all capabilities dropped,
+privilege escalation disabled and a read-only root. Writing a gallery directory at the
+root failed with `EROFS`. Omitting the CPU, memory or process cap separately produced
+six refusals identifying the missing bound. The emulated run provided no native arm64
+worker evidence. The single-task condition stays mandatory.
+
+The approved [PostgreSQL stock and snapshot test](i0-postgres.md) passed again using the
+cached amd64 image. Its arm64 variant, Distroless and DHI were absent locally. No image
+was pulled. No Podman command or Podman WSL machine was available on the test host.
+
+## Native hosted compatibility trials
+
+On 17 December 2026 @greluc approved the additional isolated I0 checks described in
+[hosted CI](i0-ci.md#hosted-container-approval). Use the existing GitHub Linux runners
+for amd64 and arm64. Never change host configuration or elevate permissions for these
+checks. The [workflow](../.github/workflows/check.yml) installs only the corresponding
+[musl target](https://rust-lang.github.io/rustup/cross-compilation.html) for the pinned
+toolchain in this step. It builds each probe offline and imports one local binary per
+image. No registry access or engine socket mount is needed.
+
+Verify a filtered gallery response and a successful CPU throttling sample. A probe that
+cannot observe its limits must fail with a diagnostic. In particular, rootless Podman
+needs delegated cgroup v2 controllers. Keep its temporary filesystem mounts and proxy
+forwarding disabled using the [Podman run options](https://docs.podman.io/en/v4.9.3/markdown/podman-run.1.html).
+Record any missing host support separately. A failed or unavailable check supplies no
+evidence of enforcement. Neither this trial nor an emulated run qualifies a production
+image or replaces the separate memory enforcement test.
+
+The CI function passed on the local amd64 Docker engine with the staged gallery and
+probe binaries. Each missing limit had to return status 1 and name the corresponding
+control. An engine error cannot satisfy this check. Set `--pids-limit=-1` for the
+[missing process cap](https://docs.podman.io/en/v4.9.3/markdown/podman-run.1.html#pids-limitlimit)
+to avoid a finite engine default. If Podman is absent the workflow reports the missing
+coverage. If present, an unexpected version, failed rootless check or missing control
+fails the trial. Native hosted results remain outstanding.
 
 ## Outstanding deployment checks
 
