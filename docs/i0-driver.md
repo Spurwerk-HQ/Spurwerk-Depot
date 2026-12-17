@@ -1,6 +1,6 @@
 # I0 PostgreSQL driver trial
 
-> **Doc type:** Living reference — isolated amd64 check complete. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — isolated native Linux checks complete. Last reviewed: 2026-12-17.
 
 [PostgreSQL test tools](i0.md#postgresql-test-tools) · [Database trials](i0-postgres.md) ·
 [BUILD-01–04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
@@ -166,8 +166,18 @@ The test used parameterised statements, typed row reads and the driver's
 | Runtime privileges | Creating a table in the protected schema failed with `42501`. The session remained usable. |
 | Independent confirmation | psql read five remaining, two movements totalling seven and exactly operation IDs 1 and 2. |
 
-The arm64 binary was cross-built only. This experiment used role switching within
-peer-authenticated sessions. It did not test separate login identities, a complete
+The initial arm64 binary was cross-built only.
+
+## Native Linux execution
+
+On 17 December 2026 [Check Depot at 7424453](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50076233750)
+ran the locked test on native Ubuntu 24.04 amd64 (20261129.29.1) and arm64
+(20261213.212.1). On each architecture Docker 28.0.4 and rootless Podman 4.9.3
+each passed the named transaction test and independent psql assertion for
+`5|2|7|1,2` in a fresh container. Both hosts passed 142 tests including the seven
+host guards. The two regular database profiles ran separately on all four pairs.
+
+Both the initial and hosted experiments used role switching within
+peer-authenticated sessions. They did not test separate login identities, a complete
 retry and replay algorithm, application migrations, a network endpoint, TLS, a
-connection pool, native arm64 execution or the final installation profiles. It makes
-no production driver selection. The test workspace remains separate. The containers are disposable.
+connection pool or the final installation profiles. No production driver is selected. The test workspace remains separate. The containers are disposable.

@@ -123,7 +123,7 @@ The initial test rejected the missing schema. The following cases passed after m
 
 The SQL is a disposable fixture. Role switches exercise privileges inside the test session.
 The [isolated Rust client trial](i0-driver.md) checks two transactions and their
-failure outcomes on amd64. Replaying a full saved response, acknowledgement loss,
+failure outcomes on [both native Linux targets](i0-driver.md#native-linux-execution). Replaying a full saved response, acknowledgement loss,
 membership enforcement, separate authenticated connections, production driver selection,
 TLS, external PostgreSQL, realistic original sizes, encryption and clean-host recovery
 remain open. The retry ceiling of two is specific to these tests. No deployed schema
