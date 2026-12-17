@@ -5,8 +5,6 @@
 
 use std::env;
 use std::error::Error;
-use std::fs;
-use std::io;
 
 use tokio::net::UnixStream;
 use tokio::runtime::Builder;
@@ -31,27 +29,10 @@ const SECOND_QUANTITY: i32 = 3;
 const MOVE: &str = "UPDATE depot.lot SET quantity = quantity - $1
     WHERE article = 1 AND quantity >= $1 RETURNING quantity";
 
-fn network_entry(entry: io::Result<fs::DirEntry>) -> io::Result<isolation::NetworkEntry> {
-    let entry = entry?;
-    let kind = entry.file_type()?;
-    if kind.is_file() {
-        return isolation::regular_file(&entry.file_name());
-    }
-    if !kind.is_symlink() && !kind.is_dir() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "unexpected sysfs network entry",
-        ));
-    }
-    isolation::interface(&fs::read_to_string(entry.path().join("flags"))?)
-}
-
 #[test]
 #[ignore = "Requires the disposable I0 PostgreSQL cluster with no networking."]
 fn peer_transactions() -> Trial<()> {
-    isolation::require_consent(env::var_os("SPWK_I0_DISPOSABLE_DRIVER").as_deref())?;
-    let interfaces = fs::read_dir("/sys/class/net")?;
-    isolation::require_loopback(interfaces.map(network_entry))?;
+    isolation::require_namespace(env::var_os("SPWK_I0_DISPOSABLE_DRIVER").as_deref())?;
     Builder::new_current_thread()
         .enable_io()
         .build()?

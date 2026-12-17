@@ -4,6 +4,7 @@
 //! Require explicit consent and a loopback-only network namespace before connecting.
 
 use std::ffi::OsStr;
+use std::fs;
 use std::io;
 
 pub(super) fn require_consent(value: Option<&OsStr>) -> io::Result<()> {
@@ -88,10 +89,31 @@ pub(super) fn require_loopback(
     Ok(())
 }
 
+fn network_entry(entry: io::Result<fs::DirEntry>) -> io::Result<NetworkEntry> {
+    let entry = entry?;
+    let kind = entry.file_type()?;
+    if kind.is_file() {
+        return regular_file(&entry.file_name());
+    }
+    if !kind.is_symlink() && !kind.is_dir() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "unexpected sysfs network entry",
+        ));
+    }
+    interface(&fs::read_to_string(entry.path().join("flags"))?)
+}
+
+pub(super) fn require_namespace(consent: Option<&OsStr>) -> io::Result<()> {
+    require_consent(consent)?;
+    let interfaces = fs::read_dir("/sys/class/net")?;
+    require_loopback(interfaces.map(network_entry))
+}
+
 #[test]
 fn rejects_missing_or_inexact_consent() {
     for value in [None, Some(""), Some("0"), Some("true"), Some("1 ")] {
-        assert!(require_consent(value.map(OsStr::new)).is_err());
+        assert!(require_namespace(value.map(OsStr::new)).is_err());
     }
     assert!(require_consent(Some(OsStr::new("1"))).is_ok());
 }

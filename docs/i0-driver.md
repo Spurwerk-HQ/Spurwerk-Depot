@@ -5,6 +5,10 @@
 [PostgreSQL test tools](i0.md#postgresql-test-tools) · [Database trials](i0-postgres.md) ·
 [BUILD-01–04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
 
+The [driver guard](../crates/postgres-check/driver/src/isolation.rs) checks
+consent before reading the Linux network namespace. The only active
+interface must be loopback. Apply the same guard to both Rust trials.
+
 ## Native compiler inventory
 
 The [native checks](../.github/workflows/check.yml) report the installed native
