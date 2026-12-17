@@ -80,6 +80,25 @@ output pixels matched. The striped run again refused the 200 MP control.
 The observed difference was 7,839,744 peak bytes. Both cases used the
 same pixel dimensions. Only the hosted tests run the independent supervisor.
 
+### Native textured results
+
+On 17 December 2026 both hosted runners at `7fd0225` passed the
+[host deadline control](i0-ci.md#host-deadline-check) and both image cases.
+Each reproduced the 4,288,275-byte JPEG and verified all 120,000 preview
+pixels. The stripe controls rejected the 200 MP allocation. Each container
+had 0.1 CPU and 64 MiB with no swap.
+
+| Native runner | Scene | Elapsed µs | CPU µs | Peak bytes |
+|---|---|---:|---:|---:|
+| [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50131052800/job/154578166390) | Textured | 29,488,030 | 2,966,411 | 46,080,000 |
+| amd64 | Stripes with refusal | 15,291,007 | 1,548,746 | 38,330,368 |
+| [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50131052800/job/154578167110) | Textured | 32,687,470 | 3,286,890 | 45,916,160 |
+| arm64 | Stripes with refusal | 21,004,124 | 2,118,880 | 37,834,752 |
+
+The textured case peaked 7,749,632 bytes higher on amd64 and 8,081,408
+bytes higher on arm64. These are individual debug runs including generation
+and verification. Use representative inputs before sizing a deployed worker.
+
 ## Build evidence
 
 On 17 December 2026 the 35 local registry archives matched the reviewed

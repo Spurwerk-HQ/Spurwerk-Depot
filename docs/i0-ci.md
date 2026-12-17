@@ -250,6 +250,13 @@ successful removal and the expected marker. An early crash or an ordinary
 late result fails this control. This CI check assumes a responsive engine.
 It does not authorise the service to mount the engine socket.
 
+On 17 December 2026 [both native jobs](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50131052800)
+at `7fd0225` confirmed readiness, termination with exit 137 without a memory
+kill and removal of the stalled worker. Both completed the [textured and
+striped cases](i0-raster-memory.md#native-textured-results). The three-second
+control exercises the supervisor. The [I0 preview budget](i0.md#first-preview-budget)
+remains 120 seconds per job, including the final publication check.
+
 ### Preview resource measurements
 
 Corrected 2026-12-17. The first hosted runs used separate runners for the

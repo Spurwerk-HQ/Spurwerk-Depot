@@ -47,12 +47,17 @@ impl DecodeLimits {
     ///
     /// Rejects any zero ceiling.
     pub fn start(self) -> Result<DecodeJob, DecodeRefusal> {
+        self.start_for(Selection::Batch)
+    }
+
+    fn start_for(self, selection: Selection) -> Result<DecodeJob, DecodeRefusal> {
         if self.frames.0 == 0 || self.pages.0 == 0 || self.decoded.0 == 0 || self.timeout.is_zero()
         {
             return Err(DecodeRefusal::InvalidLimits);
         }
         Ok(DecodeJob {
             limits: self,
+            selection,
             usage: Usage::default(),
             elapsed: Duration::ZERO,
         })
@@ -70,15 +75,38 @@ pub struct Usage {
     pub decoded: Bytes,
 }
 
+#[derive(Debug)]
+enum Selection {
+    Batch,
+    FirstSurface,
+}
+
 /// An active pass whose budget is consumed on refusal.
 #[derive(Debug)]
 pub struct DecodeJob {
     limits: DecodeLimits,
+    selection: Selection,
     usage: Usage,
     elapsed: Duration,
 }
 
 impl DecodeJob {
+    /// Opens a preview budget for the first frame or the first image page.
+    /// The decoder supplies its byte ceiling before reserving any output.
+    ///
+    /// # Errors
+    ///
+    /// Rejects a zero byte ceiling.
+    pub fn first_preview(decoded: Bytes) -> Result<Self, DecodeRefusal> {
+        DecodeLimits {
+            frames: Frames(1),
+            pages: Pages(1),
+            decoded,
+            timeout: Duration::from_secs(120),
+        }
+        .start_for(Selection::FirstSurface)
+    }
+
     /// Charges a complete surface before allocation using elapsed time since job start.
     ///
     /// # Errors
@@ -86,6 +114,9 @@ impl DecodeJob {
     /// Rejects an empty surface, expired or regressing time, or any exceeded ceiling.
     pub fn reserve(mut self, surface: Surface, elapsed: Duration) -> Result<Self, DecodeRefusal> {
         self.check_time(elapsed)?;
+        if matches!(self.selection, Selection::FirstSurface) && self.usage.decoded.0 != 0 {
+            return Err(DecodeRefusal::AdditionalSurface);
+        }
         let bytes = match surface {
             Surface::Frame(size) => {
                 if self.usage.frames >= self.limits.frames {
@@ -145,6 +176,8 @@ pub enum DecodeRefusal {
     InvalidLimits,
     /// A surface or the entire pass is empty.
     Empty,
+    /// A preview has already reserved its only frame or page.
+    AdditionalSurface,
     /// Too many frames.
     Frames,
     /// Too many pages.
@@ -162,6 +195,7 @@ impl fmt::Display for DecodeRefusal {
         f.write_str(match self {
             Self::InvalidLimits => "decoding limits must be positive",
             Self::Empty => "expected non-empty decoded output",
+            Self::AdditionalSurface => "a preview accepts only the first frame or page",
             Self::Frames => "frame count exceeds the job limit",
             Self::Pages => "page count exceeds the job limit",
             Self::DecodedBytes => "total decoded bytes exceed the job limit",

@@ -152,6 +152,10 @@ Limit memory per job. Measure peak usage and publish the effective limits, inclu
 and page budgets. Require an administrator to see or choose the total quota and the free-space
 reserve at setup. Do not silently drop an original to make space.
 
+The [I0 preview budget](../i0.md#first-preview-budget) allows one active job per
+worker. Decode only the first frame or first image page and withhold the
+result when the job reaches 120 seconds. Set decoder memory ceilings separately.
+
 | Scenario | Originals and generated previews | Space before documents, database, reserve and backups |
 |---|---|---|
 | Small collection | 1,000 objects × 4 photos × (4 MiB + 0.25 MiB) | 16.6 GiB |
