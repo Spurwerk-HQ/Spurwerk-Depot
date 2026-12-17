@@ -18,6 +18,8 @@ defaults:
 
 jobs:
   check:
+    outputs: &probe-digests
+      digests: ${{ steps.cold.outputs.digests }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -163,6 +165,30 @@ jobs:
             Write-Output "The workspace checks use the minimum Rust version $minimum."
           }
 
+      - &cold-probes
+        name: Build four isolated debug probes for comparison
+        id: cold
+        run: |
+          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+          if ($LASTEXITCODE -ne 0) { throw 'Both pinned musl targets are required.' }
+          $env:CARGO_INCREMENTAL = '0'
+          $env:CARGO_TARGET_DIR = Join-Path $env:RUNNER_TEMP 'cold-probes'
+          if (Test-Path -LiteralPath $env:CARGO_TARGET_DIR) { throw 'Expected an empty build location.' }
+          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_ENCODED_RUSTFLAGS = @('-D', 'warnings', "--remap-path-prefix=$PWD=/depot") -join [char]31
+          $digests = foreach ($target in 'x86_64-unknown-linux-musl', 'aarch64-unknown-linux-musl') {
+            cargo build --locked --offline --target $target -p spwk-depot-preview-probe -p spwk-depot-jxl-check
+            if ($LASTEXITCODE -ne 0) { throw "Cannot build cold probes for $target." }
+            foreach ($tool in 'preview-probe', 'jxl-check') {
+              $binary = Join-Path $env:CARGO_TARGET_DIR "$target/debug/spwk-depot-$tool"
+              $hash = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash
+              Write-Host "Cold build $target $tool $hash"
+              $hash
+            }
+          }
+          "digests=$($digests -join ',')" >> $env:GITHUB_OUTPUT
+
       - &prepare-scratch
         name: Check Docker and build the native scratch executables
         run: |
@@ -178,8 +204,6 @@ jobs:
             throw 'Expected a native Linux target.'
           }
           $target = "$machine-unknown-linux-musl"
-          rustup target add $target
-          if ($LASTEXITCODE -ne 0) { throw 'Pinned musl target unavailable.' }
           foreach ($part in 'gallery', 'preview-probe') {
             $binary = "spwk-depot-$part"
             cargo build --locked --offline --target $target -p $binary
@@ -293,6 +317,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Rootless PostgreSQL trial failed.' }
 
   arm64:
+    outputs: *probe-digests
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 20
     steps:
@@ -318,6 +343,23 @@ jobs:
       - name: Run native arm64 workspace tests
         run: cargo test --locked --workspace --target aarch64-unknown-linux-gnu
 
+      - *cold-probes
       - *prepare-scratch
       - *check-scratch
       - *check-postgres
+
+  compare-probes:
+    needs: [check, arm64]
+    permissions: {}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Compare both native builders without executing their output
+        env:
+          AMD64: ${{ needs.check.outputs.digests }}
+          ARM64: ${{ needs.arm64.outputs.digests }}
+        run: |
+          if ($env:AMD64 -cnotmatch '^[A-F0-9]{64}(,[A-F0-9]{64}){3}$' -or $env:AMD64 -cne $env:ARM64) {
+            throw 'Missing or different cold probe digests.'
+          }
+          Write-Output 'All four cross-host probe digests match.'

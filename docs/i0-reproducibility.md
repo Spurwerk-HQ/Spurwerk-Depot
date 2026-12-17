@@ -71,9 +71,28 @@ Compare the two copies of each executable under `<target>/debug` in the output
 directories by length, SHA-256 and full byte content. The eight builds produced sixteen
 executables. The primary references above were checked on 17 December 2026.
 
+## Cross-host comparison
+
+For each [CI run](../.github/workflows/check.yml) the two native Linux builders
+independently build both targets above with Rust's bundled linker. Each job
+uses an empty target directory, a locked offline Cargo invocation, a remapped
+source directory and no incremental compilation. Neither shares a build cache.
+The checks cover the Rust programs. They do not execute external codec tools.
+
+Each job exports four SHA-256 values as [job outputs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs).
+Use target order x86-64 then arm64, probe order preview then JPEG XL.
+A third job without checkout or token permissions requires four complete
+digests and an exact match between the two sets. It treats the outputs
+as data. No executable, archive or key passes between jobs.
+
+On 17 December 2026 two local builds in independent output directories
+produced matching digests. The comparison refused empty, truncated, malformed
+and well-formed but different inputs. Hosted evidence belongs to the exact
+commit tested. These development builds do not prove release reproducibility.
+
 ## Limits
 
-All trials shared one host and one toolchain installation. The Linux executables were
+The initial Windows trials shared one host and one toolchain installation. The Linux executables were
 compared without running them. The external JPEG XL tools, service and worker binaries,
 container layers and distribution archives were outside the trial. BUILD-03 and T12
 still require independent release builds and checks of the actual distribution artefacts

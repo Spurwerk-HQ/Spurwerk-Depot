@@ -54,6 +54,11 @@ full x86-64 checks. Both jobs exercise single-binary images and the socket-only
 and native architecture of the local image before starting the database.
 Record the first hosted result separately from the Windows cross-build evidence.
 
+The [cross-host comparison](i0-reproducibility.md#cross-host-comparison)
+compares both probe targets on independent builders. Only the comparison
+job receives their digests. It needs no checkout, token permissions, external
+service, build cache or artefact upload.
+
 ## Hosted evidence
 
 [Check Depot on f380c5b](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50040567695)
