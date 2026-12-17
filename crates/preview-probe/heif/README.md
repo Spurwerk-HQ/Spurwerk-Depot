@@ -22,7 +22,7 @@ cargo doc --locked --offline --no-deps --target <target>
 cargo build --locked --offline --target <target>
 ```
 
-The five [preview](src/cases.rs) and [cgroup](src/limits.rs) tests use
+The [preview](src/cases.rs) and [shared cgroup](../measurement.rs) tests use
 synthetic buffers and counters. Only the two musl targets select the six
 Heifer packages. Remap local workspace, Cargo and build paths in debug
 information when staging the disposable executable.

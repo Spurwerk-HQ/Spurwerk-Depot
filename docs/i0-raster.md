@@ -111,7 +111,9 @@ on the full graph and both targets. The duplicate miniz_oxide warning remains vi
    and no proxy forwarding. Use the same 0.1 CPU, 64 MiB with no swap and 16-task limits.
    Use no host mounts or scratch volume. Run once without arguments, then remove the
    container and its temporary image.
-3. Require exit zero and this single line. The four per-format rejections below make
+3. Require exit zero and a single line with the prefix below followed by the
+   [worker measurements](i0-ci.md#preview-resource-measurements).
+   The four per-format rejections below make
    24 cases. Empty input and SVG bring the total to 26. The metadata check covers
    EXIF and ICC. Verify [JPEG orientation](https://docs.rs/image/0.25.10/image/metadata/enum.Orientation.html),
    the synthetic ICC marker and both GIF frames in the generated inputs.
@@ -120,7 +122,7 @@ on the full graph and both targets. The duplicate miniz_oxide warning remains vi
 raster previews=6 rejected=26 originals=unchanged metadata=stripped
 ```
 
-On 17 December the two host budget tests, formatting, Clippy, rustdoc and both musl
+In the initial trial on 17 December the two host budget tests, formatting, Clippy, rustdoc and both musl
 debug builds passed. Neither executable contained the checked scratch or user profile
 paths in either slash convention. Local Docker 29.10.2 on native Linux amd64
 (kernel 7.0.14-linuxkit) produced the exact line above. The single imported layer

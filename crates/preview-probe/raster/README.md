@@ -1,6 +1,7 @@
 # Isolated I0 raster trial
 
-The [test binary](src/main.rs) reads no arguments, files or standard input.
+The [test binary](src/main.rs) accepts no arguments, input files or standard input.
+Read only the [worker settings and counters](../measurement.rs) from the kernel.
 It creates [synthetic fixtures](src/trial/fixture.rs) and checks their [PNG previews](src/trial.rs)
 in memory. Use the [registered versions and controls](../../../docs/i0-raster.md#native-linux-trial)
 only in a disposable, offline worker. Never ship this binary.

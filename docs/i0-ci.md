@@ -197,7 +197,41 @@ Only the JPEG XL image contains a separate input file. The other workers create
 their fixtures in memory. Treat the results as format and resource evidence for
 these inputs. Browser delivery, device coverage and production approval are separate.
 
-### Native preview results
+### Preview resource measurements
+
+Corrected 2026-12-17. The first hosted runs used separate runners for the
+[enforcement experiment](i0-containers.md#task-and-scratch-enforcement) and
+the preview checks. Their results below cannot confirm enforcement on the
+decoding host. Require the combined test in a disposable container on the
+same Docker host before running any codec. At 0.1 CPU, 64 MiB with no swap,
+16 tasks and 1 MiB scratch space, require the expected memory kill and
+refusal at the unverified privilege check. This verifies the host at the
+probe settings. It cannot grant worker admission or measure enforcement at
+every decoder budget.
+
+All three workers use [one measurement module](../crates/preview-probe/measurement.rs).
+Check the selected CPU quota and 100,000 µs period, memory ceiling, swap prohibition,
+private cgroup root, task ceiling and single active task at the start and before
+accepting the result. A mismatch fails the trial. Keep each small raster batch
+and each nine-image JPEG XL batch below 120 seconds. Check each HEIF case
+separately against the same deadline. A late result fails even if the pixels match.
+The check runs when processing returns. A separate supervisor is needed to interrupt
+a stalled decoder.
+
+Require a single positive elapsed time in microseconds, CPU usage in microseconds
+and peak memory in bytes. Use [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+`cpu.stat` and `memory.peak` from the worker's fresh cgroup. Reject a missing or
+ambiguous counter and a peak above the configured limit. Wall time starts after
+the initial settings check and ends at the final check after reading both
+counters. The kernel counters include process startup up to
+sampling before output. They cover a batch and cannot establish per-image costs.
+
+Keep JPEG XL statistics separate from the [binary stream](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_redirection?view=powershell-7.6#redirecting-output-from-native-commands)
+using PowerShell's two redirections. Check the RGB digest and the single diagnostic
+line independently. Raster and HEIF append counters to their text summaries.
+References checked 17 December 2026.
+
+## Native preview results
 
 [Both jobs at 8c5417a](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50092255765)
 passed on 17 December 2026 with Docker 28.0.4. The two hosts produced six fresh PNGs

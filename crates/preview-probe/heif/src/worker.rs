@@ -5,16 +5,19 @@
 
 use std::fs;
 use std::io::{Cursor, Write};
-use std::time::{Duration, Instant};
 
 use heifer::{FileKind, ImageInfo, Options, PreviewOptions, ReadError};
 use heifer_isobmff::HeifFile;
 
 use crate::cases::{CANVAS_PIXELS, Case};
-use crate::{Trial, encode, limits};
+use crate::measurement::WorkerLimits;
+use crate::{Trial, encode};
 
 const MAX_FILE_BYTES: usize = 256 * 1024 * 1024;
-const MAX_JOB_TIME: Duration = Duration::from_secs(120);
+const LIMITS: WorkerLimits = WorkerLimits {
+    cpu_quota_us: 100_000,
+    memory_mib: 512,
+};
 const DECODE: Options = Options::new()
     .with_max_threads(1)
     .with_max_pixels(16_000_000)
@@ -77,12 +80,11 @@ fn preview(case: Case, info: &ImageInfo, file: &[u8]) -> Trial<Outcome> {
 }
 
 pub(super) fn run(out: &mut impl Write) -> Trial {
-    let start = Instant::now();
+    let read = |path: &str| fs::read_to_string(path);
+    let mut measurement = LIMITS.start(read)?;
     let mut previews = 0;
     let mut refusals = 0;
     for case in Case::ALL {
-        limits::verify(|path| fs::read_to_string(path))?;
-        let job = Instant::now();
         let file = encode::generate(case)?;
         let info = profile(case, &file)?;
         if case == Case::Heic {
@@ -95,21 +97,14 @@ pub(super) fn run(out: &mut impl Write) -> Trial {
             Outcome::Preview => previews += 1,
             Outcome::SizeRefusal => refusals += 1,
         }
-        if job.elapsed() >= MAX_JOB_TIME {
-            return Err(format!("{case:?} exceeded the trial time limit").into());
-        }
+        measurement.checkpoint(read)?;
     }
-    limits::verify(|path| fs::read_to_string(path))?;
-    let cpu = limits::usage(&fs::read_to_string("/sys/fs/cgroup/cpu.stat")?)?;
-    let peak = fs::read_to_string("/sys/fs/cgroup/memory.peak")?
-        .trim_ascii()
-        .parse::<u64>()?;
+    let report = measurement.finish(read)?;
     let cases = previews + refusals;
-    let elapsed = start.elapsed().as_micros();
     writeln!(
         out,
         "heif cases={cases} previews={previews} refusals={refusals} \
-        max_pixels={CANVAS_PIXELS} elapsed_us={elapsed} cpu_us={cpu} peak_bytes={peak}"
+        max_pixels={CANVAS_PIXELS} {report}"
     )?;
     out.flush()?;
     Ok(())

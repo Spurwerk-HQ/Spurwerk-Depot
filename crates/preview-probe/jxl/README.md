@@ -24,3 +24,4 @@ cargo build --locked --offline --target <target>
 include the actual decoder. Run `spwk-depot-jxl-preview` without arguments only
 in the [networkless CI trial](../../../docs/i0-ci.md#native-preview-checks).
 Read the fixed input file and check binary standard output before accepting the result.
+Check [cgroup measurements](../measurement.rs) separately on standard error.

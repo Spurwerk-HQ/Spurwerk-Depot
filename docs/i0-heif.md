@@ -130,7 +130,7 @@ The unused Unicode allowance warning remained visible.
    Clear both cases of the proxy variables. Give it one CPU, 512 MiB of memory,
    no swap and 16 tasks as in the original experiment. Mount no host files.
 2. Run without arguments or input. The [worker](../crates/preview-probe/heif/src/worker.rs)
-   checks the [cgroup settings](../crates/preview-probe/heif/src/limits.rs) with
+   checks the [cgroup settings](../crates/preview-probe/measurement.rs) with
    one task before each generated file and after the last. A single executable
    generates and reads the five fixed files in memory, one at a time. This
    test-only build contains both encoders. Keep it out of deployment images.
@@ -144,7 +144,7 @@ The unused Unicode allowance warning remained visible.
    `elapsed_us`, `cpu_us` and `peak_bytes`. These measure the entire batch,
    including generation. They cannot isolate the cost of a single decode.
 
-On 17 December 2026 all five host tests passed, including missing cgroup
+On 17 December 2026 the initial five host tests passed, including missing cgroup
 controls and incorrect RGBA8 output. Formatting, Clippy, rustdoc and both
 locked musl debug builds passed. A separate local generator run under the
 same isolation reproduced all five SHA-256 values above. The host compared

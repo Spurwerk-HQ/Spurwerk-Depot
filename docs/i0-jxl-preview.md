@@ -63,7 +63,10 @@ advisories, bans, licences and sources with the duplicate syn warning above.
 
 The [dithering module](https://github.com/libjxl/jxl-rs/blob/9a08ca643fd2d01f803dd0be6a5bebc9cc11e597/jxl/src/util/dither.rs)
 embeds a 1,024-byte table derived from [DZgas's PBBN_32T](https://gate-dzgas.com/Perfect-best-blue-noise.html).
-The module credits it under CC BY. The exact licence version was unclear from the
+The [upstream correction](https://github.com/libjxl/jxl-rs/commit/4da0876c5d673f7d43591e959a7f247812b9137f)
+identifies the PNG as the source and credits it under CC BY. Rechecked on
+17 December 2026. The author's page was intermittently unavailable on recheck.
+The exact licence version was unclear from the
 module, the author's page and the [upstream change](https://github.com/libjxl/jxl-rs/pull/940)
 on the review date. Resolve terms and attribution before adoption or distribution.
 Package-level licence checks alone miss this item.
@@ -175,3 +178,5 @@ averaging, rounding, row boundaries, dimensions and invalid buffer lengths.
 Both musl builds and Clippy passed. The [two native runs](i0-ci.md#native-preview-results) matched
 the reference bytes for all nine positive samples.
 The seven refusal controls above belong to the initial trial.
+The [resource check](i0-ci.md#preview-resource-measurements) keeps its counters
+on standard error so that standard output contains only RGB samples.

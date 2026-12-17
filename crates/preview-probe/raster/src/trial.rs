@@ -13,8 +13,13 @@ use image::{DynamicImage, ImageError, ImageFormat, ImageReader, Limits, RgbaImag
 
 use crate::TrialResult;
 use crate::budget::{Budget, Bytes, Pixels, Refusal};
+use crate::measurement::WorkerLimits;
 use fixture::{HEIGHT, WIDTH};
 
+const LIMITS: WorkerLimits = WorkerLimits {
+    cpu_quota_us: 10_000,
+    memory_mib: 64,
+};
 const FORMATS: [ImageFormat; 6] = [
     ImageFormat::Jpeg,
     ImageFormat::Png,
@@ -35,6 +40,8 @@ struct Raster {
 pub(super) fn run() -> TrialResult<()> {
     use std::io::Write as _;
 
+    let read = |path: &str| std::fs::read_to_string(path);
+    let measurement = LIMITS.start(read)?;
     let mut rejected = 0;
     for format in FORMATS {
         rejected += check_format(format).map_err(|error| format!("{format:?} failed: {error}"))?;
@@ -43,10 +50,11 @@ pub(super) fn run() -> TrialResult<()> {
         reject_invalid(source)?;
         rejected += 1;
     }
+    let report = measurement.finish(read)?;
     let mut output = io::stdout().lock();
     writeln!(
         output,
-        "raster previews={} rejected={rejected} originals=unchanged metadata=stripped",
+        "raster previews={} rejected={rejected} originals=unchanged metadata=stripped {report}",
         FORMATS.len()
     )?;
     output.flush()?;
