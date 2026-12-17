@@ -1,0 +1,58 @@
+# I0 PostgreSQL transaction and recovery checks
+
+> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-17.
+
+[Deployment decision](adr/0001-service-and-storage.md) · [Test tool register](i0.md#postgresql-test-tools) · [Transaction rules](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment)
+
+## Run the experiment
+
+Use the approved Docker engine with a local Linux socket or Docker Desktop's local
+Linux pipe. Review the [pinned image](../crates/postgres-check/postgres-image.txt)
+before pulling it. In PowerShell from the workspace root use
+
+```powershell
+$image = (Get-Content crates/postgres-check/postgres-image.txt -Raw).Trim()
+$engine = if ($IsWindows) {
+    'npipe:////./pipe/dockerDesktopLinuxEngine'
+} else {
+    'unix:///var/run/docker.sock'
+}
+docker --host $engine pull $image
+if ($LASTEXITCODE) { throw 'PostgreSQL image unavailable' }
+cargo run --locked -p spwk-depot-postgres-check -- docker
+if ($LASTEXITCODE) { throw 'PostgreSQL trial failed' }
+```
+
+The [test executable](../crates/postgres-check/src/main.rs) never pulls an image,
+accepts database endpoints or mounts a host directory. The dedicated container runs
+as the image's postgres user with no capabilities, no privilege escalation, read-only
+root, one CPU, 512 MiB of memory and a process limit of 64. Data and the dump share
+192 MiB of tmpfs. The socket directory has 1 MiB. These are synthetic test budgets.
+[Docker networking is disabled](https://docs.docker.com/engine/network/drivers/none/).
+Clear both cases of the [client proxy variables](https://docs.docker.com/engine/cli/proxy/)
+when creating the container. PostgreSQL accepts only Unix socket connections with peer authentication. No credentials
+are created. The harness stops only the new container by its full ID and the engine
+removes it. A five-minute lifetime also bounds abandoned runs.
+
+## Evidence and limits
+
+On 17 December 2026 the Windows x86-64 harness used Rust 1.100.1, Docker Desktop 4.103.0,
+engine [29.10.2](https://github.com/moby/moby/releases/tag/docker-v29.10.2), Linux amd64
+and PostgreSQL 19.0. The official index digest matched the
+[registry comparison](i0-containers.md#registry-observations-on-17-december-2026).
+The initial test rejected the missing schema. The following cases passed after migration.
+
+| Case | Expected and observed result |
+|---|---|
+| Migration | [Schema 1](../crates/postgres-check/sql/001-stock.sql) creates separate owner and runtime roles. Runtime DDL is refused with SQLSTATE 42501. A second inventory keeps the same article number with unchanged quantity and revision. |
+| T02 last turnout | After both sessions start from the same state, one claim succeeds. The other sees [40001](https://www.postgresql.org/docs/19/mvcc-serialization-failure-handling.html), repeats the complete transaction and returns a stock or revision conflict. The history and event share one operation ID. |
+| T02 cancellation | A concurrent update after each snapshot forces two consecutive serialisation failures. The trial stops after two attempts. With a revoked grant on the second attempt it stops with access denied. An occupied slot gives a uniqueness conflict both on the first attempt and after a forced retry. No rejected claim changes the balance. |
+| T02 and T09 replay | The [claim](../crates/postgres-check/sql/move.sql) changes a lot, records history and emits an event in one transaction. An identical retry recognises the committed movement and writes nothing. A different payload under the same ID conflicts. |
+| T02 restart | Four of twelve straights are reserved, then three installed. After restart the live data has twelve owned, nine in storage, three installed, one reserved and eight free. There are exactly three movements and three events including the turnout. |
+| T11 snapshot | While an [exported snapshot](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION) remains open, another session changes stock and an attachment reference. [pg_dump](https://www.postgresql.org/docs/19/app-pgdump.html) imports that snapshot. A [single-transaction restore](https://www.postgresql.org/docs/19/app-pgrestore.html) to another database has version 1, all twelve straights free, one event and the original reference. The live database has the updated reference. |
+
+The SQL is a disposable fixture. Role switches exercise privileges inside the test session.
+Replaying a full saved response, acknowledgement loss, membership enforcement, separate authenticated connections, the Rust driver,
+TLS, external PostgreSQL, actual original bytes, encryption and clean-host recovery
+remain open. The retry ceiling of two is specific to these tests. No deployed schema
+or compatibility promise is created here.

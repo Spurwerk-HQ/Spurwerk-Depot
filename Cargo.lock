@@ -179,6 +179,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "spwk-depot-postgres-check"
+version = "0.1.0"
+
+[[package]]
 name = "spwk-depot-preview-policy"
 version = "0.1.0"
 dependencies = [

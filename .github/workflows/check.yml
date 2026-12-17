@@ -127,3 +127,17 @@ jobs:
           } else {
             Write-Output "The workspace checks use the minimum Rust version $minimum."
           }
+
+      - name: Exercise PostgreSQL claims and snapshot recovery without networking
+        run: |
+          $image = (Get-Content crates/postgres-check/postgres-image.txt -Raw).Trim()
+          if ($image -cnotmatch '^docker\.io/library/postgres:19\.0-trixie@sha256:[0-9a-f]{64}$') {
+            throw 'Expected the approved PostgreSQL image with a full digest.'
+          }
+          $engine = 'unix:///var/run/docker.sock'
+          docker --host $engine version --format '{{.Server.Version}}'
+          if ($LASTEXITCODE -ne 0) { throw 'Local Docker engine unavailable.' }
+          docker --host $engine pull --quiet $image
+          if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL image unavailable.' }
+          cargo run --locked --offline -p spwk-depot-postgres-check -- docker
+          if ($LASTEXITCODE -ne 0) { throw 'Isolated PostgreSQL trial failed.' }

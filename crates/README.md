@@ -10,4 +10,5 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [preview-policy](preview-policy/src/lib.rs) | 1 · domain | Per-file limits and eligibility of an isolated preview worker |
 | [media-study](media-study/src/lib.rs) | 2 · engine | Reversible JPEG study results and per-inventory storage totals |
 | [gallery](gallery/src/main.rs) | 4 · app | Localised offline vehicle inspection with a synthetic record |
+| [postgres-check](postgres-check/src/main.rs) | 4 · support | Socket-only PostgreSQL migration, concurrency, restart and restore trial |
 | [xtask](xtask/src/main.rs) | 4 · support | Local and CI dependency, architecture, source and documentation checks |

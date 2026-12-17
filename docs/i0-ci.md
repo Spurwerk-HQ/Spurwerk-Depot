@@ -57,6 +57,11 @@ the common Rust floor. If it differs from the newer stable pin, install that exa
 and build all targets with the committed lock file. Equal versions use the workspace check.
 Sources and the equal-version result were checked on 17 December 2026.
 
+The workflow also pulls the exact [PostgreSQL image](../crates/postgres-check/postgres-image.txt)
+for the [isolated transaction check](i0-postgres.md). The check runs against a disposable
+local container, using the hosted engine as a compatibility target. Record that engine
+version separately from reference platform results.
+
 ## Outstanding evidence
 
 - Use isolated cases to prove rejection of an altered archive, a redacted test finding

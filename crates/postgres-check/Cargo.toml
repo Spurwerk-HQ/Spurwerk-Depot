@@ -1,0 +1,15 @@
+[package]
+name = "spwk-depot-postgres-check"
+description = "Isolated PostgreSQL checks for synthetic inventory operations"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 4
+kind = "support"
+
+[lints]
+workspace = true

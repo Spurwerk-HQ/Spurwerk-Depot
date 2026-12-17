@@ -6,8 +6,9 @@
 
 **Recommendation for testing.** Start with a multi-stage build and the smallest non-root
 Distroless runtime that satisfies each binary's actual linkage. Compare the same binaries
-on the other bases. No image or dependency has been selected. This review used public
-metadata only. No image layers were pulled and no container ran.
+on the other bases. Runtime base selection remains open.
+The initial comparison used registry metadata. The [PostgreSQL trial](i0-postgres.md)
+subsequently exercised the pinned database image in an isolated Linux amd64 container.
 
 ## Candidate fit by role
 
