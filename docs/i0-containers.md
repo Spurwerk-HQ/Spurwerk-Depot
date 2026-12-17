@@ -168,6 +168,16 @@ Docker on amd64 and rootless Podman on arm64 both reported exit 137 with
 `OOMKilled=false`. The engine flag could not establish the cause. The supervised
 experiment with local kernel evidence passed on Docker 29.10.2.
 
+The [first supervised trial](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50068550351)
+passed on hosted Docker on both architectures. Rootless Podman reported the
+child signal and a local kill, but neither a local limit hit nor local exhaustion.
+This cannot identify the enforcing cgroup. For this disposable Podman memory test,
+pass the [OCI annotation](https://docs.podman.io/en/v4.9.3/markdown/podman-run.1.html#annotationkeyvalue)
+`run.oci.systemd.subgroup=`. With [crun](https://github.com/containers/crun/blob/main/crun.1.md?plain=1)
+this requests the container's own systemd scope without an extra subgroup.
+Keep the private namespace, all resource limits and the same three counter
+requirements. The test changes no host setting. Checked on 17 December 2026.
+
 The CI function passed on the local amd64 Docker engine with the staged gallery and
 probe binaries. Each missing limit had to return status 1 and name the corresponding
 control. An engine error cannot satisfy this check. Set `--pids-limit=-1` for the

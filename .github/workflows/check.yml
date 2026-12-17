@@ -216,6 +216,9 @@ jobs:
         name: Test isolated rendering and worker limits on Docker and rootless Podman
         run: |
           function Test-DepotMemoryLimit($Engine, $Connection, $Options, $Image, $Binary) {
+            if ($Engine -ceq 'podman') {
+              $Options += '--annotation=run.oci.systemd.subgroup='
+            }
             $result = & $Engine $Connection run @Options $Image $Binary --memory-trial
             $expected = 'memory.max=67108864 child=SIGKILL oom_kill_delta=1'
             if ($LASTEXITCODE -ne 0 -or @($result).Count -ne 1 -or $result -cne $expected) {
