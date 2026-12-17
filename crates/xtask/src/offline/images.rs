@@ -20,7 +20,11 @@ use super::tool::{MAX_MEMBER_BYTES, require_archive};
 use super::{Engine, Tool, checked, docker, platform};
 use crate::CheckResult;
 
-const USER: &str = "65532:65532";
+pub(super) fn validate_id(value: &str) -> CheckResult {
+    identity::validate_digest(value)
+}
+
+pub(super) const USER: &str = "65532:65532";
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Role {
@@ -98,7 +102,7 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
                 .arg(&input)
                 .arg(&identity.tag),
         )?;
-        identity::validate_digest(
+        validate_id(
             id.strip_prefix("sha256:")
                 .ok_or("missing Docker image digest")?,
         )?;

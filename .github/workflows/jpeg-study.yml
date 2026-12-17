@@ -86,6 +86,8 @@ jobs:
           $env:RUSTFLAGS = '-D warnings'
           cargo build --locked --offline --target $target -p spwk-depot-jxl-check
           if ($LASTEXITCODE -ne 0) { throw 'Cannot build the JPEG probe.' }
+          cargo build --locked --offline -p spwk-depot-xtask
+          if ($LASTEXITCODE) { throw 'Cannot build the host deadline check.' }
           cargo build --locked --offline --target $target -p spwk-depot-preview-probe
           if ($LASTEXITCODE) { throw 'Cannot build the host enforcement probe.' }
           Copy-Item -LiteralPath "target/$target/debug/spwk-depot-preview-probe" -Destination $env:RUNNER_TEMP
@@ -200,14 +202,15 @@ jobs:
             try {
               $target = docker --host $socket image inspect --format '{{.Os}}/{{.Architecture}}' $decoder
               if ($LASTEXITCODE -ne 0 -or $target -cne $platform) { throw 'Unexpected decoder platform.' }
-              $arguments = @('--host', $socket, 'run') + $Flags + @($decoder, "/$Program") + $Options
-              if ($InputFile -ceq 'previews.bin') {
-                docker @arguments > $Result 2> "$Result.stderr"
-                if ($LASTEXITCODE) { throw 'JPEG XL preview failed.' }
-              } else {
+              if ($Flags.Count) {
+                $arguments = @('--host', $socket, 'run') + $Flags + @($decoder, "/$Program") + $Options
                 docker @arguments > $Result
-                if ($LASTEXITCODE) { throw "$Program failed." }
+              } elseif ($InputFile -ceq 'previews.bin') {
+                & ./target/debug/spwk-depot-xtask watch-preview $decoder $Program @Options > $Result 2> "$Result.stderr"
+              } else {
+                & ./target/debug/spwk-depot-xtask watch-preview $decoder $Program @Options > $Result
               }
+              if ($LASTEXITCODE) { throw "$Program failed." }
             } finally {
               docker --host $socket image rm --no-prune $decoder
               if ($LASTEXITCODE) { throw "Cannot remove the $Program image." }
@@ -372,10 +375,9 @@ jobs:
           Write-Output "Stored SHA-256 $storedHash and original SHA-256 $sourceHash."
           Write-Output 'Rejected missing, truncated and bit-flipped copies of both files.'
 
-          function Test-DepotPreview($Program, $Cpu, $Memory, $Pattern, [string[]]$Options = @()) {
+          function Test-DepotPreview($Program, $Pattern, [string[]]$Options = @()) {
             $result = "$env:RUNNER_TEMP/$Program.txt"
-            $flags = $common + @("--cpus=$Cpu", "--memory=$Memory", "--memory-swap=$Memory")
-            Invoke-DepotWorker $env:RUNNER_TEMP $Program $null $result $flags $Options
+            Invoke-DepotWorker $env:RUNNER_TEMP $Program $null $result @() $Options
             $lines = @(Get-Content -LiteralPath $result)
             if ($lines.Count -ne 1 -or $lines[0] -cnotmatch $Pattern) { throw "Unexpected $Program output." }
             Write-Output "Verified on $platform $($lines[0])"
@@ -384,14 +386,13 @@ jobs:
           $counters = 'elapsed_us=[1-9][0-9]* cpu_us=[1-9][0-9]* peak_bytes=[1-9][0-9]*$'
           $frames = 'A13709438113A8F7D168400866E05ADBBDB3C76317A65E95DAF9CEB3880D0132'
           if (!(Test-DepotCopy "$env:RUNNER_TEMP/previews.bin" 794952 $frames)) { throw 'Unexpected JPEG XL inputs.' }
-          $flags = $common + @('--cpus=1', '--memory=256m', '--memory-swap=256m')
           $decoders = [ordered]@{
             jxl = '762351C208B70B8447F8CFFD4F17BD9FF0F620C01D3456D9916AF2E83E1CCFF1'
             oxideav = 'C1DDE2955E8BD960EB77969C79E9F1871F4A0F706CFB15FB5CDA16B607A6BB38'
           }
           foreach ($codec in $decoders.Keys) {
             $rgb = "$env:RUNNER_TEMP/$codec.rgb"
-            Invoke-DepotWorker $env:RUNNER_TEMP "spwk-depot-$codec-preview" 'previews.bin' $rgb $flags @()
+            Invoke-DepotWorker $env:RUNNER_TEMP "spwk-depot-$codec-preview" 'previews.bin' $rgb @() @()
             $pixels = $decoders[$codec]
             if (!(Test-DepotCopy $rgb 86400 $pixels)) { throw "Unexpected $codec preview pixels." }
             $report = @(Get-Content -LiteralPath "$rgb.stderr")
@@ -399,9 +400,13 @@ jobs:
             Write-Output "Verified on $platform $codec previews=9 rgb_bytes=86400 sha256=$pixels $($report[0])"
           }
           $raster = '^raster previews=6 rejected=26 originals=unchanged metadata=stripped '
-          Test-DepotPreview 'spwk-depot-raster' '0.1' '64m' ($raster + $counters)
+          Test-DepotPreview 'spwk-depot-raster' '^raster stall ready$' @('--stall-trial')
+          Test-DepotPreview 'spwk-depot-raster' ($raster + $counters)
           $memory = '^raster memory jpeg_pixels=12000000 decoded_bytes=36000000 png=400x300 ' +
             'refused_pixels=200000000 reason=decoded-bytes '
-          Test-DepotPreview 'spwk-depot-raster' '0.1' '64m' ($memory + $counters) @('--memory-trial')
+          Test-DepotPreview 'spwk-depot-raster' ($memory + $counters) @('--memory-trial')
+          $detail = '^raster detail scene=railway jpeg_pixels=12000000 jpeg_bytes=[1-9][0-9]* ' +
+            'decoded_bytes=36000000 png=400x300 verified_pixels=120000 '
+          Test-DepotPreview 'spwk-depot-raster' ($detail + $counters) @('--detail-trial')
           $summary = '^heif cases=6 previews=4 refusals=2 max_pixels=250000000 '
-          Test-DepotPreview 'spwk-depot-heif-check' '1' '512m' ($summary + $counters)
+          Test-DepotPreview 'spwk-depot-heif-check' ($summary + $counters)

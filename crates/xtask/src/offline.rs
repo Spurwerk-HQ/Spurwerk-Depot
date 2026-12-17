@@ -8,6 +8,7 @@ mod proof;
 #[cfg(test)]
 mod tests;
 mod tool;
+pub(super) mod watch;
 
 use std::env;
 use std::fmt::Write as _;
@@ -71,6 +72,33 @@ impl Engine {
     }
 }
 
+fn restrict(command: &mut Command, engine: Engine, cpu: &str, memory_mib: u16) {
+    command
+        .args([
+            "--network=none",
+            "--pull=never",
+            "--read-only",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--cgroupns=private",
+            "--pids-limit=16",
+        ])
+        .arg(format!("--cpus={cpu}"))
+        .arg(format!("--memory={memory_mib}m"))
+        .arg(format!("--memory-swap={memory_mib}m"))
+        .arg(format!("--user={}", images::USER));
+    match engine {
+        Engine::Docker => clear_proxies(command),
+        Engine::Podman => {
+            command.args([
+                "--read-only-tmpfs=false",
+                "--http-proxy=false",
+                "--image-volume=ignore",
+            ]);
+        }
+    }
+}
+
 fn clear_proxies(command: &mut Command) {
     for proxy in [
         "HTTP_PROXY",
@@ -131,17 +159,21 @@ fn approved_host(actions: &str, environment: &str) -> bool {
     actions == "true" && environment == "github-hosted"
 }
 
-pub(super) fn run() -> CheckResult {
+fn require_host() -> CheckResult {
     if !cfg!(target_os = "linux")
         || !approved_host(
             &env::var("GITHUB_ACTIONS")?,
             &env::var("RUNNER_ENVIRONMENT")?,
         )
     {
-        return Err("offline installation requires the approved Linux CI hosts".into());
+        return Err("isolated containers require the approved Linux CI hosts".into());
     }
+    Engine::Docker.verify()
+}
+
+pub(super) fn run() -> CheckResult {
+    require_host()?;
     let source = runner_temp()?;
-    Engine::Docker.verify()?;
     Engine::Podman.verify()?;
     let actual = checked(docker().args([
         "image",

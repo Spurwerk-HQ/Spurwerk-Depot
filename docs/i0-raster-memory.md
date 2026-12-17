@@ -50,6 +50,36 @@ readback and refusal together. The repeated pattern provides a full-resolution
 allocation check. Photographic detail, other codecs and production sizing need
 separate measurements.
 
+## Textured input
+
+Run `/spwk-depot-raster --detail-trial` in another fresh worker with the
+same limits. Generate rails, sleepers, plates, ballast and vegetation from
+integer coordinates. Each 4,000 × 120 strip contains eight tracks. Compare
+two compressed strips byte for byte before repeating one to 3,000 rows.
+Keep the compressed and decoded sizes distinct in the report.
+
+Check the decoded canvas, then encode and decode a separate 400 × 300 PNG.
+Check a rail, a sleeper and the verge independently. For each output
+position compare all three channels against a separately rounded 10 × 10
+block mean from the corresponding position in the first repeating period.
+Require all 120,000 comparisons to pass, plus the same counters as for
+the striped input. This measures a more complex synthetic JPEG. It cannot
+predict resource use for arbitrary photographs.
+
+On 17 December 2026 both musl builds passed Clippy and compiled with
+the locked dependencies. Docker 29.10.2 on local Linux amd64 passed the
+enforcement preflight, then ran the two cases in separate containers. The
+textured JPEG occupied 4,288,275 bytes. All three landmarks and all 120,000
+output pixels matched. The striped run again refused the 200 MP control.
+
+| Local trial | Elapsed µs | CPU µs | Peak bytes |
+|---|---:|---:|---:|
+| Textured | 22,483,850 | 2,284,919 | 47,689,728 |
+| Stripes with refusal | 9,591,405 | 994,902 | 39,849,984 |
+
+The observed difference was 7,839,744 peak bytes. Both cases used the
+same pixel dimensions. Only the hosted tests run the independent supervisor.
+
 ## Build evidence
 
 On 17 December 2026 the 35 local registry archives matched the reviewed

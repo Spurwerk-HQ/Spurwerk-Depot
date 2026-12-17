@@ -45,7 +45,9 @@ pub(super) fn run() -> TrialResult<()> {
     let check = match (arguments.next(), arguments.next()) {
         (None, None) => small_batch,
         (Some(flag), None) if flag == "--memory-trial" => memory::check,
-        _ => return Err("expected no arguments or --memory-trial".into()),
+        (Some(flag), None) if flag == "--detail-trial" => memory::detail,
+        (Some(flag), None) if flag == "--stall-trial" => stall,
+        _ => return Err("unexpected raster trial".into()),
     };
     let read = |path: &str| std::fs::read_to_string(path);
     let measurement = LIMITS.start(read)?;
@@ -55,6 +57,16 @@ pub(super) fn run() -> TrialResult<()> {
     writeln!(output, "{summary} {report}")?;
     output.flush()?;
     Ok(())
+}
+
+fn stall() -> TrialResult<String> {
+    use std::io::Write as _;
+
+    let mut output = io::stdout().lock();
+    writeln!(output, "raster stall ready")?;
+    output.flush()?;
+    std::thread::sleep(std::time::Duration::from_secs(30));
+    Err("the host did not interrupt the stalled worker".into())
 }
 
 fn small_batch() -> TrialResult<String> {

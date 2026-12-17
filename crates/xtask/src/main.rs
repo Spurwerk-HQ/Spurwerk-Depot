@@ -28,7 +28,11 @@ fn main() -> CheckResult {
         .ok_or("missing workspace root")?;
     env::set_current_dir(root)?;
     let mut args = env::args_os().skip(1);
-    match (args.next().as_deref(), args.next()) {
+    let first = args.next();
+    if first.as_deref() == Some(OsStr::new("watch-preview")) {
+        return offline::watch::run(args);
+    }
+    match (first.as_deref(), args.next()) {
         (Some(command), None) if command == OsStr::new("sbom") => {
             sbom::write(&mut std::io::stdout().lock())
         }
@@ -37,7 +41,7 @@ fn main() -> CheckResult {
         }
         (Some(command), None) if command == OsStr::new("check") => check(root),
         (Some(command), None) if command == OsStr::new("offline-images") => offline::run(),
-        _ => Err("usage: cargo xtask check | sbom | deployment-sbom | offline-images".into()),
+        _ => Err("usage: cargo xtask check | sbom | deployment-sbom | offline-images | watch-preview <image> <program> [case]".into()),
     }
 }
 

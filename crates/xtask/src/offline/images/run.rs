@@ -12,32 +12,8 @@ pub(super) const REPORT: &str = include_str!("../../../../preview-probe/limits-t
 
 pub(super) fn command(engine: Engine, role: Role, id: &str) -> Command {
     let mut command = engine.command();
-    command
-        .args([
-            "run",
-            "--rm",
-            "--network=none",
-            "--pull=never",
-            "--read-only",
-            "--cap-drop=ALL",
-            "--security-opt=no-new-privileges",
-            "--cgroupns=private",
-            "--cpus=0.1",
-            "--memory=64m",
-            "--memory-swap=64m",
-            "--pids-limit=16",
-        ])
-        .arg(format!("--user={}", super::USER));
-    match engine {
-        Engine::Docker => super::super::clear_proxies(&mut command),
-        Engine::Podman => {
-            command.args([
-                "--read-only-tmpfs=false",
-                "--http-proxy=false",
-                "--image-volume=ignore",
-            ]);
-        }
-    }
+    command.args(["run", "--rm"]);
+    super::super::restrict(&mut command, engine, "0.1", 64);
     match role {
         Role::Gallery => {
             command.args([id, "--render", "de-DE-fitted.html"]);

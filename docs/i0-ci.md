@@ -214,6 +214,42 @@ resource settings. Only the two JPEG XL images contain a separate input file. Th
 their fixtures in memory. Treat the results as format and resource evidence for
 these inputs. Browser delivery, device coverage and production approval are separate.
 
+### Host deadline check
+
+The [native preview workflow](../.github/workflows/jpeg-study.yml) builds an
+[external supervisor](../crates/xtask/src/offline/watch.rs) for the approved
+Linux hosts. It accepts a full local image ID and a fixed list of synthetic
+programs and arguments. Only the supervisor can contact the Docker socket.
+Use the same [isolation flags](../crates/xtask/src/offline.rs) as the installation
+trial with the registered CPU and memory settings for each decoder. The
+worker has no mounts, network access, extra capabilities or writable root.
+
+1. [Create](https://docs.docker.com/reference/cli/docker/container/create/)
+   a new container without starting it. Record the full container ID.
+2. [Start attached](https://docs.docker.com/reference/cli/docker/container/start/)
+   with a monotonic timer on the host. Allow 120 seconds including start
+   and exit for each raster run or nine-image JPEG XL batch. For HEIF the
+   outer limit is 720 seconds for six cases together. The internal
+   120-second limit for each case remains separate. No worker progress
+   signal can extend the host deadline.
+3. Poll at intervals of at most 25 ms. Reject late completions and
+   [terminate](https://docs.docker.com/reference/cli/docker/container/kill/)
+   an outstanding container at the deadline. A normal result requires both
+   a successful client exit and a stopped container with exit code zero
+   and no out-of-memory kill. Check the programme output before accepting it.
+4. [Remove](https://docs.docker.com/reference/cli/docker/container/rm/)
+   only the container created by this invocation. Require its ID to be
+   absent before reporting success. Keep the workflow timeout as a separate
+   limit for runner or engine failure.
+
+For the negative control the raster worker checks its limits, flushes a
+single readiness marker and waits for 30 seconds. Set a three-second host
+deadline. Require a running process at expiry, a successful kill of that
+exact ID, a failed attached process, exit code 137, no out-of-memory kill,
+successful removal and the expected marker. An early crash or an ordinary
+late result fails this control. This CI check assumes a responsive engine.
+It does not authorise the service to mount the engine socket.
+
 ### Preview resource measurements
 
 Corrected 2026-12-17. The first hosted runs used separate runners for the
@@ -232,8 +268,8 @@ private cgroup root, task ceiling and single active task at the start and before
 accepting the result. A mismatch fails the trial. Keep each small raster batch
 and each nine-image JPEG XL batch below 120 seconds. Check each HEIF case
 separately against the same deadline. A late result fails even if the pixels match.
-The check runs when processing returns. A separate supervisor is needed to interrupt
-a stalled decoder.
+The in-process check runs when processing returns. The
+[independent deadline check](#host-deadline-check) also bounds a stalled worker.
 
 Require a single positive elapsed time in microseconds, CPU usage in microseconds
 and peak memory in bytes. Use [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
