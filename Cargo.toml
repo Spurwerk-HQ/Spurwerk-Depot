@@ -8,6 +8,7 @@ members = [
     "crates/postgres-check",
     "crates/preview-policy",
     "crates/preview-probe",
+    "crates/signature-check",
     "crates/units",
     "crates/xtask",
 ]
