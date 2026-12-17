@@ -196,3 +196,19 @@ temporary image even on failure. No image, test input or preview is published.
 Only the JPEG XL image contains a separate input file. The other workers create
 their fixtures in memory. Treat the results as format and resource evidence for
 these inputs. Browser delivery, device coverage and production approval are separate.
+
+### Native preview results
+
+[Both jobs at 8c5417a](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50092255765)
+passed on 17 December 2026 with Docker 28.0.4. The two hosts produced six fresh PNGs
+apiece and rejected all 26 raster controls. Both JPEG XL outputs matched the same
+86,400-byte reference, SHA-256 `762351c208b70b8447f8cffd4f17bd9ff0f620c01d3456d9916af2e83e1ccff1`.
+
+| Host | HEIC and AVIF previews / refusals | Elapsed µs | CPU µs | Peak bytes |
+|---|---:|---:|---:|---:|
+| [Linux amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50092255765/job/154441299503) | 4 / 2 | 89,028,389 | 89,038,712 | 17,743,872 |
+| [Linux arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50092255765/job/154441298891) | 4 / 2 | 157,293,103 | 157,286,935 | 17,162,240 |
+
+Times cover six serial cases in each debug worker. The 120-second limit applies
+to each case. Both hosts reached 250,000,000 pixels through a tiled grid.
+Do not extrapolate its memory use to arbitrary 250 MP images.

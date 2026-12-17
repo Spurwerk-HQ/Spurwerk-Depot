@@ -144,7 +144,7 @@ without headers were byte-identical at 86,400 bytes with SHA-256
 
 This demonstrates raw previews of reconstructed JPEG content. Browser encoding,
 native JPEG XL inputs beyond this subset, ICC conversion, HDR, alpha, animation,
-malformed-input fuzzing, full-size memory tests and native arm64 verification
+malformed-input fuzzing, full-size memory tests and additional native profiles
 remain open. The trial leaves originals and Depot's workspace dependencies unchanged.
 
 ## Native preview worker
@@ -172,6 +172,6 @@ and read-only `/previews.bin`. Check the 794,952 input bytes and 86,400 output
 bytes against both [reference hashes](#rgb-results-and-limits). The exact output
 matched on local Linux amd64 with Docker 29.10.2. Three host tests covered
 averaging, rounding, row boundaries, dimensions and invalid buffer lengths.
-Both musl builds and Clippy passed. Run the [native checks](i0-ci.md#native-preview-checks)
-on both GitHub runners. This repeat covers the nine positive samples.
+Both musl builds and Clippy passed. The [two native runs](i0-ci.md#native-preview-results) matched
+the reference bytes for all nine positive samples.
 The seven refusal controls above belong to the initial trial.

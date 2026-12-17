@@ -101,7 +101,8 @@ container cgroup v2 samples taken before exit. Generation is separate.
 | 250.02 MP | `d4cdcad2d7bd0d0e951b10eb9c96fc12d14e465b1bb9781bac713e1adc38dd20` |
 
 The emulated arm64 decoder also passed both small cases and both refusals.
-Neither large positive case ran on arm64. No native arm64 timings were collected.
+The emulated run excluded both large positive cases. See the [native measurements](i0-ci.md#native-preview-results)
+for both large grids on arm64.
 
 ## Combined CI trial
 
@@ -162,6 +163,6 @@ may require the full image and can exceed this trial's per-decode cap. Check the
 profiles separately before choosing budgets. Both directions used the same project.
 Independent conformance, adverse inputs, orientation, colour profiles, HDR, sequences,
 the 256 MiB boundary, timeouts under load, browser display and metadata-free derivative
-encoding remain open. Repeat on native arm64 and rootless Podman with measured limit
+encoding remain open. Repeat under rootless Podman with measured limit
 enforcement. Keep [preview admission](i0.md#preview-admission) separate from upload
 acceptance. These test limits do not change the product defaults.

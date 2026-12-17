@@ -125,7 +125,7 @@ debug builds passed. Neither executable contained the checked scratch or user pr
 paths in either slash convention. Local Docker 29.10.2 on native Linux amd64
 (kernel 7.0.14-linuxkit) produced the exact line above. The single imported layer
 matched the local archive digest and the container ran as the specified user.
-Native hosted results on both architectures remain pending.
+The [two native CI jobs](i0-ci.md#native-preview-results) reproduced the line on both architectures.
 
 ### Initial amd64 experiment
 
@@ -189,5 +189,5 @@ This isolated trial establishes a small common preview path. The synthetic marke
 exercises metadata handling only. Colour-managed ICC conversion, HDR tone mapping,
 other bit depths and codec profiles, lossy WebP, multi-page TIFF, frame-count and
 aggregate byte limits, timeouts, hostile-input fuzzing, high-resolution resource
-measurements and arm64 remain open. No result here changes original retention,
+measurements and rootless preview runs remain open. No result here changes original retention,
 authorises a production decoder or demonstrates a complete MED-02 or MED-03 path.
