@@ -78,6 +78,9 @@ for CI. The [first experiment](#initial-amd64-experiment) used a temporary test 
 
 ### Native Linux trial
 
+For the separate high-resolution JPEG and PNG readback run, use the
+[12 MP memory trial](i0-raster-memory.md) with the same container settings.
+
 On 17 December 2026 @greluc extended the [isolated preview scope](i0.md#additional-i0-trial-approvals)
 to native Linux amd64 and arm64 CI. The same six BUILD-01 exceptions, BUILD-02
 approvals and expiry conditions apply to this test only. The scope includes the

@@ -31,6 +31,7 @@ lists technical work and approvals that remain before deployment.
 | [Isolated PostgreSQL checks](i0-postgres.md) | Stock claims, privileges, restart and snapshot consistency | T02, T09, T11 |
 | [JPEG XL previews](i0-jxl-preview.md) | RGB samples, refusal cases, scalar builds and third-party table review | MED-02–04, T06 |
 | [JPEG XL alternatives](i0-jxl-alternatives.md) | Compare nine RGB outputs with OxideAV and review jxl-oxide dependencies | MED-02–04, T06 |
+| [JPEG preview memory](i0-raster-memory.md) | Full 12 MP JPEG, checked PNG pixels and refusal before a 200 MP allocation | MED-02–04, T06 |
 | [Six raster formats](i0-raster.md) | PNG previews, orientation, transparency, first frame and metadata removal | MED-02–04, T06 |
 | [HEIC and AVIF previews](i0-heif.md) | Still images, alpha, tiled decoding, resource measurements and pixel ceiling | MED-02–03, T06 |
 | [Independent JPEG decoder](i0-independent-jxl.md) | Separate trial lock, source and licence checks, cross-decoder recovery | MED-01–04, T06, T11 |

@@ -33,6 +33,11 @@ impl std::fmt::Display for Refusal {
 impl std::error::Error for Refusal {}
 
 impl Budget {
+    pub(super) const MEMORY: Self = Self {
+        pixels: Pixels(250_000_000),
+        decoded: Bytes(36_000_000),
+    };
+
     pub(super) const TRIAL: Self = Self {
         pixels: Pixels(512),
         decoded: Bytes(2048),
@@ -52,6 +57,28 @@ impl Budget {
 #[cfg(test)]
 mod tests {
     use super::{Budget, Bytes, Refusal};
+
+    #[test]
+    fn memory_trial_distinguishes_an_oversized_canvas_from_excess_pixels() {
+        let cap = Budget::MEMORY;
+        assert_eq!(cap.check(4_000, 3_000, Bytes(36_000_000)), Ok(()));
+        assert_eq!(
+            cap.check(4_000, 3_000, Bytes(36_000_001)),
+            Err(Refusal::DecodedBytes)
+        );
+        assert_eq!(
+            cap.check(20_000, 10_000, Bytes(600_000_000)),
+            Err(Refusal::DecodedBytes)
+        );
+        assert_eq!(
+            cap.check(25_000, 10_000, Bytes(750_000_000)),
+            Err(Refusal::DecodedBytes)
+        );
+        assert_eq!(
+            cap.check(25_001, 10_000, Bytes(750_030_000)),
+            Err(Refusal::Pixels)
+        );
+    }
 
     #[test]
     fn exact_pixel_budget_is_allowed_and_multiplication_is_widened() {

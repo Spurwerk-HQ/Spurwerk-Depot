@@ -372,10 +372,10 @@ jobs:
           Write-Output "Stored SHA-256 $storedHash and original SHA-256 $sourceHash."
           Write-Output 'Rejected missing, truncated and bit-flipped copies of both files.'
 
-          function Test-DepotPreview($Program, $Cpu, $Memory, $Pattern) {
+          function Test-DepotPreview($Program, $Cpu, $Memory, $Pattern, [string[]]$Options = @()) {
             $result = "$env:RUNNER_TEMP/$Program.txt"
             $flags = $common + @("--cpus=$Cpu", "--memory=$Memory", "--memory-swap=$Memory")
-            Invoke-DepotWorker $env:RUNNER_TEMP $Program $null $result $flags @()
+            Invoke-DepotWorker $env:RUNNER_TEMP $Program $null $result $flags $Options
             $lines = @(Get-Content -LiteralPath $result)
             if ($lines.Count -ne 1 -or $lines[0] -cnotmatch $Pattern) { throw "Unexpected $Program output." }
             Write-Output "Verified on $platform $($lines[0])"
@@ -400,5 +400,8 @@ jobs:
           }
           $raster = '^raster previews=6 rejected=26 originals=unchanged metadata=stripped '
           Test-DepotPreview 'spwk-depot-raster' '0.1' '64m' ($raster + $counters)
+          $memory = '^raster memory jpeg_pixels=12000000 decoded_bytes=36000000 png=400x300 ' +
+            'refused_pixels=200000000 reason=decoded-bytes '
+          Test-DepotPreview 'spwk-depot-raster' '0.1' '64m' ($memory + $counters) @('--memory-trial')
           $summary = '^heif cases=6 previews=4 refusals=2 max_pixels=250000000 '
           Test-DepotPreview 'spwk-depot-heif-check' '1' '512m' ($summary + $counters)

@@ -268,6 +268,8 @@ within the 120-second limit, including when a batch took longer in total.
 | [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50103700624/job/154481798678) | Six raster formats | 59,907 | 23,827 | 3,825,664 |
 
 These figures describe the locked debug executables and synthetic inputs only.
-The JPEG XL sample has at most 1,024 pixels per side. The raster fixtures are
-32 × 16 pixels. Neither estimates peak usage on a high-resolution phone photo.
-Keep production budgets open until representative measurements are available.
+The JPEG XL sample has at most 1,024 pixels per side. The initial raster
+fixtures are 32 × 16 pixels. A [separate memory trial](i0-raster-memory.md)
+decodes a 12 MP JPEG and refuses a 200 MP canvas under the same 64 MiB limit.
+Run it in a fresh container on each architecture. Keep production budgets open
+until more representative scenes and profiles have been measured.

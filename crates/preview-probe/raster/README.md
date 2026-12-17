@@ -1,6 +1,8 @@
 # Isolated I0 raster trial
 
-The [test binary](src/main.rs) accepts no arguments, input files or standard input.
+Run the [test binary](src/main.rs) without arguments for the six-format trial or
+with `--memory-trial` in a fresh container for the [JPEG canvas checks](../../../docs/i0-raster-memory.md).
+Neither mode accepts files or standard input.
 Read only the [worker settings and counters](../measurement.rs) from the kernel.
 It creates [synthetic fixtures](src/trial/fixture.rs) and checks their [PNG previews](src/trial.rs)
 in memory. Use the [registered versions and controls](../../../docs/i0-raster.md#native-linux-trial)
@@ -23,6 +25,6 @@ cargo doc --locked --offline --target <target> --no-deps
 cargo build --locked --offline --target <target>
 ```
 
-The two [host tests](src/budget.rs) exercise pixel and byte ceilings without a codec.
+The [host tests](src/budget.rs) exercise pixel and byte ceilings without a codec.
 Only the two musl targets include `image`. Stage just `spwk-depot-raster` from the target's
 debug directory. Require exit zero and one line matching the registered result.

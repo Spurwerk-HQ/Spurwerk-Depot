@@ -1,0 +1,74 @@
+# I0 JPEG preview memory trial
+
+> **Doc type:** Living reference — synthetic trial. Last reviewed: 2026-12-17.
+
+[Six-format trial](i0-raster.md#native-linux-trial) · [Worker measurements](i0-ci.md#preview-resource-measurements) · [T06](plan/04-roadmap.md#9-verification-plan)
+
+## What the trial measures
+
+The [memory trial](../crates/preview-probe/raster/src/trial/memory.rs) exercises the whole
+RGB canvas for a 12 MP JPEG. It also checks the reason for refusing a 200 MP canvas before
+allocating its pixels. The two images use the same [decoded-byte budget](../crates/preview-probe/raster/src/budget.rs).
+The 36,000,000-byte limit applies to one decoded image. The separate 64 MiB container limit
+covers the entire process. Neither value sets a production limit.
+
+| Synthetic JPEG | RGB8 bytes required | Expected result |
+|---|---:|---|
+| 4,000 × 3,000 | 36,000,000 | Decode the full image and read back a fresh 400 × 300 RGB PNG. |
+| 20,000 × 10,000 | 600,000,000 | Read the header and refuse the decoded size before requesting the canvas. |
+
+Both inputs fit the [250 MP pixel ceiling](plan/01-product-and-inventory.md#34-media-documents-and-extensibility).
+A pixel refusal, decoder error or process termination fails the test. The larger image
+remains eligible for original storage subject to the separate upload checks.
+
+## Reproduce the check
+
+1. Use the [isolated workspace](../crates/preview-probe/raster/README.md) and its unchanged
+   lock file. Run the six-format trial as a separate control. Verify limits on the same host
+   before decoding. Start a fresh networkless container with the
+   [raster settings](i0-raster.md#native-linux-trial), including 0.1 CPU, 64 MiB of memory,
+   no swap, 16 tasks and no host mounts.
+2. Run `/spwk-depot-raster --memory-trial`. The process generates both JPEGs in memory.
+   For each width it encodes 16 rows at quality 75 and compares the two compressed
+   rows of eight-pixel blocks. Each ends in neutral grey. Only if the two rows match
+   byte for byte does it repeat one of them to the target height and set the frame height.
+   This keeps the generator from allocating a second full canvas.
+3. Check every PNG pixel against four equal vertical stripes alternating between 64
+   and 128 in every channel. Require a fresh PNG without EXIF or ICC. Release the
+   12 MP canvas before generating the larger control.
+4. Require exit zero and one line with this exact prefix followed by a space and the
+   [three positive counters](../crates/preview-probe/measurement.rs) in order,
+   `elapsed_us`, `cpu_us` and `peak_bytes`.
+
+```text
+raster memory jpeg_pixels=12000000 decoded_bytes=36000000 png=400x300 refused_pixels=200000000 reason=decoded-bytes
+```
+
+The two cases together must finish in under 120 seconds. Peak memory must be at most
+67,108,864 bytes. The counters cover fixture generation, decoding, PNG generation,
+readback and refusal together. The repeated pattern provides a full-resolution
+allocation check. Photographic detail, other codecs and production sizing need
+separate measurements.
+
+## Build evidence
+
+On 17 December 2026 the 35 local registry archives matched the reviewed
+[lock file](../crates/preview-probe/raster/Cargo.lock) by SHA-256. The trial uses the
+[registered image 0.25.10 sources](i0-raster.md#input-verification). The JPEG encoder,
+decoder and thumbnail implementation were checked in those sources. All nine host
+tests passed with Rust 1.100.1 on Windows x86-64. Formatting, Clippy, rustdoc and
+both locked offline Linux musl debug builds passed. Host tests exercise the limits
+and counters. The codec runs only inside the isolated Linux worker.
+
+## Local measurement
+
+On 17 December 2026 Docker Desktop with Engine 29.10.2 on Linux amd64 passed
+the same-host enforcement check. A separate 64 MiB container then produced the
+expected PNG and refused the 200 MP canvas for its decoded size.
+
+| CPU quota | Elapsed µs | CPU µs | Peak bytes |
+|---|---:|---:|---:|
+| 0.1 | 9,385,497 | 967,416 | 39,755,776 |
+
+This single local run covers amd64. Record the native CI measurements for each
+architecture separately.

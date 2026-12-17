@@ -40,8 +40,13 @@ fn main() -> TrialResult<()> {
         target_env = "musl",
         any(target_arch = "x86_64", target_arch = "aarch64")
     ))]
-    if std::env::args_os().len() == 1 {
-        return trial::run();
+    {
+        trial::run()
     }
-    Err("expected a supported Linux musl target and no arguments".into())
+    #[cfg(not(all(
+        target_os = "linux",
+        target_env = "musl",
+        any(target_arch = "x86_64", target_arch = "aarch64")
+    )))]
+    Err("expected a supported Linux musl target".into())
 }

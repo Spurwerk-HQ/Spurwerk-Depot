@@ -11,6 +11,7 @@ use image::{DynamicImage, Frame, ImageFormat, Limits, Rgba, RgbaImage};
 
 use crate::TrialResult;
 
+pub(super) const QUALITY: u8 = 75;
 pub(super) const WIDTH: u32 = 32;
 pub(super) const HEIGHT: u32 = 16;
 pub(super) const PROFILE: &[u8] = b"synthetic ICC marker";
@@ -54,7 +55,6 @@ pub(super) fn create(format: ImageFormat, limits: Limits) -> TrialResult<Vec<u8>
 fn jpeg(pixels: RgbaImage, output: &mut Cursor<Vec<u8>>) -> TrialResult<()> {
     use image::ImageEncoder as _;
 
-    const QUALITY: u8 = 75;
     // Little-endian TIFF directory with a single orientation entry (0x0112, SHORT, 6).
     const EXIF: &[u8] = b"II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0";
     let mut encoder = JpegEncoder::new_with_quality(output, QUALITY);
