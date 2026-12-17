@@ -194,4 +194,11 @@ The [BarcodeDetector API](https://developer.mozilla.org/en-US/docs/Web/API/Barco
 has limited availability. Test a bundled local decoder for both formats and the manual entry
 path. No images go to an external recognition service.
 
+For LOC-06 and SEC-04, serve the scanner module as
+[`application/wasm`](https://webassembly.github.io/spec/web-api/). Test the same restrictive
+[Content Security Policy](https://www.w3.org/TR/CSP3/) over direct HTTPS and through the
+reverse proxy. If compilation requires `'wasm-unsafe-eval'`, limit it to the scanner page.
+Never enable general `'unsafe-eval'`. If the browser blocks the module, retain the form
+and manual code entry. Sources checked 17 December 2026.
+
 References for acceptance are [WCAG 2.2](https://www.w3.org/TR/WCAG22/), [EN 301 549 V4.1.1, September 2026](https://www.etsi.org/deliver/etsi_en/301500_301599/301549/04.01.01_60/en_301549v040101p.pdf) and Spurwerk design system 1c, chapters 01–13 and 17. These are targets. Conformance requires test evidence.

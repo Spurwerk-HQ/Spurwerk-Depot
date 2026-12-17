@@ -1,0 +1,30 @@
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.bmp binary
+*.tif binary
+*.tiff binary
+*.webp binary
+*.jxl binary
+*.avif binary
+*.heif binary
+*.heic binary
+*.ico binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.wasm binary
+*.zip binary
+*.gz binary
+*.zst binary
+*.pdf binary
+
+Cargo.lock -linguist-generated

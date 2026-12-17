@@ -14,10 +14,12 @@ lists technical work and approvals that remain before deployment.
 | [Spurwerk interface](plan/02-spurwerk-interface.md) | §5. Data ownership, authentication, explicit saves, conflicts and the two Spurwerk builds | SYNC |
 | [Security and deployment](plan/03-security-and-deployment.md) | §§6–8. Roles, cryptography, Rust, operations, container options and dependency checks | SEC, OPS, BUILD |
 | [Verification and roadmap](plan/04-roadmap.md) | §§9–10. Acceptance scenarios, milestones, release conditions and I0 evidence | T01–T12, I0–I5 |
+| [Development rules](development.md) | Rust, module boundaries, tools, review, CI checks and contributions | BUILD-01–04, T12 |
 | [Decision register](adr/README.md) | Owner review, related requirements and acceptance coverage | Depot ADR-0001 to ADR-0003 |
 
 All 68 requirements are mandatory for the first stable release. Their IDs belong to Depot.
-The proposed changes to Spurwerk are tracked in [Spurwerk PR #122](https://github.com/Spurwerk-HQ/Spurwerk/pull/122).
+[Spurwerk PR #122](https://github.com/Spurwerk-HQ/Spurwerk/pull/122) merged the pre-1.0
+inventory milestones into the Spurwerk plan on 17 December 2026.
 Spurwerk tracks delivery in its [requirements](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/03-requirements.md)
 and [roadmap](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/05-roadmap.md).
 Keep each repository's milestone numbers distinct. A disabled connection leaves both products

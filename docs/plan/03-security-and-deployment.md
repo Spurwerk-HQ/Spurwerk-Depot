@@ -127,6 +127,13 @@ atomically. Validate the selected PostgreSQL driver and TLS implementation on bo
 in I0. Keep immutable originals and regenerable previews outside the database. Keep the
 Spurwerk Collection format independent.
 
+On [PostgreSQL serialisation failure](https://www.postgresql.org/docs/19/mvcc-serialization-failure-handling.html)
+(SQLSTATE `40001`), retry the full transaction within a bounded attempt limit. Reuse the
+operation ID. Recheck permissions, expected revision, stock and placement on each attempt.
+A conflicting move or occupied slot requires review. Never blindly retry a uniqueness
+violation. After the limit, report the failure and let the user decide whether to try again.
+No failed attempt may leave a movement or change event. Source checked 17 December 2026.
+
 Require TLS 1.3 and certificate chain and host name validation for both database profiles.
 Test behaviour equivalent to [PostgreSQL 19 full verification](https://www.postgresql.org/docs/19/libpq-ssl.html)
 with the [server minimum protocol](https://www.postgresql.org/docs/19/runtime-config-connection.html)
@@ -142,6 +149,13 @@ secret mounts before enabling connections. Sources checked 2026-12-17.
 | OPS-05 | M · I5 | Before an upgrade verify free space, signatures and supported schema. Take a consistent safety copy. Use forward migrations with tests from every released version. Recover failed upgrades from the matching image and safety copy. Record data loss windows before rollback. Verify uninstall with retention and explicit purge separately. |
 | OPS-06 | M · I5 | Supply minimal health and readiness checks, local bounded logs, storage warnings, job status and a runbook for recovery, certificate renewal, lost devices and disk exhaustion. No personal data in health output. Stop gracefully. A full volume cannot leave a partial movement. |
 | OPS-07 | M · I5 | Test 10,000 individual objects, 100,000 stock movements, 40,000 photos and ten concurrent LAN users. On documented reference hardware target p95 below 300 ms for indexed lookups, 500 ms for a move and two seconds for a saved edit to appear on another active online client. Report cold start, preview load and background imports separately. Add an 80,000-photo archive test for capacity, search, backup and recovery. These sizes impose no product limits. |
+
+**Preview limits (OPS-03, MED-03).** Before processing files, verify that the host enforces
+the configured CPU and memory limits under [Docker](https://docs.docker.com/engine/containers/resource_constraints/)
+or [rootless Podman](https://docs.podman.io/en/latest/markdown/podman-run.1.html). Check
+effective limits after deployment changes. If either limit is missing or cannot be verified,
+disable preview processing and alert the operator. Keep independent inventory tasks available.
+Do not give the worker an engine socket. Sources checked 17 December 2026.
 
 **Setup path.** A local preflight checks storage permissions, time, free space, database
 access, certificate chain, host name and port. Select the database profile and a stable DNS
@@ -183,6 +197,11 @@ Compare the two Depot workloads separately. Measure compressed and installed siz
 Sources checked on 17 December 2026 include [Distroless](https://github.com/GoogleContainerTools/distroless), [Docker scratch](https://docs.docker.com/build/building/base-images/), [Docker Hardened Images](https://docs.docker.com/dhi/), [Docker runtime controls](https://docs.docker.com/reference/cli/docker/container/run), [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/) and [Podman runtime controls](https://docs.podman.io/en/latest/markdown/podman-run.1.html). This is a feasibility assessment. No candidate image was built or measured. Review [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) distribution and offline installation separately (checked 2026-12-17).
 
 ## 8. Version and supply-chain policy
+
+Apply the [development rules](../development.md) to BUILD-01–04. At I0 establish the Rust
+workspace checks, native-code register and CI controls for each Depot role. Check the
+[approved tooling practices](../development.md#development-environments-and-ci) alongside
+the version and supply-chain evidence below.
 
 | ID | Priority · milestone | Release evidence |
 |---|---|---|

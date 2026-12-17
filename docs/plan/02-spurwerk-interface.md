@@ -142,10 +142,10 @@ pinning the schema edition.
 
 ### 5.3 Joint acceptance with Spurwerk
 
-[Spurwerk PR #122](https://github.com/Spurwerk-HQ/Spurwerk/pull/122) proposes the changes
-to the [Spurwerk requirements](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/03-requirements.md)
-and [Spurwerk roadmap](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/05-roadmap.md)
-that implement the agreed deadline independently of the general integration API (R-EXT-20, O-33), the full
+On 17 December 2026 [Spurwerk PR #122](https://github.com/Spurwerk-HQ/Spurwerk/pull/122)
+merged the pre-1.0 deadline into the [Spurwerk requirements](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/03-requirements.md)
+and [Spurwerk roadmap](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/05-roadmap.md).
+Delivery is independent of the general integration API (R-EXT-20, O-33), the full
 operating server and its web control panel (R-NF-9, R-NF-12, R-CTL-13 and R-CTL-25).
 
 Spurwerk owns the shared contract in `docs/spec/` under ADR-0016 and ADR-0004 rule 12.

@@ -26,7 +26,9 @@ only the two Depot containers are needed.
 ## Project rules
 
 This repository follows the [Spurwerk project rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/AGENTS.md)
-and [Depot instructions](AGENTS.md). Use a SHA-256-capable Git client. The
+and [Depot instructions](AGENTS.md). Read the [development rules](docs/development.md)
+for Rust, modularity, testing, best-practice reviews and contributions.
+Use a SHA-256-capable Git client. The
 [contribution process](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CONTRIBUTING.md)
 and [organisation CLA](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/CLA.md) apply.
 The project uses [GPL-3.0-or-later](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/LICENSE.md)
