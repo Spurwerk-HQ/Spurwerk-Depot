@@ -164,7 +164,10 @@ to [retention and deletion](i0-trust.md#retention-and-deletion).
 
 The [media plan](plan/01-product-and-inventory.md#34-media-documents-and-extensibility)
 sets configurable starting limits of 256 MiB and 250 megapixels per photograph and
-100 MiB per document. No fixed item count applies. A file's stored size, processing
+100 MiB per document. No fixed item count applies. For an [article photo taken on a phone](i0-web-design.md#article-photos-on-a-phone),
+the original is the file the device supplies to the form. Preserve those bytes and
+restrict embedded location data under MED-04. Do not request device location or
+derive inventory locations from the image. A file's stored size, processing
 cost and access policy are independent. Changing original storage after the
 [JPEG study](i0-jxl.md) needs a separate decision.
 

@@ -41,9 +41,9 @@ outline where an action destroys data.
 ## Components and interaction
 
 Map the component contracts in chapters 10–13 to native HTML first. Search, entry and
-movement must work with ordinary forms. Keep camera access in the Rust/WebAssembly
-scanner with reviewed generated bindings. Keep the current filters and
-selection when returning from details. Show list and inspector side by side where space
+movement must work with ordinary forms. Keep live video in the Rust/WebAssembly scanner
+with reviewed generated bindings. Use a separate capture control for article photos.
+Keep the current filters and selection when returning from details. Show list and inspector side by side where space
 allows. On phones, prioritise search, scan, move and quick entry.
 
 | Component | Behaviour to demonstrate |
@@ -130,6 +130,29 @@ the [camera-free form](i0-labels.md#camera-free-box-lookup). Rechecked the chapt
 text field and chapter 03 light and dark tokens against the unchanged 1c baseline
 on 17 December 2026. A full-page lookup targets the result fragment. Keep a missed
 entry editable and link its visible correction to the field.
+
+## Article photos on a phone
+
+MED-05 is required for I3. Review this proposed interaction under UI-01 before
+implementation. It does not grant camera access for the I0 trials.
+
+1. In the article's photo section, offer separate, labelled actions to take a new
+   photo or select an existing file. Only a deliberate action starts capture.
+   Keep the inventory and article visible when returning from the camera.
+2. Offer review on the device, retake and cancel. Explain before sending that the
+   original may contain location data. Keep the shot local until the user confirms
+   adding it to this article. Do not send discarded frames or start a scanner.
+3. On success, announce the attachment, show it with the article's other photos and
+   allow another shot. Restore focus and preserve unrelated edits. On denial,
+   cancellation or a missing camera, keep file selection and keyboard access.
+   Show upload failures and let the user retry without attaching the photo twice.
+
+Start with a native HTML file control using `accept="image/*"` and
+`capture="environment"` to prefer the rear camera. Leave capture off the separate
+file picker. The [W3C HTML Media Capture recommendation](https://www.w3.org/TR/2018/REC-html-media-capture-20180201/)
+and [browser support notes](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/capture)
+were checked on 17 December 2026. A browser can ignore the preference. A file picker
+alone does not pass the [phone test](plan/04-roadmap.md#phone-photography).
 
 ## Print and patterns requiring agreement
 
