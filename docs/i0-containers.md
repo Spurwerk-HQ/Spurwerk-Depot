@@ -141,7 +141,11 @@ The CI function passed on the local amd64 Docker engine with the staged gallery 
 probe binaries. Each missing limit had to return status 1 and name the corresponding
 control. An engine error cannot satisfy this check. Set `--pids-limit=-1` for the
 [missing process cap](https://docs.podman.io/en/v4.9.3/markdown/podman-run.1.html#pids-limitlimit)
-to avoid a finite engine default. If Podman is absent the workflow reports the missing
+to request no process cap. Corrected 2026-12-17 after the
+[hosted negative test](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50055485598)
+failed to match the local diagnostic. Distinguish an unlimited value from a different
+finite host limit. Both must fail in the probe. Require status 1 and the exact affected
+control. Report the observed reason. If Podman is absent the workflow reports the missing
 coverage. If present, an unexpected version, failed rootless check or missing control
 fails the trial. Native hosted results remain outstanding.
 

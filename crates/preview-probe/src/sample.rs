@@ -35,7 +35,14 @@ impl Sample {
             &read("/sys/fs/cgroup/memory.max")?,
             &read("/sys/fs/cgroup/pids.max")?,
         )?;
-        if actual != expected {
+        if actual.processes != expected.processes {
+            return Err(format!(
+                "pids.max expected {}, observed {}",
+                expected.processes.0, actual.processes.0
+            )
+            .into());
+        }
+        if actual.cpu != expected.cpu || actual.memory != expected.memory {
             return Err(format!("expected {expected:?}, kernel reported {actual:?}").into());
         }
         if read("/sys/fs/cgroup/pids.current")?.trim_ascii() != "1" {

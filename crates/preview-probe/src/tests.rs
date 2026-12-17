@@ -72,6 +72,17 @@ fn with_override(name: &str, value: &str) -> ProbeResult<Sample> {
 }
 
 #[test]
+fn distinguishes_an_unlimited_process_count_from_an_inherited_limit() {
+    for (value, message) in [
+        ("max", "pids.max requires a finite positive value"),
+        ("32", "pids.max expected 16, observed 32"),
+    ] {
+        let error = with_override("/sys/fs/cgroup/pids.max", value).unwrap_err();
+        assert_eq!(error.to_string(), message);
+    }
+}
+
+#[test]
 fn rejects_missing_mismatched_and_shared_evidence() {
     for (name, value) in [
         ("/proc/self/cgroup", "0::/other"),

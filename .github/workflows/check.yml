@@ -224,10 +224,14 @@ jobs:
                 $options = $limits -cnotmatch $omissions[$field]
                 if ($field -ceq 'pids.max') { $options += '--pids-limit=-1' }
                 $log = & $Engine $Connection run @options $id $binary @expected 2>&1
-                if ($LASTEXITCODE -ne 1 -or !($log -join ' ').Contains("$field requires a finite positive value")) {
-                  throw "Expected $Engine to report missing $field."
+                $exit = $LASTEXITCODE
+                $reason = $log -join ' '
+                $missing = $reason.Contains("$field requires a finite positive value")
+                $inherited = $field -ceq 'pids.max' -and $reason -cmatch 'pids\.max expected 16, observed [1-9][0-9]*\b'
+                if ($exit -ne 1 -or !($missing -or $inherited)) {
+                  throw "Expected $Engine to reject $field (exit $exit). $reason"
                 }
-                Write-Output "Verified $Engine refusal without $field."
+                Write-Output "Verified $Engine refusal for $field. $reason"
               }
             } finally {
               & $Engine $Connection rmi --no-prune $id
