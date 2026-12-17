@@ -113,7 +113,8 @@ digests before placing the two tools in a local scratch image with the locked
 Rust probe. Keep the synthetic worker offline and discard the image after use.
 
 On 17 December 2026 @greluc extended the hosted I0 compatibility scope to the gallery,
-preview probe and separately approved synthetic JPEG XL tests with preinstalled Docker
+preview probe, separately approved synthetic JPEG XL tests and the nine isolated
+preview formats with preinstalled Docker
 28.0.4 on Linux amd64 and arm64. Rootless Podman 4.9.3 on those GitHub runners is also
 approved for additional isolated I0 compatibility tests. These limited BUILD-01 exceptions
 allow no system changes, privileged containers or worker networking. Recheck each engine
@@ -153,8 +154,20 @@ temporary directory. Require the unexpected step key and
 A tool failure cannot stand in for either expected finding. The regular scan and lint jobs
 keep their original rules.
 
+## Repository scanning
+
+On 17 December 2026 @greluc approved activation of GitHub secret scanning and
+push protection on the public Depot repository at no extra cost. Both are included
+in the [public repository features](https://docs.github.com/en/code-security/getting-started/github-security-features).
+The [repository metadata](https://docs.github.com/en/rest/repos/repos#get-a-repository)
+reported both `secret_scanning` and `secret_scanning_push_protection` enabled after
+activation. No plan, organisation policy or other repository setting was changed.
+This checks configuration only. Keep the separate history scan and synthetic
+redaction test in CI.
+
 ## Outstanding evidence
-- Verify GitHub secret scanning with the owner. Demonstrate a separate minimum-version
+
+- Demonstrate a separate minimum-version
   build once the project's stable pin exceeds its floor.
 - Confirm [daily scheduling](i0-updates.md) on main. Track independent builds beyond the
   [debug experiment](i0-reproducibility.md), release signatures, SBOM and

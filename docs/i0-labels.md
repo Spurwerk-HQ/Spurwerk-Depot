@@ -100,9 +100,12 @@ the correct format and the exact 20 digits. All 24 cases passed.
 | 203 | 186 × 186 | 529 × 131 |
 | 300 | 275 × 275 | 781 × 194 |
 
-The owner independently obtained the correct digits from QR on a phone. The
-phone's camera application did not recognise Code 128 automatically. The cause
-and the physical medium are unconfirmed. Keep both symbologies. For T05 exercise
+On 17 December 2026 the owner confirmed that the printed control frame measured
+50 × 10 mm. Scanning the printed QR on a phone returned the expected digits.
+The phone's camera application did not recognise Code 128 automatically. That
+observation does not establish a print defect or an in-page reader result.
+The printer, selected stock and phone model were not recorded. Keep both
+symbologies. For T05 exercise
 the in-page reader for both symbols and retain keyboard and manual entry. Do not
 rely on automatic detection by a phone's camera application.
 
@@ -119,7 +122,7 @@ A review result never books a movement.
 
 The [loopback trial](i0-tls.md#gallery-and-labels-over-loopback-https) covers
 delivery of the sheets. The [binding trial](i0-bindings.md#browser-results)
-covers synthetic browser readback. Physical print scale, a real keyboard reader,
+covers synthetic browser readback. The second stock, a real keyboard reader,
 phone scans in Depot through both HTTPS paths and focus after a camera
 interruption still need evidence. Keep the reader restricted to synthetic
 frames. Before accepting camera or file data, bound resource use, fuzz the

@@ -138,6 +138,12 @@ produced the expected rejection. Hosted Docker and rootless Podman runs on
 both architectures remain pending. This experiment covers the designated staging filesystem.
 Check all writable locations and the one-job guarantee on the deployed worker separately.
 
+The [hosted run at 87c16b7](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50086652178)
+passed on native amd64 and arm64 under Docker 28.0.4 and rootless Podman 4.9.3.
+All four combinations rejected an absent scratch mount. With the mount present,
+each reported one local memory kill, exactly one new task-limit event and refusal
+of the extra byte. Admission still failed at the unverified privilege check.
+
 ## Worker admission
 
 The [probe adapter](../crates/preview-probe/src/admission.rs) calls the
