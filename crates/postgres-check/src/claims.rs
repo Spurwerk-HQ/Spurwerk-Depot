@@ -5,7 +5,7 @@
 
 use super::Trial;
 use super::cluster::Cluster;
-use super::session::Response;
+use super::session::{Login, Response};
 
 const ATTEMPTS: u8 = 2;
 
@@ -75,9 +75,9 @@ impl Claim {
             self.installed,
         );
         for attempt in 1..=ATTEMPTS {
-            let mut session = cluster.session("inventory")?;
+            let mut session = cluster.login("inventory", Login::Runtime)?;
             session.write(
-                "BEGIN ISOLATION LEVEL SERIALIZABLE; SET LOCAL ROLE depot_runtime;
+                "BEGIN ISOLATION LEVEL SERIALIZABLE;
                 SELECT 'ready' FROM depot.lot LIMIT 1;",
             )?;
             if session.row()? != "ready" {

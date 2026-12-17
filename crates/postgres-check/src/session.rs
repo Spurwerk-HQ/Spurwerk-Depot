@@ -9,6 +9,12 @@ use std::process::{Child, ChildStdout, Stdio};
 use super::Trial;
 use super::cluster::Cluster;
 
+#[derive(Clone, Copy)]
+pub(super) enum Login {
+    Migration,
+    Runtime,
+}
+
 pub(super) struct Session {
     child: Child,
     replies: BufReader<ChildStdout>,
@@ -16,6 +22,26 @@ pub(super) struct Session {
 
 impl Cluster {
     pub(super) fn session(&self, database: &str) -> Trial<Session> {
+        self.open_session(database, "postgres")
+    }
+
+    pub(super) fn login(&self, database: &str, login: Login) -> Trial<Session> {
+        let role = match login {
+            Login::Migration => "depot_owner",
+            Login::Runtime => "depot_runtime",
+        };
+        let mut session = self.open_session(database, role)?;
+        session.write(
+            "RESET ROLE;
+             SELECT session_user, current_user, system_user, current_setting('is_superuser');",
+        )?;
+        if session.row()? != format!("{role}|{role}|peer:postgres|off") {
+            return Err(format!("expected a restricted peer login as {role}").into());
+        }
+        Ok(session)
+    }
+
+    fn open_session(&self, database: &str, role: &str) -> Trial<Session> {
         let mut child = self
             .command("psql")
             .args([
@@ -25,6 +51,8 @@ impl Cluster {
                 "ON_ERROR_STOP=on",
                 "-v",
                 "VERBOSITY=sqlstate",
+                "-U",
+                role,
                 "-d",
                 database,
             ])

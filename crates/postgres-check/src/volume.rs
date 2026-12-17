@@ -8,13 +8,13 @@ use std::time::Instant;
 
 use super::Trial;
 use super::cluster::Cluster;
+use super::session::Login;
 
 const CONNECTIONS: usize = 10;
 const PHOTOS_PER_STEP: usize = 4;
 const BATCHES: usize = 10;
 const HOLDINGS: usize = 10_000;
-const LOOKUP: &str = "SET ROLE depot_runtime;
-    PREPARE lookup(text) AS
+const LOOKUP: &str = "PREPARE lookup(text) AS
     SELECT id, (SELECT count(*) FROM volume.movement WHERE holding = h.id),
                (SELECT count(*) FROM volume.photo WHERE holding = h.id)
     FROM volume.holding h WHERE reference = $1;
@@ -52,7 +52,7 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
 fn measure(cluster: &Cluster, photos: usize) -> Trial {
     let mut connections = Vec::with_capacity(CONNECTIONS);
     for _ in 0..CONNECTIONS {
-        let mut connection = cluster.session("inventory")?;
+        let mut connection = cluster.login("inventory", Login::Runtime)?;
         connection.write(LOOKUP)?;
         if connection.row()? != "depot_runtime" {
             return Err("load test requires restricted sessions".into());

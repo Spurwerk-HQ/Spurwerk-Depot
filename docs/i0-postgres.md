@@ -82,12 +82,30 @@ and 200 lookups. The binary file check below was a separate extension.
 ## Profile rehearsal
 
 The [profile harness](../crates/postgres-check/src/profiles.rs) provisions
-two databases in one disposable cluster. An operator fixture creates the
-non-login roles once and assigns the dedicated schema to the migration role
-using [CREATE SCHEMA](https://www.postgresql.org/docs/19/sql-createschema.html).
-Both profiles run the same transactional schema migration under
-[SET ROLE](https://www.postgresql.org/docs/19/sql-set-role.html). The owner
-must report version 1. Runtime DDL must return SQLSTATE 42501 in each database.
+two databases in one disposable cluster. Before either migration the operator
+[creates two login roles](../crates/postgres-check/sql/peer-logins.sql) without
+passwords. The [psql client](https://www.postgresql.org/docs/19/app-psql.html)
+writes fixed peer rules and a name map inside the cluster’s private tmpfs.
+Restart the server to activate both files before opening any Depot session.
+The independent driver trial keeps the original empty cluster and peer rules.
+
+[PostgreSQL 19 peer authentication](https://www.postgresql.org/docs/19/auth-peer.html)
+identifies the existing container user `postgres`. A [user name map](https://www.postgresql.org/docs/19/auth-username-maps.html)
+allows this user to request either `depot_owner` or `depot_runtime` only for
+`provided` and `inventory`. The operator keeps its own local peer login. The
+[authentication rules](https://www.postgresql.org/docs/19/auth-pg-hba-conf.html)
+reject all other logins. This tests separate PostgreSQL session identities
+under one operating-system identity. It provides no isolation between processes
+that can request these logins through the same socket.
+
+The operator [assigns each schema](https://www.postgresql.org/docs/19/sql-createschema.html)
+to the migration login. Each [restricted session](../crates/postgres-check/src/session.rs)
+must report the requested login as both `session_user` and `current_user` after
+[RESET ROLE](https://www.postgresql.org/docs/19/sql-set-role.html), with
+[system_user](https://www.postgresql.org/docs/19/functions-info.html) equal to
+`peer:postgres` and superuser status off. Each migration must report version 1.
+Both creating a table and assuming the migration role must fail with SQLSTATE
+42501 for the runtime login in each database.
 
 - In the pre-provisioned database a separate session reads a marker from
   an unrelated schema before migration and again after the Depot sessions
@@ -103,6 +121,14 @@ let both cases pass on the local amd64 engine. The same run verified all 200
 metadata lookups. The pre-provisioned case simulates ownership boundaries
 using a local socket. Real external systems, network access and credentials
 are outside this experiment.
+
+On 17 December 2026 the added login check rejected the earlier role-switch
+fixture. Its initial session user was still `postgres`. With the two direct
+PostgreSQL logins mapped to this one container OS peer, the complete trial passed
+on local Linux amd64 Docker 29.10.2. It checked the marker, stock conflicts,
+snapshot, restoration, restart and all 200 metadata lookups. The earlier hosted
+results cover role switching. Repeat the direct-login checks on both hosted
+architectures and engines.
 
 ## Evidence and limits
 
@@ -121,10 +147,10 @@ The initial test rejected the missing schema. The following cases passed after m
 | T02 restart | Four of twelve straights are reserved, then three installed. After restart the live data has twelve owned, nine in storage, three installed, one reserved and eight free. There are exactly three movements and three events including the turnout. |
 | T11 snapshot | While an [exported snapshot](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION) remains open, another session changes stock and an attachment reference. [pg_dump](https://www.postgresql.org/docs/19/app-pgdump.html) imports that snapshot. A [single-transaction restore](https://www.postgresql.org/docs/19/app-pgrestore.html) to another database has version 1, all twelve straights free, one event and the original reference. The live database has the updated reference. |
 
-The SQL is a disposable fixture. Role switches exercise privileges inside the test session.
+The SQL is a disposable fixture. Stock claims and indexed lookups use the runtime login.
 The [isolated Rust client trial](i0-driver.md) checks two transactions and their
 failure outcomes on [both native Linux targets](i0-driver.md#native-linux-execution). Replaying a full saved response, acknowledgement loss,
-membership enforcement, separate authenticated connections, production driver selection,
+membership enforcement, independent client credentials, production driver selection,
 TLS, external PostgreSQL, realistic original sizes, encryption and clean-host recovery
 remain open. The retry ceiling of two is specific to these tests. No deployed schema
 or compatibility promise is created here.
@@ -184,7 +210,9 @@ photo references per object. Each digest represents a synthetic label, not a pho
 Only these disposable workload tables are [unlogged](https://www.postgresql.org/docs/19/sql-createtable.html).
 Their results provide no durability evidence.
 
-Open ten restricted sessions, prepare an indexed lookup on each and confirm its role.
+The operator fixture uses a transaction-local role switch when preparing the
+synthetic workload tables. Open ten direct runtime sessions, prepare an indexed
+lookup on each and confirm its role.
 In each of ten batches submit one lookup per session before reading the responses.
 Check the returned object and both related counts. Time a batch from the first request
 until all ten responses are checked. The upper median is the sixth ordered duration.
@@ -194,6 +222,9 @@ until all ten responses are checked. The upper median is the sixth ordered durat
 | 40,000 photo references | 100 | 1,641 µs | 3,270 µs |
 | 80,000 photo references | 100 | 1,611 µs | 2,710 µs |
 
+The table records the initial role-switch run. With direct runtime logins the
+upper median and slowest batch were 1,821 and 3,620 µs for 40,000 references
+and 1,918 and 4,565 µs for 80,000 references.
 The timings include the local Docker process streams and exclude connection setup.
 Do not compare them with LAN p95 targets. T11 and OPS-07 still require concurrent
 users of the real service, original files, full backups, verified restoration,
