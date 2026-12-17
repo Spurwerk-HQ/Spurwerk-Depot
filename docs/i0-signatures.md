@@ -94,7 +94,8 @@ It binds the synthetic version and [exact PostgreSQL image reference](../crates/
 alongside ten [fixture entries](../crates/signature-check/src/inventory.rs). Each entry has a
 name, byte length and SHA-256 digest. The fixture has an SBOM, a checksum file, two offline
 archives, and separate web and worker image indexes with one platform entry each for Linux
-amd64 and arm64. Their fixed bytes stand in for the respective files. No images are fetched.
+amd64 and arm64. The SBOM is the [generated deployment fixture](i0-deployment-sbom.md).
+The other entries use fixed synthetic bytes. No images are fetched.
 The fixture is internal to this trial and defines no release format.
 
 The detached DER [CMS signature](https://www.rfc-editor.org/rfc/rfc9882.html)
@@ -130,6 +131,21 @@ member, both image roles and their platforms. No network service or release key 
 This trial uses one OpenSSL implementation. Independent verification, real key custody,
 expiry and historical verification policy, release packaging, actual image references and
 checking real archive, SBOM and checksum contents remain open.
+
+### Deployment inventory binding
+
+On 17 December 2026 the full [2,857-byte document](../crates/signature-check/fixtures/deployment.cdx.json)
+replaced the 21-byte placeholder for a second run. The [generator test](../crates/xtask/src/deployment/tests.rs)
+compares the output and the signed fixture byte for byte. The six signature unit tests
+check the entry and require the negative control to differ without changing its size.
+To repeat, use the same verified files and offline command above.
+
+All twelve cases passed again. Replacing the first component version `synthetic-v1`
+with `synthetic-v2` preserved length and kept the original signed listing intact.
+Digest reconstruction rejected the substituted document. Both signers passed with
+their own pinned certificates. The temporary key directory was absent after the check.
+The fixture proves binding of the exact document. Image contents and an independent
+cryptographic implementation remain unverified.
 
 BUILD-03 also requires the [Spurwerk signing process](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/04-architecture.md)
 under O-46. Keep a separate key-based Cosign bundle per shipped file including the SBOM

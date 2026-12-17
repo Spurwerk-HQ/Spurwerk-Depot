@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
 use crate::Trial;
-use crate::inventory::{Inventory, Issue};
+use crate::inventory::{DEPLOYMENT, Inventory, Issue};
 use crate::open_ssl::{OpenSsl, Signer, Verification};
 
 #[derive(Clone, Copy)]
@@ -77,7 +77,8 @@ pub(crate) fn run(tool: &OpenSsl) -> Trial {
     let modified = [listing.as_slice(), b"\n"].concat();
     let mut damaged = first.clone();
     *damaged.last_mut().ok_or("empty proof")? ^= 1;
-    let changed = fixture.changed_files()?;
+    let replacement = DEPLOYMENT.replacen("synthetic-v1", "synthetic-v2", 1);
+    let changed = fixture.with_changed_sbom(replacement.as_bytes())?;
 
     original.check(tool, Initial, "initial signer", Accepted)?;
     Evidence {
@@ -109,7 +110,12 @@ pub(crate) fn run(tool: &OpenSsl) -> Trial {
         inventory: fixture.with_files(&changed),
         ..original
     }
-    .check(tool, Initial, "changed payload", WrongPayload)?;
+    .check(
+        tool,
+        Initial,
+        "same-length deployment SBOM change",
+        WrongPayload,
+    )?;
     Evidence::signed(&newer, &other_version, wrong_version).check(
         tool,
         Initial,

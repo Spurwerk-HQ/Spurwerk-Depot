@@ -63,6 +63,9 @@ The [Rust tests](../crates/xtask/src/deployment/tests.rs) check repeatability,
 reversed fixture order, asset identities and exact platform links. They omit and
 duplicate each component in turn and require failure before output.
 
+The [offline ML-DSA trial](i0-signatures.md#deployment-inventory-binding)
+checks the exact document and rejects an equal-length change to one component.
+
 ## Limits
 
 All nine payloads are synthetic strings. No image, native library or font was

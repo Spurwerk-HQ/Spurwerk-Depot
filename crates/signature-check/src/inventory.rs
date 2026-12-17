@@ -4,23 +4,24 @@
 use crate::Trial;
 use crate::open_ssl::OpenSsl;
 
+pub(crate) const DEPLOYMENT: &str = include_str!("../fixtures/deployment.cdx.json");
 const VERSION: &str = "synthetic-v1";
 const POSTGRES: &str = include_str!("../../postgres-check/postgres-image.txt");
 
 #[derive(Clone, Copy)]
-pub(crate) struct File {
+pub(crate) struct File<'a> {
     name: &'static str,
-    bytes: &'static [u8],
+    bytes: &'a [u8],
 }
 
-impl File {
+impl File<'static> {
     const fn new(name: &'static str, bytes: &'static [u8]) -> Self {
         Self { name, bytes }
     }
 }
 
-const FILES: &[File] = &[
-    File::new("sbom", b"fixture components 01"),
+const FILES: &[File<'static>] = &[
+    File::new("sbom", DEPLOYMENT.as_bytes()),
     File::new("SHA256SUMS", b"fixture checksum file"),
     File::new("offline-linux-amd64", b"fixture offline amd64"),
     File::new("offline-linux-arm64", b"fixture offline arm64"),
@@ -44,7 +45,7 @@ pub(crate) enum Issue {
 pub(crate) struct Inventory<'a> {
     version: &'a str,
     postgres: &'a str,
-    files: &'a [File],
+    files: &'a [File<'a>],
 }
 
 impl<'a> Inventory<'a> {
@@ -75,14 +76,20 @@ impl<'a> Inventory<'a> {
         Ok(Self { files, ..self })
     }
 
-    pub(crate) fn changed_files(self) -> Trial<Vec<File>> {
+    pub(crate) fn with_changed_sbom(self, replacement: &'a [u8]) -> Trial<Vec<File<'a>>> {
         let mut files = self.files.to_vec();
-        let file = files.first_mut().ok_or("missing fixture")?;
-        file.bytes = b"fixture components 02";
+        let file = files
+            .iter_mut()
+            .find(|file| file.name == "sbom")
+            .ok_or("missing deployment inventory")?;
+        if file.bytes.len() != replacement.len() || file.bytes == replacement {
+            return Err("expected a changed deployment inventory of the same length".into());
+        }
+        file.bytes = replacement;
         Ok(files)
     }
 
-    pub(crate) fn with_files(self, files: &'a [File]) -> Self {
+    pub(crate) fn with_files(self, files: &'a [File<'a>]) -> Self {
         Self { files, ..self }
     }
 
@@ -125,6 +132,21 @@ impl<'a> Inventory<'a> {
 #[cfg(test)]
 mod tests {
     use super::{Inventory, Issue};
+
+    #[test]
+    fn the_manifest_includes_the_generated_deployment_inventory_verbatim() {
+        let expected = include_bytes!("../fixtures/deployment.cdx.json");
+        let fixture = Inventory::fixture();
+        let entry = fixture
+            .files
+            .iter()
+            .find(|file| file.name == "sbom")
+            .unwrap();
+        assert_eq!(entry.bytes.len(), expected.len());
+        assert_eq!(entry.bytes, expected.as_slice());
+        assert!(fixture.with_changed_sbom(expected).is_err());
+        assert!(fixture.with_changed_sbom(b"").is_err());
+    }
 
     #[test]
     fn version_and_database_match_independently() {

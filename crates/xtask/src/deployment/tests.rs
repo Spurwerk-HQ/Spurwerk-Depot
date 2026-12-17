@@ -15,6 +15,10 @@ fn render() -> Vec<u8> {
 fn emits_a_stable_inventory_for_both_roles_and_platforms() {
     let bytes = render();
     assert_eq!(bytes, render());
+    assert_eq!(
+        bytes,
+        include_bytes!("../../../signature-check/fixtures/deployment.cdx.json").as_slice()
+    );
     let bill: Value = serde_json::from_slice(&bytes).expect("CycloneDX JSON");
     assert_eq!(bill["bomFormat"], "CycloneDX");
     assert_eq!(bill["specVersion"], "1.7");
