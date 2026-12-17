@@ -1,6 +1,6 @@
 # JPEG XL preview alternatives
 
-> **Doc type:** Living reference — I0 isolated comparison. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — I0 comparison complete. Last reviewed: 2026-12-17.
 
 [Preview reference](i0-jxl-preview.md) · [Storage decision](i0-jxl.md#storage-decision) · [T06](plan/04-roadmap.md#9-verification-plan)
 
@@ -130,8 +130,23 @@ added, compiled or executed.
 
 ## Decision boundary
 
-Keep the existing isolated reference. Prioritise the smaller OxideAV graph
-for further licence and profile checks. A candidate needs synthetic
-RGB evidence on both native architectures, malformed-input controls, licence
-clearance, bounded memory and time, and independent review before adoption.
-Neither decoder selection nor actual user uploads are part of this trial.
+On 17 December 2026 @greluc closed the I0 alternatives comparison. OxideAV
+decoded all nine synthetic inputs on both native architectures. Keep the two
+expected RGB digests separate. The [storage decision](i0-jxl.md#storage-decision)
+continues to preserve every original.
+
+For I3, verify full MED-02 coverage, including native JPEG XL inputs, and
+test malformed inputs and decoder-specific memory and time limits. Review
+the chosen implementation independently before adopting or distributing it.
+The trial grants no production approval and extends no package exception.
+
+The source review on 17 December 2026 identified two follow-up checks.
+
+- The [entropy module](https://github.com/OxideAV/oxideav-jpegxl/blob/122fd55d3e02168ba1b0c2d95214ae525ddde1a2/src/ans/mod.rs#L40-L49)
+  identifies two transcribed tables. Document permission for the tables and
+  quantisation data before adoption. Review the [publication terms](https://www.iso.org/terms-conditions-licence-agreement.html)
+  separately from the package licence.
+- The dictionary module identifies Google's reference data. Check the
+  [Brotli Authors' notice](https://github.com/google/brotli/blob/v1.2.1/LICENSE)
+  alongside [compcol's notice](https://github.com/KarpelesLab/compcol/blob/1b67ebf73242feab6943d9a9fbfe43eb71971269/LICENSE)
+  when preparing third-party notices.
