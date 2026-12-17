@@ -133,8 +133,8 @@ entry editable and link its visible correction to the field.
 
 ## Article photos on a phone
 
-MED-05 is required for I3. Review this proposed interaction under UI-01 before
-implementation. It does not grant camera access for the I0 trials.
+On 17 December 2026 @greluc approved this interaction for MED-05 and UI-01 in I3.
+Confirm each photo separately before transmission. The I0 trials have no camera access.
 
 1. In the article's photo section, offer separate, labelled actions to take a new
    photo or select an existing file. Only a deliberate action starts capture.
@@ -165,10 +165,28 @@ a 100 mm cut. Keep the four-millimetre page margins and both symbols at their
 original size. Rechecked chapter 17 against Spurwerk main on 17 December 2026.
 The upstream changes to the plan canvas do not affect printed labels.
 
+### Printer calibration
+
+On 17 December 2026 @greluc approved this LOC-05 and UI-01 interaction for I2.
+
+1. Select an editable A4 sheet or roll profile and a named printer profile. Offer
+   62 mm wide with a 100 mm cut as the first roll preset. Show units and actual
+   dimensions. Preserve A4 offsets and skipped positions separately from calibration.
+2. Offer a test print with the 50 × 10 mm control rectangle. Accept both measurements
+   by keyboard or touch. Let the user save calibration for the selected printer,
+   change it or reset it. Never apply one printer's calibration to another.
+3. Preview the resulting placement at the intended print size. Indicate the chosen
+   profile, calibration and number of labels. Check margins and quiet zones before
+   printing. Prevent clipping and explain any correction in text.
+4. Send both test and final prints through the browser print dialogue. The user
+   selects the matching printer and confirms each print. Cancellation leaves the
+   label identity, stock and saved settings intact. Depot never contacts a printer.
+
+### Remaining patterns
+
 Before implementing a missing pattern, agree its interaction, states, accessibility and
 tests using chapter 08. Extend the design system first where a new component is needed.
 
-- Agree how the print view selects label stock and checks physical size.
 - Agree the comparison of the original value and both edits, including the decision for
   competing movements. A confirmation dialog alone does not describe that workflow.
 - Check the web equivalents of chapter 11’s unit conversion and stepping and chapter 12’s

@@ -14,8 +14,8 @@ The upstream chapter matched the local copy on 17 December 2026. Use `print.ink`
 `print.paper` for both symbols, Noto Sans Mono for the human-readable number and
 dimensions, type of at least 8 pt and a calibration frame with a 0.25 mm line.
 Keep the number outside the clear area. Use a single static page per stock, with
-no controls, scripts, external fonts or network requests. Interactive stock selection
-and calibration still need design agreement. Follow the
+no controls, scripts, external fonts or network requests. The [approved profile and calibration flow](i0-web-design.md#printer-calibration)
+is scheduled for I2. Follow the
 [approved scanner interaction](i0-web-design.md#scanner-interaction).
 
 Both symbols identify the same synthetic box **H0-017**. Each carries only
