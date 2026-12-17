@@ -1,0 +1,201 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-FileCopyrightText: The Spurwerk contributors */
+
+:root {
+    color-scheme: light dark;
+    --surface-window: #ecedef;
+    --surface-panel: #f7f8f9;
+    --surface-hover: #eef0f2;
+    --surface-pressed: #e2e5e8;
+    --border-hairline: #d9dce0;
+    --text-primary: #1a1c1f;
+    --text-secondary: #53585f;
+    --accent-fill: #3c1f66;
+    --text-link: var(--accent-fill);
+    --focus-ring: var(--accent-fill);
+    --focus-inner: #fff;
+
+    --sans: "Noto Sans", system-ui, sans-serif;
+    --mono: "Noto Sans Mono", ui-monospace, monospace;
+    --type-title: 600 1.25rem/1.75rem var(--sans);
+    --type-subtitle: 600 1rem/1.5rem var(--sans);
+    --type-body: 400 .875rem/1.25rem var(--sans);
+    --type-body-strong: 600 .875rem/1.25rem var(--sans);
+    --type-number: 400 .875rem/1.25rem var(--mono);
+    --type-caption: 400 .75rem/1rem var(--sans);
+    --type-caption-strong: 600 .75rem/1rem var(--sans);
+
+    --space-1: .25rem;
+    --space-2: .5rem;
+    --space-3: .75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --size-icon-small: 1rem;
+    --size-target-min: 1.5rem;
+    --size-row-dense: 1.5rem;
+    --size-control: 1.75rem;
+    --size-touch-target: 2.5rem;
+    --stroke-hairline: 1px;
+    --stroke-focus: 2px;
+    --divider: var(--stroke-hairline) solid var(--border-hairline);
+    --page-width: 64rem;
+    --panel-min: 20rem;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --surface-window: #17181a;
+        --surface-panel: #1d1f22;
+        --surface-hover: #2e3136;
+        --surface-pressed: #373a40;
+        --border-hairline: #2f3237;
+        --text-primary: #e8e9eb;
+        --text-secondary: #a8acb2;
+        --text-link: var(--text-primary);
+        --focus-ring: #8e63db;
+    }
+}
+
+@media (forced-colors: active) {
+    :root {
+        --surface-window: Canvas;
+        --surface-panel: Canvas;
+        --border-hairline: CanvasText;
+        --text-primary: CanvasText;
+        --text-secondary: CanvasText;
+        --text-link: LinkText;
+        --accent-fill: Highlight;
+        --focus-inner: HighlightText;
+        --focus-ring: CanvasText;
+    }
+}
+
+* { box-sizing: border-box; }
+body, h1, h2, p, dl, dd, form, fieldset, input { margin: 0; }
+
+body {
+    background: var(--surface-window);
+    color: var(--text-primary);
+    font: var(--type-body);
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+.masthead, main, footer {
+    padding-inline: max(var(--space-4), (100% - var(--page-width)) / 2);
+}
+
+.masthead, nav, fieldset {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.masthead {
+    justify-content: space-between;
+    padding-block: var(--space-3);
+    background: var(--surface-panel);
+    border-block-end: var(--divider);
+}
+
+.wordmark, h2 { font: var(--type-subtitle); }
+h1 { font: var(--type-title); }
+.intro {
+    display: grid;
+    gap: var(--space-1);
+    margin-block: var(--space-8) var(--space-6);
+}
+
+p, footer, thead, dt { color: var(--text-secondary); }
+p { max-inline-size: 80ch; }
+.eyebrow, thead { font: var(--type-caption-strong); }
+.hint, .note, footer, small { font: var(--type-caption); }
+footer { margin-block: var(--space-4); }
+
+.inspector {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--panel-min)), 1fr));
+    gap: var(--space-4);
+}
+
+section {
+    min-inline-size: 0;
+    overflow-x: auto;
+    background: var(--surface-panel);
+    border: var(--divider);
+    padding: var(--space-3);
+}
+
+h2 {
+    padding-block-end: var(--space-3);
+    border-block-end: var(--divider);
+    margin-block-end: var(--space-3);
+}
+
+.metrics > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-block-size: var(--size-control);
+    border-block-end: var(--divider);
+}
+
+dd, td { font: var(--type-number); white-space: nowrap; }
+form, table + table, .note { margin-block-start: var(--space-4); }
+fieldset, legend { padding: 0; border: 0; min-inline-size: 0; }
+legend, caption { font: var(--type-body-strong); padding-block-end: var(--space-2); }
+.hint { margin-block-start: var(--space-2); }
+
+nav a, label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: var(--size-target-min);
+    min-inline-size: var(--size-target-min);
+    padding-inline: var(--space-2);
+    border: var(--stroke-hairline) solid transparent;
+    cursor: pointer;
+}
+
+nav a { color: var(--text-link); text-decoration: underline; }
+nav a[aria-current="page"] {
+    font: var(--type-body-strong);
+    text-decoration-thickness: var(--stroke-focus);
+}
+:is(nav a, label, tbody tr):hover { background: var(--surface-hover); }
+:is(nav a, label):active { background: var(--surface-pressed); }
+
+input[type="radio"] {
+    inline-size: var(--size-icon-small);
+    block-size: var(--size-icon-small);
+    accent-color: var(--accent-fill);
+}
+
+:is(nav a:focus-visible, label:has(input:focus-visible)) {
+    border-color: var(--focus-inner);
+    outline: var(--stroke-focus) solid var(--focus-ring);
+}
+
+@media (any-pointer: coarse), (max-width: 40rem) {
+    nav a, label {
+        min-block-size: var(--size-touch-target);
+        min-inline-size: var(--size-touch-target);
+    }
+}
+
+table { inline-size: 100%; border-collapse: collapse; }
+caption, th:first-child { text-align: start; }
+tr { block-size: var(--size-row-dense); border-block-end: var(--divider); }
+th, td { padding-inline: var(--space-1); text-align: end; }
+th { font: inherit; overflow-wrap: normal; hyphens: manual; }
+thead { background: var(--surface-window); }
+thead th { padding-block: var(--space-1); }
+
+.inspector:has(input[name="margin"][value="0"]:checked) .heights :is(.margin-2, .margin-4),
+.inspector:has(input[name="margin"][value="2"]:checked) .heights :is(.margin-0, .margin-4),
+.inspector:has(input[name="margin"][value="4"]:checked) .heights :is(.margin-0, .margin-2) {
+    display: none;
+}

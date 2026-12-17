@@ -20,6 +20,18 @@ database, railway connection, accounts or real inventory.
 For all local checks, install [cargo-deny](docs/i0.md#local-checks) and run
 `cargo xtask check`. The toolchain includes the WebAssembly target used by domain checks.
 
+### Offline vehicle gallery
+
+Generate [the sample inspector](docs/i0.md#offline-control-gallery) in a new directory.
+
+```text
+cargo run --locked -p spwk-depot-gallery -- out
+```
+
+Open `out/en-GB.html` or `out/de-DE.html` in a browser. Select the extra space above
+the locomotive to compare required heights for three pantograph positions. The gallery
+uses synthetic data and starts no server. Choose a different directory for another run.
+
 ## Planned workflows
 
 Record a purchase once, then follow each locomotive, coach, decoder or spare part separately.

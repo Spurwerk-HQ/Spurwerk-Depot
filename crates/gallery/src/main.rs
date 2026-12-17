@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Offline gallery for a synthetic vehicle inspection.
+
+mod catalogue;
+mod sample;
+mod view;
+
+use std::env;
+use std::error::Error;
+use std::fs;
+use std::path::PathBuf;
+
+use catalogue::Language;
+
+type GalleryResult<T> = Result<T, Box<dyn Error>>;
+
+fn main() -> GalleryResult<()> {
+    let mut args = env::args_os().skip(1);
+    let (Some(destination), None) = (args.next(), args.next()) else {
+        return Err("usage: spwk-depot-gallery <new directory>".into());
+    };
+    let destination = PathBuf::from(destination);
+    let pages = Language::ALL.map(|language| {
+        let path = destination.join(format!("{}.html", language.tag()));
+        view::render(language).map(|page| (path, page))
+    });
+    let [english, german] = pages;
+    let pages = [english?, german?];
+    fs::create_dir(&destination)?;
+    for (path, page) in pages {
+        fs::write(path, page)?;
+    }
+    fs::write(destination.join("theme.css"), include_str!("theme.css"))?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Language, view};
+
+    fn visible_text(language: Language) -> String {
+        view::render(language)
+            .unwrap()
+            .replace(['\u{2068}', '\u{2069}'], "")
+    }
+
+    #[test]
+    fn units_stay_with_their_values_in_wrapped_headings() {
+        for language in Language::ALL {
+            let page = visible_text(language);
+            for value in [0, 2, 4] {
+                assert!(page.contains(&format!("(+{value} mm)")));
+            }
+            assert!(page.contains("500 mm"));
+        }
+    }
+
+    #[test]
+    fn theme_declares_all_control_tokens_and_margin_selectors() {
+        let css = include_str!("theme.css");
+        let (defaults, _) = css.split_once('}').unwrap();
+        for reference in css.split("var(").skip(1) {
+            let (token, _) = reference.split_once(')').unwrap();
+            assert!(
+                defaults.contains(&format!("{token}:")),
+                "missing token {token}"
+            );
+        }
+        for value in super::sample::ALLOWANCES {
+            let trigger = format!(r#"input[name="margin"][value="{value}"]:checked"#);
+            let (_, rest) = css.split_once(&trigger).unwrap();
+            let (rule, _) = rest.split_once('}').unwrap();
+            assert!(rule.contains("display: none"));
+            let (_, targets) = rule.split_once(":is(").unwrap();
+            let (selector, _) = targets.split_once(')').unwrap();
+            for margin in super::sample::ALLOWANCES {
+                assert_eq!(
+                    selector.contains(&format!(".margin-{margin}")),
+                    margin != value
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn both_locales_show_the_same_vehicle_and_clearances() {
+        for language in Language::ALL {
+            let page = visible_text(language);
+            assert!(page.contains(&format!("lang=\"{}\"", language.tag())));
+            for value in [200, 208, 36, 48, 63, 70, 50, 65, 72, 40, 46] {
+                assert!(page.contains(&format!("{value} mm")), "missing {value}");
+            }
+            assert_eq!(page.matches("type=\"radio\"").count(), 3);
+            assert!(page.contains("value=\"2\" checked"));
+            assert_eq!(page.matches("<caption>").count(), 2);
+            assert!(!page.contains("<script"));
+            assert!(!page.contains("https:"));
+        }
+    }
+}
