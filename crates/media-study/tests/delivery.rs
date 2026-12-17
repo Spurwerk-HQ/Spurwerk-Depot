@@ -163,7 +163,9 @@ fn missing_classification_substitution_and_corruption_withhold_bytes() {
         store.bytes.reference = COPY;
         assert_eq!(api::retrieve(&store, route, PHOTO), None);
         store.bytes.reference = PHOTO;
-        for changed in [&b"EXIF|pixels"[..], b"pixels|tail", b""] {
+        let same_length = b"EXIF|pixEls|tail";
+        assert_eq!(same_length.len(), UPLOAD.len());
+        for changed in [&b"EXIF|pixels"[..], b"pixels|tail", b"", same_length] {
             store.bytes.recovered = changed;
             assert_eq!(api::retrieve(&store, route, PHOTO), None);
         }

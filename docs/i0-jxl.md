@@ -117,9 +117,30 @@ directory. Each effort gets a fresh networkless container with the limits below.
 
 Require eight exact reconstructions, one unchanged JPEG, one duplicate reference,
 zero mismatches and the [whole-collection totals](#eight-inputs-with-metadata-and-noise)
-at every effort. Record CPU, memory, staging and timings in the job log. A hosted
-run is still needed for native arm64 measurements. The pilot below used emulation
-on that target.
+at every effort. Record CPU, memory, staging and timings in the job log.
+
+### Native results
+
+On 17 December 2026 [the two native jobs at 5cea771](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50077036614)
+verified both Ubuntu packages at the approved revision. Each platform ran all
+eight JPEGs at three efforts on Docker 28.0.4. All 48 combinations recovered the
+exact original bytes on import and again on retrieval. Each run kept the 139-byte
+input unchanged and counted one duplicate only once. The net savings matched
+the [local eight-input trial](#eight-inputs-with-metadata-and-noise) at every effort.
+
+| Native target | Effort | CPU µs | Peak memory in bytes | Slowest import µs | Slowest retrieval µs | Largest staging sample in bytes |
+|---|---:|---:|---:|---:|---:|---:|
+| amd64 | 5 | 224,508 | 35,061,760 | 63,642 | 24,383 | 2,863,104 |
+| amd64 | 7 | 229,277 | 34,803,712 | 65,255 | 24,494 | 2,863,104 |
+| amd64 | 9 | 325,052 | 42,168,320 | 137,859 | 24,734 | 2,850,816 |
+| arm64 | 5 | 212,796 | 58,077,184 | 44,877 | 20,209 | 2,863,104 |
+| arm64 | 7 | 210,760 | 59,174,912 | 44,172 | 20,191 | 2,863,104 |
+| arm64 | 9 | 305,941 | 59,895,808 | 123,808 | 20,602 | 2,850,816 |
+
+These are single observations on different hosted machines. The peak and CPU
+figures apply to each group of eight. Each latency and staging figure is the
+maximum reported for a single file. They do not predict production throughput
+or savings for a photographic collection.
 
 ## Trial procedure
 
@@ -218,7 +239,7 @@ bytes at efforts 5 and 7, or 3,337 at 9. This excludes filesystem allocation ove
 CPU and memory are [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
 samples up to the report. Import covers encoding and the first reconstruction check.
 Retrieval starts with a staged candidate. Each figure comes from one run. The emulated
-results only check functionality. Native arm64 performance remains unmeasured.
+results only check functionality. See the [native run](#native-results) for arm64 timings.
 
 ### Eight inputs with metadata and noise
 

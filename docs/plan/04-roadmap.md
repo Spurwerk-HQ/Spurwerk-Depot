@@ -100,7 +100,7 @@ Parallel work on the two products uses a released contract and isolated test dat
 Use the [accounting engine](../i0.md#reversible-jpeg-trial-accounting) to evaluate each trial.
 See the [synthetic JPEG pilot](../i0-jxl.md#pilot-results) and the
 [expanded metadata and noise trial](../i0-jxl.md#eight-inputs-with-metadata-and-noise).
-Repeat all three efforts on [both native hosts](../i0-jxl.md#native-ci-trial).
+Repeat all three efforts on [both native hosts](../i0-jxl.md#native-results).
 Compare the [unchanged storage baseline](01-product-and-inventory.md#34-media-documents-and-extensibility)
 with reversible JPEG-to-JPEG XL recompression in the isolated worker. Use synthetic fixtures
 only. Leave the source files untouched. Do not select a production codec in this study.
