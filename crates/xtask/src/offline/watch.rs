@@ -11,8 +11,9 @@ use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use super::container::{self, Scratch};
 use super::images::validate_id;
-use super::{Engine, checked, docker, finish, platform, require_host, restrict};
+use super::{Engine, checked, docker, platform, require_host, restrict};
 use crate::CheckResult;
 
 const CASE_LIMIT: Duration = Duration::from_secs(120);
@@ -209,20 +210,11 @@ pub(crate) fn run(args: impl Iterator<Item = OsString>) -> CheckResult {
     if actual != platform()? {
         return Err("preview image must match the native host".into());
     }
-    let id = checked(&mut job.create(image))?;
-    validate_id(&id)?;
-    let result = job.supervise(&id);
-    finish(result, remove(&id))
-}
-
-fn remove(id: &str) -> CheckResult {
-    if checked(docker().args(["rm", "--force", id]))? != id {
-        return Err("unexpected preview removal result".into());
-    }
-    let remaining =
-        checked(docker().args(["ps", "--all", "--quiet", "--filter", &format!("id={id}")]))?;
-    if !remaining.is_empty() {
-        return Err("preview container still present".into());
-    }
-    Ok(())
+    container::exercise(
+        Engine::Docker,
+        &mut job.create(image),
+        image,
+        Scratch::Absent,
+        |id| job.supervise(id),
+    )
 }

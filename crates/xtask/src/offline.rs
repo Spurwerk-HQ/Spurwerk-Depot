@@ -3,6 +3,7 @@
 
 //! Native installation of isolated Depot image archives.
 
+mod container;
 mod images;
 mod proof;
 #[cfg(test)]

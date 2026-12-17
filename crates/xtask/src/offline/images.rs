@@ -71,11 +71,7 @@ impl Archive {
                 Engine::Podman => &self.config,
             };
             inspect(engine, &self.identity, id)?;
-            let output = run::command(engine, self.identity.role, id).output()?;
-            if !output.status.success() {
-                return Err(format!("{engine:?} image trial failed: {}", output.status).into());
-            }
-            run::verify(self.identity.role, str::from_utf8(&output.stdout)?)
+            run::exercise(engine, self.identity.role, id)
         })
     }
 }

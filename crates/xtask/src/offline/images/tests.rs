@@ -114,10 +114,11 @@ fn keeps_both_roles_isolated_and_runs_by_id_without_an_entrypoint_override() {
         for role in [Role::Gallery, Role::Preview] {
             let cmd = run::command(engine, role, CONFIG);
             let args: Vec<_> = cmd.get_args().map(|arg| arg.to_str().unwrap()).collect();
+            assert!(args.contains(&"create"));
+            assert!(!args.contains(&"--rm"));
             for flag in [
                 "--pull=never",
                 "--network=none",
-                "--rm",
                 "--read-only",
                 "--cap-drop=ALL",
                 "--security-opt=no-new-privileges",

@@ -79,7 +79,8 @@ local archives and require equality with the authenticated bytes. Use
 [rootless Podman load](https://docs.podman.io/en/v4.9.3/markdown/podman-load.1.html)
 without any fallback import. Require the original Docker ID or the saved
 configuration digest on Podman. Check the user, entry point, layer, platform
-and tag again. Start by local ID with pulls and networking disabled.
+and tag again. Create by local ID with pulls and networking disabled.
+Require the [stopped container checks](#stopped-container-checks) before attaching.
 [Exercise](../crates/xtask/src/offline/images/run.rs) the fitted-drive filter
 and the entire [limit report](../crates/preview-probe/limits-trial.txt).
 Remove the temporary tags, archives and private staging directory.
@@ -90,6 +91,30 @@ not attest the earlier multi-platform archive, establish an independently
 provisioned trust root or authorise a release. Keep final profile installation,
 release signatures, registry provenance, SBOM reconciliation and operator
 key custody under [T12](plan/04-roadmap.md#9-verification-plan).
+
+## Stopped container checks
+
+The [preflight](../crates/xtask/src/offline/container.rs) checks the engine's
+configuration for the full container ID before either offline trial starts.
+The same check precedes the [supervised preview trials](../crates/xtask/src/offline/watch.rs).
+Use a narrow [Docker](https://docs.docker.com/reference/cli/docker/container/inspect/)
+or [Podman](https://docs.podman.io/en/v4.9.3/markdown/podman-container-inspect.1.html)
+projection. Keep environment values and host paths out of the report.
+The [Docker 28.0.4](https://github.com/moby/moby/blob/v28.0.4/api/types/container/hostconfig.go)
+and [Podman 4.9.3](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go)
+fields were reviewed on 17 December 2026.
+
+Require the expected image ID, a stopped process, user and group 65532,
+network mode `none`, unprivileged mode, a read-only root and the sole
+security option `no-new-privileges`. Refuse added capabilities, published
+ports, devices, bind mounts and volumes. Only the limit trial may request
+a tmpfs, at `/scratch`. The [worker probe](i0-worker-identity.md) separately
+checks effective kernel controls. These settings alone cannot admit a job.
+
+Start the inspected ID with [Docker](https://docs.docker.com/reference/cli/docker/container/start/)
+or [Podman](https://docs.podman.io/en/v4.9.3/markdown/podman-start.1.html)
+attached. Remove the trial container and check for leftovers even when
+inspection or execution fails.
 
 ## Installation results
 
