@@ -34,6 +34,7 @@ lists technical work and approvals that remain before deployment.
 | [Standalone JPEG recovery](i0-jxl-restore.md) | Isolated decoder, backup integrity and damage controls | MED-01–04, T06, T11 |
 | [Reversible JPEG pilot](i0-jxl.md) | Native tool provenance, isolation, byte reconstruction and measured costs | MED-01–04, T06, T11 |
 | [File allocation](i0-jxl-allocation.md) | Stored bytes and allocated blocks on the isolated file system | MED-01–04, T06, T11 |
+| [Colour and fine print](i0-jxl-samples.md) | Byte-exact JPEG checks including an embedded ICC profile | MED-01–04, T06, T11 |
 | [Distroless experiment](i0-distroless.md) | Registry provenance, package notices and comparison against scratch | OPS-01, OPS-03, BUILD-02 |
 | [Container comparison](i0-containers.md) | Image candidates, platform evidence and outstanding runtime checks | OPS-01, OPS-03, T06, T11 |
 | [Worker identity](i0-worker-identity.md) | Account, capability sets, root mount, network links and the limits of local evidence | MED-03, OPS-03, T06 |

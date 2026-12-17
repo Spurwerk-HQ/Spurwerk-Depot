@@ -32,7 +32,8 @@ fn main() -> Trial {
 
 fn run(args: impl Iterator<Item = OsString>, out: &mut impl Write) -> Trial {
     match Request::parse(args)? {
-        Request::Study(effort) => study(effort, out),
+        Request::Study(effort) => study(fixture::catalogue()?, effort, out),
+        Request::Additional(effort) => study(fixture::additional()?, effort, out),
         Request::Previews => previews(out),
         Request::Retention => retention::run(out),
         Request::Allocation => allocation::run(out),
@@ -58,9 +59,9 @@ fn previews(out: &mut impl Write) -> Trial {
     Ok(())
 }
 
-fn study(effort: Effort, out: &mut impl Write) -> Trial {
+fn study(inputs: Vec<(&'static str, Vec<u8>)>, effort: Effort, out: &mut impl Write) -> Trial {
     let mut files = Vec::new();
-    for (name, original) in fixture::catalogue()? {
+    for (name, original) in inputs {
         let (file, observations) = codec::run(name, original, effort)?;
         writeln!(
             out,

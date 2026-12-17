@@ -306,7 +306,8 @@ eligible set. The interrupted file remained eligible with zero saving. The worke
 emitted accounting results only. Neither control alters the eight-file totals.
 
 **Keep original storage.** These synthetic samples cannot predict savings for a
-photographic collection. Test representative noisy scenes, lettering, colour, ICC,
+photographic collection. The [colour, lettering and ICC checks](i0-jxl-samples.md#reconstruction-results)
+use small deterministic inputs. Test representative noisy scenes,
 additional unsupported profiles, abrupt process loss and production limits. The [file allocation trial](i0-jxl-allocation.md) measures the test tmpfs. Measure
 persistent allocation, verify deployed access rules and restore an authenticated
 service backup before any adoption decision.

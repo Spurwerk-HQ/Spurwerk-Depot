@@ -213,6 +213,16 @@ jobs:
                   $result -cnotcontains 'duplicates=1') {
                 throw "Unexpected JPEG study results at effort $effort."
               }
+              $extra = @(docker --host $socket run @limits $id /probe "--additional-$effort")
+              if ($LASTEXITCODE) { throw "Additional JPEG reconstruction failed at effort $effort." }
+              $supplement = if ($effort -eq 9) { 'stored=2101 saved=543' } else { 'stored=2119 saved=525' }
+              if (@($extra -cmatch '^(colour|lettering|profile) .* exact=true ').Count -ne 3 -or
+                  $extra -cnotcontains "collection files=4 original=2644 $supplement" -or
+                  $extra -cnotcontains 'no-saving files=1 original=169 stored=169 saved=0' -or
+                  $extra -cnotcontains 'duplicates=1') {
+                throw "Unexpected colour, lettering or profile results at effort $effort."
+              }
+              $extra | ForEach-Object { Write-Output "additional effort=$effort $_" }
             }
             $allocation = @(docker --host $socket run @limits $id /probe --allocation)
             if ($LASTEXITCODE -ne 0 -or $allocation.Count -ne 6) { throw 'Incomplete file allocation trial.' }

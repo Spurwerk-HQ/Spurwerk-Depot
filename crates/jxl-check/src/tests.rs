@@ -166,3 +166,31 @@ fn accepts_allocation_without_an_effort_or_input_path() {
         assert_eq!(output.as_slice(), b"");
     }
 }
+
+#[test]
+fn accepts_additional_samples_only_at_the_three_fixed_efforts() {
+    for number in ["5", "7", "9"] {
+        let operation = format!("--additional-{number}");
+        assert!(Request::parse([OsString::from(&operation)].into_iter()).is_ok());
+        let args = [operation.as_str(), "photo.jpg"].map(OsString::from);
+        assert!(Request::parse(args.into_iter()).is_err());
+    }
+    for operation in ["--additional", "--additional-07", "--additional-6"] {
+        assert!(Request::parse([OsString::from(operation)].into_iter()).is_err());
+    }
+}
+
+#[test]
+fn names_every_failed_import_in_the_accounting_output() {
+    let report = summarise(&[Files::new("empty", vec![1; 100], Vec::new(), vec![1; 100])]).unwrap();
+    let mut output = Vec::new();
+    super::report::write(&mut output, &report).unwrap();
+    let output = String::from_utf8(output).unwrap();
+    for row in [
+        "empty-payload files=1 original=100 stored=100 saved=0",
+        "limit-exceeded files=0 original=0 stored=0 saved=0",
+        "refused files=0 original=0 stored=0 saved=0",
+    ] {
+        assert!(output.lines().any(|line| line == row), "{row}");
+    }
+}

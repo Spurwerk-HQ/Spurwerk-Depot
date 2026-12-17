@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Synthetic greyscale JPEGs for byte-exact reconstruction checks.
+//! Synthetic JPEGs for byte-exact reconstruction checks.
+
+mod lettering;
+mod profile;
 
 use crate::Trial;
+
+const DC_STEP: u8 = 16;
+const AC_STEP: u8 = 2;
+
+// T.871. JFIF 1.01, square pixels, no embedded thumbnail.
+const JFIF: &[u8] = b"\xff\xd8\xff\xe0\0\x10JFIF\0\x01\x01\0\0\x01\0\x01\0\0";
 
 /// Builds a fresh copy of each deterministic input, keyed by its file name stem.
 pub(super) fn catalogue() -> Trial<Vec<(&'static str, Vec<u8>)>> {
@@ -20,6 +29,21 @@ pub(super) fn catalogue() -> Trial<Vec<(&'static str, Vec<u8>)>> {
     .into_iter()
     .map(|(name, case)| Ok((name, jpeg(case)?)))
     .collect()
+}
+
+/// Returns colour, fine lettering and the same lettering with an embedded ICC profile.
+pub(super) fn additional() -> Trial<Vec<(&'static str, Vec<u8>)>> {
+    let mut lettering = JFIF.to_vec();
+    let mut tagged = JFIF.to_vec();
+    profile::append(&mut tagged)?;
+    let frame = lettering::frame()?;
+    lettering.extend(&frame);
+    tagged.extend(frame);
+    Ok(vec![
+        ("colour", colour()),
+        ("lettering", lettering),
+        ("profile", tagged),
+    ])
 }
 
 pub(super) fn tiny() -> Trial<Vec<u8>> {
@@ -103,8 +127,8 @@ fn jpeg(case: Case) -> Trial<Vec<u8>> {
 
 fn quantisation(file: &mut Vec<u8>, case: Case) {
     // T.81 B.2.4.1. Quantisation steps for the DC and 63 AC coefficients.
-    file.extend([0xff, 0xdb, 0, 67, 0, 16]);
-    let quantisation = if case == Case::Noise { 1 } else { 2 };
+    file.extend([0xff, 0xdb, 0, 67, 0, DC_STEP]);
+    let quantisation = if case == Case::Noise { 1 } else { AC_STEP };
     file.extend([quantisation; 63]);
 }
 
@@ -121,8 +145,7 @@ fn huffman(file: &mut Vec<u8>, case: Case) {
 }
 
 pub(super) fn colour() -> Vec<u8> {
-    // T.871. JFIF 1.01, square pixels, no embedded thumbnail.
-    let mut file = b"\xff\xd8\xff\xe0\0\x10JFIF\0\x01\x01\0\0\x01\0\x01\0\0".to_vec();
+    let mut file = JFIF.to_vec();
     quantisation(&mut file, Case::Tiny);
     file.extend([0xff, 0xc0, 0, 17, 8, 0, 8, 0, 8, 3]);
     for component in 1..=3 {
@@ -200,9 +223,7 @@ fn scan(file: &mut Vec<u8>, case: Case, blocks: u16, first: u8, last: u8) {
             }
         }
     }
-    while bits.used != 0 {
-        bits.bit(1);
-    }
+    bits.pad();
 }
 
 fn noise(bits: &mut Entropy<'_>, blocks: u16) {
@@ -227,6 +248,12 @@ struct Entropy<'a> {
 }
 
 impl Entropy<'_> {
+    fn pad(&mut self) {
+        while self.used != 0 {
+            self.bit(1);
+        }
+    }
+
     fn coefficient(&mut self, amplitude: u8) {
         let code = 0b1000_0000 | amplitude;
         for shift in (0..8).rev() {
@@ -251,6 +278,26 @@ impl Entropy<'_> {
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeMap;
+
+    #[test]
+    fn supplemental_colour_is_the_preview_input() {
+        let cases = super::additional().unwrap();
+        assert_eq!(cases[0], ("colour", super::colour()));
+    }
+
+    #[test]
+    fn lettering_is_a_single_row_of_eight_greyscale_blocks() {
+        let files = super::additional().unwrap();
+        let (name, image) = &files[1];
+        assert_eq!(*name, "lettering");
+        assert!(image.starts_with(b"\xff\xd8\xff\xe0\0\x10JFIF\0"));
+        assert!(
+            image
+                .windows(13)
+                .any(|s| s == b"\xff\xc0\0\x0b\x08\0\x08\0\x40\x01\x01\x11\0")
+        );
+        assert!(image.ends_with(b"\xff\xd9"));
+    }
 
     #[test]
     fn produces_distinct_reproducible_files_and_safe_names() {

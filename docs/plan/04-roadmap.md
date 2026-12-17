@@ -105,7 +105,7 @@ Compare the [unchanged storage baseline](01-product-and-inventory.md#34-media-do
 with reversible JPEG-to-JPEG XL recompression in the isolated worker. Use synthetic fixtures
 only. Leave the source files untouched. Do not select a production codec in this study.
 
-1. Test baseline and progressive JPEGs, fine lettering, dark and noisy scenes, orientation,
+1. Test baseline and progressive JPEGs, [fine lettering, colour and profile pairs](../i0-jxl-samples.md), dark and noisy scenes, orientation,
    EXIF, XMP, ICC profiles, embedded thumbnails and trailing data. Include unsupported files,
    duplicates, already compact files and cases near the configured limits. Keep other photo
    formats as unchanged controls.

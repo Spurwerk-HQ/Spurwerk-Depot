@@ -96,6 +96,9 @@ pub(super) fn write(out: &mut impl Write, report: &Report) -> Trial {
         ("control", report.totals(Outcome::Control)),
         ("unsupported", report.totals(Outcome::Unsupported)),
         ("interrupted", report.totals(Outcome::Interrupted)),
+        ("limit-exceeded", report.totals(Outcome::LimitExceeded)),
+        ("refused", report.totals(Outcome::Refused)),
+        ("empty-payload", report.totals(Outcome::EmptyPayload)),
     ] {
         writeln!(
             out,
