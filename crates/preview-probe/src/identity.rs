@@ -8,7 +8,7 @@ use std::io::Read;
 use spwk_depot_preview_policy::api::{Check, Isolation};
 
 use crate::ProbeResult;
-use crate::{links, scratch};
+use crate::{caps, links, scratch};
 
 pub(super) const ACCOUNT: &str = "65532";
 
@@ -52,6 +52,7 @@ fn process(status: &str) -> ProbeResult<()> {
     // Linux proc, section 1.1. Real, effective, saved and filesystem IDs.
     const CREDENTIALS: [&str; 4] = [ACCOUNT; 4];
     const EMPTY_MASK: &str = "0000000000000000";
+    const SECCOMP_MODE_FILTER: &str = "2";
 
     if !status.ends_with('\n') {
         return Err("incomplete worker status".into());
@@ -71,6 +72,12 @@ fn process(status: &str) -> ProbeResult<()> {
     }
     if field(status, "NoNewPrivs:")? != "1" {
         return Err("worker privilege escalation is not blocked".into());
+    }
+    let filters = caps::decimal(field(status, "Seccomp_filters:")?);
+    if field(status, "Seccomp:")? != SECCOMP_MODE_FILTER
+        || !filters.is_some_and(|count| count > 0 && u32::try_from(count).is_ok())
+    {
+        return Err("expected active worker syscall filtering".into());
     }
     Ok(())
 }
@@ -109,7 +116,9 @@ pub(super) mod tests {
         CapEff:\t0000000000000000\n\
         CapBnd:\t0000000000000000\n\
         CapAmb:\t0000000000000000\n\
-        NoNewPrivs:\t1\n";
+        NoNewPrivs:\t1\n\
+        Seccomp:\t2\n\
+        Seccomp_filters:\t1\n";
     const ROOT: &str = "72 1 0:23 / / ro,relatime - overlay overlay rw\n";
     const SCRATCH: &str =
         "81 72 0:27 / /scratch rw,nodev,nosuid,noexec - tmpfs tmpfs rw,size=1024k\n";
@@ -186,6 +195,28 @@ pub(super) mod tests {
             for mask in ["0000000000000001", "000000000000000", "invalid"] {
                 let status = STATUS.replace(field, &field.replace("0000000000000000", mask));
                 assert!(trial(&status, ROOT, DEVICE, "0x9\n").is_err(), "{field}");
+            }
+        }
+    }
+
+    #[test]
+    fn requires_filter_mode_and_an_active_filter_count() {
+        let stacked = STATUS.replace("Seccomp_filters:\t1", "Seccomp_filters:\t2");
+        trial(&stacked, ROOT, DEVICE, "0x9\n").unwrap();
+        for (key, values) in [
+            ("Seccomp:\t2", ["0", "1", "3", "2 2", "+2"]),
+            (
+                "Seccomp_filters:\t1",
+                ["0", "+1", "-1", "1 1", "4294967296"],
+            ),
+        ] {
+            for value in values {
+                let (name, _) = key.split_once('\t').unwrap();
+                let status = STATUS.replace(key, &format!("{name}\t{value}"));
+                assert!(
+                    trial(&status, ROOT, DEVICE, "0x9\n").is_err(),
+                    "{key} {value}"
+                );
             }
         }
     }

@@ -23,6 +23,9 @@ connection or accepts a host path. Sources below were checked on 17 December 202
   and the [mask width](https://github.com/torvalds/linux/blob/master/fs/proc/array.c).
   Require [`NoNewPrivs`](https://docs.kernel.org/userspace-api/no_new_privs.html)
   equal to one. This limits privilege gains on execution.
+  Also require [seccomp filter mode 2](https://github.com/torvalds/linux/blob/master/include/uapi/linux/seccomp.h)
+  with a positive [filter count](https://github.com/torvalds/linux/blob/master/fs/proc/array.c)
+  in each snapshot. A count of installed filters does not identify their rules.
 - [Mount information](https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html).
   Reuse the same bounded 64 KiB snapshot of `/proc/self/mountinfo` for the
   [scratch controls](../crates/preview-probe/src/scratch.rs) and root mount.
@@ -69,7 +72,10 @@ with synthetic output. Each accepted the recorded report and rejected 12 variant
 including a changed user ID, missing controls, an extra line, a null character and
 a report granting admission. This checked the comparisons without running a container.
 
-All 29 probe unit tests passed on Windows x86-64 on 17 December 2026.
+The original 29 probe unit tests passed on Windows x86-64 on 17 December 2026.
+The additional filter test accepts stacked filters and rejects missing,
+disabled, malformed or out-of-range controls. All 30 host tests passed.
+The original local Docker run below predates the filter requirement.
 The local trial used a separate locked workspace with the three Depot crates
 and workspace lints. Formatting, Clippy on the host and both Linux musl targets,
 and both development builds passed. Docker 29.10.2 ran the three cases on

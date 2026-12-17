@@ -65,7 +65,7 @@ pub(super) fn report(mut output: impl std::io::Write, evidence: Evidence) -> Pro
             format!(
                 "pids.max={} max_delta=1 scratch.bytes={} overflow=ENOSPC \
                  uid={ACCOUNT} gid={ACCOUNT} caps=empty no_new_privs=1 \
-                 root=ro links=loopback-only ",
+                 seccomp=filter root=ro links=loopback-only ",
                 TRIAL.processes.0, SCRATCH.0
             )
         }
