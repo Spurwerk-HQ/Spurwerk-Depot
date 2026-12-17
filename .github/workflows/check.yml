@@ -438,6 +438,8 @@ jobs:
           Write-Output $compiler
       - name: Lint native arm64 targets
         run: cargo clippy --locked --workspace --all-targets --target aarch64-unknown-linux-gnu -- -D warnings
+      - name: Build and test each application separately on arm64
+        run: cargo xtask check-apps
       - name: Run native arm64 workspace tests
         run: |
           cargo test --locked --workspace --target aarch64-unknown-linux-gnu

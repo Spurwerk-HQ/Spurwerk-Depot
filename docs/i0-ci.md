@@ -56,6 +56,21 @@ Verify the operating system
 and native architecture of the local image before starting the database.
 Record the first hosted result separately from the Windows cross-build evidence.
 
+### Separate application checks
+
+On 17 December 2026 the [Cargo resolver](https://doc.rust-lang.org/cargo/reference/resolver.html#features),
+[build](https://doc.rust-lang.org/cargo/commands/cargo-build.html) and
+[test](https://doc.rust-lang.org/cargo/commands/cargo-test.html) documentation were checked
+for package selection. Run a locked build and test for each workspace member marked
+`kind = "app"`, with a fresh Cargo invocation per action and package. This exposes
+missing features that another application can enable during the workspace run.
+
+Windows and the Linux amd64 job use `cargo xtask check`. The native arm64 job uses
+the same package selection via `cargo xtask check-apps` before the full workspace tests.
+Expect one gallery and one preview probe run in addition to the complete suite.
+Count these repeated tests separately when reporting coverage. The per-role
+musl image builds and container checks still run independently.
+
 For the [Rust driver](i0-driver.md#repeatable-driver-check), check the approved
 lock digest, lint the musl test target and build it with the matching native
 architecture. Select exactly one test executable from [Cargo JSON output](https://doc.rust-lang.org/cargo/reference/external-tools.html#compiler-messages).

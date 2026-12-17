@@ -40,8 +40,11 @@ fn main() -> CheckResult {
             deployment::write(&mut std::io::stdout().lock())
         }
         (Some(command), None) if command == OsStr::new("check") => check(root),
+        (Some(command), None) if command == OsStr::new("check-apps") => {
+            verify_applications(&metadata()?)
+        }
         (Some(command), None) if command == OsStr::new("offline-images") => offline::run(),
-        _ => Err("usage: cargo xtask check | sbom | deployment-sbom | offline-images | watch-preview <image> <program> [case]".into()),
+        _ => Err("usage: cargo xtask check | check-apps | sbom | deployment-sbom | offline-images | watch-preview <image> <program> [case]".into()),
     }
 }
 
@@ -65,11 +68,11 @@ const ISOLATED_MANIFESTS: [(&str, &str); 7] = [
 
 fn check(root: &Path) -> CheckResult {
     let graph = metadata()?;
-    graph.validate()?;
     let files = documents::files(root)?;
     documents::check(root, &files)?;
     check_headers(&files)?;
     fragments::check(&files)?;
+    verify_applications(&graph)?;
     verify_workspace("Cargo.toml")?;
     for (manifest, config) in ISOLATED_MANIFESTS {
         verify_workspace(manifest)?;
@@ -79,6 +82,18 @@ fn check(root: &Path) -> CheckResult {
         run(cargo().args(["build", "--locked", "--target", WASM_TARGET, "-p", package]))?;
     }
     run(cargo().args(["deny", "--locked", "check"]))
+}
+
+fn verify_applications(graph: &Graph) -> CheckResult {
+    use std::io::Write as _;
+
+    for package in graph.applications() {
+        writeln!(std::io::stderr(), "Checking separate application {package}")?;
+        for action in ["build", "test"] {
+            run(cargo().args([action, "--locked", "--package", package]))?;
+        }
+    }
+    Ok(())
 }
 
 fn verify_isolated_dependencies(manifest: &str, config: &str) -> CheckResult {
@@ -168,7 +183,9 @@ fn metadata() -> CheckResult<Graph> {
     if !output.status.success() {
         return Err("cannot read workspace metadata".into());
     }
-    Ok(serde_json::from_slice(&output.stdout)?)
+    let graph: Graph = serde_json::from_slice(&output.stdout)?;
+    graph.validate()?;
+    Ok(graph)
 }
 
 fn run(command: &mut Command) -> CheckResult {
@@ -194,6 +211,14 @@ fn check_headers(files: &[PathBuf]) -> CheckResult {
         }
     }
     Ok(())
+}
+
+#[test]
+fn both_container_roles_are_in_the_separate_checks() {
+    let graph = metadata().unwrap();
+    for role in ["spwk-depot-gallery", "spwk-depot-preview-probe"] {
+        assert!(graph.applications().any(|name| name == role), "{role}");
+    }
 }
 
 #[test]

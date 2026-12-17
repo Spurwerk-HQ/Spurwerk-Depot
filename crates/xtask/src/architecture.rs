@@ -84,6 +84,13 @@ impl Kind {
 }
 
 impl Graph {
+    pub(super) fn applications(&self) -> impl Iterator<Item = &str> {
+        self.packages
+            .iter()
+            .filter(|p| matches!(p.metadata.spwk.kind, Kind::App))
+            .map(|p| p.name.as_str())
+    }
+
     pub(super) fn portable_packages(&self) -> impl Iterator<Item = &str> {
         self.packages
             .iter()
@@ -202,6 +209,19 @@ mod tests {
         ])
         .unwrap();
         assert!(workspace.validate().is_err());
+    }
+
+    #[test]
+    fn separate_checks_select_each_application_and_skip_support_tools() {
+        let workspace = graph(&[
+            package("viewer", 4, "app", &["model"]),
+            package("checks", 4, "support", &["model"]),
+            package("model", 1, "domain", &[]),
+            package("worker", 4, "app", &["model"]),
+        ])
+        .unwrap();
+        workspace.validate().unwrap();
+        assert!(workspace.applications().eq(["viewer", "worker"]));
     }
 
     #[test]
