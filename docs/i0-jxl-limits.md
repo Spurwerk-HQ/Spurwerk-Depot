@@ -1,6 +1,6 @@
 # I0 JPEG storage near the pixel limit
 
-> **Doc type:** Living reference — local preflight verified. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — native preflight verified. Last reviewed: 2026-12-17.
 
 For the [reversible JPEG study](plan/04-roadmap.md#reversible-jpeg-storage-study),
 the [probe](../crates/jxl-check/src/limits.rs) separates the [upload decision](../crates/preview-policy/src/upload_limits.rs)
@@ -69,8 +69,19 @@ On 17 December 2026, 33 Windows x86-64 tests passed with Rust 1.100.1.
 the two retained originals and the accounting totals in memory. Other cases
 cover the frame dimensions, final padding, partial blocks, invalid memory
 readings and failed readback. Rustfmt, rustdoc, host and target Clippy and
-both locked musl debug builds passed. Native worker execution remains to be
-verified in the [JPEG workflow](../.github/workflows/jpeg-study.yml).
+both locked musl debug builds passed. The [native JPEG workflow](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50110075376)
+at `2695f46` also passed on both Linux architectures on 17 December 2026.
+Each host reconstructed the tiny control, retained 1,758,089 original bytes
+without recompression and refused the 250.01 MP control. The small control's
+three staging files occupied 12,288 bytes on each host.
+
+| Native host | Control import (µs) | Control retrieval (µs) | Probe CPU (µs) | Probe peak (bytes) |
+|---|---:|---:|---:|---:|
+| [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50110075376/job/154504383666) | 6,776 | 1,496 | 179,878 | 7,421,952 |
+| [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50110075376/job/154504384128) | 4,248 | 1,124 | 157,619 | 9,420,800 |
+
+The peaks describe the preflight with the small control. Neither large JPEG
+entered the codec. A single run per host cannot establish a performance target.
 
 All four inputs fit the study's 1 MiB buffer. This test leaves full-size codec
 measurements, an actual 256 MiB upload and representative photographs open.
