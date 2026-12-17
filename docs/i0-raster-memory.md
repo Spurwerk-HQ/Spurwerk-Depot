@@ -70,5 +70,18 @@ expected PNG and refused the 200 MP canvas for its decoded size.
 |---|---:|---:|---:|
 | 0.1 | 9,385,497 | 967,416 | 39,755,776 |
 
-This single local run covers amd64. Record the native CI measurements for each
-architecture separately.
+## Native CI measurements
+
+Both [native jobs](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50119342933)
+at `e16e585` on 17 December 2026 confirmed the complete isolation report,
+six-format control and separate 12 MP preview. Both refused the 200 MP canvas
+at the decoded-byte check. The CPU allowance remained 0.1 on both hosts.
+
+| Native runner | Elapsed µs | CPU µs | Peak bytes |
+|---|---:|---:|---:|
+| [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50119342933/job/154537018669) | 11,989,471 | 1,221,716 | 38,428,672 |
+| [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50119342933/job/154537018207) | 21,402,003 | 2,155,970 | 37,605,376 |
+
+These peaks cover the stripe generator, decode and readback in a single debug
+run per host. The stripes compress easily. More complex photographs and the
+other format profiles need separate measurements before setting service limits.

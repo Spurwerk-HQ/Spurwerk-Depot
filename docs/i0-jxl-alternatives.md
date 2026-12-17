@@ -82,6 +82,25 @@ A single debug run gives no production throughput guarantee. In the
 [native jobs](../.github/workflows/jpeg-study.yml), require the exact digest
 for each implementation independently. A tolerance must never mask drift.
 
+### Native Linux results
+
+On 17 December 2026 both native jobs at `e16e585` passed the same-host worker
+check. Each decoded the same nine images twice in separate containers. The two
+implementation-specific RGB digests above and in the [reference](i0-jxl-preview.md#rgb-results-and-limits)
+matched exactly on both platforms. This also reproduces the local comparison.
+
+| Native runner | Decoder | Elapsed µs | CPU µs | Peak bytes |
+|---|---|---:|---:|---:|
+| [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50119342933/job/154537018669) | jxl | 1,167,808 | 1,188,031 | 10,424,320 |
+| amd64 | oxideav-jpegxl | 1,596,509 | 1,618,310 | 19,070,976 |
+| [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50119342933/job/154537018207) | jxl | 2,364,841 | 2,378,708 | 9,531,392 |
+| arm64 | oxideav-jpegxl | 3,853,375 | 3,867,896 | 18,354,176 |
+
+OxideAV used more memory and CPU in these two runs. Keep its narrow profile
+and outstanding source review visible when comparing alternatives. Native
+JPEG XL photographs, colour management, HDR, alpha, animation and untrusted
+input are outside this result.
+
 ## jxl-oxide
 
 [jxl-oxide 0.12.6](https://crates.io/crates/jxl-oxide/0.12.6) was the latest stable,
