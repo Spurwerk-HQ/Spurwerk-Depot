@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 use std::process::Command;
 
@@ -36,7 +37,7 @@ pub(super) fn files(root: &Path) -> Result<Vec<PathBuf>, Box<dyn Error>> {
             return Err(format!("Invalid repository path: {name}").into());
         }
         let resolved = match root.join(path).canonicalize() {
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) if error.kind() == ErrorKind::NotFound => continue,
             result => result?,
         };
         if !resolved.starts_with(&base) || !resolved.metadata()?.is_file() {

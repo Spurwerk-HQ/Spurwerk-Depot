@@ -9,15 +9,17 @@ mod fragments;
 
 use std::env;
 use std::error::Error;
+use std::ffi::OsStr;
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 use architecture::Graph;
 
 type CheckResult<T = ()> = Result<T, Box<dyn Error>>;
 
 fn main() -> CheckResult {
-    if env::args_os().skip(1).ne([std::ffi::OsStr::new("check")]) {
+    if env::args_os().skip(1).ne([OsStr::new("check")]) {
         return Err("usage: cargo xtask check".into());
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -68,7 +70,7 @@ fn cargo() -> Command {
 fn metadata() -> CheckResult<Graph> {
     let output = cargo()
         .args(["metadata", "--locked", "--no-deps", "--format-version", "1"])
-        .stderr(std::process::Stdio::inherit())
+        .stderr(Stdio::inherit())
         .output()?;
     if !output.status.success() {
         return Err("cannot read workspace metadata".into());
@@ -85,13 +87,15 @@ fn run(command: &mut Command) -> CheckResult {
 }
 
 fn check_headers(files: &[PathBuf]) -> CheckResult {
-    const HEADER: &str = "// SPDX-License-Identifier: GPL-3.0-or-later\n\
-// SPDX-FileCopyrightText: The Spurwerk contributors\n\n";
+    const HEADER: &str = concat!(
+        "// SPDX-License-Identifier: GPL-3.0-or-later\n",
+        "// SPDX-FileCopyrightText: The Spurwerk contributors\n\n",
+    );
     for file in files
         .iter()
         .filter(|file| file.extension().is_some_and(|ext| ext == "rs"))
     {
-        let source = std::fs::read_to_string(file)?;
+        let source = fs::read_to_string(file)?;
         if !source.replace("\r\n", "\n").starts_with(HEADER) {
             return Err(format!("{} lacks its SPDX header", file.display()).into());
         }

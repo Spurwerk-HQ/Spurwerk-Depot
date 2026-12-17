@@ -146,6 +146,8 @@ impl Package {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::Value;
+
     use super::Graph;
 
     #[test]
@@ -159,7 +161,7 @@ mod tests {
         assert!(graph.validate().is_err());
     }
 
-    fn package(name: &str, layer: u8, kind: &str, edges: &[&str]) -> serde_json::Value {
+    fn package(name: &str, layer: u8, kind: &str, edges: &[&str]) -> Value {
         let dependencies: Vec<_> = edges
             .iter()
             .map(|edge| serde_json::json!({"name": edge, "path": format!("/{edge}")}))
@@ -170,7 +172,7 @@ mod tests {
         })
     }
 
-    fn graph(packages: &[serde_json::Value]) -> serde_json::Result<Graph> {
+    fn graph(packages: &[Value]) -> serde_json::Result<Graph> {
         serde_json::from_value(serde_json::json!({"packages": packages}))
     }
 
