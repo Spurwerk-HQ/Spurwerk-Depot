@@ -51,7 +51,9 @@ checks. The owner's narrow exception covers only [internal Cargo calls](https://
 that cannot forward this option. Require offline mode and stop on a changed lock.
 Build in development mode on the pinned stable compiler, with coverage and no
 sanitiser, bootstrap or nightly options. Run only the bounded [scanner case](../fuzz/fuzz_targets/label_frame.rs).
-Use four synthetic seeds, a private scratch corpus, one process, an 81-byte maximum,
+Split the canvas into fixed-width rows before painting. Reject an incomplete
+row or a height other than 288 pixels. Use four synthetic seeds, a private
+scratch corpus, one process, an 81-byte maximum,
 a five-second input timeout and a 512 MiB resident memory limit. Keep raw trial
 output and generated inputs off the repository and out of published artefacts.
 

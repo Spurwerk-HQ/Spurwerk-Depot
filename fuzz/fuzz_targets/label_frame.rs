@@ -55,11 +55,11 @@ fn paint(pixels: &mut [u8], [x, y, width, height, grey]: [u8; PATCH_BYTES]) -> R
     let left = usize::from(x) * (FRAME_WIDTH - 1) / usize::from(u8::MAX);
     let top = usize::from(y) * (FRAME_HEIGHT - 1) / usize::from(u8::MAX);
     let right = (left + usize::from(width) + 1).min(FRAME_WIDTH);
-    let rows = pixels
-        .chunks_exact_mut(FRAME_WIDTH)
-        .skip(top)
-        .take(usize::from(height) + 1);
-    for row in rows {
+    let (rows, remainder) = pixels.as_chunks_mut::<FRAME_WIDTH>();
+    if !remainder.is_empty() || rows.len() != FRAME_HEIGHT {
+        return Err(Error::Bounds);
+    }
+    for row in rows.iter_mut().skip(top).take(usize::from(height) + 1) {
         row.get_mut(left..right).ok_or(Error::Bounds)?.fill(grey);
     }
     Ok(())
