@@ -3,50 +3,175 @@
 
 //! Controls that must hold before either entry point can run.
 
-use super::{Scratch, verify};
+use super::{Engine, Profile};
 
-const SETTINGS: &str = "image|65532:65532|false|none|false|true|no-new-privileges,|none|";
+const DOCKER: &str = concat!(
+    "container|image|65532:65532|false|none|false|true|false|no-new-privileges,|none|",
+    "67108864|67108864|16|100000000|ALL,|none|\n",
+);
+const PODMAN: &str = concat!(
+    "container|image|65532:65532|false|none|false|true|false|no-new-privileges:true,|none|",
+    "67108864|67108864|16|100000000|none|\n",
+);
+const ENGINES: [(Engine, &str); 2] = [(Engine::Docker, DOCKER), (Engine::Podman, PODMAN)];
+
+fn accepted(engine: Engine, profile: Profile, report: &str) -> bool {
+    super::verify(engine, "container", "image", profile, report).is_ok()
+}
+
+#[test]
+fn refuses_an_inspection_without_resource_limits() {
+    for (engine, report) in ENGINES {
+        assert!(accepted(engine, Profile::Small, report));
+        let missing = report.replace("67108864|67108864|16|100000000|", "");
+        assert!(!accepted(engine, Profile::Small, &missing));
+    }
+}
+
+#[test]
+fn requires_the_exact_limits_of_each_preview_profile() {
+    let codec = DOCKER
+        .replace("67108864", "268435456")
+        .replace("100000000|", "1000000000|");
+    let heif = codec.replace("268435456", "536870912");
+    let profiles = [
+        (Profile::Small, DOCKER),
+        (Profile::Codec, &codec),
+        (Profile::Heif, &heif),
+    ];
+    for (profile, expected) in profiles {
+        for (_, report) in profiles {
+            assert_eq!(
+                accepted(Engine::Docker, profile, report),
+                report == expected
+            );
+        }
+    }
+}
 
 #[test]
 fn accepts_only_the_requested_private_filesystem() {
-    let worker = format!("{SETTINGS}/scratch,");
-    verify(SETTINGS, "image", Scratch::Absent).unwrap();
-    verify(&worker, "image", Scratch::Private).unwrap();
-    assert!(verify(SETTINGS, "image", Scratch::Private).is_err());
-    assert!(verify(&worker, "image", Scratch::Absent).is_err());
-    assert!(verify(&format!("{worker}/tmp,"), "image", Scratch::Private).is_err());
+    for (engine, report) in ENGINES {
+        let options = match engine {
+            Engine::Docker => "/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777;",
+            Engine::Podman => {
+                "/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777,rprivate,tmpcopyup;"
+            }
+        };
+        let worker = report.replace('\n', &format!("{options}\n"));
+        assert!(accepted(engine, Profile::LimitTrial, &worker));
+        assert!(!accepted(engine, Profile::LimitTrial, report));
+        assert!(!accepted(engine, Profile::Small, &worker));
+        for (original, changed) in [
+            (options, "/scratch,"),
+            ("rw,", "ro,"),
+            ("nosuid,", ""),
+            ("nodev,", ""),
+            ("noexec,", "exec,"),
+            ("size=1m", "size=2m"),
+            ("mode=1777", "mode=0777"),
+            (";", ",exec;"),
+            (";", ";/tmp:rw;"),
+        ] {
+            let altered = worker.replace(original, changed);
+            assert!(
+                !accepted(engine, Profile::LimitTrial, &altered),
+                "{altered}"
+            );
+        }
+    }
 }
 
 #[test]
 fn rejects_missing_or_changed_engine_evidence() {
-    let fields = SETTINGS.split('|').collect::<Vec<_>>();
-    for (index, replacement) in [
-        "other",
-        "0:0",
-        "true",
-        "bridge",
-        "true",
-        "false",
-        "no-new-privileges,seccomp=unconfined,",
-        "extra",
-        "/unexpected,",
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let mut changed = fields.clone();
-        changed[index] = replacement;
-        assert!(verify(&changed.join("|"), "image", Scratch::Absent).is_err());
-        changed.remove(index);
-        assert!(verify(&changed.join("|"), "image", Scratch::Absent).is_err());
+    for (engine, report) in ENGINES {
+        let fields: Vec<_> = report.trim_end().split('|').collect();
+        let replacements = [
+            "wrong-id",
+            "other",
+            "0:0",
+            "true",
+            "bridge",
+            "true",
+            "false",
+            "true",
+            "no-new-privileges,seccomp=unconfined,",
+            "extra",
+            "0",
+            "-1",
+            "0",
+            "0",
+        ];
+        for (index, replacement) in replacements.into_iter().enumerate() {
+            let mut changed = fields.clone();
+            changed[index] = replacement;
+            let altered = format!("{}\n", changed.join("|"));
+            assert!(!accepted(engine, Profile::Small, &altered), "{altered}");
+        }
+        for index in 0..fields.len() {
+            let mut missing = fields.clone();
+            missing.remove(index);
+            let shortened = format!("{}\n", missing.join("|"));
+            assert!(!accepted(engine, Profile::Small, &shortened), "{shortened}");
+        }
+        for malformed in [report.trim_end(), &report.repeat(2), &format!("{report}\n")] {
+            assert!(!accepted(engine, Profile::Small, malformed));
+        }
     }
     for option in [
         "",
         "no-new-privileges:false,",
         "no-new-privileges,no-new-privileges,",
     ] {
-        let changed = SETTINGS.replace("no-new-privileges,", option);
-        assert!(verify(&changed, "image", Scratch::Absent).is_err());
+        let changed = DOCKER.replace("no-new-privileges,", option);
+        assert!(!accepted(Engine::Docker, Profile::Small, &changed));
     }
-    assert!(verify(&SETTINGS.repeat(2), "image", Scratch::Absent).is_err());
+}
+
+#[test]
+fn rejects_unconfined_or_wrong_engine_reports() {
+    for changed in ["|ALL,|extra|", "|CHOWN,|none|", "||none|"] {
+        let altered = DOCKER.replace("|ALL,|none|", changed);
+        assert!(!accepted(Engine::Docker, Profile::Small, &altered));
+    }
+    let capabilities = PODMAN.replace("|none|\n", "|extra|\n");
+    assert!(!accepted(Engine::Podman, Profile::Small, &capabilities));
+    assert!(!accepted(Engine::Podman, Profile::Small, DOCKER));
+    assert!(!accepted(Engine::Docker, Profile::Small, PODMAN));
+}
+
+#[test]
+fn projects_the_engine_specific_limits_without_host_data() {
+    for (engine, _) in ENGINES {
+        let template = super::projection(engine);
+        for field in [
+            ".HostConfig.Memory}}",
+            ".HostConfig.MemorySwap}}",
+            ".HostConfig.PidsLimit}}",
+            ".HostConfig.PublishAllPorts}}",
+            ".HostConfig.Tmpfs}}",
+        ] {
+            assert!(template.contains(field), "{engine:?} lacks {field}");
+        }
+        let (required, excluded) = match engine {
+            Engine::Docker => (
+                [
+                    ".HostConfig.NanoCPUs",
+                    ".HostConfig.CapDrop",
+                    ".HostConfig.DeviceRequests",
+                ],
+                ".BoundingCaps",
+            ),
+            Engine::Podman => (
+                [".HostConfig.NanoCpus", ".BoundingCaps", ".EffectiveCaps"],
+                ".HostConfig.DeviceRequests",
+            ),
+        };
+        for field in required {
+            assert!(template.contains(field), "{engine:?} lacks {field}");
+        }
+        for field in [excluded, ".Config.Env", ".Source", "{{.HostConfig.Binds}}"] {
+            assert!(!template.contains(field), "{engine:?} projects {field}");
+        }
+    }
 }

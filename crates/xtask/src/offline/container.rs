@@ -12,30 +12,122 @@ use super::images::{USER, validate_id};
 use super::{Engine, checked, finish};
 use crate::CheckResult;
 
-#[derive(Clone, Copy)]
-pub(super) enum Scratch {
-    Absent,
-    Private,
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(super) enum Profile {
+    Small,
+    LimitTrial,
+    Codec,
+    Heif,
+}
+
+const PROCESS_LIMIT: &str = "16";
+const MIB: u32 = 1 << 20;
+const SCRATCH: &str = "/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777";
+
+struct CpuLimit {
+    cores: &'static str,
+    nano_cpus: &'static str,
+}
+
+impl Profile {
+    fn memory_mib(self) -> u32 {
+        match self {
+            Self::Small | Self::LimitTrial => 64,
+            Self::Codec => 256,
+            Self::Heif => 512,
+        }
+    }
+
+    fn cpu(self) -> CpuLimit {
+        match self {
+            Self::Small | Self::LimitTrial => CpuLimit {
+                cores: "0.1",
+                nano_cpus: "100000000",
+            },
+            Self::Codec | Self::Heif => CpuLimit {
+                cores: "1",
+                nano_cpus: "1000000000",
+            },
+        }
+    }
+
+    pub(super) fn create(self, engine: Engine) -> Command {
+        let mut command = engine.command();
+        let cpu = self.cpu().cores;
+        let memory_mib = self.memory_mib();
+        command
+            .args([
+                "create",
+                "--network=none",
+                "--pull=never",
+                "--read-only",
+                "--cap-drop=ALL",
+                "--security-opt=no-new-privileges",
+                "--cgroupns=private",
+            ])
+            .arg(format!("--pids-limit={PROCESS_LIMIT}"))
+            .arg(format!("--cpus={cpu}"))
+            .arg(format!("--memory={memory_mib}m"))
+            .arg(format!("--memory-swap={memory_mib}m"))
+            .arg(format!("--user={USER}"));
+        match engine {
+            Engine::Docker => super::clear_proxies(&mut command),
+            Engine::Podman => {
+                command.args([
+                    "--read-only-tmpfs=false",
+                    "--http-proxy=false",
+                    "--image-volume=ignore",
+                ]);
+                if self == Self::LimitTrial {
+                    command.arg("--annotation=run.oci.systemd.subgroup=");
+                }
+            }
+        }
+        if self == Self::LimitTrial {
+            command.arg(format!("--tmpfs={SCRATCH}"));
+        }
+        command
+    }
 }
 
 const SETTINGS: &str = concat!(
-    "{{.Image}}|{{.Config.User}}|{{.State.Running}}|",
+    "{{.ID}}|{{.Image}}|{{.Config.User}}|{{.State.Running}}|",
     "{{.HostConfig.NetworkMode}}|{{.HostConfig.Privileged}}|{{.HostConfig.ReadonlyRootfs}}|",
-    "{{range .HostConfig.SecurityOpt}}{{.}},{{end}}|",
+    "{{.HostConfig.PublishAllPorts}}|{{range .HostConfig.SecurityOpt}}{{.}},{{end}}|",
     "{{if or .HostConfig.Binds .HostConfig.CapAdd .HostConfig.Devices ",
     ".HostConfig.PortBindings .Mounts}}extra{{else}}none{{end}}|",
-    "{{range $path, $_ := .HostConfig.Tmpfs}}{{$path}},{{end}}",
+    "{{.HostConfig.Memory}}|{{.HostConfig.MemorySwap}}|{{.HostConfig.PidsLimit}}|",
 );
+const TMPFS: &str = "{{range $path, $options := .HostConfig.Tmpfs}}{{$path}}:{{$options}};{{end}}";
 
-fn verify(settings: &str, image: &str, scratch: Scratch) -> CheckResult {
-    let mut fields = settings.split('|');
+fn projection(engine: Engine) -> String {
+    let confinement = match engine {
+        Engine::Docker => concat!(
+            "{{.HostConfig.NanoCPUs}}|{{range .HostConfig.CapDrop}}{{.}},{{end}}|",
+            "{{if .HostConfig.DeviceRequests}}extra{{else}}none{{end}}|",
+        ),
+        Engine::Podman => concat!(
+            "{{.HostConfig.NanoCpus}}|",
+            "{{if or .BoundingCaps .EffectiveCaps}}extra{{else}}none{{end}}|",
+        ),
+    };
+    format!("{SETTINGS}{confinement}{TMPFS}")
+}
+
+fn verify(engine: Engine, id: &str, image: &str, profile: Profile, report: &str) -> CheckResult {
+    let line = report
+        .strip_suffix('\n')
+        .ok_or("incomplete container inspection")?;
+    let mut fields = line.split('|');
     for (expected, description) in [
+        (id, "ID"),
         (image, "image ID"),
         (USER, "account"),
         ("false", "running state"),
         ("none", "network mode"),
         ("false", "privileged mode"),
         ("true", "read-only root"),
+        ("false", "port publication"),
     ] {
         if fields.next() != Some(expected) {
             return Err(format!("unexpected container {description}").into());
@@ -50,33 +142,56 @@ fn verify(settings: &str, image: &str, scratch: Scratch) -> CheckResult {
     if fields.next() != Some("none") {
         return Err("unexpected mounts, devices, capabilities or ports".into());
     }
-    let expected = match scratch {
-        Scratch::Absent => "",
-        Scratch::Private => "/scratch,",
+    let memory = (profile.memory_mib() * MIB).to_string();
+    let nano_cpus = profile.cpu().nano_cpus;
+    for (expected, description) in [
+        (memory.as_str(), "memory"),
+        (memory.as_str(), "memory and swap"),
+        (PROCESS_LIMIT, "process"),
+        (nano_cpus, "CPU"),
+    ] {
+        if fields.next() != Some(expected) {
+            return Err(format!("unexpected container {description} limit").into());
+        }
+    }
+    if engine == Engine::Docker && fields.next() != Some("ALL,") {
+        return Err("expected all container capabilities to be dropped".into());
+    }
+    if fields.next() != Some("none") {
+        return Err("unexpected container device requests or capabilities".into());
+    }
+    let scratch = match (engine, profile) {
+        (Engine::Docker, Profile::LimitTrial) => format!("{SCRATCH};"),
+        (Engine::Podman, Profile::LimitTrial) => format!("{SCRATCH},rprivate,tmpcopyup;"),
+        (_, Profile::Small | Profile::Codec | Profile::Heif) => String::new(),
     };
-    if fields.next() != Some(expected) || fields.next().is_some() {
+    if !fields.eq([scratch.as_str()]) {
         return Err("unexpected container tmpfs layout".into());
     }
     Ok(())
+}
+
+fn inspect(engine: Engine, id: &str, image: &str, profile: Profile) -> CheckResult {
+    let output = engine
+        .command()
+        .args(["container", "inspect", "--format", &projection(engine), id])
+        .output()?;
+    if !output.status.success() {
+        return Err(format!("{engine:?} container inspection failed: {}", output.status).into());
+    }
+    verify(engine, id, image, profile, str::from_utf8(&output.stdout)?)
 }
 
 pub(super) fn exercise(
     engine: Engine,
     create: &mut Command,
     image: &str,
-    scratch: Scratch,
+    profile: Profile,
     start: impl FnOnce(&str) -> CheckResult,
 ) -> CheckResult {
     let id = checked(create)?;
     validate_id(&id)?;
-    let result =
-        checked(
-            engine
-                .command()
-                .args(["container", "inspect", "--format", SETTINGS, &id]),
-        )
-        .and_then(|settings| verify(&settings, image, scratch))
-        .and_then(|()| start(&id));
+    let result = inspect(engine, &id, image, profile).and_then(|()| start(&id));
     finish(result, remove(engine, &id))
 }
 

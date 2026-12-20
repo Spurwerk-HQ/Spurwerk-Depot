@@ -11,9 +11,9 @@ use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use super::container::{self, Scratch};
+use super::container::{self, Profile};
 use super::images::validate_id;
-use super::{Engine, checked, docker, platform, require_host, restrict};
+use super::{Engine, checked, docker, platform, require_host};
 use crate::CheckResult;
 
 const CASE_LIMIT: Duration = Duration::from_secs(120);
@@ -83,15 +83,16 @@ impl Job {
         }
     }
 
+    fn profile(self) -> Profile {
+        match self {
+            Self::Raster | Self::Memory | Self::Detail | Self::Stall => Profile::Small,
+            Self::Jxl | Self::Oxide => Profile::Codec,
+            Self::Heif(_) => Profile::Heif,
+        }
+    }
+
     fn create(self, image: &str) -> Command {
-        let (cpu, memory) = match self {
-            Self::Raster | Self::Memory | Self::Detail | Self::Stall => ("0.1", 64),
-            Self::Jxl | Self::Oxide => ("1", 256),
-            Self::Heif(_) => ("1", 512),
-        };
-        let mut command = docker();
-        command.arg("create");
-        restrict(&mut command, Engine::Docker, cpu, memory);
+        let mut command = self.profile().create(Engine::Docker);
         let (program, flag) = self.command();
         command.arg(image).arg(format!("/{program}")).args(flag);
         command
@@ -214,7 +215,7 @@ pub(crate) fn run(args: impl Iterator<Item = OsString>) -> CheckResult {
         Engine::Docker,
         &mut job.create(image),
         image,
-        Scratch::Absent,
+        job.profile(),
         |id| job.supervise(id),
     )
 }

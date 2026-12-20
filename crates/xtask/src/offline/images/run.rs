@@ -5,44 +5,34 @@
 
 use std::process::{Command, Stdio};
 
-use super::super::container::{self, Scratch};
+use super::super::container::{self, Profile};
 use super::{Engine, Role};
 use crate::CheckResult;
 
 pub(super) const REPORT: &str = include_str!("../../../../preview-probe/limits-trial.txt");
 
-pub(super) fn command(engine: Engine, role: Role, id: &str) -> Command {
-    let mut command = engine.command();
-    command.arg("create");
-    super::super::restrict(&mut command, engine, "0.1", 64);
+fn profile(role: Role) -> Profile {
     match role {
-        Role::Gallery => {
-            command.args([id, "--render", "de-DE-fitted.html"]);
-        }
-        Role::Preview => {
-            if engine == Engine::Podman {
-                command.arg("--annotation=run.oci.systemd.subgroup=");
-            }
-            command.args([
-                "--tmpfs=/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777",
-                id,
-                "--limits-trial",
-            ]);
-        }
+        Role::Gallery => Profile::Small,
+        Role::Preview => Profile::LimitTrial,
     }
+}
+
+pub(super) fn command(engine: Engine, role: Role, id: &str) -> Command {
+    let mut command = profile(role).create(engine);
+    match role {
+        Role::Gallery => command.args([id, "--render", "de-DE-fitted.html"]),
+        Role::Preview => command.args([id, "--limits-trial"]),
+    };
     command
 }
 
 pub(super) fn exercise(engine: Engine, role: Role, image: &str) -> CheckResult {
-    let scratch = match role {
-        Role::Gallery => Scratch::Absent,
-        Role::Preview => Scratch::Private,
-    };
     container::exercise(
         engine,
         &mut command(engine, role, image),
         image,
-        scratch,
+        profile(role),
         |id| {
             let output = engine
                 .command()

@@ -73,33 +73,6 @@ impl Engine {
     }
 }
 
-fn restrict(command: &mut Command, engine: Engine, cpu: &str, memory_mib: u16) {
-    command
-        .args([
-            "--network=none",
-            "--pull=never",
-            "--read-only",
-            "--cap-drop=ALL",
-            "--security-opt=no-new-privileges",
-            "--cgroupns=private",
-            "--pids-limit=16",
-        ])
-        .arg(format!("--cpus={cpu}"))
-        .arg(format!("--memory={memory_mib}m"))
-        .arg(format!("--memory-swap={memory_mib}m"))
-        .arg(format!("--user={}", images::USER));
-    match engine {
-        Engine::Docker => clear_proxies(command),
-        Engine::Podman => {
-            command.args([
-                "--read-only-tmpfs=false",
-                "--http-proxy=false",
-                "--image-volume=ignore",
-            ]);
-        }
-    }
-}
-
 fn clear_proxies(command: &mut Command) {
     for proxy in [
         "HTTP_PROXY",

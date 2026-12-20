@@ -1,6 +1,6 @@
 # I0 signed archive installation on native Linux
 
-> **Doc type:** Living reference — both native hosts passed. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — extended preflight awaiting native checks. Last reviewed: 2026-12-20.
 
 [Installation plan](i0-offline.md) · [Earlier two-platform OCI archives](i0-oci.md) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
 
@@ -116,15 +116,35 @@ The same check precedes the [supervised preview trials](../crates/xtask/src/offl
 Use a narrow [Docker](https://docs.docker.com/reference/cli/docker/container/inspect/)
 or [Podman](https://docs.podman.io/en/v4.9.3/markdown/podman-container-inspect.1.html)
 projection. Keep environment values and host paths out of the report.
-The [Docker 28.0.4](https://github.com/moby/moby/blob/v28.0.4/api/types/container/hostconfig.go)
+The [Docker 28.0.4](https://github.com/moby/moby/blob/v28.0.4/api/types/container/hostconfig.go#L375-L457)
 and [Podman 4.9.3](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go)
-fields were reviewed on 17 December 2026.
+fields were reviewed again on 20 December 2026. Before first start, Podman
+reads the [configured specification](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container.go#L365-L388)
+for the [Linux resource limits](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect_linux.go#L34-L77).
 
-Require the expected image ID, a stopped process, user and group 65532,
-network mode `none`, unprivileged mode, a read-only root and the sole
-security option `no-new-privileges`. Refuse added capabilities, published
-ports, devices, bind mounts and volumes. Only the limit trial may request
-a tmpfs, at `/scratch`. The [worker probe](i0-worker-identity.md) separately
+Require a single report matching the full container and image IDs, a stopped
+process, user and group 65532, network mode `none`, unprivileged mode, a
+read-only root and the sole security option `no-new-privileges`. Refuse
+added capabilities, automatic port publication, port bindings, devices,
+bind mounts and volumes. Require Docker to report `ALL` as the sole
+capability drop and no device requests. Require empty bounding and
+effective capability sets on Podman.
+
+Use the same profile to create and inspect each container. Check 16 tasks,
+equal memory and memory-plus-swap limits, and the CPU limit in
+`NanoCPUs` on Docker or [`NanoCpus` on Podman](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go#L527-L533).
+
+| Trial | CPU | Memory |
+|---|---|---|
+| Gallery, worker limit trial and supervised raster cases | 0.1 | 64 MiB |
+| Supervised JPEG XL and OxideAV | 1 | 256 MiB |
+| Supervised HEIF cases | 1 | 512 MiB |
+
+Only the worker limit trial may have a tmpfs. Require `/scratch` with
+`rw,nosuid,nodev,noexec,size=1m,mode=1777`. Podman
+[prepares the mounts](https://github.com/podman-container-tools/podman/blob/v4.9.3/pkg/specgen/generate/oci_linux.go#L307-L312)
+with the additional [defaults](https://github.com/podman-container-tools/podman/blob/v4.9.3/pkg/util/mountOpts.go#L175-L199)
+`rprivate,tmpcopyup`. The [worker probe](i0-worker-identity.md) separately
 checks effective kernel controls. These settings alone cannot admit a job.
 
 Start the inspected ID with [Docker](https://docs.docker.com/reference/cli/docker/container/start/)
@@ -149,3 +169,9 @@ Each of the eight loads checked the signed inventory again, then verified
 the installed image and ran the role-specific check with networking off.
 Both engines removed the trial tags. These results cover the two synthetic
 images and temporary keys only.
+
+On 20 December 2026 the [synthetic inspection tests](../crates/xtask/src/offline/container/tests.rs)
+reproduced acceptance of a report without resource limits and passed after
+the preflight was extended. The earlier native runs predate these checks.
+Repeat the offline installation and supervised previews on both native
+hosts before recording engine results for the extended preflight.
