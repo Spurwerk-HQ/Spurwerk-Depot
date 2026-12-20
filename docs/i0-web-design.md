@@ -109,7 +109,7 @@ Tab to the wagon link and press Enter. Wait for focus on the measurements headin
 Check the six values and press Tab and Enter to return to the original link.
 Both pages fitted the viewport. The unmeasured curve reported an unknown width.
 Screen reader output remains unverified. Numeric entry and error correction
-await the [number field mapping](#remaining-patterns).
+follow the [approved number field mapping](#length-over-couplings).
 
 ## Gallery and acceptance
 
@@ -269,14 +269,58 @@ separate confirmation. The 17 December 2026 recheck of the [Spurwerk design
 system](https://github.com/Spurwerk-HQ/Spurwerk/tree/ddd9e45dc42d376b07138c0baf2cffefe427d2ca6bbb035489a515dac4b14747/docs/design/system)
 found no change to the applicable 1c guidance.
 
-## Remaining patterns
+## Measurement entry and row navigation
 
-Before implementing a missing pattern, agree its interaction, states, accessibility and
-tests using chapter 08. Extend the design system first where a new component is needed.
+On 20 December 2026 @greluc approved these web interactions and the connected
+wagon rehearsal under UI-01. Rechecked against Spurwerk 1c
+[component contracts](https://github.com/Spurwerk-HQ/Spurwerk/blob/de9a0e83391d9744c9d3a8d38874e5e414e4f4d1c4f67d06a2c2ea71e01b9224/docs/design/system/08-component-format.md),
+[number fields](https://github.com/Spurwerk-HQ/Spurwerk/blob/de9a0e83391d9744c9d3a8d38874e5e414e4f4d1c4f67d06a2c2ea71e01b9224/docs/design/system/11-components-input.md) and
+[tables](https://github.com/Spurwerk-HQ/Spurwerk/blob/de9a0e83391d9744c9d3a8d38874e5e414e4f4d1c4f67d06a2c2ea71e01b9224/docs/design/system/12-components-containers.md).
+These are acceptance criteria. Record implementation and observed results separately.
 
-- Check the web equivalents of chapter 11’s unit conversion and stepping and chapter 12’s
-  interactive row navigation. A read-only table or a labelled input demonstrates only
-  part of those contracts. Agree any differences before adopting them.
+### Length over couplings
+
+- Use the existing field and button tokens. Give a text field an explicit label
+  including mm, a unit hint and labelled buttons to increase or decrease by 0.1 mm
+  or 1 mm. Allow the same steps by form submission without a script. On touch,
+  act on release. Dragging the label leaves the value unchanged.
+- Accept millimetres by default, explicit `mm` or `in`, and decimal or fractional
+  values. Show the selected language's decimal separator. Convert exactly using
+  the [international inch](https://www.nist.gov/pml/owm/si-units-length)
+  of 25,400 µm. Test `208,125 mm` in German and `208.125 mm` in English,
+  `1 in` and `3/4 in`. Expected lengths are 208,125, 25,400 and 19,050 µm.
+  Stepping retains the fractional part, so adding 0.1 mm to 208.125 mm gives
+  208.225 mm. Never snap to a multiple of the step.
+- For a malformed, non-positive, out-of-range or inexact value, retain the
+  text and show a linked correction. Reject division by zero and values finer
+  than one micrometre, including `1/3 in`. An error cannot authorise movement.
+- Add [spinbutton behaviour](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/)
+  only with working keyboard support. Up and Down step by 0.1 mm, Page Up and
+  Page Down by 1 mm. Keep focus in the field. Expose bounds and the current
+  valid value with its unit. Preserve ordinary text editing and composition.
+
+### Inventory results
+
+Use a [native table](https://www.w3.org/WAI/ARIA/apg/patterns/table/) with a
+caption, scoped headers, named row links, sort buttons and labelled checkboxes.
+Keep every action available without scripted navigation. Indicate the sorted
+header, focused control and selected rows separately. Use the selection bar,
+text and control state even under forced colours.
+
+In enhanced row navigation, arrows move through results, Home and End reach
+the first or last row and Page Up and Page Down move by a page. Space selects,
+Shift extends and the platform selection modifier toggles membership. Typing
+finds a match. Enter opens the focused record. Leave keys in editing controls
+alone. Never turn a read-only table into a keyboard trap.
+
+### Connected wagon rehearsal
+
+Use fictional entries only. Start from a name and category, locate the wagon,
+check its length against compartment 04 in H0-017 and confirm its placement.
+Require explicit acceptance for a short space and refuse double occupancy.
+Continue from that box to the [workshop conflict](#conflict-review). Test
+both decisions and cancellation. The rehearsal makes no durable changes,
+sends no print job and connects to no railway or Spurwerk installation.
 
 ## Reference checks
 
