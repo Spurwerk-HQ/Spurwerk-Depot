@@ -1,6 +1,6 @@
 # I0 signed archive installation on native Linux
 
-> **Doc type:** Living reference — extended preflight awaiting native checks. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — extended preflight passed on both native hosts. Last reviewed: 2026-12-20.
 
 [Installation plan](i0-offline.md) · [Earlier two-platform OCI archives](i0-oci.md) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
 
@@ -172,6 +172,14 @@ images and temporary keys only.
 
 On 20 December 2026 the [synthetic inspection tests](../crates/xtask/src/offline/container/tests.rs)
 reproduced acceptance of a report without resource limits and passed after
-the preflight was extended. The earlier native runs predate these checks.
-Repeat the offline installation and supervised previews on both native
-hosts before recording engine results for the extended preflight.
+the preflight was extended. At `d7cbfd0` both roles passed installation with
+these checks on Docker and rootless Podman. The supervised Docker preview
+trials also passed with all three resource budgets.
+
+| Host | Signed installation | Supervised previews |
+|---|---|---|
+| Linux amd64 | [Both engines](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50678594088/job/156378797748) | [Nine formats](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50678594012/job/156378840761) |
+| Linux arm64 | [Both engines](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50678594088/job/156378797451) | [Nine formats](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50678594012/job/156378841021) |
+
+The independent [scanner trial](i0-label-input.md#scanner-throughput)
+timed out on that revision. These results cover the container jobs only.
