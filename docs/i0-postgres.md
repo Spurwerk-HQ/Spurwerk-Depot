@@ -1,6 +1,6 @@
 # I0 PostgreSQL transaction and recovery checks
 
-> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-20.
 
 [Deployment decision](adr/0001-service-and-storage.md) · [Test tool register](i0.md#postgresql-test-tools) · [Transaction rules](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment)
 
@@ -42,8 +42,23 @@ Linux CI runners. The regular profiles run without it.
 
 ## Hosted platforms
 
+Corrected 2026-12-20. The [approved base refresh](i0-containers.md#postgresql-base-refresh-on-20-december-2026)
+changed both configuration IDs. Podman loaded the [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/runs/156358896522)
+and [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/runs/156358896890) images but
+the harness requested the IDs from 17 December. Both commands failed before
+database initialisation. The loaded IDs match the [official image record](https://github.com/docker-library/repo-info/blob/b8f9a66596513ef416b9a3ea99f2cc783badcc39/repos/postgres/remote/19.0-trixie.md)
+for the refreshed index. The [engine test](../crates/postgres-check/src/engine.rs)
+checks the index together with both native configuration IDs.
+
+| Target | Image configuration SHA-256 on 20 December 2026 |
+|---|---|
+| amd64 | `aaedd39cfb96d19ad2b279709e36360b25a6e1fd6251e65979eb71d3e96dd021` |
+| arm64 | `a09de41b8d74e956fbfa3e5c426351a472cc319f63e998d0bc783e7ea7c048f6` |
+
+### Original platform checks
+
 On 17 December 2026 the [official tag](https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/19.0-trixie)
-matched the [approved index](i0.md#postgresql-test-tools).
+matched the [original index](i0-containers.md#registry-observations-on-17-december-2026).
 The hosted Docker checks use that index, then inspect the local image against
 the native runner before starting either profile.
 

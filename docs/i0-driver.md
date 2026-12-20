@@ -188,7 +188,8 @@ tokio = { version = "=1.54.2", default-features = false, features = ["rt", "net"
    profile and passed these checks with unchanged lock and feature graphs.
 3. For the native amd64 run, [save](https://docs.docker.com/reference/cli/docker/image/save/)
    only the local pinned PostgreSQL platform image. Verify its manifest, configuration,
-   and all 12 layer sizes and SHA-256 values. The observed manifest was
+   and all 12 layer sizes and SHA-256 values. Use the [current platform identities](i0-postgres.md#hosted-platforms)
+   when repeating the trial. The manifest observed on 17 December 2026 was
    `sha256:daf0de86e8e4383cbd4ed02785a77d0e86968feb0610c6e928720394a5d1f372`,
    with configuration `sha256:a74a5e6d9036770350c0f8083ffe5f4b21381453146a1cdde097f41f5572d657`.
    Append a single temporary layer containing the test executable at `/depot` with

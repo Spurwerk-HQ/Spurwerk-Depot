@@ -129,8 +129,8 @@ impl Engine {
 
 fn config_id(arch: &str) -> Trial<&'static str> {
     match arch {
-        "x86_64" => Ok("a74a5e6d9036770350c0f8083ffe5f4b21381453146a1cdde097f41f5572d657"),
-        "aarch64" => Ok("9dbfaba38a0368181e5bb6189e40ad8d87c66b8901070948c007384ff9313028"),
+        "x86_64" => Ok("aaedd39cfb96d19ad2b279709e36360b25a6e1fd6251e65979eb71d3e96dd021"),
+        "aarch64" => Ok("a09de41b8d74e956fbfa3e5c426351a472cc319f63e998d0bc783e7ea7c048f6"),
         _ => Err("expected a reviewed PostgreSQL image platform".into()),
     }
 }
@@ -231,13 +231,20 @@ mod tests {
 
     #[test]
     fn podman_only_accepts_reviewed_platforms() {
-        let amd = super::config_id("x86_64").unwrap();
-        let arm = super::config_id("aarch64").unwrap();
-        assert_ne!(amd, arm);
-        for id in [amd, arm] {
-            assert_eq!(id.len(), 64);
-            assert!(id.bytes().all(|byte| byte.is_ascii_hexdigit()));
-        }
+        assert_eq!(
+            super::IMAGE.trim(),
+            "docker.io/library/postgres:19.0-trixie@sha256:\
+             f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6",
+            "Review both native configuration IDs when changing the image index"
+        );
+        assert_eq!(
+            super::config_id("x86_64").unwrap(),
+            "aaedd39cfb96d19ad2b279709e36360b25a6e1fd6251e65979eb71d3e96dd021"
+        );
+        assert_eq!(
+            super::config_id("aarch64").unwrap(),
+            "a09de41b8d74e956fbfa3e5c426351a472cc319f63e998d0bc783e7ea7c048f6"
+        );
         assert!(super::config_id("unknown").is_err());
     }
 }
