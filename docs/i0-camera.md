@@ -41,6 +41,12 @@ the files tested, including the path remapping used on the test host.
 | `scan.js`, 17,403 bytes | `75a0957800f51d6852c078b43bb4ec7281bb112d6b79149cfded92fc91d2b626` |
 | `scan_bg.wasm`, 1,462,164 bytes | `535581b391a0c3ba8d3e27343af8d494f3b8ff451f7deb3703003d888b01b46b` |
 
+The table identifies the synthetic provider run on 17 December 2026.
+On 20 December both profiles moved callback lifetimes into Rust. The
+[phone trial](i0-phone.md) records the new generated output and browser results.
+The default profile passed locked WebAssembly Clippy and compilation after the
+change. Repeat its binding review before reusing its simulated provider.
+
 The generated module was reviewed before use. Its only fetch is for the sibling
 WebAssembly asset. All 64 function imports resolved to the generated glue.
 The internal `./scan_bg.js` import name caused no request. The caller supplies

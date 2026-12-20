@@ -49,7 +49,7 @@ struct TrialPage {
     status: HtmlElement,
     review: HtmlElement,
     source: MediaDevices,
-    current: RefCell<Option<HtmlVideoElement>>,
+    current: RefCell<Option<Rc<HtmlVideoElement>>>,
     #[cfg(feature = "phone")]
     deadline: Cell<f64>,
 }
@@ -139,11 +139,11 @@ impl TrialPage {
         Ok(FrameStep::Done)
     }
 
-    fn next_frame(self: &Rc<Self>, video: &HtmlVideoElement, earliest: f64) -> Trial<()> {
+    fn next_frame(self: &Rc<Self>, video: &Rc<HtmlVideoElement>, earliest: f64) -> Trial<()> {
         let page = Rc::downgrade(self);
-        let pending = js_sys::WeakRef::new(video);
+        let pending = Rc::downgrade(video);
         let ready = Closure::<dyn FnMut(f64)>::new(move |now: f64| {
-            let (Some(page), Some(element)) = (page.upgrade(), pending.deref()) else {
+            let (Some(page), Some(element)) = (page.upgrade(), pending.upgrade()) else {
                 return;
             };
             if page.current.borrow().as_ref() != Some(&element) {
@@ -160,7 +160,7 @@ impl TrialPage {
         Ok(())
     }
 
-    fn sample(self: &Rc<Self>, video: &HtmlVideoElement, now: f64, earliest: f64) -> Trial<()> {
+    fn sample(self: &Rc<Self>, video: &Rc<HtmlVideoElement>, now: f64, earliest: f64) -> Trial<()> {
         #[cfg(feature = "phone")]
         if self.expired() {
             return Err("expired".into());
@@ -184,7 +184,7 @@ impl TrialPage {
             .is_none_or(|clock| clock.now() >= self.deadline.get())
     }
 
-    fn attach(self: &Rc<Self>, video: &HtmlVideoElement, stream: &MediaStream) {
+    fn attach(self: &Rc<Self>, video: &Rc<HtmlVideoElement>, stream: &MediaStream) {
         if self.current.borrow().as_ref() != Some(video) {
             stop(stream);
             return;
@@ -202,19 +202,16 @@ impl TrialPage {
             return;
         }
         let track = tracks.get(0).unchecked_into::<MediaStreamTrack>();
-        let bind = |callback: fn(&Self, &HtmlVideoElement)| {
-            let page = Rc::downgrade(self);
-            let weak_video = js_sys::WeakRef::new(video);
-            Closure::<dyn FnMut()>::new(move || {
-                if let (Some(page), Some(element)) = (page.upgrade(), weak_video.deref())
-                    && page.current.borrow().as_ref() == Some(&element)
-                {
-                    callback(&page, &element);
-                }
-            })
-            .into_js_value()
-        };
-        let interrupted = bind(|page, _| page.cancel(Status::Manual));
+        let owner = Rc::downgrade(self);
+        let pending = Rc::downgrade(video);
+        let interrupted = Closure::<dyn FnMut()>::new(move || {
+            if let (Some(page), Some(element)) = (owner.upgrade(), pending.upgrade())
+                && page.current.borrow().as_ref() == Some(&element)
+            {
+                page.cancel(Status::Manual);
+            }
+        })
+        .into_js_value();
         video.set_onerror(Some(interrupted.unchecked_ref()));
         track.set_onended(Some(interrupted.unchecked_ref()));
         track.set_onmute(Some(interrupted.unchecked_ref()));
@@ -224,7 +221,7 @@ impl TrialPage {
             return;
         };
         let page = Rc::clone(self);
-        let pending = video.clone();
+        let pending = Rc::clone(video);
         let failure = Closure::<dyn FnMut(JsValue)>::new(move |_| {
             if page.current.borrow().as_ref() == Some(&pending) {
                 page.cancel(Status::Manual);
@@ -237,9 +234,9 @@ impl TrialPage {
         }
     }
 
-    fn arm_timeout(self: &Rc<Self>, video: &HtmlVideoElement) -> Trial<()> {
+    fn arm_timeout(self: &Rc<Self>, video: &Rc<HtmlVideoElement>) -> Trial<()> {
         let page = Rc::downgrade(self);
-        let pending = video.clone();
+        let pending = Rc::clone(video);
         let expire = Closure::<dyn FnMut()>::new(move || {
             if let Some(page) = page.upgrade()
                 && page.current.borrow().as_ref() == Some(&pending)
@@ -267,8 +264,9 @@ impl TrialPage {
             .document
             .create_element("video")?
             .dyn_into::<HtmlVideoElement>()?;
+        let video = Rc::new(video);
         video.set_muted(true);
-        *self.current.borrow_mut() = Some(video.clone());
+        *self.current.borrow_mut() = Some(Rc::clone(&video));
         self.show(Status::Scanning);
         #[cfg(feature = "phone")]
         {
@@ -289,7 +287,7 @@ impl TrialPage {
         }
         let promise = self.source.get_user_media_with_constraints(&constraints)?;
         let page = Rc::clone(self);
-        let requested = video.clone();
+        let requested = Rc::clone(&video);
         let accept = Closure::<dyn FnMut(JsValue)>::new(move |value: JsValue| {
             if let Some(stream) = value.dyn_ref::<MediaStream>() {
                 page.attach(&requested, stream);

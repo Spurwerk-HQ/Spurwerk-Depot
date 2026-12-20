@@ -16,7 +16,8 @@ deployment, publication, inventory lookup, authentication, booking or product ap
    Inspect the generated assets and compare their hashes before use. Keep the seven
    files together. Do not copy production data into this directory. The number and
    code are intentionally public test data. The review page is a static example.
-2. Before physical use complete the [input checks](development.md#per-change).
+2. Before physical use complete the [input checks](development.md#per-change) and the
+   [owner review](security-reviews/i0-labels.md).
    For the approved test use a private, trusted HTTPS origin under the owner's
    control, without other scripts, service workers, analytics or user content.
    Open `de-DE-box.html` or `en-GB-box.html` directly. Local file previews may block
@@ -44,8 +45,10 @@ The [optional adapter](../crates/label-check/browser/src/lib.rs) requires a secu
 top-level context. It requests video only, preferring the [rear camera](https://developer.mozilla.org/en-US/docs/Web/API/MediaTrackConstraints/facingMode).
 A detached video feeds a single [centred crop](../crates/label-check/browser/src/pixels.rs)
 sampled at most once per 200 ms of frame timestamps. Display and read the same
-720 × 288 pixels. Never attach the uncropped video to the page. A different label,
-a blank frame or ambiguous symbols cannot select a box.
+720 × 288 pixels. Never attach the uncropped video to the page. Show one label at a time.
+Require one distinct decoded result of the expected type and exact payload.
+The reader can combine duplicate results or return only the first QR symbol.
+A match cannot establish that the camera saw only one printed symbol.
 
 A 20-second timer starts at activation. Reject late streams and check the monotonic
 clock again after decoding. Browser scheduling or synchronous decoding can delay
@@ -66,11 +69,11 @@ Windows x86-64, Rust 1.100.1, debug build, remapped paths and warnings denied.
 
 | Checked object | Bytes | SHA-256 |
 |---|---:|---|
-| Input WebAssembly | 2,515,773 | `a72f6bef404e5cb5b04821da4929d34157012080ab14d639419fddd9816ccae6` |
-| `scan.js` | 19,826 | `07c34a792a346737db06c5bc1a5c845f1c225d0d96ca61ed060a75be2efe6469` |
-| `scan_bg.wasm` | 1,492,041 | `7365df6a0603b110e073d51512e6acf99fef5e8a65e9a542975e92c842be1ece` |
+| Input WebAssembly | 2,515,440 | `127d0ecce17fa5461055770b18eeb93ec7ef545419d159ad3edc90611210ce13` |
+| `scan.js` | 19,523 | `7d9ea75fc5f5705acf33cfd7d3acca8ec0aaf4863af81aa448f2a4d86feb2a42` |
+| `scan_bg.wasm` | 1,491,589 | `ecd96b59a693196f74e7be284a096d64024f530bf216c3673f4896f3f66e5a77` |
 
-All 75 imports were functions in the generated binding module. Its only fetch loads
+All 73 imports were functions in the generated binding module. Its only fetch loads
 the sibling WebAssembly file. No storage, telemetry, dynamic script evaluation or
 frame transfer. No hand-written JavaScript ships with the test. The independent
 static review identified a result accepted after expiry, the uncropped feed when CSS
@@ -100,8 +103,11 @@ Redraw the roll symbol rectangles on a tinted background after four blank frames
   A code entirely outside the strip gave no result. No frame or entered number left the page.
 - Each context rejected a clock advance during readback. Denial, explicit stop,
   page hide and a late stream during a replacement scan preserved the manual edit.
-  Two blank runs timed out after 20,025 and 20,042 ms including harness overhead.
+  Two blank runs timed out after 20,010 and 20,014 ms including harness overhead.
   All 66 issued tracks ended.
+- Two additional contexts removed the browser's `WeakRef` constructor before page
+  load. Both recognised QR, stopped their track and retained manual entry. The
+  [review record](security-reviews/i0-labels.md) gives the regression procedure.
 - Eight additional contexts blocked the WebAssembly response. All 16 accepted the
   correct manual or keyboard entry and rejected a missing leading zero.
 
