@@ -147,6 +147,14 @@ Keep these tools outside the product. Use a fresh private directory, the
 and [recipient-file encryption](https://manpages.ubuntu.com/manpages/noble/man1/gpg.1.html)
 without user options, keyring, agent start, key discovery, import or decryption.
 
+On 20 December 2026 a [hosted job](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50679139977/job/156380528460)
+hit the shared anonymous API limit before running the target. For this single
+request the owner authorised the job's built-in [read-only token](https://docs.github.com/en/actions/how-tos/security-for-github-actions/security-guides/use-github_token-in-workflows).
+Make the request before checkout with redirects disabled. Scope the header
+to the fixed GitHub URL and step. Pass only the selected public key bytes on
+disk. Check the digest in the consuming step. No personal token, new permission,
+stored credential or token environment variable in the build.
+
 - Bound the selected public block to 8,192 characters. Check the decoded key
   against SHA-256 `73B71F943F4077B995CFA5F3DCD6302000DC7EDDCF79139F0C5B82179C039D4F`
   before inspection. The armour comments can vary between requests.

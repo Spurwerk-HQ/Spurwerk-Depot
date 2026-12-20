@@ -20,7 +20,29 @@ jobs:
       (github.event_name == 'schedule' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ github.event_name == 'schedule' && 100 || 15 }}
+    env:
+      PRIMARY_FINGERPRINT: '5F5DE6E3507B01CD0DE11F39DC14DEA2E8F63D7B'
+      RECIPIENT_FINGERPRINT: '1DB3E19039AF649533F1177C505B6F85F9905FD7'
     steps:
+      - name: Fetch the public recipient before checkout
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN" }
+          $key = Join-Path $env:RUNNER_TEMP 'label-recipient.gpg'
+          $keys = Invoke-RestMethod 'https://api.github.com/users/greluc/gpg_keys' -Headers $headers -MaximumRedirection 0 -TimeoutSec 30
+          $entry = @($keys | Where-Object key_id -CEQ $env:PRIMARY_FINGERPRINT.Substring(24))
+          if ($entry.Count -ne 1 -or $entry[0].revoked -or ($entry[0].subkeys.key_id -cnotcontains $env:RECIPIENT_FINGERPRINT.Substring(24)) -or $entry[0].raw_key.Length -gt 8192) {
+            throw 'Expected one active public key.'
+          }
+          $armour = $entry[0].raw_key.Replace([string][char]13, '').Trim()
+          if ($armour -cnotmatch '(?s)\A-----BEGIN PGP PUBLIC KEY BLOCK-----\n.*?\n\n+([A-Za-z0-9+/\n=]+)\n=[A-Za-z0-9+/]{4}\n-----END PGP PUBLIC KEY BLOCK-----\z') {
+            throw 'Expected a single public key block.'
+          }
+          [IO.File]::WriteAllBytes($key, [Convert]::FromBase64String($Matches[1]))
+
       - name: Check out the label target
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -107,21 +129,11 @@ jobs:
           cargo clippy --locked --offline --manifest-path $manifest --bin label_frame -- -D warnings
           if ($LASTEXITCODE) { throw 'Label target lint failed.' }
 
-          $primary = '5F5DE6E3507B01CD0DE11F39DC14DEA2E8F63D7B'
-          $recipient = '1DB3E19039AF649533F1177C505B6F85F9905FD7'
+          $primary = $env:PRIMARY_FINGERPRINT
+          $recipient = $env:RECIPIENT_FINGERPRINT
           $ring = Join-Path $scratch 'public'
           $null = [IO.Directory]::CreateDirectory($ring, [IO.UnixFileMode]::UserRead -bor [IO.UnixFileMode]::UserWrite -bor [IO.UnixFileMode]::UserExecute)
-          $key = Join-Path $ring 'recipient.gpg'
-          $keys = Invoke-RestMethod 'https://api.github.com/users/greluc/gpg_keys' -MaximumRedirection 0 -TimeoutSec 30
-          $entry = @($keys | Where-Object key_id -CEQ $primary.Substring(24))
-          if ($entry.Count -ne 1 -or $entry[0].revoked -or ($entry[0].subkeys.key_id -cnotcontains $recipient.Substring(24)) -or $entry[0].raw_key.Length -gt 8192) {
-            throw 'Expected one active public key.'
-          }
-          $armour = $entry[0].raw_key.Replace([string][char]13, '').Trim()
-          if ($armour -cnotmatch '(?s)\A-----BEGIN PGP PUBLIC KEY BLOCK-----\n.*?\n\n+([A-Za-z0-9+/\n=]+)\n=[A-Za-z0-9+/]{4}\n-----END PGP PUBLIC KEY BLOCK-----\z') {
-            throw 'Expected a single public key block.'
-          }
-          [IO.File]::WriteAllBytes($key, [Convert]::FromBase64String($Matches[1]))
+          $key = Join-Path $env:RUNNER_TEMP 'label-recipient.gpg'
           if ((Get-FileHash -LiteralPath $key).Hash -cne '73B71F943F4077B995CFA5F3DCD6302000DC7EDDCF79139F0C5B82179C039D4F') {
             throw 'Review the public key before use.'
           }
