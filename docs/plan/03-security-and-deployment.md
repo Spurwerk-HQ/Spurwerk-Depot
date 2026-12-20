@@ -1,6 +1,6 @@
 # Spurwerk Depot | Security and deployment
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-17.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-20.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -67,14 +67,19 @@ and [Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html),
 errata set 2, checked 2026-12-17.
 
 **Spurwerk pairing.** Depot issues separate grants for each user, installation and inventory.
-The desktop uses a browser and a verified application link with PKCE where supported. The
-protected local headless console uses device authorisation. Test the latter for desktop
-platforms lacking verified links. Open no local HTTP listener. Show the service, device,
-inventory, requested operations and expiry on the trusted approval screen. Start read-only.
-Evaluate sender-constrained credentials such as DPoP with proof on renewal. Keep secrets
-outside settings, exports, logs and backups. Never share an administrator credential.
+Corrected 2026-12-20 following [O-87](02-spurwerk-interface.md). Both builds use device
+authorisation (RFC 8628) without registration, a redirect into Spurwerk or a local HTTP
+listener. Confirm the service, device, inventory, requested operations and expiry in Depot.
+Start read-only. Honour cancellation, polling intervals and expiry. Use short-lived access
+credentials only in the authorisation header. Rotate renewal credentials on every use
+and revoke the grant on reuse. Review endpoints, sender constraints and lifetimes before
+implementation. OpenID Connect sign-in retains its own PKCE flow.
+
+Keep Spurwerk credentials under `store-secrets` in the user's data root, outside settings,
+exports, logs, the Collection and backups. Test DPAPI, Keychain, Secret Service and the
+Flatpak secret portal. On Linux without a keyring allow a user-confirmed private file
+(mode 0600) only where protection is enforceable. Refuse persistence on FAT and exFAT.
 Enforce the [field, save and disconnection rules](02-spurwerk-interface.md) on both builds.
-The exact protocol and storage require O-87 before connector implementation.
 
 References include [WebAuthn Level 3, 25 August 2026](https://www.w3.org/TR/webauthn-3/), [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/), [Argon2, RFC 9106](https://www.rfc-editor.org/rfc/rfc9106.html), [OAuth security BCP, RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html), [native apps, RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252), [device grant, RFC 8628](https://datatracker.ietf.org/doc/html/rfc8628) and [DPoP, RFC 9449](https://www.rfc-editor.org/rfc/rfc9449.html). Validate the chosen flow on every target. Apply [OWASP ASVS 5.0.0](https://asvs.owasp.org/downloads/), [upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) and [session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
 
@@ -83,7 +88,7 @@ References include [WebAuthn Level 3, 25 August 2026](https://www.w3.org/TR/weba
 | Channel | Required release profile | Evidence required |
 |---|---|---|
 | Browser to inventory | Prefer hybrid `X25519MLKEM768` with TLS 1.3. For browsers without hybrid support, allow a documented classical TLS 1.3 group such as P-384 in the compatibility profile. Offer a hybrid-only site policy. Use a trusted certificate for the configured DNS name. | Verify actual negotiated groups on supported phones and browsers, including a reverse proxy when used. The admin view reports a classical exchange accurately. No fallback to HTTP. |
-| Spurwerk desktop or headless adapter to service | Require hybrid `X25519MLKEM768` and verified server identity. Reject classic-only negotiation. Bind the installation and user separately. | Test successful hybrid negotiation and refusal with missing support, incorrect name, expired trust and after revocation. The native client enforces the hybrid group. With a proxy, give the adapter a separate TLS endpoint that requires hybrid negotiation at the edge and upstream. TLS negotiation precedes HTTP path selection. |
+| Spurwerk desktop or headless adapter to service | Require hybrid `X25519MLKEM768` and verified server identity. Reject classic-only negotiation. Bind the installation and user separately. | Test successful hybrid negotiation and refusal with missing support, incorrect name, expired trust and after revocation. Connect directly to the confirmed origin. Reject proxies and redirects. Require system trust or a certificate pinned after comparing the SHA-256 fingerprint with Depot. Check validity and name in either case. The browser proxy option is independent. |
 | Database and optional identity providers | Verify the configured host name and chain over TLS 1.3, including network traffic within the deployment. | Reject incorrect destinations and untrusted or expired chains. Rehearse renewal. Document the negotiated group for each supported topology. |
 | Signatures and updates | Use browser-trusted conventional certificate chains. Keep the Spurwerk release signature on every artefact. From the first stable Depot release require an additional ML-DSA signature on the complete manifest (§8). | Verify both signatures against independently trusted keys and check every payload against the manifest. Rehearse offline verification, rotation, missing files and changed image digests. |
 

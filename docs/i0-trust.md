@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 security register
 
-> **Doc type:** Living reference — initial review, verification pending. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — initial review, verification pending. Last reviewed: 2026-12-20.
 
 [Decisions](adr/README.md) · [Security and deployment](plan/03-security-and-deployment.md) · [Exchange](plan/02-spurwerk-interface.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -148,16 +148,16 @@ storage positions and originals. Treat authentication and recovery material as s
 | Web service to private or existing PostgreSQL | Authentication, inventory, history, permissions, session and synchronisation state. Record database, service and migration roles, backup access and secret mounts separately. No public database port. | Planned · OPS-01 |
 | Web service to local originals and job staging, then worker and back | Immutable uploads, bounded job input and candidate preview. Validate output before publication. No worker network, account, database, signing key, engine socket or library access. | Planned · MED-01–05 |
 | Service to host logs, encrypted backups and restore target | Local bounded diagnostics and separately protected history. Scheduled, manual and pre-upgrade copies of the consistent database, referenced originals, configuration and manifest. Review any network backup destination separately. | Planned · SEC-07, OPS-04–06 |
-| Spurwerk desktop or protected headless installation to confirmed Depot | User-enabled pairing, authorised reads and change retrieval, explicitly marked changes after successful manual Collection save. No reverse connection, listener in Spurwerk, Project data, local Collection ID, operational data or hardware. | Reserved · D7, O-87 |
+| Spurwerk desktop or protected headless installation to confirmed Depot | Direct HTTPS only. Device authorisation, authorised refreshes, separately granted attachments and approved changes after successful manual Collection save. No reverse connection, Spurwerk listener, Project data, local Collection ID, operational data or hardware. | Design approved under D7 and O-87 · implementation pending |
 | Certificate verifier or dependency to additional hosts | Check for certificate, status or other network requests. Prevent undeclared access or obtain a separate approved row. | No destination approved · O-54 for Spurwerk |
 
 Keep telemetry, remote fonts, remote QR services, background catalogue
 downloads and automatic updates out of the application. Build-time checks and publication
 have their own [CI controls](development.md#development-environments-and-ci).
 
-Before implementing D7, obtain the owner's decision on [Spurwerk ADR-0029](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/adr/0029-spurwerk-depot-inventory-interface.md)
-and [O-87](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/open-points.md).
-Resolve O-14 and O-54 before Spurwerk's first TLS connection. Check both installations
+Corrected 2026-12-20. [O-87 and D7](plan/02-spurwerk-interface.md) are decided.
+[Spurwerk ADR-0029](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/adr/0029-spurwerk-depot-inventory-interface.md)
+still requires acceptance. Resolve O-14 and O-54 before Spurwerk's first TLS connection. Check both installations
 against the versioned Spurwerk contract. The pre-1.0 deadline remains binding.
 
 ## Retention and deletion
@@ -187,11 +187,11 @@ remain open where the plans do not specify them.
 | Use | Required profile and negative test |
 |---|---|
 | Network peers | Verified [TLS 1.3](https://www.rfc-editor.org/rfc/rfc9846.html) and [service identity](https://www.rfc-editor.org/rfc/rfc9525.html) on every hop. Reject wrong names, untrusted or expired chains, plaintext, early data and downgrade retries. Test renewal. Require fresh exchange on resumption or disable it. |
-| Browsers and Spurwerk | Prefer [X25519MLKEM768](https://www.rfc-editor.org/rfc/rfc10024.html) with [ML-KEM](https://www.nist.gov/publications/module-lattice-based-key-encapsulation-mechanism-standard). Report negotiated groups. Test documented classical TLS 1.3 browser compatibility and hybrid-only mode. Both adapters require hybrid. In proxy mode test a separate strict endpoint and both TLS legs. A classical handshake on either strict leg must fail. Keep conventional trusted certificate chains. |
+| Browsers and Spurwerk | Prefer [X25519MLKEM768](https://www.rfc-editor.org/rfc/rfc10024.html) with [ML-KEM](https://www.nist.gov/publications/module-lattice-based-key-encapsulation-mechanism-standard). Report negotiated groups. Test documented classical TLS 1.3 browser compatibility and hybrid-only mode. Both Spurwerk builds require direct hybrid TLS. Test both legs of a browser reverse proxy separately. Refuse classical exchange on each strict leg. Keep conventional trusted certificate chains. |
 | PostgreSQL and issuers | Verify TLS 1.3 and host identity including internal hops. Test both profiles against [PostgreSQL 19 full verification](https://www.postgresql.org/docs/19/libpq-ssl.html). Record negotiated groups and exercise renewal without disabling verification. |
 | Local authentication | Prefer [WebAuthn Level 3](https://www.w3.org/TR/webauthn-3/) passkeys with user verification. Test rejection of a wrong origin or missing verification. For passwords use salted [Argon2id](https://www.rfc-editor.org/rfc/rfc9106.html) plus a second factor, including [TOTP](https://datatracker.ietf.org/doc/html/rfc6238). Verify rate limits, additional verification for administration and recovery, and single use of protected recovery codes. |
 | Federation | Use [OpenID Connect Core 1.0, errata set 2](https://openid.net/specs/openid-connect-core-1_0.html) and [OAuth security BCP](https://www.rfc-editor.org/rfc/rfc9700.html). Check code flow with PKCE, state, intended issuer, nonce, audience, signature and timing. Reject mismatches and replay. Test equal subjects across issuers, concurrent links, key rotation and complete provider outage. |
-| Sessions and pairing | Keep only the opaque ID in a Secure, HttpOnly, SameSite session cookie. Test browser approval for desktop and device authorisation from the protected console. Protect short-lived access and rotating renewal credentials in a secret store. Check rate limits, revocation and expiry. Sender constraints and exact flows remain under O-87. |
+| Sessions and pairing | Keep only the opaque ID in a Secure, HttpOnly, SameSite session cookie. Test browser confirmation of a device code for both builds. Protect short-lived access and rotating renewal credentials in a secret store. Check rate limits, revocation and expiry. Complete the [authorisation review](plan/03-security-and-deployment.md) before implementation. |
 | Storage and recovery | Encrypt host volumes and backups separately. Keep recovery keys separate. Verify integrity before restoring. Test missing keys and changed archives. Select the reviewed backup format and document recovery of each secret class before deployment. |
 | Release integrity | Verify each artefact signature and, from the first stable release, a separate [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) signature over the [complete manifest](plan/03-security-and-deployment.md). Use independently trusted keys and detached signatures. In I0 test key custody with synthetic material, offline verification and rotation. Reject a missing signature, file substitution or changed platform digest. |
 

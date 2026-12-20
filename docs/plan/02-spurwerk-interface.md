@@ -1,6 +1,6 @@
 # Spurwerk Depot | Bidirectional inventory exchange
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-17.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-20.
 
 [Planning index](../README.md) · [Security and deployment](03-security-and-deployment.md) · [Acceptance tests](04-roadmap.md)
 
@@ -10,12 +10,11 @@ On 17 December 2026 the owner confirmed the scope of the Depot inventory interfa
 Spurwerk builds must support two-way exchange before Spurwerk 1.0 (O-86). Users can leave
 the interface off. Depot works independently and local Spurwerk work needs no account.
 
-**Approval still required.** This plan authorises no implementation or network traffic.
-The main project must decide on ADR-0029 and obtain the owner's separate approval under
-[O-87](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/open-points.md) before
-implementing the connection. D7 remains reserved. Resolve O-14 and O-54 before the first
-TLS connection. The [transport and pairing design](03-security-and-deployment.md) is
-subject to those checks.
+**Corrected 2026-12-20.** [Spurwerk PR #177](https://github.com/Spurwerk-HQ/Spurwerk/pull/177)
+records the owner's approval of O-87 and data flow D7. [Draft 0.1.0-draft.2](https://github.com/Spurwerk-HQ/Spurwerk/blob/c17060c0005c9428f9d8f528b34a0f3cb7f27d78bf57b17e4ac411b3483d6758/docs/spec/depot/0.1.0-draft.2/README.md)
+supersedes draft.1. ADR-0029 remains proposed pending O-14 and O-54. Resolve both before
+the first TLS connection and obtain acceptance of ADR-0029 before implementation.
+No live traffic or import of draft schemas is authorised here.
 
 The same built-in adapter in the main project serves desktop and headless Spurwerk. It starts
 disabled. After explicit activation, it initiates HTTPS requests for pairing and authorised
@@ -30,12 +29,13 @@ Spurwerk headless ── HTTPS ────────┘      ├── origin
                                           └── local job staging ── isolated worker
 ```
 
-Pair the desktop in the browser. On a headless installation the protected local console
-shows a device code for the operator to confirm on the Depot website. The console in the
-running process supports search, preview, linking, creation, editing, explicit save, pending
-changes, conflict resolution and disconnection without a desktop window. Bind each grant to
-the user, device installation, destination and selected inventory. Each starts read-only
-and can be revoked independently. A shared installation uses the current user's own rights.
+Both builds show a short-lived user code for confirmation in the browser. The headless
+operator starts `spurwerk-headless serve` manually. One `spurwerk-headless console` client
+under the same operating-system account may connect over the private local socket or
+named pipe. The desktop and console support search, preview, linking, creation, editing,
+explicit save, pending changes, conflict resolution and disconnection. Bind an initially
+read-only, revocable grant to the user, installation, destination and inventory. While
+enabled, refresh at start, every five minutes, before sending and on demand.
 
 ### 5.1 Data ownership and planned permissions
 
@@ -43,13 +43,10 @@ The table gives the scope of the first version. Every operation requires both th
 permission and a matching installation grant for the inventory, record and fields. Grant
 creation and editing separately. Each additional category below needs its own permission,
 with reading and writing granted independently wherever both directions are available.
-The exact field list for each direction remains open under O-87.
-
-The [Spurwerk draft field rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/bcb67d1a2d9838bb89ae8aaa73f7f51cb1f68ca6c1d3525f483335e8f04b8303/docs/spec/depot/0.1.0-draft.1/fields.md)
-checked on 17 December 2026 carry full dates only. Retain the [recorded precision](../i0-data.md#purchase-date-precision)
-in Depot. Omit a purchase date with an unknown day from that draft representation.
-Never invent a day or interpret omission as an instruction to erase an existing
-value. Decide any richer representation in the versioned contract under O-87.
+The [draft field rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/c17060c0005c9428f9d8f528b34a0f3cb7f27d78bf57b17e4ac411b3483d6758/docs/spec/depot/0.1.0-draft.2/fields.md)
+carry full dates only. Retain the [recorded precision](../i0-data.md#purchase-date-precision)
+in Depot. Omit dates without a known day. Never invent a day or clear an existing value
+by omission.
 
 | Data | Depot to Spurwerk | Spurwerk to Depot | Authority and limits |
 |---|---|---|---|
@@ -98,7 +95,8 @@ pending sends, and preserves both records.
 #### Saving and recovery
 
 1. Show the destination, inventory, affected records, fields and operations. The user marks
-   the exact changes to share. Edits to marked values need fresh approval.
+   the exact changes to share and approves the list at explicit save. Edits to marked
+   values invalidate approval. Do not prompt again for the same approved save.
 2. Save the Collection explicitly, either directly or through a manual Project save that
    also saves the changed Collection (ADR-0023). Only a successful save of the Collection
    makes the marked changes in that revision eligible to send. A failed save, a Project
@@ -134,17 +132,31 @@ and clear its cached previews and grant credentials. Retain explicitly saved val
 offer to remove sensitive imports locally. Warn before import and on disconnection that revocation
 cannot recall offline copies and local deletion cannot remove copies in existing backups.
 
-#### Contract details for review
+#### Checks against the approved design
 
-In I0 evaluate inventory-scoped resources for articles, objects, lots, locations, media and
-custom definitions, with explicit operations for moves, allocations, splits and archives.
-The proposal uses strong ETags with `If-Match` on edits, an idempotency key scoped to actor
-and inventory, 412 for a stale precondition and 409 for conflicting business state. Define a
-safe retry window and a durable identity for reconciliation beyond it. Recheck
-[HTTP semantics, RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html),
-[problem details, RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) and
-[OpenAPI 3.2.1](https://spec.openapis.org/oas/v3.2.1.html) and verify tool support before
-pinning the schema edition.
+For T08 and T09 exercise these [draft checks](https://github.com/Spurwerk-HQ/Spurwerk/blob/c17060c0005c9428f9d8f528b34a0f3cb7f27d78bf57b17e4ac411b3483d6758/docs/spec/depot/0.1.0-draft.2/checks.md)
+with the published validators when available. Recheck access before looking up an
+operation or returning a receipt. A matching retry within 24 hours returns the original
+authorised result even when the base revision has advanced. Reject a changed body, target
+or precondition with the same key. Require a strong `If-Match` on edits and stock actions.
+After three retries or expiry, reconcile by operation ID. A changed generation always
+requires fresh review. Finish the snapshot before advancing from its fixed watermark.
+
+Keep the following **exchange** limits separate from Depot's own upload and original
+retention rules. Check actual content and server-side classification, including on reuse.
+
+- Allow JPEG, PNG, WebP and HEIC up to 20 MiB. Spurwerk removes photo metadata except
+  orientation and colour profile on send and receipt. Preserve Depot's original.
+- Allow PDF, DOCX, XLSX, ODT and ODS up to 50 MiB, byte for byte. Refuse macros and
+  scripts. Reject a general attachment link to a receipt or warranty file.
+- Test interrupted uploads against the [pinned draft](https://github.com/Spurwerk-HQ/Spurwerk/blob/c17060c0005c9428f9d8f528b34a0f3cb7f27d78bf57b17e4ac411b3483d6758/docs/spec/depot/0.1.0-draft.2/README.md#file-transfer).
+  Check the offset before resuming, a 1 MiB append limit and 24-hour expiry. Resume
+  downloads with one byte range and a strong validator. Reject incomplete or mismatched
+  data before storage. Verify the SHA-256 `Repr-Digest` over the complete file.
+
+At M2 measure the proposed 1 MiB JSON limit, depth 16, 100 records per page, 120-character
+search, 15-second deadline, one JSON request and one transfer per inventory, and 100
+pending operations. Keep local work usable when the queue is full.
 
 ### 5.3 Joint acceptance with Spurwerk
 
@@ -162,7 +174,7 @@ each pair and separate data roots and grants for the two installations (O-70).
 
 | Spurwerk | Depot | Evidence required |
 |---|---|---|
-| Before M2 | I0 · SYNC-01 | Publish the versioned contract and checks in Spurwerk. For O-87 record the exact destination, allowed fields in each direction, triggers, user permissions, trust, revocation, credential protection and local storage. Include desktop and headless workflows, saved revisions, retries, conflicts and restore tests. Obtain the owner's decision on the contract, ADR-0029 and D7 before implementing the connection. |
+| Before M2 | I0 · SYNC-01 | Publish the versioned contract and checks in Spurwerk. O-87 and D7 are decided. Complete the authorisation details, independent validators, state tests and version-pair publication process. Require acceptance of ADR-0029 and decisions on O-14 and O-54 before connecting. |
 | M2 · R-COL-11 | I2 · SYNC-02 | With the adapter off, verify that no adapter thread starts, no connection opens and no Depot controls appear. With the initial read grant, both builds search and preview permitted records, link one of two identical vehicles and reopen the saved link. Verify that linking sends no local Collection ID, no stock changes when linking a lot, no write succeeds and private purchase data stays hidden. |
 | M6 · R-COL-12 and R-COL-13 | I4 · SYNC-03 to SYNC-10 | Complete [T08–T10](04-roadmap.md) on both builds against the same running Depot. Test each permitted direction in §5.1 and deny each forbidden one. Exercise both manual saves with marked and unmarked changes. Verify failed saves and autosave send nothing. Check unlinking, revocation, conflict resolution, restoration and removal of cached previews and credentials. |
 | Before M9 and at M9 · R-COL-13 | I5 | Complete the interface before M9. Repeat M2 and M6 checks with release candidates at M9 and publish the results for the tested versions. A missing or failing result on either build blocks Spurwerk 1.0. |

@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 field dictionary and storage lifecycle
 
-> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2026-12-20.
 
 [Inventory requirements](plan/01-product-and-inventory.md) · [Decisions](adr/README.md) · [I0 evidence](i0.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -201,8 +201,8 @@ and backups cannot be recalled.
 
 Spurwerk owns the shared versioned specification, field directions and validators.
 The [joint gates](plan/02-spurwerk-interface.md#53-joint-acceptance-with-spurwerk)
-require the decision on ADR-0029 and D7 under O-87 before implementation, and O-14
-and O-54 before the first Spurwerk TLS connection.
+include O-87 and D7, decided on 20 December 2026. ADR-0029 remains proposed
+until the owner resolves O-14 and O-54. Require acceptance before connecting.
 
 ## Worked cases
 
