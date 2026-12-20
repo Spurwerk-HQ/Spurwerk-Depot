@@ -48,6 +48,9 @@ boundary. Never relax a hard rule to make a check pass.
   [Depot ADR](docs/adr/README.md). Check main and open PRs for the next number. Supersede
   accepted decisions in new records. Keep the document type, status and review date under
   each title in `docs/`. Date factual corrections and explain them in the commit.
+- Download crates from crates.io for tests and prototypes without asking the owner.
+  This includes transitive dependencies. The [dependency checks](docs/development.md#dependencies-and-trust)
+  and separate approvals for native code and exceptions still apply before use.
 - Review dependencies, native code, external data flows and untrusted input under the
   [development rules](docs/development.md#dependencies-and-trust) before adoption. Use
   only synthetic fixtures with cleared rights. Keep credentials, private inventory data,

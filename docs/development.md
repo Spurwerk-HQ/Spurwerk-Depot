@@ -1,6 +1,6 @@
 # Development rules for Spurwerk Depot
 
-> **Doc type:** Living reference — binding. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — binding. Last reviewed: 2026-12-20.
 
 [Planning index](README.md) · [Agent instructions](../AGENTS.md) · [Decision register](adr/README.md)
 
@@ -120,6 +120,11 @@ TODO or FIXME markers. Preserve licence headers, directives, template markers an
 Apply [§§6–8](plan/03-security-and-deployment.md) at selection, update and release.
 The dated feasibility table lists candidates. It grants no dependency approval.
 
+- On 20 December 2026 @greluc authorised crate downloads for tests and prototypes
+  without individual approval. Fetch direct and transitive crate archives from crates.io
+  and inspect their sources without asking. This includes `cargo fetch --locked` for
+  an existing lock file. Fetching a crate does not run its build script or approve
+  native execution, a version exception or inclusion in a release.
 - Use stable crates.io releases and committed lock files. No Git sources, alternative
   registries, yanked versions or wildcards. Use `--locked` for builds and tests. Verify
   direct and transitive versions against the registry and upstream repositories. Record
