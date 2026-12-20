@@ -1,6 +1,6 @@
 # I0 PostgreSQL driver trial
 
-> **Doc type:** Living reference — isolated native Linux checks complete. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — updated lock awaiting native checks. Last reviewed: 2026-12-20.
 
 [PostgreSQL test tools](i0.md#postgresql-test-tools) · [Database trials](i0-postgres.md) ·
 [BUILD-01–04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
@@ -12,7 +12,7 @@ interface must be loopback. Apply the same guard to both Rust trials.
 ## Native compiler inventory
 
 The [native checks](../.github/workflows/check.yml) report the installed native
-GCC 13, binutils, libc6 and development package records for the proposed
+GCC 13, binutils, libc6 and development package records for the
 separate TLS trial. The Ubuntu 24.04 [amd64](https://github.com/actions/runner-images/blob/869a8c5bac4db14fb1aa56a3a3aa28db5b23e253/images/ubuntu/Ubuntu2404-Readme.md)
 and [arm64](https://github.com/actions/runner-images/blob/d5dc013e438e1d1ab1aea0b28888875be066469c/images/ubuntu/Ubuntu2404-Arm64-Readme.md)
 inventories checked on 17 December 2026 list the compiler selector package.
@@ -40,20 +40,33 @@ perfect hashing. The lock also records packages for targets excluded from the tr
 Recheck the constraints, checksums, licences, advisories and both target graphs at
 the next compatible update. Repeat the socket and transaction tests on any change.
 
-| Dependency | Approved version | Latest stable on 17 December 2026 | Scope |
+| Dependency | Approved version | Latest stable on 17 December 2026 unless dated separately | Scope |
 |---|---|---|---|
 | fallible-iterator | 0.2.0 | 0.3.0 | PostgreSQL protocol |
 | lock_api | 0.4.14 | 0.5.0 | parking_lot |
 | parking_lot | 0.12.5 | 0.13.0 | Driver locks |
 | parking_lot_core | 0.9.12 | 0.10.0 | parking_lot |
 | phf, phf_shared | 0.13.1 | 0.14.0 | Driver lookup tables |
-| libredox | 0.1.25 | 0.2.2 | Lock only |
+| libredox | 0.1.25 | 0.2.3 on 20 December 2026 | Lock only |
 | redox_syscall | 0.5.18 | 0.10.0 | Lock only |
 | wasi | 0.11.1+wasi-snapshot-preview1 | 0.14.7+wasi-0.2.4 | Lock only |
 | wasip2 | 1.0.4+wasi-0.2.12 | 2.0.2+wasi-0.2.12 | Lock only |
 | windows-link | 0.2.1 | 0.101.0 | Lock only |
 | windows-sys | 0.61.2 | 0.101.0 | Lock only |
 | wit-bindgen | 0.57.1 | 0.64.1 | Lock only |
+
+On 20 December 2026 @greluc renewed the lock-only exception for
+[libredox 0.1.25](https://crates.io/crates/libredox/0.1.25) in both driver trials.
+[whoami 2.1.3](https://github.com/ardaku/whoami/blob/849ca13942dde703509c169952f83baa58d0fee8/whoami/Cargo.toml#L43-L47)
+requires the 0.1 line on Redox only. The [registry](https://index.crates.io/li/br/libredox)
+still lists 0.1.25 as the latest compatible release. The latest stable release rose
+from 0.2.2 to 0.2.3. Neither Linux target selects libredox. The 0.1.25 and 0.2.3
+archives matched their registry checksums and contained the MIT licence. GitLab
+returned HTTP 403 for the [locked revision](https://gitlab.redox-os.org/redox-os/libredox/-/tree/9a9fc664b027a93a2fa5b27167858956c7566d2d)
+and [newer revision](https://gitlab.redox-os.org/redox-os/libredox/-/tree/8c3372bd98ba0149bf3c98a928e4ccdc9a45e663).
+The upstream file comparison remains open. Review any
+change in the observed release or either lock. Retire this exception on the next
+compatible release or at the end of I0, whichever comes first.
 
 ### BUILD-02 native-code register
 
@@ -66,7 +79,7 @@ backend needs a fresh review.
 | Package | Approved behaviour and limits |
 |---|---|
 | [cmov 0.5.4](https://docs.rs/crate/cmov/0.5.4/source/src/backends.rs) | Inline conditional moves on x86-64 and AArch64. A dependency of ctutils through digest in postgres-protocol. |
-| [libc 0.2.191](https://docs.rs/crate/libc/0.2.191/source/build.rs) | Rust bindings to the target’s musl and OS interfaces for the runtime, sockets and entropy. Checks compiler configuration. No separate C library build. |
+| [libc 0.2.192](https://github.com/rust-lang/libc/blob/898887761a5cc756e40aedf055397feb7a77adce/build.rs) | Rust bindings to the target’s musl and OS interfaces for the runtime, sockets and entropy. Checks compiler configuration. No separate C library build. |
 | [proc-macro2 1.0.107](https://github.com/dtolnay/proc-macro2/blob/ed8a5497669cd63db33bf24646f261b012bbbc4a/build.rs) | Host compiler probe for async-trait, quote and syn. Emits Rust metadata and dependency information only. |
 | cpufeatures 0.3.2 and md-5 0.11.0 | LoongArch assembly excluded. cpufeatures checks the compiler’s target features. |
 | sha2 0.11.3 | LoongArch and RISC-V assembly excluded. Standard Rust intrinsics can still be active. |
@@ -98,13 +111,42 @@ additional build scripts in quote and parking_lot_core inspect compiler or envir
 settings. The driver includes password-authentication dependencies even in a peer-only
 test. No password is supplied.
 
+## Driver dependency review
+
+On 20 December 2026 @greluc approved the updated pins and lock checks for the two
+isolated driver trials. The [socket driver lock](../crates/postgres-check/driver/Cargo.lock)
+has 82 registry entries and SHA-256
+`7064f98508db3396cb43d2617b0b93ba6ca6fde48721d7010b9a3be76d93ad27`.
+The [TLS trial](i0-driver-tls.md#build-01-and-build-02-register) shares those pins
+and reviews its compiler helper separately.
+
+The [crates.io index](https://index.crates.io/) confirmed the latest stable,
+non-yanked versions and archive checksums. All 492 comparable files, including
+the original manifests and licences, matched the upstream revisions below.
+The comparison excluded Cargo's generated manifest, lock file and revision metadata. Each package
+offers MIT or Apache-2.0. None adds a download, network client or native library.
+
+| Package | Source review |
+|---|---|
+| [libc 0.2.192](https://github.com/rust-lang/libc/tree/898887761a5cc756e40aedf055397feb7a77adce) | The build script adds a target configuration name for QTEE. The Linux bindings add declarations including file system and capability calls. Two deprecated GNU constants, `CLONE_CLEAR_SIGHAND` and `CLONE_INTO_CGROUP`, change from `c_int` to `c_ulonglong`. Neither driver nor its other locked dependencies refer to them. Keep the existing musl and GNU target restrictions. |
+| [block-buffer 0.12.3](https://github.com/RustCrypto/utils/tree/12dd7b667648e2b290140bba3513ca24b0212df4/block-buffer) | The cursor and split operations require non-zero block sizes below 256 bytes. The unsafe read still requires initialised storage. No build script or native code. |
+| [smallvec 1.16.7](https://github.com/smallvec/smallvec/tree/e159bb3369c2271e2138d65bd805f6bf3c890af3) | Draining uses a guard to restore the tail if an element panics on drop. The consuming iterator drops the remaining slice in place. Optional filtering and bincode decoding stay disabled. No build script or native code. |
+
+Cargo 1.100.1 supplied both graphs before and after the update through
+`cargo metadata --locked --offline --format-version 1 --filter-platform <target>`.
+The x86-64 and arm64 musl trials kept the same dependency edges and features.
+The lock changed only in the three versions and their checksums. Repeat the
+dependency checks, native builds and isolated transactions with this lock.
+The results from 17 December apply to the original lock.
+
 ## Repeatable driver check
 
-The [test workspace](../crates/postgres-check/driver/README.md) retains the original
-lock bytes and puts both direct dependencies behind the Linux musl test target.
+The [test workspace](../crates/postgres-check/driver/README.md) keeps both direct
+dependencies behind the Linux musl test target.
 It does not contribute dependencies to the root build. The [version review](i0-updates.md)
-verifies both locks separately. The 13 exceptions above apply only to the exact driver lock.
-The regular test run exercises the guards without starting a database.
+verifies both locks separately. Each driver needs its own approved lock digest for
+the 13 shared exceptions. The regular tests exercise the guards without starting
+a database.
 
 On 17 December 2026 cargo-deny 0.22.3 checked the complete lock for advisories,
 sources and licences against [RustSec 79da0be](https://github.com/RustSec/advisory-db/commit/79da0be5562ad9d0ef2455b2ec0144c376375db4).

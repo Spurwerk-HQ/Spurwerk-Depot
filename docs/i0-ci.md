@@ -1,6 +1,6 @@
 # I0 continuous integration
 
-> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-20.
 
 The [check workflow](../.github/workflows/check.yml) covers pull requests and pushes to
 `main`. Its only permission is read access to repository contents. Checkout fetches full
@@ -33,6 +33,14 @@ label. [rustup](https://rust-lang.github.io/rustup/overrides.html) installs the
 [project toolchain](../rust-toolchain.toml) with Clippy and rustfmt. The toolchain file includes
 `wasm32-unknown-unknown` before running the [locked alias](../.cargo/config.toml).
 [ADR-0004](adr/0004-i0-toolchain.md) limits Rust 1.100.1 to I0 development and tests.
+
+## Scanner compiler inventory
+
+On 20 December 2026 the x86-64 check added a read-only inventory of GCC, G++,
+the C and C++ development and runtime packages and binutils. The Debian package
+query runs before the workspace check. Record the observed versions before
+authorising a native label test. A package listing alone grants no permission
+to compile a native dependency.
 
 ## Native Linux arm64
 

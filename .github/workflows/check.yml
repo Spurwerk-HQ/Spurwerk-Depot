@@ -140,6 +140,17 @@ jobs:
         name: Install the project toolchain
         run: rustup toolchain install --no-self-update
 
+      - name: Record the native scanner test toolchain
+        run: |
+          $packages = @(
+            'gcc-13-x86-64-linux-gnu', 'g++-13-x86-64-linux-gnu',
+            'libstdc++-13-dev', 'libstdc++6', 'libgcc-s1',
+            'binutils-x86-64-linux-gnu', 'libc6', 'libc6-dev'
+          )
+          $records = dpkg-query --show '--showformat=${Package} ${Version} ${Architecture} ${Status}\n' @packages
+          if ($LASTEXITCODE -or $records.Count -ne $packages.Count) { throw 'Incomplete scanner compiler inventory.' }
+          $records
+
       - name: Check the workspace
         run: cargo xtask check
 
@@ -364,7 +375,7 @@ jobs:
             [Environment]::SetEnvironmentVariable($linker, $cc)
             $dir = 'crates/postgres-check/tls-driver'
             $digest = (Get-FileHash -LiteralPath "$dir/Cargo.lock" -Algorithm SHA256).Hash
-            if ($digest -cne '68DD400D30BCCB2656B47150C248BC03061D899EF9B19E0C76671F23C6C7777C') { throw 'Review the TLS driver lock.' }
+            if ($digest -cne '1312AB7E24A51BE3CFF35EAFF36D8E4B2998E5AB4DAFCCC831AAA83D0A08A315') { throw 'Review the TLS driver lock.' }
             $locked = @('--locked', '--manifest-path', "$dir/Cargo.toml", '--target', $triple)
             cargo fetch @locked 1> $null
             if ($LASTEXITCODE) { throw 'TLS driver dependency fetch failed.' }
@@ -379,7 +390,7 @@ jobs:
           $tlsDriver = Build-TlsDriver
           $manifest = 'crates/postgres-check/driver/Cargo.toml'
           $digest = (Get-FileHash -LiteralPath 'crates/postgres-check/driver/Cargo.lock' -Algorithm SHA256).Hash
-          if ($digest -cne '3589757DB8BCB6CEA3CCB1F7338C46AA0780427397038C53F3B556E42C8967B4') { throw 'Review the driver lock.' }
+          if ($digest -cne '7064F98508DB3396CB43D2617B0B93BA6CA6FDE48721D7010B9A3BE76D93AD27') { throw 'Review the driver lock.' }
           $target = @{ X64 = 'x86_64-unknown-linux-musl'; ARM64 = 'aarch64-unknown-linux-musl' }[$env:RUNNER_ARCH]
           $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
           $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'

@@ -1,6 +1,6 @@
 # I0 PostgreSQL TLS client in Rust
 
-> **Doc type:** Living reference — both native Linux targets passed. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — updated lock awaiting native checks. Last reviewed: 2026-12-20.
 
 [Transport reference](i0-postgres-tls.md) · [Socket driver](i0-driver.md) ·
 [Data flow](i0-trust.md#data-flows-and-approvals) · [T11](plan/04-roadmap.md#9-verification-plan)
@@ -61,20 +61,40 @@ before creating an I/O runtime. Bound each phase to 30 seconds.
 On 17 December 2026 the [crates.io index](https://index.crates.io/)
 and verified Cargo archives resolved 105 registry packages with SHA-256
 `68dd400d30bccb2656b47150c248bc03061d899ef9b19e0c76671f23c6c7777c`
-for the complete lock. Both target graphs have 73 active dependencies.
-The 82 pins from the peer trial remain unchanged. The owner extended its
+for the original lock. Both target graphs had 73 active dependencies.
+The 82 pins from the peer trial matched. The owner extended its
 [13 version exceptions](i0-driver.md#build-01-version-exceptions) and
 [native register](i0-driver.md#build-02-native-code-register) to this trial
-only. Apply the following additional approvals only to this lock.
+only. The additional approvals below apply only to this trial.
+
+On 20 December 2026 @greluc approved the [shared updates](i0-driver.md#driver-dependency-review)
+and [cc 1.15.0](https://github.com/rust-lang/cc-rs/tree/9eb04d23fd1289713d97ec204460b193c40e68de)
+for this isolated native trial.
+The [TLS lock](../crates/postgres-check/tls-driver/Cargo.lock) retains 105 registry
+entries and has SHA-256
+`1312ab7e24a51be3cff35eaff36d8e4b2998e5ab4dafccc831aaa83d0a08a315`.
+The [registry](https://index.crates.io/2/cc) confirmed the latest stable, non-yanked
+cc release and its archive checksum. All 36 comparable files matched the upstream
+revision, including the original manifest and MIT and Apache-2.0 licence files.
+The changes cover diagnostics for missing headers when cross-compiling with Clang
+and child process handling in parallel builds. Both C and C++ detection sources
+are unchanged. Keep parallel compilation disabled and use the registered GNU tools
+only for the existing ring build.
+
+Locked offline Cargo metadata with `--features native-trial` confirmed unchanged
+dependency edges and features on both GNU targets. The lock changed only in the four
+versions and their checksums. Repeat the dependency checks, native builds and
+certificate phases for this lock. The [native results](#native-results) below apply
+to the original lock.
 
 | Package | Scope and evidence |
 |---|---|
 | [tokio-postgres 0.7.19](https://github.com/rust-postgres/rust-postgres/tree/187fa1a7ace846f87269fa1587cf96af88578e73/tokio-postgres), Tokio 1.54.2 | Existing driver without default features. Enable runtime, networking and the deadline timer. No hostname resolution. |
 | [tokio-rustls 0.26.6](https://github.com/rustls/tokio-rustls/tree/8aebb7c9556ea8024c1b974b84a4a6f2e306889a), [rustls 0.23.49](https://github.com/rustls/rustls/tree/b2228364e2f5165f81be82d9d1e8f871a22cf190/rustls) | MIT or Apache-2.0 available. Supply the stream. Disable default features and use the explicit provider. No TLS 1.2, key logging or network side channel. The rustls build script is inert with read_buf disabled. |
 | [ring 0.17.14](https://github.com/briansmith/ring/tree/2723abbca9e83347d82b056d5b239c6604f786df) | Apache-2.0 AND ISC. Keep copyright and licence notices with internal copies. Compiles bundled C and pregenerated assembly via cc, including a test archive. Native buffers, CPU detection and foreign calls. The archive marks its checkout dirty. All 282 comparable upstream blobs matched. Verify the packaged lock and 106 pregenerated files through the archive checksum. |
-| [cc 1.14.0 and find-msvc-tools 0.1.18](https://github.com/rust-lang/cc-rs/tree/5935be10609d2bbd2ad19da8d7bea6efffd12e32) | MIT or Apache-2.0. Local GNU compiler, assembler and archiver only. No parallel compilation feature, Windows tool discovery, independent downloads or system installation. |
+| [cc 1.15.0](https://github.com/rust-lang/cc-rs/tree/9eb04d23fd1289713d97ec204460b193c40e68de) and [find-msvc-tools 0.1.18](https://github.com/rust-lang/cc-rs/tree/5935be10609d2bbd2ad19da8d7bea6efffd12e32/find-msvc-tools) | MIT or Apache-2.0. Local GNU compiler, assembler and archiver only. No parallel compilation feature, Windows tool discovery, independent downloads or system installation. |
 | [zeroize 1.9.2](https://github.com/RustCrypto/utils/blob/c66481d9952cb8f363e7140c7122e3d238581ca6/zeroize/src/barrier.rs#L52-L73) | MIT or Apache-2.0. Memory erasure and inline assembly as a compiler barrier on both native architectures. |
-| libc 0.2.191, [getrandom 0.2.17](https://github.com/rust-random/getrandom/tree/b625985d852600a3eeb68556811e59e7c9a6a098) and [0.4.4](https://github.com/rust-random/getrandom/tree/c825e843b9fc1dd4b9b678241faeb4114efc0bf3) | MIT or Apache-2.0. GNU system calls, dynamic libc symbol lookup and OS entropy fallback. No raw Linux or RNDR overrides. ring requires the 0.2 line despite current 0.4.4. Keep the duplicate warning visible. |
+| [libc 0.2.192](i0-driver.md#driver-dependency-review), [getrandom 0.2.17](https://github.com/rust-random/getrandom/tree/b625985d852600a3eeb68556811e59e7c9a6a098) and [0.4.4](https://github.com/rust-random/getrandom/tree/c825e843b9fc1dd4b9b678241faeb4114efc0bf3) | MIT or Apache-2.0. GNU system calls, dynamic libc symbol lookup and OS entropy fallback. No raw Linux or RNDR overrides. ring requires the 0.2 line despite current 0.4.4. Keep the duplicate warning visible. |
 | windows-sys 0.52.0, windows-targets and eight architecture packages 0.52.6 | Inactive lock entries required by ring. Compared with 0.101.0, 0.53.5 and 0.53.1 respectively. Check all 24 exceptions against the [daily workflow](i0-updates.md). |
 
 All new active manifests matched the recorded upstream revisions. Additional
@@ -82,9 +102,9 @@ unsafe boundaries include once_cell synchronisation, rustls-pki-types name
 and address conversion, shlex UTF-8 conversion and subtle volatile access.
 The [local policy](../crates/postgres-check/tls-driver/deny.toml) adds ISC
 only for ring 0.17.14, rustls-webpki 0.103.17 and untrusted 0.9.0, and
-BSD-3-Clause only for subtle 2.6.1. The advisories, licences, sources and
-two-target bans checks passed. Leave production linkage and distribution
-terms for a separate review.
+BSD-3-Clause only for subtle 2.6.1. The original lock passed the advisories,
+licences, sources and two-target bans checks on 17 December 2026. Leave production
+linkage and distribution terms for a separate review.
 
 [The classical provider](https://github.com/rustls/rustls/blob/b2228364e2f5165f81be82d9d1e8f871a22cf190/rustls/src/crypto/ring/mod.rs#L29-L36)
 is deprecated for lack of post-quantum support. The owner approved a single

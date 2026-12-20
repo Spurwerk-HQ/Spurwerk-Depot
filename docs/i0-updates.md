@@ -1,6 +1,6 @@
 # I0 daily version review
 
-> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-20.
 
 [BUILD-01 and BUILD-04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [CI](i0-ci.md) · [Dependency review](i0.md#dependency-review)
@@ -171,7 +171,7 @@ a name, a changed registry checksum, a missing release and a newer stable releas
 ### PostgreSQL TLS driver
 
 The [TLS trial lock](../crates/postgres-check/tls-driver/Cargo.lock) has SHA-256
-`68dd400d30bccb2656b47150c248bc03061d899ef9b19e0c76671f23c6c7777c`. Its only local
+`1312ab7e24a51be3cff35eaff36d8e4b2998e5ab4dafccc831aaa83d0a08a315`. Its only local
 package is `depot-i0-tls-driver-review` 0.1.0. The two driver trials share the
 [13 version exceptions](i0-driver.md#build-01-version-exceptions) above. Only the TLS
 trial has these eleven additional BUILD-01 exceptions.
@@ -198,6 +198,19 @@ All 24 negative controls required review. They covered missing, duplicate and
 altered registry entries for each of those six versions, compatible updates,
 a changed latest release, a changed lock digest and the wrong local package.
 A second pass over the eight locks reused the same index data and passed.
+
+## Refresh on 20 December 2026
+
+A local run detected four newer Rust packages, a change to the incompatible Redox
+line and a [new PostgreSQL base](i0-containers.md#postgresql-base-refresh-on-20-december-2026).
+The owner approved smallvec 1.16.7 in the workspace and both driver trials,
+block-buffer 0.12.3 and libc 0.2.192 in both drivers and cc 1.15.0 only in the
+TLS driver. See the [driver](i0-driver.md) and [TLS](i0-driver-tls.md) reviews.
+The existing Redox-only exception remains on 0.1.25 until a compatible update
+or the end of I0. Recheck it when the observed 0.2.3 changes.
+Compare the same lock digests in the version review and before enabling either
+native driver in CI. The repeat local run passed all 293 registry pins across
+eight locks, the workflow tools and image checks on 20 December.
 
 ## Outstanding evidence
 

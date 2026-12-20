@@ -193,7 +193,7 @@ jobs:
 
           function Test-DriverRegistry {
             $driverLock = 'crates/postgres-check/driver/Cargo.lock'
-            $driverDigest = '3589757DB8BCB6CEA3CCB1F7338C46AA0780427397038C53F3B556E42C8967B4'
+            $driverDigest = '7064F98508DB3396CB43D2617B0B93BA6CA6FDE48721D7010B9A3BE76D93AD27'
             $driverExceptions = @{
               'fallible-iterator@0.2.0' = '0.3.0'
               'lock_api@0.4.14' = '0.5.0'
@@ -201,7 +201,7 @@ jobs:
               'parking_lot_core@0.9.12' = '0.10.0'
               'phf@0.13.1' = '0.14.0'
               'phf_shared@0.13.1' = '0.14.0'
-              'libredox@0.1.25' = '0.2.2'
+              'libredox@0.1.25' = '0.2.3'
               'redox_syscall@0.5.18' = '0.10.0'
               'wasi@0.11.1+wasi-snapshot-preview1' = '0.14.7+wasi-0.2.4'
               'wasip2@1.0.4+wasi-0.2.12' = '2.0.2+wasi-0.2.12'
@@ -212,7 +212,7 @@ jobs:
             Test-LockedPackages $driverLock 'depot-i0-driver-review' $driverDigest $driverExceptions
 
             $tlsLock = 'crates/postgres-check/tls-driver/Cargo.lock'
-            $tlsDigest = '68DD400D30BCCB2656B47150C248BC03061D899EF9B19E0C76671F23C6C7777C'
+            $tlsDigest = '1312AB7E24A51BE3CFF35EAFF36D8E4B2998E5AB4DAFCCC831AAA83D0A08A315'
             $tlsExceptions = $driverExceptions + @{
               'getrandom@0.2.17' = '0.4.4'
               'windows-sys@0.52.0' = '0.101.0'
