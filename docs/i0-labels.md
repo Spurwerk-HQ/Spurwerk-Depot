@@ -131,6 +131,14 @@ symbologies. For T05 exercise
 the in-page reader for both symbols and retain keyboard and manual entry. Do not
 rely on automatic detection by a phone's camera application.
 
+On 20 December 2026 the owner confirmed that the [Depot test page](i0-phone.md#private-https-trial)
+in Chrome on Android recognised both printed symbols as H0-017. This is separate
+from the camera application's QR result. The preview advanced only every few
+seconds. In the [repeat test](i0-phone.md#owner-result) the owner confirmed that the
+preview ran smoothly. The camera indicator went off after each of the two
+symbols and after Stop. The [desktop measurements](i0-phone.md#worker-comparison)
+are separate from that physical observation.
+
 ### Manual and scan decisions
 
 Corrected 2026-12-17. The interaction is approved. Four [local interaction
@@ -145,7 +153,7 @@ A review result never books a movement.
 The [loopback trial](i0-tls.md#gallery-and-labels-over-loopback-https) covers
 delivery of the sheets. The [binding trial](i0-bindings.md#browser-results)
 covers synthetic browser readback. Roll stock, a physical keyboard reader,
-phone scans in Depot through both HTTPS paths and focus after a physical camera
+scans through both deployed HTTPS paths and focus after a physical camera
 interruption still need evidence. The [phone trial](i0-phone.md) approved on 20 December 2026
 is limited to the owner's H0-017 test. Keep automated tests synthetic. The [synthetic frame target](i0-label-input.md) checks both printed symbols.
 Before physical use, bound resource use, fuzz the input path and complete independent

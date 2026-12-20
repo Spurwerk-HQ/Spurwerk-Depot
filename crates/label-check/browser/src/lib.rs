@@ -5,14 +5,17 @@
 
 #![cfg(target_arch = "wasm32")]
 
+#[cfg(feature = "phone")]
+mod decoder;
+mod frames;
 mod pixels;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use js_sys::Reflect;
-use spwk_depot_label_check::api::{Capture, Decision, Visibility};
-use wasm_bindgen::prelude::*;
+use spwk_depot_label_check::api::{Capture, Decision, Reading, Visibility};
+use wasm_bindgen::prelude::{Closure, JsCast, JsValue, wasm_bindgen};
 use web_sys::{
     Document, HtmlElement, HtmlVideoElement, MediaDevices, MediaStream, MediaStreamConstraints,
     MediaStreamTrack,
@@ -22,8 +25,6 @@ use web_sys::{
 const TRIAL_TIMEOUT_MS: i32 = 2_000;
 #[cfg(feature = "phone")]
 const TRIAL_TIMEOUT_MS: i32 = 20_000;
-#[cfg(feature = "phone")]
-const SAMPLE_INTERVAL_MS: f64 = 200.0;
 
 type Trial<T> = Result<T, JsValue>;
 
@@ -36,11 +37,6 @@ enum Status {
     Review,
 }
 
-enum FrameStep {
-    Retry,
-    Done,
-}
-
 struct TrialPage {
     window: web_sys::Window,
     timeout: Cell<Option<i32>>,
@@ -49,6 +45,7 @@ struct TrialPage {
     status: HtmlElement,
     review: HtmlElement,
     source: MediaDevices,
+    frames: RefCell<Option<frames::Frames>>,
     current: RefCell<Option<Rc<HtmlVideoElement>>>,
     #[cfg(feature = "phone")]
     deadline: Cell<f64>,
@@ -90,6 +87,7 @@ impl TrialPage {
             if let Some(id) = self.timeout.take() {
                 self.window.clear_timeout_with_handle(id);
             }
+            drop(self.frames.take());
             video.set_onerror(None);
             if let Some(stream) = video.src_object() {
                 stop(&stream);
@@ -103,9 +101,7 @@ impl TrialPage {
         }
     }
 
-    fn read(&self, video: &HtmlVideoElement) -> Trial<FrameStep> {
-        use spwk_depot_label_check::api::{Reading, read_frame};
-
+    fn live_stream(video: &HtmlVideoElement) -> Trial<MediaStream> {
         let stream = video.src_object().ok_or("no stream")?;
         let track = stream
             .get_video_tracks()
@@ -114,17 +110,17 @@ impl TrialPage {
         if !stream.active() || track.muted() {
             return Err("interrupted".into());
         }
-        let data = pixels::read(&self.document, video)?;
-        let reading = read_frame(&data).map_err(|error| JsValue::from(error.to_string()))?;
-        #[cfg(feature = "phone")]
-        if self.expired() {
-            return Err("expired".into());
-        }
-        if matches!(reading, Reading::Unreadable) {
-            return Ok(FrameStep::Retry);
-        }
+        Ok(stream)
+    }
+
+    fn complete(&self, video: &HtmlVideoElement, reading: Reading<'_>) -> Trial<()> {
+        let stream = Self::live_stream(video)?;
         let capture = Capture::started(|| self.cancel(Status::Manual));
         let result = capture.complete(reading, || {
+            #[cfg(feature = "phone")]
+            if self.expired() || self.document.hidden() {
+                return Visibility::Denied;
+            }
             if stream.active() || self.control.has_attribute("data-denied") {
                 Visibility::Denied
             } else {
@@ -135,44 +131,6 @@ impl TrialPage {
             self.show(Status::Review);
             self.review.set_text_content(Some(number));
             self.review.set_hidden(false);
-        }
-        Ok(FrameStep::Done)
-    }
-
-    fn next_frame(self: &Rc<Self>, video: &Rc<HtmlVideoElement>, earliest: f64) -> Trial<()> {
-        let page = Rc::downgrade(self);
-        let pending = Rc::downgrade(video);
-        let ready = Closure::<dyn FnMut(f64)>::new(move |now: f64| {
-            let (Some(page), Some(element)) = (page.upgrade(), pending.upgrade()) else {
-                return;
-            };
-            if page.current.borrow().as_ref() != Some(&element) {
-                return;
-            }
-            if page.sample(&element, now, earliest).is_err() {
-                page.cancel(Status::Manual);
-            }
-        })
-        .into_js_value();
-        let method = Reflect::get(video, &"requestVideoFrameCallback".into())?
-            .dyn_into::<js_sys::Function>()?;
-        method.call1(video, &ready)?;
-        Ok(())
-    }
-
-    fn sample(self: &Rc<Self>, video: &Rc<HtmlVideoElement>, now: f64, earliest: f64) -> Trial<()> {
-        #[cfg(feature = "phone")]
-        if self.expired() {
-            return Err("expired".into());
-        }
-        if now < earliest {
-            return self.next_frame(video, earliest);
-        }
-        if let FrameStep::Retry = self.read(video)? {
-            #[cfg(feature = "phone")]
-            return self.next_frame(video, now + SAMPLE_INTERVAL_MS);
-            #[cfg(not(feature = "phone"))]
-            self.cancel(Status::Manual);
         }
         Ok(())
     }
@@ -190,7 +148,7 @@ impl TrialPage {
             return;
         }
         #[cfg(feature = "phone")]
-        if self.expired() {
+        if self.expired() || self.document.hidden() {
             stop(stream);
             self.cancel(Status::Manual);
             return;
@@ -202,6 +160,11 @@ impl TrialPage {
             return;
         }
         let track = tracks.get(0).unchecked_into::<MediaStreamTrack>();
+        if track.muted() {
+            stop(stream);
+            self.cancel(Status::Manual);
+            return;
+        }
         let owner = Rc::downgrade(self);
         let pending = Rc::downgrade(video);
         let interrupted = Closure::<dyn FnMut()>::new(move || {
@@ -229,7 +192,7 @@ impl TrialPage {
         });
         let _handled = started.catch(&failure);
         drop(failure.into_js_value());
-        if self.next_frame(video, 0.0).is_err() {
+        if self.watch(video).is_err() {
             self.cancel(Status::Manual);
         }
     }
@@ -334,6 +297,10 @@ fn provider(window: &web_sys::Window) -> Trial<MediaDevices> {
 /// Returns an error if the fixed trial environment is missing.
 #[wasm_bindgen(start)]
 pub fn start() -> Trial<()> {
+    #[cfg(feature = "phone")]
+    if web_sys::window().is_none() {
+        return decoder::serve();
+    }
     let window = web_sys::window().ok_or("window")?;
     let source = provider(&window)?;
     let document = window.document().ok_or("document")?;
@@ -354,6 +321,7 @@ pub fn start() -> Trial<()> {
         source,
         #[cfg(feature = "phone")]
         deadline: Cell::new(0.0),
+        frames: RefCell::new(None),
         current: RefCell::new(None),
     });
     let trial = Rc::clone(&page);

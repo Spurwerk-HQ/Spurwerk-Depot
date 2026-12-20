@@ -4,12 +4,15 @@
 //! Canvas dimensions and single-frame conversion for the single-label scanner.
 
 use spwk_depot_label_check::api::{FRAME_HEIGHT, FRAME_WIDTH};
-use wasm_bindgen::prelude::*;
+use wasm_bindgen::prelude::{JsCast, JsValue};
 use web_sys::{CanvasRenderingContext2d, Document, HtmlCanvasElement, HtmlVideoElement};
 
 use crate::Trial;
 
-pub(super) fn read(document: &Document, video: &HtmlVideoElement) -> Trial<Vec<u8>> {
+pub(super) fn draw(
+    document: &Document,
+    video: &HtmlVideoElement,
+) -> Trial<CanvasRenderingContext2d> {
     let width = u32::try_from(FRAME_WIDTH).map_err(|error| JsValue::from(error.to_string()))?;
     let height = u32::try_from(FRAME_HEIGHT).map_err(|error| JsValue::from(error.to_string()))?;
     #[cfg(not(feature = "phone"))]
@@ -25,17 +28,19 @@ pub(super) fn read(document: &Document, video: &HtmlVideoElement) -> Trial<Vec<u
     context.draw_image_with_html_video_element(video, 0.0, 0.0)?;
     #[cfg(feature = "phone")]
     draw_strip(&context, video, width.into(), height.into())?;
-    let data = context
-        .get_image_data(0.0, 0.0, width.into(), height.into())?
-        .data();
-    Ok(data
-        .0
-        .as_chunks::<4>()
-        .0
-        .iter()
-        .copied()
-        .map(grey)
-        .collect())
+    Ok(context)
+}
+
+pub(super) fn snapshot(context: &CanvasRenderingContext2d) -> Trial<web_sys::ImageData> {
+    let canvas = context.canvas().ok_or("canvas unavailable")?;
+    context.get_image_data(0.0, 0.0, canvas.width().into(), canvas.height().into())
+}
+
+pub(super) fn greyscale(rgba: &[u8]) -> Trial<Vec<u8>> {
+    if rgba.len() != FRAME_WIDTH * FRAME_HEIGHT * 4 {
+        return Err("unexpected pixel count".into());
+    }
+    Ok(rgba.as_chunks::<4>().0.iter().copied().map(grey).collect())
 }
 
 fn canvas(document: &Document, width: u32, height: u32) -> Trial<HtmlCanvasElement> {
@@ -45,7 +50,11 @@ fn canvas(document: &Document, width: u32, height: u32) -> Trial<HtmlCanvasEleme
         .ok_or("viewfinder")?;
     #[cfg(feature = "phone")]
     if let Some(existing) = view.first_element_child() {
-        return Ok(existing.dyn_into::<HtmlCanvasElement>()?);
+        let canvas = existing.dyn_into::<HtmlCanvasElement>()?;
+        if canvas.width() != width || canvas.height() != height {
+            return Err("unexpected canvas size".into());
+        }
+        return Ok(canvas);
     }
     let canvas = document
         .create_element("canvas")?

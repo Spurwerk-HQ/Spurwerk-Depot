@@ -35,7 +35,8 @@ On 17 December 2026 @greluc separately extended these entries to the
 a distinct experiment with no DOM or media access.
 
 On 20 December 2026 @greluc extended both entries to the separate
-[owner-only phone trial](i0-phone.md). The default build still rejects a real source.
+[owner-only phone trial](i0-phone.md), including the approved local decoder
+worker and its optimised development build. The default build still rejects a real source.
 
 ## Locked inputs
 

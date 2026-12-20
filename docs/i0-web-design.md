@@ -182,6 +182,13 @@ button in reach. End each attempt within 20 seconds, also while awaiting permiss
 On exit remove the live view. Render only the fixed box for review. Keep an independent
 manual and keyboard path for this single public test label without sending the entry.
 
+On 20 December 2026 the owner approved updating the visible crop on every
+available video callback. Keep recognition separate in a dedicated local worker.
+Sample at most every 200 ms, with a single transferred crop in flight and no
+backlog. Ignore busy frames for recognition only. Keep Stop and manual entry
+responsive. End the worker and camera together on every exit. Blocked code or
+a failed worker leaves manual entry available. Never show the uncropped feed.
+
 Test both codes and the keyboard path independently. Check permission prompts, a blocked
 module, interruption, loss of grant, focus restoration and fallback in both languages.
 See [rendered and phone observations](i0-labels.md#readback-after-browser-layout) and

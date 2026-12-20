@@ -65,6 +65,7 @@ Render the [camera-free box form](docs/i0-labels.md#camera-free-box-lookup) with
 to standard output. The browser trial uses an offline test adapter for submissions.
 The separate [video trial](docs/i0-camera.md) exercises both symbols with synthetic
 streams. The [owner-only phone trial](docs/i0-phone.md) requires an explicit build.
+Its live view updates independently while a local worker reads one crop at a time.
 The standard gallery has no camera access. Generated bindings stay outside Git.
 
 ## Planned workflows

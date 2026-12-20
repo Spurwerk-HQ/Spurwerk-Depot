@@ -15,7 +15,10 @@ layer = 4
 kind = "support"
 
 [features]
-phone = ["web-sys/Navigator", "web-sys/MediaTrackConstraints", "web-sys/Performance"]
+phone = ["web-sys/Navigator", "web-sys/MediaTrackConstraints", "web-sys/Performance",
+    "web-sys/Worker", "web-sys/WorkerOptions", "web-sys/WorkerType",
+    "web-sys/MessageEvent", "web-sys/DedicatedWorkerGlobalScope",
+]
 
 [lib]
 crate-type = ["cdylib"]
@@ -33,6 +36,12 @@ web-sys = { version = "=0.3.107", default-features = false, features = [
 [profile.dev]
 incremental = false
 debug = 0
+
+[profile.phone]
+inherits = "dev"
+opt-level = 2
+debug-assertions = true
+overflow-checks = true
 
 [lints]
 workspace = true

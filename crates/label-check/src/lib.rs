@@ -6,5 +6,6 @@
 pub mod api;
 mod frame;
 mod interaction;
+mod pacing;
 mod pattern;
 mod print;

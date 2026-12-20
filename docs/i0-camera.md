@@ -44,8 +44,10 @@ the files tested, including the path remapping used on the test host.
 The table identifies the synthetic provider run on 17 December 2026.
 On 20 December both profiles moved callback lifetimes into Rust. The
 [phone trial](i0-phone.md) records the new generated output and browser results.
-The default profile passed locked WebAssembly Clippy and compilation after the
-change. Repeat its binding review before reusing its simulated provider.
+The default profile and phone trial share video callback handling. Only the
+phone profile starts a dedicated worker. The default profile passed locked
+WebAssembly Clippy and compilation. Repeat its binding review before reusing
+its simulated provider.
 
 The generated module was reviewed before use. Its only fetch is for the sibling
 WebAssembly asset. All 64 function imports resolved to the generated glue.
@@ -84,7 +86,7 @@ The adapter explicitly [starts playback](https://developer.mozilla.org/en-US/doc
 and waits for a [video frame](https://developer.mozilla.org/en-US/docs/Web/API/HTMLVideoElement/requestVideoFrameCallback).
 Autoplay alone left the detached video paused with a black canvas in Chrome.
 The [canvas reader](../crates/label-check/browser/src/pixels.rs) checks dimensions
-before drawing. For the opaque greyscale fixture one colour channel is sufficient.
+before drawing. Both profiles convert RGBA to greyscale using the same weights.
 The [reader](../crates/label-check/src/frame.rs) accepts only one supported symbol
 with the exact printed payload. Capture ends before checking the simulated grant.
 The two-second limit applies only to this fixture. A missing track, silence,

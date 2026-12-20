@@ -62,7 +62,7 @@ const REVIEW_POLICY: &str = r#"
 <meta name="referrer" content="no-referrer">"#;
 
 const PHONE_POLICY: &str = r#"
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">"#;
 
 fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<String> {

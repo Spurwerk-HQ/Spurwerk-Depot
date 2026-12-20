@@ -27,6 +27,26 @@ access, WebAssembly binary audit or deployment assessment.
   timer. Check the deadline again after decoding and measure actual shutdown
   on the device separately.
 
+## Dedicated worker
+
+On 20 December 2026 a fresh independent review covered the
+[frame callbacks](../../crates/label-check/browser/src/frames.rs),
+[worker](../../crates/label-check/browser/src/decoder.rs), [sampling](../../crates/label-check/src/pacing.rs),
+both HTML variants, styles, bindings and WebAssembly import table.
+The review found that an initially muted track could remain active, and that
+the deadline could expire during shutdown. Synthetic regression cases
+reproduced both findings in Chrome and Edge. Reject muted tracks on attachment,
+check the stream before drawing and recheck time and visibility after shutdown.
+Use a separate HTTP policy on the worker response and handle message errors
+at each end. Test a blocked script, paused reply and delayed success after
+cancellation. Require the manual field to remain usable throughout.
+
+Both browsers failed the synthetic page-side message error test with the
+property handler. Register the event directly at both ends. The independent
+reviewer rechecked the fixes, the seven-file inventory and all 96 function
+imports of the final binding. No blocking finding remained within that
+static scope. Browser execution and the response headers are separate checks.
+
 ## Regression and owner checklist
 
 1. Use the [isolated harness](../i0-phone.md#isolated-browser-results) with the
@@ -40,5 +60,8 @@ access, WebAssembly binary audit or deployment assessment.
    and follow the [operator procedure](../i0-phone.md#scope-and-preparation).
    Record the observed permission and stop behaviour without capturing frames.
 
-Owner review, physical checks and deployed transport tests remain outstanding.
+The owner confirmed both symbols on the original page, then smooth preview
+and camera shutdown after both matches and Stop on the [revised page](../i0-phone.md#owner-result).
+These functional observations are separate from the pending owner security
+review and deployed transport checks.
 This review makes no general security or accessibility conformance claim.

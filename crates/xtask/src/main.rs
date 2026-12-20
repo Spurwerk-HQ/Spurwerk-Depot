@@ -129,13 +129,17 @@ fn verify_isolated_dependencies(manifest: &str, config: &str) -> CheckResult {
                 "--target",
                 WASM_TARGET,
             ];
-            for features in [&["--features", "phone"][..], &[][..]] {
+            for (features, profile) in [(&["--features", "phone"][..], "phone"), (&[][..], "dev")] {
                 run(cargo()
                     .arg("clippy")
                     .args(target)
                     .args(features)
                     .args(["--", "-D", "warnings"]))?;
-                run(cargo().arg("build").args(target).args(features))?;
+                run(cargo()
+                    .arg("build")
+                    .args(target)
+                    .args(features)
+                    .args(["--profile", profile]))?;
                 run(cargo()
                     .env("RUSTDOCFLAGS", "-D warnings")
                     .arg("doc")

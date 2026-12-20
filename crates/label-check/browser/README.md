@@ -29,10 +29,16 @@ The ordinary gallery and default build remain independent.
 
 ```text
 cargo run --locked --offline -p spwk-depot-gallery -- --phone-pages <private-output>
-cargo build --locked --offline --manifest-path crates/label-check/browser/Cargo.toml --target wasm32-unknown-unknown --features phone
+cargo build --locked --offline --manifest-path crates/label-check/browser/Cargo.toml --target wasm32-unknown-unknown --features phone --profile phone
 wasm-bindgen --target deno --no-typescript --out-dir <private-output> --out-name scan <input.wasm>
 ```
 
-Check the output for the expected single local fetch, camera constraints and absence of
-telemetry, image transfer or storage. Never load a newly generated module before review.
+Use `wasm32-unknown-unknown/phone/spwk_depot_camera_check.wasm` as input.
+The phone profile inherits development checks and enables optimisation. For the
+recorded Windows build remap the repository root to `/depot`, the Cargo home
+to `/cargo` and the task directory to `/build`. Deny warnings.
+
+Verify the same-origin module worker, one local WebAssembly fetch per context,
+camera constraints and absence of telemetry, image upload or storage.
+Check the [worker policy and inventory](../../../docs/i0-phone.md#build-and-independent-review). Never load a newly generated module before review.
 Keep the HTML, stylesheet and both generated files together and outside version control.
