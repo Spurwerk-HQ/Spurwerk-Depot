@@ -85,6 +85,8 @@ backend needs a fresh review.
 | sha2 0.11.3 | LoongArch and RISC-V assembly excluded. Standard Rust intrinsics can still be active. |
 | parking_lot 0.12.5 | Keep hardware lock elision off. |
 | getrandom 0.4.4 | Default Linux musl backend only. Leave raw Linux and RNDR assembly backends disabled. |
+| [Tokio 1.55.0](#tokio-1550) | MIT. The current-thread scheduler uses raw wakers and reference counts. Socket reads fill uninitialised buffers. A new Linux socket permissions API calls libc `fchmod`. Neither client calls that API. No additional native build or linkage. |
+| [windows-link 0.101.0](#tokio-1550) | MIT OR Apache-2.0. Windows-only macro for foreign function declarations and raw DLL imports. Lock only. No dependencies or Linux linkage. |
 
 ## Source and dependency checks
 
@@ -115,7 +117,7 @@ test. No password is supplied.
 
 On 20 December 2026 @greluc approved the updated pins and lock checks for the two
 isolated driver trials. The [socket driver lock](../crates/postgres-check/driver/Cargo.lock)
-has 82 registry entries and SHA-256
+had 82 registry entries and SHA-256
 `7064f98508db3396cb43d2617b0b93ba6ca6fde48721d7010b9a3be76d93ad27`.
 The [TLS trial](i0-driver-tls.md#build-01-and-build-02-register) shares those pins
 and reviews its compiler helper separately.
@@ -135,9 +137,48 @@ offers MIT or Apache-2.0. None adds a download, network client or native library
 Cargo 1.100.1 supplied both graphs before and after the update through
 `cargo metadata --locked --offline --format-version 1 --filter-platform <target>`.
 The x86-64 and arm64 musl trials kept the same dependency edges and features.
-The lock changed only in the three versions and their checksums. Repeat the
-dependency checks, native builds and isolated transactions with this lock.
+The lock changed only in the three versions and their checksums. The
+[native jobs](#native-linux-execution) exercised this lock with Tokio 1.54.2.
 The results from 17 December apply to the original lock.
+
+### Tokio 1.55.0
+
+Later on 20 December 2026 @greluc approved [Tokio 1.55.0](https://crates.io/crates/tokio/1.55.0)
+and the inactive [windows-link 0.101.0](https://crates.io/crates/windows-link/0.101.0)
+for both isolated trials. The [socket driver lock](../crates/postgres-check/driver/Cargo.lock)
+now has 83 registry entries and SHA-256
+`96ae7ae787471ba0b1cead6200edaa7b144efc0bd782a3618d6130bae3b37aba`.
+
+The registry published [Tokio](https://index.crates.io/to/ki/tokio) on 20 December
+and [windows-link](https://index.crates.io/wi/nd/windows-link) on 30 November 2026.
+Both were the latest stable, non-yanked releases at review. Both archives matched
+their registry SHA-256 digests.
+All 587 comparable [Tokio files](https://github.com/tokio-rs/tokio/tree/5fb19a83dcd29e63fbd1c185c3a478607b67bd67/tokio)
+and five [windows-link files](https://github.com/microsoft/windows-rs/tree/ac9f713f12ba61f08ad93636c7b5d602988b8320/crates/libs/link)
+matched their upstream revisions, including the original manifests and licences.
+Both declare Rust 1.85 as the minimum. Neither has a build script or opens a
+connection independently.
+
+The [release](https://github.com/tokio-rs/tokio/releases/tag/tokio-1.55.0)
+changes wake-ups in the single-thread runtime and I/O readiness after large
+transfers. The socket trial still requests only `rt` and `net`. The full set of
+resolved features is `bytes`, the empty `default`, `io-util`, `libc`, `mio`,
+`net`, `rt`, `socket2` and `sync`. The [TLS trial](i0-driver-tls.md#build-01-and-build-02-register)
+also needs `time`. Neither enables `full` or Tokio's optional `parking_lot`.
+The locked mio 1.2.6 meets the new 1.2.5 minimum.
+
+Locked offline Cargo 1.100.1 metadata confirmed the same dependency edges on
+both musl and both GNU targets. Only Tokio's implicit `windows-sys` feature
+disappeared. In each lock Tokio now depends on windows-link 0.101.0
+on Windows. The existing `windows-link` 0.2.1 exception remains necessary for
+`parking_lot_core` and `windows-sys` 0.61.2. Neither version runs on Linux.
+No further version exception is needed.
+
+Offline cargo-deny 0.22.3 passed advisory, licence and source checks on both
+locks against [RustSec c5d0516](https://github.com/RustSec/advisory-db/commit/c5d0516f42507460e57f18636b3dccc07e4344cb).
+The bans checks passed for each target pair. The existing TLS warning about
+two `getrandom` versions remains visible. Repeat both native builds and the
+isolated transaction and certificate tests with Tokio 1.55.0.
 
 ## Repeatable driver check
 
@@ -154,7 +195,7 @@ Include [development dependencies](https://embarkstudios.github.io/cargo-deny/ch
 and check [duplicate versions](https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html)
 on both musl targets. The two-target licence list contained 57 dependencies and the
 harness. A separate policy copy without MIT and Apache-2.0 rejected the driver.
-The unfiltered duplicate report still identifies the two inactive wasi versions.
+The unfiltered duplicate report then identified the two inactive wasi versions.
 
 The [host launcher](../crates/postgres-check/src/driver.rs) passes one Cargo-built
 test file through a read-only mount. It creates a separate cluster and requires one
@@ -165,6 +206,9 @@ the socket, verify [interface flags](../crates/postgres-check/driver/src/isolati
 and require exactly one enabled loopback, no other enabled device and complete data.
 
 ## Original disposable build
+
+The example records the 17 December test. For a fresh run, use the
+[reviewed manifest](../crates/postgres-check/driver/Cargo.toml).
 
 Create a disposable library package named `depot-i0-driver-review` version 0.1.0,
 Rust edition 2024, with its own resolver 3 workspace, the [Depot lint tables](../Cargo.toml)
@@ -238,7 +282,15 @@ each passed the named transaction test and independent psql assertion for
 `5|2|7|1,2` in a fresh container. Both hosts passed 142 tests including the seven
 host guards. The two regular database profiles ran separately on all four pairs.
 
-Both the initial and hosted experiments used role switching within
-peer-authenticated sessions. They did not test separate login identities, a complete
-retry and replay algorithm, application migrations, a network endpoint, TLS, a
-connection pool or the final installation profiles. No production driver is selected. The test workspace remains separate. The containers are disposable.
+On 20 December 2026 the [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50673141484/job/156361556996)
+and [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50673141484/job/156361557245)
+jobs at `c401f94` passed both PostgreSQL profiles, transactions, recovery and
+[Rust TLS checks](i0-driver-tls.md#native-results) under Docker and rootless
+Podman with the [refreshed image](i0-containers.md#postgresql-base-refresh-on-20-december-2026).
+These jobs used Tokio 1.54.2. Native results for 1.55.0 remain open.
+
+The peer trial used role switching within socket sessions. Separate tests
+covered login identities and TLS. The socket trial leaves the retry and replay
+algorithm, application migrations, connection pooling and the final installation
+profiles open. No production driver is selected. The test workspace remains
+separate. The containers are disposable.

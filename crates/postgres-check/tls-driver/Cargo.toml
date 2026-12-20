@@ -19,7 +19,7 @@ native-trial = ["dep:tokio-postgres", "dep:tokio", "dep:tokio-rustls", "dep:rust
 
 [target.'cfg(all(target_os = "linux", target_env = "gnu", any(target_arch = "x86_64", target_arch = "aarch64")))'.dependencies]
 tokio-postgres = { version = "=0.7.19", optional = true, default-features = false }
-tokio = { version = "=1.54.2", optional = true, default-features = false, features = ["rt", "net", "time"] }
+tokio = { version = "=1.55.0", optional = true, default-features = false, features = ["rt", "net", "time"] }
 tokio-rustls = { version = "=0.26.6", optional = true, default-features = false, features = ["ring"] }
 rustls = { version = "=0.23.49", optional = true, default-features = false, features = ["ring", "std"] }
 

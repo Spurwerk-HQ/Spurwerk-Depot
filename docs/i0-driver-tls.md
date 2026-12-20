@@ -70,8 +70,8 @@ only. The additional approvals below apply only to this trial.
 On 20 December 2026 @greluc approved the [shared updates](i0-driver.md#driver-dependency-review)
 and [cc 1.15.0](https://github.com/rust-lang/cc-rs/tree/9eb04d23fd1289713d97ec204460b193c40e68de)
 for this isolated native trial.
-The [TLS lock](../crates/postgres-check/tls-driver/Cargo.lock) retains 105 registry
-entries and has SHA-256
+The [TLS lock](../crates/postgres-check/tls-driver/Cargo.lock) retained 105 registry
+entries and had SHA-256
 `1312ab7e24a51be3cff35eaff36d8e4b2998e5ab4dafccc831aaa83d0a08a315`.
 The [registry](https://index.crates.io/2/cc) confirmed the latest stable, non-yanked
 cc release and its archive checksum. All 36 comparable files matched the upstream
@@ -83,13 +83,22 @@ only for the existing ring build.
 
 Locked offline Cargo metadata with `--features native-trial` confirmed unchanged
 dependency edges and features on both GNU targets. The lock changed only in the four
-versions and their checksums. Repeat the dependency checks, native builds and
-certificate phases for this lock. The [native results](#native-results) below apply
-to the original lock.
+versions and their checksums. The [native results](#native-results) distinguish
+the original lock from the subsequent run with Tokio 1.54.2.
+
+Later on 20 December 2026 @greluc approved the [Tokio update](i0-driver.md#tokio-1550)
+for this trial. The [TLS lock](../crates/postgres-check/tls-driver/Cargo.lock)
+has 106 registry entries and SHA-256
+`b715a1c61bccdc4924a4b738eaf70f69b3c50b6dd1e705695b03da9a77e2ce32`.
+Both GNU targets retain the same dependency edges with `native-trial` enabled.
+Tokio's [timer driver](https://github.com/tokio-rs/tokio/blob/5fb19a83dcd29e63fbd1c185c3a478607b67bd67/tokio/src/runtime/time/mod.rs)
+handles timer registration through raw pointers under the timer lock.
+The client still uses a single deadline per phase. Repeat the native builds
+and all three certificate phases on both hosts and engines.
 
 | Package | Scope and evidence |
 |---|---|
-| [tokio-postgres 0.7.19](https://github.com/rust-postgres/rust-postgres/tree/187fa1a7ace846f87269fa1587cf96af88578e73/tokio-postgres), Tokio 1.54.2 | Existing driver without default features. Enable runtime, networking and the deadline timer. No hostname resolution. |
+| [tokio-postgres 0.7.19](https://github.com/rust-postgres/rust-postgres/tree/187fa1a7ace846f87269fa1587cf96af88578e73/tokio-postgres), [Tokio 1.55.0](i0-driver.md#tokio-1550) | Existing driver without default features. Enable runtime, networking and the deadline timer. No hostname resolution. |
 | [tokio-rustls 0.26.6](https://github.com/rustls/tokio-rustls/tree/8aebb7c9556ea8024c1b974b84a4a6f2e306889a), [rustls 0.23.49](https://github.com/rustls/rustls/tree/b2228364e2f5165f81be82d9d1e8f871a22cf190/rustls) | MIT or Apache-2.0 available. Supply the stream. Disable default features and use the explicit provider. No TLS 1.2, key logging or network side channel. The rustls build script is inert with read_buf disabled. |
 | [ring 0.17.14](https://github.com/briansmith/ring/tree/2723abbca9e83347d82b056d5b239c6604f786df) | Apache-2.0 AND ISC. Keep copyright and licence notices with internal copies. Compiles bundled C and pregenerated assembly via cc, including a test archive. Native buffers, CPU detection and foreign calls. The archive marks its checkout dirty. All 282 comparable upstream blobs matched. Verify the packaged lock and 106 pregenerated files through the archive checksum. |
 | [cc 1.15.0](https://github.com/rust-lang/cc-rs/tree/9eb04d23fd1289713d97ec204460b193c40e68de) and [find-msvc-tools 0.1.18](https://github.com/rust-lang/cc-rs/tree/5935be10609d2bbd2ad19da8d7bea6efffd12e32/find-msvc-tools) | MIT or Apache-2.0. Local GNU compiler, assembler and archiver only. No parallel compilation feature, Windows tool discovery, independent downloads or system installation. |
@@ -141,3 +150,8 @@ and ALPN `postgresql`. Each profile worked again with the replacement CA.
 The tests establish feasibility within a single network namespace. A deployed
 client, external database, production trust policy and revocation behaviour
 remain separate checks.
+
+On 20 December 2026 the [native rerun](i0-driver.md#native-linux-execution)
+at `c401f94` passed the Rust TLS phases with the refreshed PostgreSQL base on
+amd64 and arm64 under Docker and rootless Podman. The client used Tokio 1.54.2.
+Native results for 1.55.0 remain open.

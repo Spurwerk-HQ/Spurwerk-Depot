@@ -171,7 +171,7 @@ a name, a changed registry checksum, a missing release and a newer stable releas
 ### PostgreSQL TLS driver
 
 The [TLS trial lock](../crates/postgres-check/tls-driver/Cargo.lock) has SHA-256
-`1312ab7e24a51be3cff35eaff36d8e4b2998e5ab4dafccc831aaa83d0a08a315`. Its only local
+`b715a1c61bccdc4924a4b738eaf70f69b3c50b6dd1e705695b03da9a77e2ce32`. Its only local
 package is `depot-i0-tls-driver-review` 0.1.0. The two driver trials share the
 [13 version exceptions](i0-driver.md#build-01-version-exceptions) above. Only the TLS
 trial has these eleven additional BUILD-01 exceptions.
@@ -220,6 +220,16 @@ the cargo-fuzz CLI archive and version. Keep the tool's frozen internal
 installation graph separate from the target. On 20 December all 13 scanner
 pins and the CLI matched. The expanded run checked 306 registry entries and
 flagged Tokio 1.55.0 in both PostgreSQL test projects.
+
+## Tokio update on 20 December 2026
+
+The approved [driver](i0-driver.md) and [TLS driver](i0-driver-tls.md)
+use Tokio 1.55.0. Their respective locks contain 83 and 106 registry
+entries. The additional windows-link 0.101.0 in each graph is inactive
+on Linux. The original 0.2.1 exception applies only to the transitive
+dependencies which still require that series. The local repeat passed all 308 registry entries
+in nine locks, both driver digests, the tool checks and the image index under
+the approved exceptions. Repeat the native driver checks in Linux CI.
 
 ## Outstanding evidence
 

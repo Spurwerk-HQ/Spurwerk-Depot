@@ -193,7 +193,7 @@ jobs:
 
           function Test-DriverRegistry {
             $driverLock = 'crates/postgres-check/driver/Cargo.lock'
-            $driverDigest = '7064F98508DB3396CB43D2617B0B93BA6CA6FDE48721D7010B9A3BE76D93AD27'
+            $driverDigest = '96AE7AE787471BA0B1CEAD6200EDAA7B144EFC0BD782A3618D6130BAE3B37ABA'
             $driverExceptions = @{
               'fallible-iterator@0.2.0' = '0.3.0'
               'lock_api@0.4.14' = '0.5.0'
@@ -212,7 +212,7 @@ jobs:
             Test-LockedPackages $driverLock 'depot-i0-driver-review' $driverDigest $driverExceptions
 
             $tlsLock = 'crates/postgres-check/tls-driver/Cargo.lock'
-            $tlsDigest = '1312AB7E24A51BE3CFF35EAFF36D8E4B2998E5AB4DAFCCC831AAA83D0A08A315'
+            $tlsDigest = 'B715A1C61BCCDC4924A4B738EAF70F69B3C50B6DD1E705695B03DA9A77E2CE32'
             $tlsExceptions = $driverExceptions + @{
               'getrandom@0.2.17' = '0.4.4'
               'windows-sys@0.52.0' = '0.101.0'
