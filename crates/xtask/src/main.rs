@@ -53,7 +53,9 @@ const WASM_TARGET: &str = "wasm32-unknown-unknown";
 
 const TLS_TRIAL: &str = "crates/postgres-check/tls-driver/Cargo.toml";
 
-const ISOLATED_MANIFESTS: [(&str, &str); 7] = [
+const LABEL_TRIAL: &str = "fuzz/Cargo.toml";
+
+const ISOLATED_MANIFESTS: [(&str, &str); 8] = [
     (CAMERA_TRIAL, "deny.toml"),
     ("crates/postgres-check/driver/Cargo.toml", "deny.toml"),
     (TLS_TRIAL, "crates/postgres-check/tls-driver/deny.toml"),
@@ -64,6 +66,7 @@ const ISOLATED_MANIFESTS: [(&str, &str); 7] = [
         "crates/preview-probe/jxl/Cargo.toml",
         "crates/preview-probe/jxl/deny.toml",
     ),
+    (LABEL_TRIAL, "fuzz/deny.toml"),
 ];
 
 fn check(root: &Path) -> CheckResult {
@@ -76,23 +79,17 @@ fn check(root: &Path) -> CheckResult {
     verify_workspace("Cargo.toml")?;
     sbom::check_repeatability()?;
     for (manifest, config) in ISOLATED_MANIFESTS {
-        verify_workspace(manifest)?;
+        if manifest == LABEL_TRIAL {
+            run(cargo().args(["fmt", "--manifest-path", manifest, "--check"]))?;
+        } else {
+            verify_workspace(manifest)?;
+        }
         verify_isolated_dependencies(manifest, config)?;
     }
-    verify_label_target()?;
     for package in graph.portable_packages() {
         run(cargo().args(["build", "--locked", "--target", WASM_TARGET, "-p", package]))?;
     }
     run(cargo().args(["deny", "--locked", "check"]))
-}
-
-fn verify_label_target() -> CheckResult {
-    let path = ["--manifest-path", "fuzz/Cargo.toml"];
-    run(cargo().arg("fmt").args(path).args(["--all", "--check"]))?;
-    run(cargo()
-        .args(["deny", "--locked"])
-        .args(path)
-        .args(["--config", "fuzz/deny.toml", "check"]))
 }
 
 fn verify_applications(graph: &Graph) -> CheckResult {
@@ -116,6 +113,9 @@ fn verify_isolated_dependencies(manifest: &str, config: &str) -> CheckResult {
         "--config",
         config,
     ];
+    if manifest == LABEL_TRIAL {
+        return run(cargo().args(policy).arg("check"));
+    }
     if manifest == CAMERA_TRIAL {
         run(cargo()
             .args(policy)
@@ -257,7 +257,7 @@ fn isolated_trials_share_the_workspace_lints_and_rust_floor() {
 }
 
 #[test]
-fn only_the_two_reviewed_trials_add_exact_licence_exceptions() {
+fn only_reviewed_trials_add_exact_licence_exceptions() {
     use std::fmt::Write as _;
 
     let jxl = ["jxl", "jxl_macros", "jxl_simd", "jxl_transforms"]
@@ -268,19 +268,26 @@ fn only_the_two_reviewed_trials_add_exact_licence_exceptions() {
         ("untrusted", "0.9.0", "ISC"),
         ("subtle", "2.6.1", "BSD-3-Clause"),
     ];
+    let label = [("libfuzzer-sys", "0.4.13", "NCSA")];
     let mut overrides = ISOLATED_MANIFESTS
         .into_iter()
         .filter(|(_, policy)| *policy != "deny.toml");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for (trial, packages) in [
-        ("postgres-check/tls-driver", tls),
-        ("preview-probe/jxl", jxl),
+        ("crates/postgres-check/tls-driver", tls.as_slice()),
+        ("crates/preview-probe/jxl", jxl.as_slice()),
+        ("fuzz", label.as_slice()),
     ] {
         let (manifest, policy) = overrides.next().expect("trial-specific licence policy");
-        assert_eq!(manifest, format!("crates/{trial}/Cargo.toml"));
-        assert_eq!(policy, format!("crates/{trial}/deny.toml"));
+        assert_eq!(manifest, format!("{trial}/Cargo.toml"));
+        assert_eq!(policy, format!("{trial}/deny.toml"));
         let mut expected = include_str!("../../../deny.toml").replace("\r\n", "\n");
-        assert!(!expected.contains("BSD-3-Clause") && !expected.contains("ISC"));
+        for licence in ["BSD-3-Clause", "ISC", "NCSA"] {
+            assert!(!expected.contains(licence));
+        }
+        if trial == "fuzz" {
+            expected = expected.replace("\"Unicode-3.0\", ", "");
+        }
         for (name, version, licence) in packages {
             writeln!(
                 expected,

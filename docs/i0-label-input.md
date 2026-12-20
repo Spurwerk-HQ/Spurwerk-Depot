@@ -32,7 +32,9 @@ or on the next compatible update, whichever comes first.
 - [libfuzzer-sys 0.4.13](https://github.com/rust-fuzz/libfuzzer/tree/719e4efb9b8857ebaa782ae59376c8cbb78fed0f)
   has archive SHA-256 `a9fd2f41a1cba099f79a0b6b6c35656cf7c03351a7bae8ff0f28f25270f929d2`.
   The manifest declares `(MIT OR Apache-2.0) AND NCSA`. The [licence exception](../fuzz/deny.toml)
-  covers NCSA only at this exact version. All 49 bundled source and header files
+  covers NCSA only at this exact version. The [workspace policy tests](../crates/xtask/src/main.rs)
+  compare the full licence policy, compiler floor and lint tables. The label graph
+  requires no Unicode-3.0 allowance. All 49 bundled source and header files
   matched [LLVM](https://github.com/llvm/llvm-project/tree/a47b42eb9f9b302167b4fc413e6c92798d65dd0b/compiler-rt/lib/fuzzer)
   and carry Apache-2.0 WITH LLVM-exception. The build compiles 26 bundled C++17
   sources into a static archive. Linux extra counters include an empty assembly
