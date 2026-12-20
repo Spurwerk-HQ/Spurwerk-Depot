@@ -15,14 +15,62 @@ pub(super) struct Identity {
     pub(super) layer: String,
 }
 
-impl Identity {
-    pub(super) fn config_member(&self, manifest: &str) -> CheckResult<String> {
-        let [entry]: [Manifest; 1] = serde_json::from_str(manifest)?;
-        if entry.repo_tags[0] != self.tag || entry.layers[0].is_empty() {
-            return Err("unexpected archive tag or missing layer".into());
+/// Distinct validated members of a single-platform image.
+pub(super) struct Members {
+    pub(super) config: String,
+    pub(super) layer: String,
+}
+
+impl Members {
+    pub(super) const MANIFEST: &str = "manifest.json";
+
+    /// Names selected from the local Docker export for verification.
+    pub(super) fn names(&self) -> [&str; 3] {
+        [Self::MANIFEST, &self.config, &self.layer]
+    }
+
+    /// Requires one entry per selected name, in any archive order.
+    pub(super) fn check_listing(&self, listing: &str) -> CheckResult {
+        let expected = self.names();
+        let lines = listing.split_terminator('\n');
+        if !listing.ends_with('\n')
+            || lines.clone().count() != expected.len()
+            || expected
+                .iter()
+                .any(|&name| !lines.clone().any(|line| line == name))
+        {
+            return Err("missing or duplicate saved image member".into());
         }
-        config_digest(&entry.config)?;
-        Ok(entry.config)
+        Ok(())
+    }
+}
+
+impl Identity {
+    /// Derives the uncompressed blob name from the digest of the local seed.
+    fn layer_member(&self) -> CheckResult<String> {
+        let digest = self
+            .layer
+            .strip_prefix("sha256:")
+            .ok_or("unexpected layer algorithm")?;
+        validate_digest(digest)?;
+        Ok(format!("blobs/sha256/{digest}"))
+    }
+
+    /// Resolves only the expected local tag and its single uncompressed layer.
+    pub(super) fn members(&self, manifest: &str) -> CheckResult<Members> {
+        let [entry]: [Manifest; 1] = serde_json::from_str(manifest)?;
+        let layer = self.layer_member()?;
+        if entry.repo_tags[0] != self.tag || entry.layers[0] != layer {
+            return Err("unexpected archive tag or layer reference".into());
+        }
+        let digest = config_digest(&entry.config)?;
+        if self.layer.strip_prefix("sha256:") == Some(digest) {
+            return Err("configuration and filesystem must have separate digests".into());
+        }
+        Ok(Members {
+            config: entry.config,
+            layer,
+        })
     }
 
     pub(super) fn check_config(&self, bytes: &[u8], platform: &str) -> CheckResult {

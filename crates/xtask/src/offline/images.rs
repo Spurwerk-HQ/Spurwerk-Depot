@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::process::{self, ChildStdout, Command, Stdio};
 use std::time::SystemTime;
 
-use identity::Identity;
+use identity::{Identity, Members};
 
 use super::tool::{MAX_MEMBER_BYTES, require_archive};
 use super::{Engine, Tool, checked, docker, platform};
@@ -114,7 +114,7 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
                 .arg(&path)
                 .arg(&identity.tag),
         )?;
-        let config = verify_archive(&identity, &path, tool)?;
+        let config = verify_archive(&identity, &path, &input, tool)?;
         Ok((id, config))
     })?;
     Ok(Archive {
@@ -130,23 +130,36 @@ fn inspect(engine: Engine, identity: &Identity, id: &str) -> CheckResult {
     identity.check_image(&json, platform()?, id)
 }
 
-fn verify_archive(identity: &Identity, path: &Path, tool: &Tool) -> CheckResult<String> {
+fn verify_archive(
+    identity: &Identity,
+    path: &Path,
+    input: &Path,
+    tool: &Tool,
+) -> CheckResult<String> {
     require_archive(path)?;
-    let manifest = read_member(path, "manifest.json")?;
-    let member = identity.config_member(str::from_utf8(&manifest)?)?;
-    let config = read_member(path, &member)?;
+    let manifest = read_member(path, Members::MANIFEST)?;
+    let members = identity.members(str::from_utf8(&manifest)?)?;
+    let listing = with_tar_output(
+        path,
+        &["--list", "--ignore-zeros"],
+        &members.names(),
+        bounded_member,
+    )?;
+    members.check_listing(str::from_utf8(&listing)?)?;
+    let config = read_member(path, &members.config)?;
     let digest = tool.hash_bytes(&config)?;
-    if digest != identity::config_digest(&member)? {
+    if digest != identity::config_digest(&members.config)? {
         return Err("saved image configuration digest mismatch".into());
     }
     identity.check_config(&config, platform()?)?;
+    seed::compare_member(path, &members.layer, File::open(input)?)?;
     Ok(digest)
 }
 
 fn read_member(path: &Path, member: &str) -> CheckResult<Vec<u8>> {
     with_tar_output(
         path,
-        &["--extract", "--to-stdout"],
+        &["--extract", "--to-stdout", "--ignore-zeros"],
         &[member],
         bounded_member,
     )

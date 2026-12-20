@@ -29,9 +29,17 @@ pub(super) fn verify(path: &Path, role: Role) -> CheckResult {
         bounded_member,
     )?;
     require_listing(str::from_utf8(&listing)?, name, payload_len)?;
-    with_tar_output(path, &["--extract", "--to-stdout"], &[name], |payload| {
-        matches_binary(BufReader::new(binary), BufReader::new(payload))
-    })
+    compare_member(path, name, binary)
+}
+
+/// Checks an executable or its containing filesystem without extracting to disk.
+pub(super) fn compare_member(path: &Path, name: &str, expected: File) -> CheckResult {
+    with_tar_output(
+        path,
+        &["--extract", "--to-stdout", "--ignore-zeros"],
+        &[name],
+        |payload| matches_binary(BufReader::new(expected), BufReader::new(payload)),
+    )
 }
 
 fn check_end(mut archive: impl Read + Seek, payload_len: u64) -> CheckResult {
@@ -84,7 +92,7 @@ fn matches_binary(mut expected: impl BufRead, mut observed: impl BufRead) -> Che
             return Ok(());
         }
         if count == 0 || left.get(..count) != right.get(..count) {
-            return Err("seed payload differs from the native build".into());
+            return Err("archive member differs from the verified input".into());
         }
         expected.consume(count);
         observed.consume(count);

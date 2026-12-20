@@ -52,12 +52,36 @@ signature or key goes to a registry, workflow artefact or other host.
    digest](https://github.com/opencontainers/image-spec/blob/v1.1.1/config.md).
    The uncompressed layer digest must match the input tar.
 3. [Save](https://docs.docker.com/reference/cli/docker/image/save/) each
-   named image. Inspect the single manifest entry, tag and configuration
-   path. Read only the manifest and the validated configuration member to
-   stdout with the existing runner tar. Stop reading each at the first byte
-   beyond 64 KiB. Recompute the configuration hash and
-   check the [startup settings](../crates/xtask/src/offline/images/identity.rs).
-   Remove only the new local tag and verify its absence before loading.
+   named image. Verify its [saved layer](#saved-layer-verification) before
+   signing the pair. Remove only the new local tag and verify its absence
+   before loading.
+
+### Saved layer verification
+
+Corrected 2026-12-20. The original check required a non-empty layer name
+and matched the configuration's layer digest against the input tar. It
+accepted the configuration path in place of the layer in `manifest.json`.
+The [regression cases](../crates/xtask/src/offline/images/tests.rs) reproduce
+the substitution and check distinct digests, the exact layer name and one
+occurrence of each selected member.
+
+1. For the [Docker 28.0.4 exporter](https://github.com/moby/moby/blob/v28.0.4/image/tarexport/save.go)
+   checked on 20 December 2026, derive the expected uncompressed layer path
+   from the local seed digest. Require the exact tag and that single path in
+   the sole manifest entry. Validate the configuration path separately.
+2. Use [GNU tar on the runner](https://manpages.ubuntu.com/manpages/noble/en/man1/tar.1.html)
+   to list the selected manifest, configuration and layer. Read past zero
+   blocks. Require each selected name once. Limit the list and each metadata
+   document to 64 KiB. Recompute the configuration hash and check the
+   [startup settings](../crates/xtask/src/offline/images/identity.rs).
+3. [Stream the layer](../crates/xtask/src/offline/images/seed.rs) through
+   standard output and compare the entire byte stream with the original
+   seed, including padding and end blocks. Reject a mismatch, a short or
+   long stream or a failing tar command. Extract no member to the host.
+
+Only locally generated trial images enter this check. Other exporter layouts,
+compressed layers and validation of every entry in an external distribution
+archive remain outside this trial.
 
 ## Signing and verification
 

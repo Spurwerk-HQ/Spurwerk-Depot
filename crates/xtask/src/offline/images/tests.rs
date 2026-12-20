@@ -9,13 +9,14 @@ use super::identity::Identity;
 use super::{Engine, Role, run};
 
 const CONFIG: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+const LAYER: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdee";
 const TAG: &str = "localhost/depot-i0:trial";
 
 fn sample() -> Identity {
     Identity {
         tag: TAG.to_owned(),
         role: Role::Gallery,
-        layer: format!("sha256:{CONFIG}"),
+        layer: format!("sha256:{LAYER}"),
     }
 }
 
@@ -25,12 +26,12 @@ fn accepts_only_a_single_saved_image_and_a_local_config_member() {
     let mut entry = json!({
         "RepoTags": [TAG],
         "Config": format!("blobs/sha256/{CONFIG}"),
-        "Layers": ["layer.tar"]
+        "Layers": [format!("blobs/sha256/{LAYER}")]
     });
     let encoded = |item: &serde_json::Value| json!([item]).to_string();
     for path in [format!("{CONFIG}.json"), format!("blobs/sha256/{CONFIG}")] {
         entry["Config"] = json!(path);
-        assert_eq!(identity.config_member(&encoded(&entry)).unwrap(), path);
+        assert_eq!(identity.members(&encoded(&entry)).unwrap().config, path);
     }
     for path in [
         "../config.json",
@@ -40,7 +41,7 @@ fn accepts_only_a_single_saved_image_and_a_local_config_member() {
     ] {
         let mut bad = entry.clone();
         bad["Config"] = json!(path);
-        assert!(identity.config_member(&encoded(&bad)).is_err(), "{path}");
+        assert!(identity.members(&encoded(&bad)).is_err(), "{path}");
     }
     for (field, invalid) in [
         ("RepoTags", json!(["different"])),
@@ -50,10 +51,65 @@ fn accepts_only_a_single_saved_image_and_a_local_config_member() {
     ] {
         let mut bad = entry.clone();
         bad[field] = invalid;
-        assert!(identity.config_member(&encoded(&bad)).is_err(), "{field}");
+        assert!(identity.members(&encoded(&bad)).is_err(), "{field}");
     }
     for invalid in [json!([]), json!([entry, entry])] {
-        assert!(identity.config_member(&invalid.to_string()).is_err());
+        assert!(identity.members(&invalid.to_string()).is_err());
+    }
+}
+
+#[test]
+fn refuses_saved_layers_that_do_not_name_the_imported_filesystem() {
+    let identity = sample();
+    let mut entry = json!([{
+        "RepoTags": [TAG],
+        "Config": format!("blobs/sha256/{CONFIG}"),
+        "Layers": [format!("blobs/sha256/{LAYER}")]
+    }]);
+    identity.members(&entry.to_string()).unwrap();
+    for member in [
+        format!("blobs/sha256/{CONFIG}"),
+        format!("blobs/sha512/{LAYER}"),
+        format!("../blobs/sha256/{LAYER}"),
+        format!("blobs/sha256/{LAYER}/extra"),
+        format!("blobs/sha256/{}", LAYER.to_uppercase()),
+        "blobs/sha256/short".to_owned(),
+        "layer.tar".to_owned(),
+    ] {
+        entry[0]["Layers"][0] = json!(member);
+        assert!(identity.members(&entry.to_string()).is_err(), "{member}");
+    }
+}
+
+#[test]
+fn rejects_one_blob_claimed_as_both_configuration_and_filesystem() {
+    let identity = sample();
+    let member = format!("blobs/sha256/{LAYER}");
+    let document = json!([{
+        "RepoTags": [TAG],
+        "Config": member,
+        "Layers": [member]
+    }]);
+    assert!(identity.members(&document.to_string()).is_err());
+}
+
+#[test]
+fn requires_each_selected_member_exactly_once_before_installation() {
+    let members = super::identity::Members {
+        config: format!("blobs/sha256/{CONFIG}"),
+        layer: format!("blobs/sha256/{LAYER}"),
+    };
+    let expected = format!("{}\nmanifest.json\n{}\n", members.layer, members.config);
+    members.check_listing(&expected).unwrap();
+    for name in members.names() {
+        let line = format!("{name}\n");
+        assert!(members.check_listing(&expected.replace(&line, "")).is_err());
+        assert!(members.check_listing(&format!("{expected}{line}")).is_err());
+        assert!(
+            members
+                .check_listing(&expected.replace(name, "other"))
+                .is_err()
+        );
     }
 }
 
