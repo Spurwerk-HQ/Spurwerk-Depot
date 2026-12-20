@@ -9,8 +9,9 @@
 
 On 20 December 2026 @greluc approved preparing an isolated page for a personal test
 of the printed H0-017 fixture. Only the owner may operate a physical camera. Agent
-tests use synthetic canvas streams, no physical camera and no listening port. No
-deployment, publication, inventory lookup, authentication, booking or product approval.
+browser tests use synthetic streams with the physical camera blocked. The
+[temporary private listener](#private-https-trial) has its own narrow approval.
+No production deployment, public site, lookup, authentication or booking.
 
 1. Follow the [build instructions](../crates/label-check/browser/README.md).
    Inspect the generated assets and compare their hashes before use. Keep the seven
@@ -38,6 +39,42 @@ deployment, publication, inventory lookup, authentication, booking or product ap
    browser, device, paper size, light, result and shutdown behaviour without images.
    Revoke the permission after the trial. A phone camera application's recognition
    of a QR symbol does not prove either in-page result.
+
+## Private HTTPS trial
+
+On 20 December 2026 the owner authorised one two-hour WLAN test on a Windows
+x86-64 PC and requested a Node.js upgrade before starting it. The [official
+26.15.1 LTS release](https://nodejs.org/en/blog/release/v26.15.1) and the WinGet
+LTS listing agreed on the x64 MSI SHA-256
+`23756b66f3818ec4a8eeb205eb7088c9559b126444cb1f63351bbe9dce78ff82`.
+Both the installer and installed executable had valid OpenJS Foundation
+signatures. The test used the updated runtime with OpenSSL 3.5.10. The older
+runtime exception was unused for this test.
+
+- Bind only the agreed private IPv4 address and TCP port 8443. Restrict
+  requests to that local /24. No public forwarding or changes to the host
+  firewall or certificate store. Any permitted client on that network can
+  request these synthetic pages. Never put personal data on the test site.
+- Serve only the [seven reviewed files](#build-and-independent-review) from
+  memory via TLS 1.3. Accept GET and HEAD for exact paths. No directory
+  listing, uploads, query strings, cookies, access logs or remote assets.
+  Keep the private keys in memory. Dispose of the issuing key after creating
+  one server certificate for the agreed address. End the listener after
+  two hours. Any further run needs separate approval.
+- Transfer only the public test CA certificate from the PC using a trusted
+  method. Check its SHA-256 against the value supplied directly to the owner.
+  Temporary trust affects the device beyond this site. Never bypass a
+  certificate warning. Open the full HTTPS address ending in
+  `/de-DE-box.html` in Chrome. Use the existing A4 test print, or follow
+  the [62 mm roll procedure](i0-labels.md#continuous-62-mm-roll).
+  Revoke camera access and [remove only this test certificate](https://support.google.com/pixelphone/answer/2844832?hl=en)
+  after testing. No trust change on another device is automated.
+
+A client on the same PC validated the certificate chain and address using a
+process-local trust anchor, fetched all seven files with matching hashes,
+checked the permission and framing headers, and saw refusal of the root path,
+an unknown page and a query. This leaves WLAN reachability from the phone,
+camera behaviour and optical results to the owner.
 
 ## Capture boundary
 

@@ -128,6 +128,14 @@ fallback. Keep a failed job red even when upload succeeds. The owner checks the
 failed run privately and triages it under [Spurwerk ADR-0018](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/adr/0018-fuzzing-with-cargo-fuzz-on-stable.md).
 Commit a safe minimised regression with each fix.
 
+## Hosted follow-up
+
+On 20 December 2026 the [PR run at e1e5bc4](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50680192885/job/156383770551)
+retrieved the public recipient before checkout. It rejected both fingerprint
+substitutions, encrypted the synthetic report and completed 57 executions
+in 62 seconds. This single sample does not establish a speed increase.
+No PR report or corpus was uploaded.
+
 ## Public recipient and native tools
 
 On 20 December 2026 the owner approved BUILD-01 and BUILD-02 exceptions only
