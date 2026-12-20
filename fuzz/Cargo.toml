@@ -28,6 +28,11 @@ test = false
 doc = false
 bench = false
 
+[profile.dev.package.anyd]
+opt-level = 2
+debug-assertions = true
+overflow-checks = true
+
 [lints]
 workspace = true
 

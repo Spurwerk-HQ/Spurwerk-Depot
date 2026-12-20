@@ -58,6 +58,9 @@ cargo fuzz run --dev --sanitizer none label_frame <copy-of-seed-directory> -- -m
 The [runner](https://github.com/rust-fuzz/cargo-fuzz/blob/984c861c8dfea28055254c5f1d2659ab2cd63f76/src/project.rs)
 defaults to a release build with AddressSanitizer. It uses the selected
 compiler without switching to nightly. `--dev` keeps the development profile.
+Only the pure Rust decoder `anyd` uses optimisation level 2 here. Keep debug
+assertions and overflow checks active. Preserve the five-second timeout
+even if a run times out.
 `--sanitizer none` retains coverage instrumentation without requesting the
 nightly sanitiser flags. Leave `--build-std`, `--careful`, bootstrap overrides
 and custom libFuzzer paths unset.

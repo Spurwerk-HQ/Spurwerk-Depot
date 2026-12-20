@@ -79,6 +79,21 @@ The upload, cache save and lookup steps were skipped. The [historical prefix](i0
 needed separate review in the full-history scan.
 The trial authorises no real inventory data, hardware, camera or deployed scanner.
 
+## Scanner throughput
+
+On 20 December 2026 the [PR run at d7cbfd0](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50678593956/job/156378796971)
+reported a timeout for one frame. Its private input was discarded with the runner.
+The earlier trials completed only 40–61 executions in about a minute. Their
+aggregate counts cannot distinguish a slow input from host scheduling delays.
+
+Use a [development profile override](https://doc.rust-lang.org/cargo/reference/profiles.html#overrides)
+for `anyd` in the [fuzz workspace](../fuzz/Cargo.toml) only. Apply optimisation
+level 2 with explicit debug assertions and checked arithmetic. The tool, harness,
+native test library, browser and product profiles are unchanged. Keep the same
+720 × 288 pixels, up to 16 patches, 512 MiB and five seconds per input. Record the
+next hosted count including startup. A new successful run measures throughput.
+It cannot reproduce the discarded input or rule out a slow frame.
+
 ## Scheduled checks and confidentiality
 
 On 20 December 2026 the owner approved the [dedicated workflow](../.github/workflows/label-inputs.yml).
