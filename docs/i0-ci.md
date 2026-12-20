@@ -36,11 +36,19 @@ label. [rustup](https://rust-lang.github.io/rustup/overrides.html) installs the
 
 ## Scanner compiler inventory
 
-On 20 December 2026 the x86-64 check added a read-only inventory of GCC, G++,
-the C and C++ development and runtime packages and binutils. The Debian package
-query runs before the workspace check. Record the observed versions before
-authorising a native label test. A package listing alone grants no permission
-to compile a native dependency.
+The [20 December inventory](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50672298867/job/156358896522)
+identified the following packages. On that date @greluc approved these versions on
+Depot's `ubuntu-24.04` amd64 runner for the [isolated label check](i0-label-input.md)
+only. This I0 exception to Spurwerk's 26.04 runner ends on any version or scope change
+or at the end of I0. Check the package, version, architecture and installed state
+before compiling. The ordinary workspace never builds the native label target.
+
+| Ubuntu packages | Approved version |
+|---|---|
+| gcc-13-x86-64-linux-gnu, g++-13-x86-64-linux-gnu, libstdc++-13-dev | `13.3.0-6ubuntu2~24.04.1` |
+| libgcc-s1, libstdc++6 | `14.2.0-4ubuntu2~24.04.1` |
+| binutils-x86-64-linux-gnu | `2.42-4ubuntu2.11` |
+| libc6, libc6-dev | `2.39-0ubuntu8.12` |
 
 ## Native Linux arm64
 

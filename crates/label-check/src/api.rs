@@ -9,6 +9,7 @@ use anyd::Symbology;
 
 pub use crate::frame::{FRAME_HEIGHT, FRAME_WIDTH, read_frame};
 pub use crate::interaction::{Capture, Decision, IDENTIFIER, NUMBER, Reading, Visibility, submit};
+pub use crate::pattern::Fixture;
 use crate::pattern::Pattern;
 use crate::print;
 

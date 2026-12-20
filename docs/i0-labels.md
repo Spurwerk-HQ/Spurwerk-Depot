@@ -147,8 +147,8 @@ delivery of the sheets. The [binding trial](i0-bindings.md#browser-results)
 covers synthetic browser readback. Roll stock, a physical keyboard reader,
 phone scans in Depot through both HTTPS paths and focus after a physical camera
 interruption still need evidence. The [phone trial](i0-phone.md) approved on 20 December 2026
-is limited to the owner's H0-017 test. Keep automated tests synthetic. Before
-physical use, bound resource use, fuzz the input path and complete independent
+is limited to the owner's H0-017 test. Keep automated tests synthetic. The [synthetic frame target](i0-label-input.md) checks both printed symbols.
+Before physical use, bound resource use, fuzz the input path and complete independent
 review under the [development rules](development.md).
 
 ### Camera-free box lookup

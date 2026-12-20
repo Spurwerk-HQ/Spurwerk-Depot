@@ -212,6 +212,15 @@ Compare the same lock digests in the version review and before enabling either
 native driver in CI. The repeat local run passed all 293 registry pins across
 eight locks, the workflow tools and image checks on 20 December.
 
+## Scanner inputs
+
+The [label workspace](../fuzz/README.md) adds 13 registry entries and two
+local packages in a ninth lock. Compare its SHA-256, registry entries and
+the cargo-fuzz CLI archive and version. Keep the tool's frozen internal
+installation graph separate from the target. On 20 December all 13 scanner
+pins and the CLI matched. The expanded run checked 306 registry entries and
+flagged Tokio 1.55.0 in both PostgreSQL test projects.
+
 ## Outstanding evidence
 
 Confirm scheduled and manual execution after the workflow reaches main. Keep the checks

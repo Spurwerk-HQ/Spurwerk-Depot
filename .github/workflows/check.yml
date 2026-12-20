@@ -140,19 +140,85 @@ jobs:
         name: Install the project toolchain
         run: rustup toolchain install --no-self-update
 
-      - name: Record the native scanner test toolchain
-        run: |
-          $packages = @(
-            'gcc-13-x86-64-linux-gnu', 'g++-13-x86-64-linux-gnu',
-            'libstdc++-13-dev', 'libstdc++6', 'libgcc-s1',
-            'binutils-x86-64-linux-gnu', 'libc6', 'libc6-dev'
-          )
-          $records = dpkg-query --show '--showformat=${Package} ${Version} ${Architecture} ${Status}\n' @packages
-          if ($LASTEXITCODE -or $records.Count -ne $packages.Count) { throw 'Incomplete scanner compiler inventory.' }
-          $records
-
       - name: Check the workspace
         run: cargo xtask check
+
+      - name: Check label frames
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 10
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expected = @{
+            'gcc-13-x86-64-linux-gnu' = '13.3.0-6ubuntu2~24.04.1'
+            'g++-13-x86-64-linux-gnu' = '13.3.0-6ubuntu2~24.04.1'
+            'libstdc++-13-dev' = '13.3.0-6ubuntu2~24.04.1'
+            'libstdc++6' = '14.2.0-4ubuntu2~24.04.1'
+            'libgcc-s1' = '14.2.0-4ubuntu2~24.04.1'
+            'binutils-x86-64-linux-gnu' = '2.42-4ubuntu2.11'
+            'libc6' = '2.39-0ubuntu8.12'
+            'libc6-dev' = '2.39-0ubuntu8.12'
+          }
+          foreach ($package in $expected.Keys) {
+            $actual = dpkg-query --show '--showformat=${Package} ${Version} ${Architecture} ${Status}' $package
+            if ($LASTEXITCODE -or $actual -cne "$package $($expected[$package]) amd64 install ok installed") {
+              throw "Review the installed scanner compiler package $package."
+            }
+          }
+          $manifest = 'fuzz/Cargo.toml'
+          $scratch = Join-Path $env:RUNNER_TEMP 'label-check'
+          $null = New-Item -ItemType Directory -Path $scratch
+          $env:CARGO_TARGET_DIR = Join-Path $scratch 'target'
+          if ($env:RUSTC_BOOTSTRAP -or $env:CUSTOM_LIBFUZZER_PATH -or $env:RUSTFLAGS -or $env:CARGO_ENCODED_RUSTFLAGS) {
+            throw 'Unexpected compiler or runtime override.'
+          }
+          $env:CXX_x86_64_unknown_linux_gnu = '/usr/bin/x86_64-linux-gnu-g++-13'
+          $env:CC_x86_64_unknown_linux_gnu = '/usr/bin/x86_64-linux-gnu-gcc-13'
+          $env:AR_x86_64_unknown_linux_gnu = '/usr/bin/x86_64-linux-gnu-ar'
+          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER = $env:CC_x86_64_unknown_linux_gnu
+          function Assert-LabelLock {
+            $digest = (Get-FileHash -LiteralPath 'fuzz/Cargo.lock' -Algorithm SHA256).Hash
+            if ($digest -cne '39ADF3B4D7E6F12D41811C4B4B865FD10E9F3321CCF15CF12488F404D2CDD43D') {
+              throw 'Review the label input dependencies.'
+            }
+          }
+          Assert-LabelLock
+          cargo fetch --locked --manifest-path $manifest
+          if ($LASTEXITCODE) { throw 'Label dependencies unavailable.' }
+          Assert-LabelLock
+          $archive = Join-Path $scratch 'cargo-fuzz.crate'
+          Invoke-WebRequest 'https://static.crates.io/crates/cargo-fuzz/cargo-fuzz-0.13.2.crate' -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne '5acfd01930e49823e58c30dd8012d3338a620377d7c7d4cc140ca4b2169400e2') {
+            throw 'Unexpected tool archive.'
+          }
+          tar -xzf $archive -C $scratch
+          if ($LASTEXITCODE) { throw 'Cannot unpack the checked tool.' }
+          $source = Join-Path $scratch 'cargo-fuzz-0.13.2'
+          if ((Get-FileHash -LiteralPath "$source/Cargo.lock").Hash -ne 'f64e1eceaceb7be6365539911f45d73bfe7b3afc8370281cca943a8a28b395b3') {
+            throw 'Unexpected installation lock.'
+          }
+          cargo install --locked --debug --path $source --root $scratch
+          if ($LASTEXITCODE) { throw 'Cannot build the pinned debug tool.' }
+          $env:PATH = "$scratch/bin" + [IO.Path]::PathSeparator + $env:PATH
+          if ((Get-Command cargo-fuzz -CommandType Application | Select-Object -First 1).Source -cne "$scratch/bin/cargo-fuzz") {
+            throw 'Unexpected label tool path.'
+          }
+          $env:CARGO_NET_OFFLINE = 'true'
+          cargo clippy --locked --offline --manifest-path $manifest --bin label_frame -- -D warnings
+          if ($LASTEXITCODE) { throw 'Label target lint failed.' }
+          function Invoke-LabelCheck([string[]]$Arguments) {
+            Assert-LabelLock
+            try {
+              cargo fuzz @Arguments
+              if ($LASTEXITCODE) { throw 'Label check failed.' }
+            } finally {
+              Assert-LabelLock
+            }
+          }
+          $corpus = Join-Path $scratch 'corpus'
+          Copy-Item -LiteralPath 'fuzz/corpus/label_frame' -Destination $corpus -Recurse
+          $options = @('--dev', '--sanitizer', 'none', '--target-dir', $env:CARGO_TARGET_DIR)
+          Invoke-LabelCheck (@('build') + $options)
+          Invoke-LabelCheck (@('run') + $options + @('label_frame', $corpus, '--', '-max_len=81', '-timeout=5', '-rss_limit_mb=512', '-max_total_time=60'))
 
       - name: Check the minimum Rust version separately when it differs
         run: |

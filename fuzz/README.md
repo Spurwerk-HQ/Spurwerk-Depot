@@ -1,0 +1,70 @@
+# Fuzzing the Depot label reader
+
+The [label_frame target](fuzz_targets/label_frame.rs) exercises
+[`read_frame`](../crates/label-check/src/frame.rs) for the
+[synthetic H0-017 label](../docs/i0-labels.md). Its [manifest](Cargo.toml),
+[lock file](Cargo.lock) and [dependency policy](deny.toml) belong to this
+workspace alone. Only `libfuzzer-sys` 0.4.13 has an NCSA exception.
+
+## Inputs and checks
+
+Each input describes one 720 × 288 greyscale frame. The first byte selects a
+centred QR symbol (odd) or Code 128 (even). Empty input selects QR. Depot
+renders both templates from its fixed fixture. The four seeds select the
+[QR](corpus/label_frame/qr) and [Code 128](corpus/label_frame/code128) originals
+and one [QR](corpus/label_frame/qr-patch) and [Code 128](corpus/label_frame/code128-patch)
+variant with a grey patch.
+
+Each complete group of five more bytes paints one rectangle. The first two
+scale its left and top edges across the frame. The next two give width and
+height in pixels minus one. The final byte sets the grey level. Clip at the
+right and bottom edges and apply at most sixteen rectangles in order. One
+selector and sixteen groups use 81 bytes.
+
+An original must return its own symbol and the exact trial identifier. A
+modified frame may also be unreadable. Any other result fails the trial.
+The target performs no lookup, file access or camera capture. Keep real
+images, identifiers and other tools’ data out of the corpus.
+
+## Running in CI
+
+Use **Check label frames** in [Check Depot](../.github/workflows/check.yml)
+on the approved Linux x86-64 runner. Follow the [I0 toolchain limits](../docs/adr/0004-i0-toolchain.md)
+and [fuzzing rules](../docs/development.md#per-change). Native builds and
+runs are confined to CI. From the repository root, prepare the disposable
+runner with the pinned stable toolchain and the reviewed C++ tools. Verify the
+CLI archive and installation lock against the [register](../docs/i0-label-input.md).
+Use only the freshly built tool from the scratch directory.
+
+```text
+cargo install --locked --debug --path <verified-cargo-fuzz-0.13.2> --root <scratch>
+cargo fetch --locked --manifest-path fuzz/Cargo.toml
+cargo deny --locked --manifest-path fuzz/Cargo.toml --config fuzz/deny.toml check
+```
+
+Record the SHA-256 of the committed `fuzz/Cargo.lock`. Set
+`CARGO_NET_OFFLINE=true` before invoking cargo-fuzz. Check the file against
+the recorded digest immediately before and after **each** command below,
+including on failure. Stop on any non-zero exit, missing file or mismatch.
+Only the internal Cargo calls of this pinned cargo-fuzz have an exception
+to the explicit `--locked` flag. They have no option to forward it.
+
+```text
+cargo fuzz build --dev --sanitizer none
+cargo fuzz run --dev --sanitizer none label_frame <copy-of-seed-directory> -- -max_len=81 -timeout=5 -rss_limit_mb=512 -max_total_time=60
+```
+
+The [runner](https://github.com/rust-fuzz/cargo-fuzz/blob/984c861c8dfea28055254c5f1d2659ab2cd63f76/src/project.rs)
+defaults to a release build with AddressSanitizer. It uses the selected
+compiler without switching to nightly. `--dev` keeps the development profile.
+`--sanitizer none` retains coverage instrumentation without requesting the
+nightly sanitiser flags. Leave `--build-std`, `--careful`, bootstrap overrides
+and custom libFuzzer paths unset.
+
+The [libFuzzer options](https://llvm.org/docs/LibFuzzer.html#options) bound
+each input to five seconds and set a 512 MiB resident memory limit. Use
+60 seconds for the affected pull request target. A daily run requires
+3,600 seconds and the protected corpus, output and crash handling of
+[ADR-0018](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/adr/0018-fuzzing-with-cargo-fuzz-on-stable.md).
+Keep generated inputs and crash artefacts out of version control. Add a
+safe, minimised regression to the label tests when fixing a failure.

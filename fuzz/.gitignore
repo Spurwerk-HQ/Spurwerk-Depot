@@ -1,0 +1,8 @@
+/target/
+/artifacts/
+/coverage/
+/corpus/label_frame/*
+!/corpus/label_frame/qr
+!/corpus/label_frame/code128
+!/corpus/label_frame/qr-patch
+!/corpus/label_frame/code128-patch

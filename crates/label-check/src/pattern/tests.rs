@@ -6,7 +6,7 @@
 use anyd::Symbology;
 
 use super::Pattern;
-use crate::api::{Capture, Decision, FRAME_HEIGHT, FRAME_WIDTH, Visibility};
+use crate::api::{Capture, Decision, FRAME_HEIGHT, FRAME_WIDTH, Fixture, Visibility};
 
 #[test]
 fn qr_has_four_clear_modules_on_each_side() {
@@ -55,16 +55,20 @@ fn ink_may_not_wrap_into_the_next_row() {
     assert!(matches!(code.pixels(), Err(super::Error::Bounds)));
 }
 
-fn padded_frame(pattern: &Pattern) -> Vec<u8> {
-    let mut buffer = vec![255; FRAME_WIDTH * FRAME_HEIGHT];
-    let pixels = pattern.pixels().unwrap();
-    let x = (FRAME_WIDTH - pattern.width) / 2;
-    let y = (FRAME_HEIGHT - pattern.height) / 2;
-    for (row, ink) in pixels.chunks_exact(pattern.width).enumerate() {
-        let start = (y + row) * FRAME_WIDTH + x;
-        buffer[start..start + ink.len()].copy_from_slice(ink);
+#[test]
+fn the_two_fuzz_seeds_are_centred_copies_of_the_printed_symbols() {
+    for (fixture, expected) in [
+        (Fixture::Qr, Symbology::QrCode),
+        (Fixture::Code128, Symbology::Code128),
+    ] {
+        let frame = fixture.frame().unwrap();
+        assert_eq!(frame.len(), FRAME_WIDTH * FRAME_HEIGHT);
+        assert!(frame[..FRAME_WIDTH].iter().all(|pixel| *pixel == 255));
+        assert_eq!(
+            crate::frame::identify(&frame, FRAME_WIDTH, FRAME_HEIGHT).unwrap(),
+            Some(expected)
+        );
     }
-    buffer
 }
 
 #[test]
@@ -74,8 +78,8 @@ fn the_reader_can_wait_for_a_clear_frame_before_ending_capture() {
         crate::api::read_frame(&blank),
         Ok(crate::api::Reading::Unreadable)
     ));
-    for pattern in [Pattern::qr().unwrap(), Pattern::code128().unwrap()] {
-        let reading = crate::api::read_frame(&padded_frame(&pattern)).unwrap();
+    for fixture in [Fixture::Qr, Fixture::Code128] {
+        let reading = crate::api::read_frame(&fixture.frame().unwrap()).unwrap();
         let decision = Capture::started(|| {}).complete(reading, || Visibility::Permitted);
         assert_eq!(decision, Decision::Review("H0-017"));
     }
@@ -83,8 +87,8 @@ fn the_reader_can_wait_for_a_clear_frame_before_ending_capture() {
 
 #[test]
 fn either_video_symbol_stops_before_new_access_check() {
-    for pattern in [Pattern::qr().unwrap(), Pattern::code128().unwrap()] {
-        let frame = padded_frame(&pattern);
+    for fixture in [Fixture::Qr, Fixture::Code128] {
+        let frame = fixture.frame().unwrap();
         for (access, expected) in [
             (Visibility::Permitted, Decision::Review("H0-017")),
             (Visibility::Denied, Decision::Unavailable),

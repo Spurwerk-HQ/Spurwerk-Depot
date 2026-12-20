@@ -12,7 +12,7 @@ use anyd::Symbology;
 use barcoders::sym::code128::Code128;
 use qrcode::{Color, EcLevel, QrCode, Version};
 
-use crate::api::Error;
+use crate::api::{Error, FRAME_HEIGHT, FRAME_WIDTH};
 use crate::interaction::IDENTIFIER;
 
 const TENTHS_PER_MM: usize = 10;
@@ -21,6 +21,45 @@ const BAR_MODULE: usize = 4;
 const QR_MARGIN: usize = 4;
 const BAR_MARGIN: usize = 10;
 const BAR_HEIGHT: usize = 160;
+
+/// Synthetic symbol printed on the only box in the scanner trial.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Fixture {
+    /// Square QR symbol with quiet zone.
+    Qr,
+    /// Linear Code 128 symbol with both quiet zones.
+    Code128,
+}
+
+impl Fixture {
+    /// Centres the original print raster in a white scanner frame.
+    ///
+    /// # Errors
+    /// Returns an encoding error or rejects a raster that would not fit.
+    pub fn frame(self) -> Result<Vec<u8>, Error> {
+        let pattern = match self {
+            Self::Qr => Pattern::qr()?,
+            Self::Code128 => Pattern::code128()?,
+        };
+        let left = FRAME_WIDTH
+            .checked_sub(pattern.width)
+            .ok_or(Error::Bounds)?
+            / 2;
+        let top = FRAME_HEIGHT
+            .checked_sub(pattern.height)
+            .ok_or(Error::Bounds)?
+            / 2;
+        let mut frame = vec![255; FRAME_WIDTH * FRAME_HEIGHT];
+        let rows = frame.as_chunks_mut::<FRAME_WIDTH>().0.iter_mut().skip(top);
+        let pixels = pattern.pixels()?;
+        for (row, ink) in rows.zip(pixels.chunks_exact(pattern.width)) {
+            row.get_mut(left..left + pattern.width)
+                .ok_or(Error::Bounds)?
+                .copy_from_slice(ink);
+        }
+        Ok(frame)
+    }
+}
 
 struct Rectangle {
     x: usize,

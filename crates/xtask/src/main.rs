@@ -78,10 +78,20 @@ fn check(root: &Path) -> CheckResult {
         verify_workspace(manifest)?;
         verify_isolated_dependencies(manifest, config)?;
     }
+    verify_label_target()?;
     for package in graph.portable_packages() {
         run(cargo().args(["build", "--locked", "--target", WASM_TARGET, "-p", package]))?;
     }
     run(cargo().args(["deny", "--locked", "check"]))
+}
+
+fn verify_label_target() -> CheckResult {
+    let path = ["--manifest-path", "fuzz/Cargo.toml"];
+    run(cargo().arg("fmt").args(path).args(["--all", "--check"]))?;
+    run(cargo()
+        .args(["deny", "--locked"])
+        .args(path)
+        .args(["--config", "fuzz/deny.toml", "check"]))
 }
 
 fn verify_applications(graph: &Graph) -> CheckResult {

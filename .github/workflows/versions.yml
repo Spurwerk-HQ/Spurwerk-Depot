@@ -234,6 +234,16 @@ jobs:
             $cameraDigest = 'FA953423454AFD0E69E96A57CD71B58D079106890FEECCF52006548D113ABEF0'
             $cameraPackages = @('spwk-depot-camera-check', 'spwk-depot-label-check')
             Test-LockedPackages $cameraLock $cameraPackages $cameraDigest @{}
+            $fuzzLock = 'fuzz/Cargo.lock'
+            $fuzzDigest = '39ADF3B4D7E6F12D41811C4B4B865FD10E9F3321CCF15CF12488F404D2CDD43D'
+            $fuzzPackages = @('spwk-depot-fuzz', 'spwk-depot-label-check')
+            Test-LockedPackages $fuzzLock $fuzzPackages $fuzzDigest @{}
+            $tool = Get-RegistryVersions 'cargo-fuzz' | Sort-Object { [semver]$_.vers } -Descending | Select-Object -First 1
+            $workflow = Get-Content .github/workflows/check.yml -Raw
+            if (!$tool -or !$workflow.Contains("cargo-fuzz-$($tool.vers).crate") -or
+                !$workflow.Contains($tool.cksum)) {
+              $review.Add('Review the cargo-fuzz archive and its installation lock.')
+            }
             Test-DriverRegistry
             $jpegLock = 'crates/jxl-check/independent/Cargo.lock'
             $jpegDigest = '3DDDBAB9E6A314C5FE6BEDA76B383D9B61662A4CC248265AE828842B951A980D'
