@@ -16,11 +16,31 @@ fn main(language: Language, suffix: &str) -> String {
 }
 
 #[test]
+fn box_entry_only_opens_the_matching_wagons_position_check() {
+    for language in Language::ALL {
+        let tag = language.tag();
+        for (prefix, number) in [("", "H0-003"), ("004-", "H0-004")] {
+            let page = main(language, &format!("{prefix}locate"));
+            assert!(page.contains(number));
+            assert!(page.contains(r#"pattern="H0-017|04270361589204617385""#));
+            assert!(page.contains(r#"for="box""#));
+            assert!(page.contains(r#"aria-describedby="hint""#));
+            assert!(page.contains("required"));
+            assert!(page.contains(&format!(r#"action="{tag}-{prefix}place.html#check""#)));
+            assert!(page.contains(&format!(r#"href="{tag}-{prefix}wagon.html#place""#)));
+            for absent in [" name=", "scan-panel", "placed.html", "move.html", "://"] {
+                assert!(!page.contains(absent), "{absent}");
+            }
+        }
+    }
+}
+
+#[test]
 fn the_wagon_links_to_the_trial_and_only_a_short_position_requires_an_override() {
     for language in Language::ALL {
         let tag = language.tag();
         let wagon = main(language, "wagon");
-        assert!(wagon.contains(&format!(r#"id="place" href="{tag}-place.html#check""#)));
+        assert!(wagon.contains(&format!(r#"id="place" href="{tag}-locate.html#box""#)));
         for suffix in ["place", "place-short", "place-unknown", "place-occupied"] {
             let page = main(language, suffix);
             for item in ["H0-003", "H0-017", "04", "124 mm"] {
@@ -75,6 +95,7 @@ fn the_unmeasured_wagon_keeps_its_number_through_review_and_language_changes() {
         let tag = language.tag();
         for suffix in [
             "wagon",
+            "locate",
             "place",
             "place-short",
             "place-occupied",

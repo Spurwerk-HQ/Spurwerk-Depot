@@ -66,8 +66,9 @@ It shares article 007-B with H0-003. The second wagon has no measurements.
 It appears last in both length orders. Try the 120 mm compartment with
 each wagon. Only H0-003 has a known overlength.
 
-From H0-003 follow **Choose a compartment** for the [placement trial](docs/i0-web-design.md#placement-and-conflict-trial).
-Check the wagon against box H0-017, compartment 04. Try the occupied,
+From either wagon follow **Find a box**. Enter `H0-017` or use the printed
+[trial label](docs/i0-labels.md) with a keyboard reader. Press Enter to
+[check compartment 04](docs/i0-web-design.md#box-lookup-before-placement). Try the occupied,
 unmeasured and short examples. Confirm a placement and undo it or continue
 to a conflicting move.
 

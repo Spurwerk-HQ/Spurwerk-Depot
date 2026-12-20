@@ -50,7 +50,8 @@ impl Message {
     pub(super) const CATEGORY: Self = Self("category");
     pub(super) const UNMEASURED_NOTE: Self = Self("unmeasured-note");
     pub(super) const PLACE_UNMEASURED: Self = Self("place-unmeasured");
-    pub(super) const PLACE_OPEN: Self = Self("place-open");
+    pub(super) const LOCATE_HINT: Self = Self("locate-hint");
+    pub(super) const CHECK_SLOT: Self = Self("check-slot");
     pub(super) const PLACE_TITLE: Self = Self("place-title");
     pub(super) const PLACE_SLOT: Self = Self("place-slot");
     pub(super) const PLACE_USABLE: Self = Self("place-usable");
@@ -200,6 +201,12 @@ impl Catalogue {
         self.format(message, None)
     }
 
+    pub(super) fn with_text(&self, message: Message, value: &str) -> GalleryResult<String> {
+        let mut args = FluentArgs::new();
+        args.set("value", value);
+        self.format(message, Some(&args))
+    }
+
     pub(super) fn with_value(&self, message: Message, value: u32) -> GalleryResult<String> {
         let mut args = FluentArgs::new();
         args.set("value", value);
@@ -224,9 +231,7 @@ impl Catalogue {
             Language::German => ',',
         };
         let decimal = format!("{whole}{separator}{remaining:03}");
-        let mut args = FluentArgs::new();
-        args.set("value", decimal.trim_end_matches('0'));
-        self.format(message, Some(&args))
+        self.with_text(message, decimal.trim_end_matches('0'))
     }
 
     fn format(&self, message: Message, args: Option<&FluentArgs<'_>>) -> GalleryResult<String> {

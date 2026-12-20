@@ -46,6 +46,39 @@ fn start(
     Ok(html)
 }
 
+pub(super) fn locate(route: WagonRoute) -> GalleryResult<String> {
+    let catalogue = Catalogue::load(route.language)?;
+    let mut html = banner::start(route.language, &catalogue, Message::BOX_TITLE, |choice| {
+        Page::Locate(route.localised(choice)).name()
+    })?;
+    writeln!(
+        html,
+        r#"<header class="intro">
+<p class="eyebrow">{} <span class="number">{}</span></p>
+<h1>{}</h1>
+</header>
+<section class="lookup" aria-labelledby="box-label">
+<form method="get" action="{}#check" autocomplete="off">"#,
+        catalogue.text(Message::MOVE_WAGON)?,
+        route.wagon.number(),
+        catalogue.text(Message::BOX_TITLE)?,
+        PositionTrial::Vacant.name(route),
+    )?;
+    crate::boxes::compartment_field(&mut html, &catalogue, SLOT)?;
+    writeln!(
+        html,
+        r#"
+<p class="hint" id="hint">{}</p>
+</form>
+<nav><a href="{}#place">{}</a></nav>
+</section></main></body></html>"#,
+        catalogue.with_text(Message::LOCATE_HINT, BOX_NUMBER)?,
+        Page::Wagon(route).name(),
+        catalogue.text(Message::PLACE_CANCEL)?,
+    )?;
+    Ok(html)
+}
+
 pub(super) fn review(route: WagonRoute, trial: PositionTrial) -> GalleryResult<String> {
     let (space, usable) = match trial {
         PositionTrial::Vacant => (Compartment::Vacant, sample::measured(AVAILABLE_MM)?),

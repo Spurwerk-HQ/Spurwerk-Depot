@@ -65,17 +65,82 @@ const PHONE_POLICY: &str = r#"
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">"#;
 
+#[derive(Clone, Copy)]
+enum Entry<'a> {
+    Empty,
+    Review(&'a str),
+    Invalid(&'a str),
+}
+
+impl<'a> Entry<'a> {
+    fn check(input: Option<&'a str>) -> Self {
+        let Some(value) = input else {
+            return Self::Empty;
+        };
+        if let Decision::Review(number) = api::submit(value.as_bytes(), || Visibility::Permitted) {
+            Self::Review(number)
+        } else {
+            Self::Invalid(value)
+        }
+    }
+}
+
+pub(super) fn compartment_field(
+    page: &mut String,
+    catalogue: &Catalogue,
+    slot: &str,
+) -> GalleryResult<()> {
+    field(
+        page,
+        catalogue,
+        Input::Trial,
+        Entry::Empty,
+        &catalogue.with_text(Message::CHECK_SLOT, slot)?,
+    )
+}
+
+#[derive(Clone, Copy)]
+enum Input {
+    Post,
+    Trial,
+}
+
+fn field(
+    page: &mut String,
+    catalogue: &Catalogue,
+    input: Input,
+    entry: Entry<'_>,
+    submit: &str,
+) -> GalleryResult<()> {
+    let attributes = match input {
+        Input::Post => String::from(r#"name="box""#),
+        Input::Trial => format!(r#"pattern="{}|{}""#, api::NUMBER, api::IDENTIFIER),
+    };
+    let value = match entry {
+        Entry::Empty => String::new(),
+        Entry::Review(number) | Entry::Invalid(number) => escape_html(number),
+    };
+    let feedback = match entry {
+        Entry::Invalid(_) => r#"aria-invalid="true" aria-describedby="hint result""#,
+        Entry::Empty | Entry::Review(_) => r#"aria-describedby="hint""#,
+    };
+    write!(
+        page,
+        r#"<label id="box-label" for="box">{}</label>
+<div class="tools">
+<input id="box" {attributes} type="text" value="{value}" {feedback} required spellcheck="false">
+<button type="submit">{submit}</button>
+</div>"#,
+        catalogue.text(Message::BOX_FIELD)?,
+    )?;
+    Ok(())
+}
+
 fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<String> {
     let catalogue = Catalogue::load(language)?;
     let text = |id| catalogue.text(id);
-    let (head, method, target, attributes, intro) = match mode {
-        Mode::Server => (
-            "",
-            "post",
-            "box",
-            String::from(r#"name="box""#),
-            Message::BOX_INTRO,
-        ),
+    let (head, method, target, input, intro) = match mode {
+        Mode::Server => ("", "post", "box", Input::Post, Message::BOX_INTRO),
         Mode::Phone => (
             if entry.is_some() {
                 REVIEW_POLICY
@@ -84,7 +149,7 @@ fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<
             },
             "get",
             "review",
-            format!(r#"pattern="{}|{}""#, api::NUMBER, api::IDENTIFIER),
+            Input::Trial,
             Message::PHONE_INTRO,
         ),
     };
@@ -95,20 +160,7 @@ fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<
         |choice| format!("{}-box.html", choice.tag()),
         head,
     )?;
-    let found = entry.and_then(|value| {
-        if let Decision::Review(number) = api::submit(value.as_bytes(), || Visibility::Permitted) {
-            Some(number)
-        } else {
-            None
-        }
-    });
-    let field = escape_html(found.or(entry).unwrap_or_default());
-    let invalid = entry.is_some() && found.is_none();
-    let feedback = if invalid {
-        r#"aria-invalid="true" aria-describedby="hint result""#
-    } else {
-        r#"aria-describedby="hint""#
-    };
+    let entry = Entry::check(entry);
     write!(
         page,
         r#"<header class="intro">
@@ -118,22 +170,27 @@ fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<
 </header>
 <section class="lookup" aria-labelledby="box-label">
 <form method="{method}" action="{}-{target}.html#result" autocomplete="off">
-<label id="box-label" for="box">{}</label>
-<div class="tools">
-<input id="box" {attributes} type="text" value="{field}" {feedback} required spellcheck="false">
-<button type="submit">{}</button>
-</div>
-<p class="hint" id="hint">{}</p>
-</form>"#,
+"#,
         text(Message::BOX_AREA)?,
         text(Message::BOX_TITLE)?,
         text(intro)?,
         language.tag(),
-        text(Message::BOX_FIELD)?,
-        text(Message::BOX_SUBMIT)?,
+    )?;
+    field(
+        &mut page,
+        &catalogue,
+        input,
+        entry,
+        &text(Message::BOX_SUBMIT)?,
+    )?;
+    write!(
+        page,
+        r#"
+<p class="hint" id="hint">{}</p>
+</form>"#,
         text(Message::BOX_HINT)?,
     )?;
-    if let Some(number) = found {
+    if let Entry::Review(number) = entry {
         write!(
             page,
             r#"<div class="feedback" id="result" tabindex="-1" role="status">
@@ -143,7 +200,7 @@ fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<
             escape_html(number),
             text(Message::BOX_NOTE)?,
         )?;
-    } else if invalid {
+    } else if matches!(entry, Entry::Invalid(_)) {
         write!(
             page,
             r#"<p class="feedback error" id="result" tabindex="-1" role="status">
@@ -152,7 +209,7 @@ fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<
             text(Message::BOX_ERROR)?,
         )?;
     }
-    if entry.is_none() {
+    if matches!(entry, Entry::Empty) {
         scan_controls(&mut page, &catalogue, mode)?;
     } else if mode == Mode::Phone {
         write!(

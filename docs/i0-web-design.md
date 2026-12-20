@@ -372,12 +372,40 @@ Continue from that box to the [workshop conflict](#conflict-review). Test
 both decisions and cancellation. The rehearsal makes no durable changes,
 sends no print job and connects to no railway or Spurwerk installation.
 
+### Box lookup before placement
+
+From either wagon choose **Find a box**. Focus goes to the box number.
+Enter `H0-017` and activate **Check compartment 04**. Alternatively use
+the [printed payload](i0-labels.md) with a keyboard reader followed by Enter.
+Check the wagon number, box and slot in the review. Stock confirmation
+remains a separate action. Cancel from the lookup or review to return
+to the same wagon with focus on **Find a box**.
+
+The [form](../crates/gallery/src/placement.rs) shares the [box field](../crates/gallery/src/boxes.rs)
+with the scanner trial. The browser checks the complete
+[pattern](https://html.spec.whatwg.org/multipage/input.html#the-pattern-attribute)
+and omits the unnamed input from the [submitted entries](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#constructing-the-entry-list).
+Both references checked on 21 December 2026. The four local lookup pages
+accept only this synthetic example. Anyone can open a static review directly.
+The deployed service must separately check access, resolve the box and
+recheck occupancy before recording any movement.
+
+On 21 December 2026 the two Windows browsers and settings in the
+[two-wagon check](#two-wagons-of-one-article) passed all 24 keyboard paths
+through the lookup, placement and conflict. An empty field, H0-018,
+a missing leading zero and an extra digit each retained the input and
+focus. The short number and simulated reader opened the same review
+with an empty URL query. Across Dark and forced colours each browser
+checked 62 pages, 668 local destinations and 420 label and description
+references. The four phone HTML files remained byte-identical to the
+Android trial. A physical reader remains unverified.
+
 ### Placement and conflict trial
 
 The [interactive gallery](../crates/gallery/src/placement.rs) starts this
 part of T05 with an existing synthetic wagon. Follow **Vehicle list**,
-**H0-003** and **Choose a compartment**. The box is H0-017 and the slot
-is 04. Check the named position and usable length before confirming.
+**H0-003** and the [box lookup](#box-lookup-before-placement) for H0-017,
+compartment 04. Check the named position and usable length before confirming.
 
 | Example | Check with the 124 mm wagon |
 |---|---|

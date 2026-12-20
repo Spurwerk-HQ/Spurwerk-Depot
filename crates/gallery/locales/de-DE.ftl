@@ -115,7 +115,8 @@ result-highest = Nummer absteigend sortieren
 result-shortest = Länge aufsteigend sortieren
 result-longest = Länge absteigend sortieren
 
-place-open = Fach auswählen
+locate-hint = Gib { $value } ein oder scanne das Etikett mit einem Tastaturscanner. Behalte führende Nullen bei. Damit prüfst du nur den Lagerplatz.
+check-slot = Fach { $value } prüfen
 place-title = Lagerplatz prüfen
 place-slot = Fach
 place-usable = Nutzbare Länge

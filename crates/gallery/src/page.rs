@@ -35,7 +35,7 @@ impl WagonRoute {
         let positions = PositionTrial::ALL
             .into_iter()
             .map(move |trial| Page::Placement { route: self, trial });
-        [Page::Wagon(self), Page::Placed(self)]
+        [Page::Wagon(self), Page::Locate(self), Page::Placed(self)]
             .into_iter()
             .chain(positions)
             .chain(movements)
@@ -188,6 +188,7 @@ pub(super) enum Page {
         route: WagonRoute,
         trial: PositionTrial,
     },
+    Locate(WagonRoute),
     Placed(WagonRoute),
     Results {
         language: Language,
@@ -235,6 +236,7 @@ impl Page {
             } => selection.name(language),
             Self::Results { language, sort } => sort.name(language),
             Self::Placement { route, trial } => trial.name(route),
+            Self::Locate(route) => format!("{route}-locate.html"),
             Self::Placed(route) => format!("{route}-placed.html"),
             Self::Wagon(route) => format!("{route}-wagon.html"),
             Self::Movement { route, review } => review.name(route),

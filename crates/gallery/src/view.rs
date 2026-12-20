@@ -14,7 +14,7 @@ use super::GalleryResult;
 use super::catalogue::{self, Catalogue, Language, Message};
 use super::inventory;
 use super::movement;
-use super::page::{Page, PositionTrial, Selection, Sort, WagonRoute};
+use super::page::{Page, Selection, Sort, WagonRoute};
 use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE, Locomotive, Wagon};
 
 pub(super) fn render(route: Page) -> GalleryResult<String> {
@@ -34,6 +34,7 @@ pub(super) fn render(route: Page) -> GalleryResult<String> {
             finish(page, &catalogue)
         }
         Page::Placement { route, trial } => super::placement::review(route, trial),
+        Page::Locate(route) => super::placement::locate(route),
         Page::Placed(route) => super::placement::placed(route),
         Page::Movement { route, review } => movement::render(route, review),
     }
@@ -156,15 +157,15 @@ fn wagon(route: WagonRoute) -> GalleryResult<String> {
         r#"</dl><p class="note">{}</p></section>
 <nav aria-label="{}"><a href="{}#wagon">{}</a>
 <a href="{}#row-{number}">{}</a>
-<a id="place" href="{}#check">{}</a></nav>"#,
+<a id="place" href="{}#box">{}</a></nav>"#,
         text(note)?,
         text(Message::EXAMPLES)?,
         Selection::All(Locomotive::Standard).name(language),
         text(Message::LOCOMOTIVES)?,
         Sort::DEFAULT.name(language),
         text(Message::RESULTS)?,
-        PositionTrial::Vacant.name(route),
-        text(Message::PLACE_OPEN)?,
+        Page::Locate(route).name(),
+        text(Message::BOX_TITLE)?,
     )?;
     finish(page, &catalogue)
 }

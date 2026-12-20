@@ -67,7 +67,7 @@ fn request_names_are_an_exact_closed_set() {
     for page in Page::all() {
         assert_eq!(Page::named(&page.name()), Some(page));
     }
-    assert_eq!(Page::all().count(), 58);
+    assert_eq!(Page::all().count(), 62);
     for other in [
         "../en-GB.html",
         "de-DE.html?",

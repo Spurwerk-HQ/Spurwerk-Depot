@@ -315,8 +315,10 @@ result-shortest = Length, sort shortest first
 # Accessible length button name for descending order.
 result-longest = Length, sort longest first
 
-# Link from the wagon to the storage trial.
-place-open = Choose a compartment
+# Manual lookup for a wagon. $value is the printed short number of the trial box.
+locate-hint = Enter { $value } or scan its label with a keyboard reader. Keep any leading zeroes. This only opens the position check.
+# Submit the box lookup. $value is a compartment number with a leading zero.
+check-slot = Check compartment { $value }
 # Heading of the simulated storage check.
 place-title = Check the storage position
 # Label for the compartment number in the box.
