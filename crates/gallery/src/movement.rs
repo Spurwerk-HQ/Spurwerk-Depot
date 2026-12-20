@@ -5,13 +5,13 @@
 
 use std::fmt::Write;
 
+use spwk_depot_label_check::api::NUMBER as BOX_NUMBER;
+
 use crate::GalleryResult;
 use crate::banner;
 use crate::catalogue::{Catalogue, Language, Message};
 use crate::page::{Destination, MovementReview};
 use crate::sample::WAGON_NUMBER;
-
-const BOX_NUMBER: &str = "H0-017";
 
 pub(super) fn render(language: Language, review: MovementReview) -> GalleryResult<String> {
     let catalogue = Catalogue::load(language)?;

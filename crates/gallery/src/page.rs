@@ -126,7 +126,36 @@ impl Sort {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum PositionTrial {
+    Vacant,
+    Short,
+    Unknown,
+    Occupied,
+}
+
+impl PositionTrial {
+    pub(super) const ALL: [Self; 4] = [Self::Vacant, Self::Short, Self::Unknown, Self::Occupied];
+
+    pub(super) fn name(self, language: Language) -> String {
+        let suffix = match self {
+            Self::Vacant => "",
+            Self::Short => "-short",
+            Self::Unknown => "-unknown",
+            Self::Occupied => "-occupied",
+        };
+        format!("{}-place{suffix}.html", language.tag())
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Page {
+    Placement {
+        language: Language,
+        trial: PositionTrial,
+    },
+    Placed {
+        language: Language,
+    },
     Results {
         language: Language,
         sort: Sort,
@@ -157,11 +186,16 @@ impl Page {
                 });
             let movements =
                 MovementReview::all().map(move |review| Self::Movement { language, review });
+            let positions = PositionTrial::ALL
+                .into_iter()
+                .map(move |trial| Self::Placement { language, trial });
             let tables = Sort::all().map(move |sort| Self::Results { language, sort });
             vehicles
                 .chain([Self::Wagon { language }])
                 .chain(movements)
                 .chain(tables)
+                .chain(positions)
+                .chain([Self::Placed { language }])
         })
     }
 
@@ -176,6 +210,8 @@ impl Page {
                 selection,
             } => selection.name(language),
             Self::Results { language, sort } => sort.name(language),
+            Self::Placement { language, trial } => trial.name(language),
+            Self::Placed { language } => format!("{}-placed.html", language.tag()),
             Self::Wagon { language } => format!("{}-wagon.html", language.tag()),
             Self::Movement { language, review } => review.name(language),
         }

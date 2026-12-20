@@ -13,6 +13,9 @@ mod movement;
 #[cfg(test)]
 mod movement_tests;
 mod page;
+mod placement;
+#[cfg(test)]
+mod placement_tests;
 mod results;
 mod sample;
 mod view;

@@ -13,7 +13,7 @@ use super::GalleryResult;
 use super::catalogue::{Catalogue, Language, Message};
 use super::inventory;
 use super::movement;
-use super::page::{Page, Selection, Sort};
+use super::page::{Page, PositionTrial, Selection, Sort};
 use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE, Locomotive, WAGON_NUMBER};
 
 pub(super) fn render(route: Page) -> GalleryResult<String> {
@@ -32,6 +32,8 @@ pub(super) fn render(route: Page) -> GalleryResult<String> {
             super::results::table(&mut page, &catalogue, language, sort)?;
             finish(page, &catalogue)
         }
+        Page::Placement { language, trial } => super::placement::review(language, trial),
+        Page::Placed { language } => super::placement::placed(language),
         Page::Movement { language, review } => movement::render(language, review),
     }
 }
@@ -129,11 +131,14 @@ fn wagon(language: Language) -> GalleryResult<String> {
     writeln!(
         page,
         r#"</dl><p class="note">{}</p></section>
-<nav aria-label="{}"><a href="{}#wagon">{}</a></nav>"#,
+<nav aria-label="{}"><a href="{}#wagon">{}</a>
+<a id="place" href="{}#check">{}</a></nav>"#,
         text(Message::WAGON_NOTE)?,
         text(Message::EXAMPLES)?,
         Selection::All(Locomotive::Standard).name(language),
         text(Message::LOCOMOTIVES)?,
+        PositionTrial::Vacant.name(language),
+        text(Message::PLACE_OPEN)?,
     )?;
     finish(page, &catalogue)
 }
@@ -145,14 +150,6 @@ fn finish(mut page: String, catalogue: &Catalogue) -> GalleryResult<String> {
         catalogue.text(Message::FOOTER)?,
     )?;
     Ok(page)
-}
-
-fn measurement(catalogue: &Catalogue, data: Measurement) -> GalleryResult<String> {
-    match data {
-        Measurement::Known { length, .. } => catalogue.with_length(Message::MILLIMETRES, length),
-        Measurement::Unknown => catalogue.text(Message::UNKNOWN),
-        Measurement::Inapplicable => catalogue.text(Message::INAPPLICABLE),
-    }
 }
 
 fn metric(
@@ -169,7 +166,7 @@ fn metric(
         page,
         "<div{class}><dt>{}</dt><dd>{}</dd></div>",
         catalogue.text(label)?,
-        measurement(catalogue, data)?
+        catalogue.measurement(data)?
     )?;
     Ok(())
 }
@@ -266,7 +263,7 @@ fn heights(
             page,
             r#"<tr><th scope="row">{}</th><td>{}</td>"#,
             catalogue.text(label)?,
-            measurement(catalogue, vehicle.height(position))?
+            catalogue.measurement(vehicle.height(position))?
         )?;
         for value in ALLOWANCES {
             let required = vehicle.required_height(position, sample::margin(value)?)?;
@@ -337,7 +334,7 @@ fn widths(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()> {
 mod tests {
     use spwk_depot_equipment::api::{Length, Measurement, Source};
 
-    use super::{Catalogue, Language, measurement};
+    use super::{Catalogue, Language};
 
     #[test]
     fn exact_display_preserves_submillimetre_digits_and_localises_the_decimal_mark() {
@@ -360,7 +357,7 @@ mod tests {
                 (&english, expected.to_owned()),
                 (&german, expected.replace('.', ",")),
             ] {
-                let shown = measurement(catalogue, value).unwrap();
+                let shown = catalogue.measurement(value).unwrap();
                 assert_eq!(
                     shown.replace(['\u{2068}', '\u{2069}'], ""),
                     format!("{number} mm")

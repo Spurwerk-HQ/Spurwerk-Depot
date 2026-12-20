@@ -314,3 +314,42 @@ result-highest = Number, sort highest first
 result-shortest = Length, sort shortest first
 # Accessible length button name for descending order.
 result-longest = Length, sort longest first
+
+# Link from the wagon to the storage trial.
+place-open = Choose a compartment
+# Heading of the simulated storage check.
+place-title = Check the storage position
+# Label for the compartment number in the box.
+place-slot = Compartment
+# Available length in the selected position.
+place-usable = Usable length
+# Result of the length check only.
+place-fits = The wagon fits lengthways.
+# Warning before the separate overlength confirmation.
+place-short = The wagon is longer than the usable space. Check the actual position before confirming.
+# Missing compartment measurement.
+place-unknown = Fit unknown. The usable length has not been measured.
+# Booking is blocked without revealing the occupant.
+place-occupied = This single position is occupied. It cannot hold a second vehicle.
+# Required acknowledgement for an overlength move.
+place-accept = I have checked the overlength and want to record this position.
+# Return to the wagon without placing it.
+place-cancel = Cancel
+# Button confirming the trial placement.
+place-confirm = Confirm placement
+# Navigation between alternative starting states of the same compartment.
+place-cases = Try another example
+# Example link for an empty position with a measured length.
+place-free-case = Vacant
+# Example link for a short position.
+place-short-case = Too short
+# Example link for a position without a length.
+place-unknown-case = Length unknown
+# Example link for an occupied position.
+place-occupied-case = Occupied
+# Outcome of a simulated placement.
+place-done = Wagon placed in storage
+# Return to the original unplaced wagon.
+place-undo = Undo placement
+# Start the separate example of a concurrent movement from this box.
+place-conflict = Simulate a conflicting move

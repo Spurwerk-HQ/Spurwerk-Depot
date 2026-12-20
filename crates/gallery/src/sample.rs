@@ -25,7 +25,7 @@ pub(super) fn margin(value: u32) -> GalleryResult<Margin> {
     }
 }
 
-fn measured(value: u32) -> GalleryResult<Measurement> {
+pub(super) fn measured(value: u32) -> GalleryResult<Measurement> {
     Ok(Measurement::Known {
         length: mm(value)?,
         source: Source::Measured,

@@ -52,14 +52,19 @@ uses synthetic data and starts no server. Choose a different directory for anoth
 
 Open **Vehicle list** or `out/de-DE-results.html` to sort the three vehicles by
 number or length over couplings. Sorting uses micrometres. The gallery displays
-up to three decimal places in millimetres using the selected language. Select rows with Space and open the focused
-vehicle link with Enter. Ticks apply to the current page only.
+up to three decimal places in millimetres using the selected language.
+Select rows with Space and open the focused vehicle link with Enter. Ticks apply to the current page only.
 
 Follow **Wagon dimensions** on the unfiltered first locomotive page, or open
 `out/en-GB-wagon.html` or `out/de-DE-wagon.html`. The width of H0-003 is still
 unknown. This wagon has no buffers or pantograph, so those dimensions do not apply.
 The locomotive table also distinguishes the measured left curve from an unmeasured
 right curve of the same radius.
+
+From H0-003 follow **Choose a compartment** for the [placement trial](docs/i0-web-design.md#placement-and-conflict-trial).
+Check the wagon against box H0-017, compartment 04. Try the occupied,
+unmeasured and short examples. Confirm a placement and undo it or continue
+to a conflicting move.
 
 Open `out/en-GB-move.html` or `out/de-DE-move.html` to [review a conflicting
 wagon move](docs/i0-conflict.md). Compare the box, layout and workshop, then cancel

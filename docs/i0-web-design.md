@@ -351,6 +351,38 @@ Continue from that box to the [workshop conflict](#conflict-review). Test
 both decisions and cancellation. The rehearsal makes no durable changes,
 sends no print job and connects to no railway or Spurwerk installation.
 
+### Placement and conflict trial
+
+The [interactive gallery](../crates/gallery/src/placement.rs) starts this
+part of T05 with an existing synthetic wagon. Follow **Vehicle list**,
+**H0-003** and **Choose a compartment**. The box is H0-017 and the slot
+is 04. Check the named position and usable length before confirming.
+
+| Example | Check with the 124 mm wagon |
+|---|---|
+| Vacant | The 130 mm slot fits lengthways. Confirm and use **Undo placement** to return to the wagon. |
+| Occupied | No submit button or form. Do not identify the occupant. |
+| Length unknown | Read the missing length and unknown fit. Cancel and check that focus returns to the wagon's placement link. |
+| Too short | The 120 mm slot triggers a warning. Submitting with the acknowledgement unticked must focus the invalid checkbox. Press Space, Tab and Enter to confirm. |
+
+From the simulated result, follow **Simulate a conflicting move** and
+[review both destinations](i0-conflict.md#try-both-decisions). The box is
+the shared starting location. The examples on the review page switch
+between alternative fixtures for one slot. They cannot change occupancy.
+Undo returns to the unplaced example. A static result URL is no proof of
+confirmation. A real submission must recheck the authorised data in the
+transaction. No identifiers or checkbox values are sent by the form.
+
+On 20 December 2026 the [renderer checks](../crates/gallery/src/placement_tests.rs)
+and all 12 offline combinations passed in Chrome 159.0.8154.59 and Edge
+159.0.4402.72 on Windows x86-64. Use both languages at 320 and 1,280 CSS
+pixels in Dark and at 320 with forced colours. Disable page scripts. Check
+keyboard activation, fragment focus, horizontal overflow, the missing
+acknowledgement, undo, cancellation, both decisions and restart after each
+result. This covers the path from an existing wagon. Entering a new wagon
+by name and category, editing its length and a manual usability test
+remain open.
+
 ## Reference checks
 
 Checked on 2026-12-17 against the [HTML Living Standard on forms](https://html.spec.whatwg.org/multipage/forms.html),

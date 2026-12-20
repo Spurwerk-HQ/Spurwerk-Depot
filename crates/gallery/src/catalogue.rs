@@ -4,7 +4,7 @@
 //! Fluent messages for the bilingual equipment gallery.
 
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource};
-use spwk_depot_equipment::api::Length;
+use spwk_depot_equipment::api::{Length, Measurement};
 use unic_langid::LanguageIdentifier;
 
 use super::GalleryResult;
@@ -44,6 +44,25 @@ impl Language {
 pub(super) struct Message(&'static str);
 
 impl Message {
+    pub(super) const PLACE_OPEN: Self = Self("place-open");
+    pub(super) const PLACE_TITLE: Self = Self("place-title");
+    pub(super) const PLACE_SLOT: Self = Self("place-slot");
+    pub(super) const PLACE_USABLE: Self = Self("place-usable");
+    pub(super) const PLACE_FITS: Self = Self("place-fits");
+    pub(super) const PLACE_SHORT: Self = Self("place-short");
+    pub(super) const PLACE_UNKNOWN: Self = Self("place-unknown");
+    pub(super) const PLACE_OCCUPIED: Self = Self("place-occupied");
+    pub(super) const PLACE_ACCEPT: Self = Self("place-accept");
+    pub(super) const PLACE_CANCEL: Self = Self("place-cancel");
+    pub(super) const PLACE_CONFIRM: Self = Self("place-confirm");
+    pub(super) const PLACE_CASES: Self = Self("place-cases");
+    pub(super) const PLACE_FREE_CASE: Self = Self("place-free-case");
+    pub(super) const PLACE_SHORT_CASE: Self = Self("place-short-case");
+    pub(super) const PLACE_UNKNOWN_CASE: Self = Self("place-unknown-case");
+    pub(super) const PLACE_OCCUPIED_CASE: Self = Self("place-occupied-case");
+    pub(super) const PLACE_DONE: Self = Self("place-done");
+    pub(super) const PLACE_UNDO: Self = Self("place-undo");
+    pub(super) const PLACE_CONFLICT: Self = Self("place-conflict");
     pub(super) const RESULTS: Self = Self("results");
     pub(super) const RESULT_NOTE: Self = Self("result-note");
     pub(super) const RESULT_CAPTION: Self = Self("result-caption");
@@ -179,6 +198,14 @@ impl Catalogue {
         let mut args = FluentArgs::new();
         args.set("value", value);
         self.format(message, Some(&args))
+    }
+
+    pub(super) fn measurement(&self, data: Measurement) -> GalleryResult<String> {
+        match data {
+            Measurement::Known { length, .. } => self.with_length(Message::MILLIMETRES, length),
+            Measurement::Unknown => self.text(Message::UNKNOWN),
+            Measurement::Inapplicable => self.text(Message::INAPPLICABLE),
+        }
     }
 
     pub(super) fn with_length(&self, message: Message, length: Length) -> GalleryResult<String> {
