@@ -1,6 +1,6 @@
 # I0 container evidence
 
-> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-20.
 
 [Service boundaries](adr/0001-service-and-storage.md) · [OPS-01, OPS-03 and BUILD-01–04](plan/03-security-and-deployment.md) · [T06, T11 and T12](plan/04-roadmap.md)
 
@@ -51,6 +51,32 @@ For the default profile, [PostgreSQL 19.0](https://www.postgresql.org/support/ve
 has an [official image](https://hub.docker.com/_/postgres) for both targets. Mount persistent
 storage at `/var/lib/postgresql`. Its default `PGDATA` is `/var/lib/postgresql/19/docker`.
 The external profile uses only the two Depot containers.
+
+## PostgreSQL base refresh on 20 December 2026
+
+The owner approved refreshing the I0 [image pin](../crates/postgres-check/postgres-image.txt)
+for the existing trials. The [official tags](https://github.com/docker-library/official-images/blob/21ff0a168ca6fe2bf109b5a31834bf487afdf4b1/library/postgres)
+`19.0-trixie` and `latest` selected [one index](https://github.com/docker-library/repo-info/blob/b8f9a66596513ef416b9a3ea99f2cc783badcc39/repos/postgres/remote/19.0-trixie.md)
+with SHA-256 `f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6`.
+The [image recipe](https://github.com/docker-library/postgres/blob/5f4fd2610c1a678ef1bc7ec2962e39f32d895387/19/trixie/Dockerfile)
+still selects PostgreSQL 19.0-2.pgdg13+1. Both architectures use the same
+[approved OpenSSL tools](i0.md#postgresql-test-tools). Keep the runtime version checks.
+
+| Linux | Compressed MiB | Manifest SHA-256 | SPDX inventory SHA-256 |
+|---|---:|---|---|
+| amd64 | 162.10 | `d455254c50c665d80688ad9e17f061fcb1ce9c317a213ef8a3816022f10efd81` | `fb6e144a332203e4687c0cc53844f2c155a13907a19dc4a72b0749ad713d8b19` |
+| arm64 | 160.65 | `d6722b8662a98955c4eb365a393854d23568af3b2fc2d7ebfbbaaceddb013f12` | `4f2ebb88f3c5e11765ecf68b98163d951cb279310dabe4ae007309ce69b82c98` |
+
+Registry hashes and lengths matched the index, manifests, configurations and evidence
+documents. Both provenance records referenced the same recipe commit and the correct
+platform. Of 204 Debian name and version pairs per target only `login.defs`, `passwd`
+and their source entry `shadow` changed to `1:4.17.5-0+deb13u1`
+([DSA-6714-1](https://security-tracker.debian.org/tracker/DSA-6714-1)).
+The [upstream notices](https://github.com/shadow-maint/shadow/blob/4.17.5/COPYING)
+include file-specific terms. The matching Debian copyright page was unavailable.
+This source and inventory check establishes neither independent signature verification
+nor permission to redistribute the image. Keep the 17 December measurements above
+attached to their original index.
 
 ## CPU observation
 
