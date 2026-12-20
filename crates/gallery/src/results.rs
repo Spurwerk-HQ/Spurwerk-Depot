@@ -3,69 +3,66 @@
 
 //! Sortable vehicle results for local, script-free inspection.
 
+use std::cmp::Ordering;
 use std::fmt::Write;
 
-use spwk_depot_equipment::api::{Length, Measurement};
+use spwk_depot_equipment::api::Measurement;
 
 use crate::GalleryResult;
 use crate::catalogue::{Catalogue, Language, Message};
-use crate::page::{Column, Order, Page, Selection, Sort};
-use crate::sample::{self, Locomotive, WAGON_NUMBER};
+use crate::page::{Column, Order, Page, Selection, Sort, WagonRoute};
+use crate::sample::{self, Locomotive, Wagon};
 
 struct Row {
     number: &'static str,
     destination: Page,
-    length: Length,
+    length: Measurement,
 }
 
 impl Row {
-    fn new(
-        number: &'static str,
-        destination: Page,
-        measurement: Measurement,
-    ) -> GalleryResult<Self> {
-        let Measurement::Known { length, .. } = measurement else {
-            return Err("results require a measured coupling length".into());
-        };
-        Ok(Self {
-            number,
-            destination,
-            length,
-        })
-    }
-}
-
-fn rows(language: Language, sort: Sort) -> GalleryResult<Vec<Row>> {
-    let article = sample::locomotive()?;
-    let mut rows = Vec::with_capacity(Locomotive::ALL.len() + 1);
-    for loco in Locomotive::ALL {
-        let destination = Page::Vehicle {
-            language,
-            selection: Selection::All(loco),
-        };
-        rows.push(Row::new(
-            loco.number(),
-            destination,
-            loco.equipment()?.over_couplings(&article),
-        )?);
-    }
-    rows.push(Row::new(
-        WAGON_NUMBER,
-        Page::Wagon { language },
-        sample::wagon()?.over_couplings,
-    )?);
-    let Sort(column, order) = sort;
-    rows.sort_unstable_by(|a, b| {
+    fn compare(&self, other: &Self, sort: Sort) -> Ordering {
+        let Sort(column, order) = sort;
+        let number = self.number.cmp(other.number);
         let comparison = match column {
-            Column::Number => a.number.cmp(b.number),
-            Column::Length => a.length.as_micrometres().cmp(&b.length.as_micrometres()),
+            Column::Number => number,
+            Column::Length => match (self.length, other.length) {
+                (Measurement::Known { length: a, .. }, Measurement::Known { length: b, .. }) => {
+                    a.as_micrometres().cmp(&b.as_micrometres())
+                }
+                (Measurement::Known { .. }, _) => return Ordering::Less,
+                (_, Measurement::Known { .. }) => return Ordering::Greater,
+                _ => return number,
+            },
         };
         match order {
             Order::Ascending => comparison,
             Order::Descending => comparison.reverse(),
         }
-        .then_with(|| a.number.cmp(b.number))
-    });
+        .then(number)
+    }
+}
+
+fn rows(language: Language, sort: Sort) -> GalleryResult<Vec<Row>> {
+    let article = sample::locomotive()?;
+    let mut rows = Vec::with_capacity(Locomotive::ALL.len() + Wagon::ALL.len());
+    for loco in Locomotive::ALL {
+        rows.push(Row {
+            number: loco.number(),
+            destination: Page::Vehicle {
+                language,
+                selection: Selection::All(loco),
+            },
+            length: loco.equipment()?.over_couplings(&article),
+        });
+    }
+    for wagon in Wagon::ALL {
+        rows.push(Row {
+            number: wagon.number(),
+            destination: Page::Wagon(WagonRoute { language, wagon }),
+            length: wagon.record()?.dimensions().over_couplings,
+        });
+    }
+    rows.sort_unstable_by(|a, b| a.compare(b, sort));
     Ok(rows)
 }
 
@@ -133,7 +130,7 @@ pub(super) fn table(
 <th scope="row"><a class="number" id="row-{number}" href="{}#measured">{number}</a></th>
 <td>{}</td></tr>"#,
             row.destination.name(),
-            catalogue.with_length(Message::MILLIMETRES, row.length)?,
+            catalogue.measurement(row.length)?,
         )?;
     }
     html.push_str("</tbody></table>");

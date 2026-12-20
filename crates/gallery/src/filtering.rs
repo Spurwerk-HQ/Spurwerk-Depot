@@ -67,7 +67,7 @@ fn request_names_are_an_exact_closed_set() {
     for page in Page::all() {
         assert_eq!(Page::named(&page.name()), Some(page));
     }
-    assert_eq!(Page::all().count(), 36);
+    assert_eq!(Page::all().count(), 58);
     for other in [
         "../en-GB.html",
         "de-DE.html?",
@@ -149,18 +149,18 @@ fn results_sort_resolved_vehicle_lengths_separately_from_numbers() {
     for language in Language::ALL {
         let tag = language.tag();
         for (suffix, order, expected, next) in [
-            ("", "ascending", ["001", "002", "003"], "-reverse"),
-            ("-reverse", "descending", ["003", "002", "001"], ""),
+            ("", "ascending", ["001", "002", "003", "004"], "-reverse"),
+            ("-reverse", "descending", ["004", "003", "002", "001"], ""),
             (
                 "-length",
                 "ascending",
-                ["003", "001", "002"],
+                ["003", "001", "002", "004"],
                 "-length-reverse",
             ),
             (
                 "-length-reverse",
                 "descending",
-                ["002", "001", "003"],
+                ["002", "001", "003", "004"],
                 "-length",
             ),
         ] {
@@ -191,8 +191,8 @@ fn results_have_named_controls_and_local_destinations_without_a_script() {
         assert!(html(&format!("{tag}.html")).contains(&format!(r#"href="{tag}-results.html""#)));
         assert!(page.contains("<caption>"));
         assert_eq!(page.matches(r#"scope="col""#).count(), 3);
-        assert_eq!(page.matches(r#"scope="row""#).count(), 3);
-        assert_eq!(page.matches(r#"type="checkbox""#).count(), 3);
+        assert_eq!(page.matches(r#"scope="row""#).count(), 4);
+        assert_eq!(page.matches(r#"type="checkbox""#).count(), 4);
         assert_eq!(page.matches(r#"type="submit""#).count(), 2);
         for (number, target, mm) in [
             ("001", "", 208),
@@ -210,5 +210,39 @@ fn results_have_named_controls_and_local_destinations_without_a_script() {
             assert!(row.contains(&format!("{mm} mm")));
         }
         assert!(!page.contains("<script"));
+    }
+}
+
+#[test]
+fn an_unmeasured_individual_is_not_a_zero_length_or_the_other_wagons_measurement() {
+    for language in Language::ALL {
+        let tag = language.tag();
+        let missing = match language {
+            Language::English => "Unknown",
+            Language::German => "Unbekannt",
+        };
+        for suffix in ["", "-reverse", "-length", "-length-reverse"] {
+            let page = html(&format!("{tag}-results{suffix}.html"));
+            let (_, row) = page
+                .split_once(r#"id="pick-H0-004""#)
+                .expect("second example");
+            let (row, _) = row.split_once("</tr>").expect("complete row");
+            assert!(row.contains(&format!(
+                r#"href="{tag}-004-wagon.html#measured">H0-004</a>"#
+            )));
+            assert!(row.contains(&format!("<td>{missing}</td>")));
+        }
+        let first = html(&format!("{tag}-wagon.html"));
+        let second = html(&format!("{tag}-004-wagon.html"));
+        for page in [&first, &second] {
+            assert!(page.contains("007-B"));
+            assert!(page.contains(match language {
+                Language::English => "Goods wagon",
+                Language::German => "Güterwagen",
+            }));
+        }
+        assert!(first.contains("124\u{a0}mm"));
+        assert!(!second.contains("124\u{a0}mm"));
+        assert_eq!(second.matches(&format!("<dd>{missing}</dd>")).count(), 6);
     }
 }

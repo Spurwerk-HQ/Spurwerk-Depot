@@ -49,7 +49,7 @@ fn the_wagon_links_to_the_trial_and_only_a_short_position_requires_an_override()
                     Language::English => "Unknown",
                     Language::German => "Unbekannt",
                 }));
-                assert!(!page.contains("0 mm"));
+                assert!(!page.contains("<dd>0 mm</dd>"));
             }
         }
     }
@@ -66,5 +66,52 @@ fn recorded_location_links_to_undo_and_a_separate_conflict() {
         assert!(page.contains(&format!(r#"href="{tag}-wagon.html#place""#)));
         assert!(page.contains(&format!(r#"href="{tag}-move.html#comparison""#)));
         assert!(!page.contains("-result.html"));
+    }
+}
+
+#[test]
+fn the_unmeasured_wagon_keeps_its_number_through_review_and_language_changes() {
+    for language in Language::ALL {
+        let tag = language.tag();
+        for suffix in [
+            "wagon",
+            "place",
+            "place-short",
+            "place-occupied",
+            "place-unknown",
+            "placed",
+            "move",
+            "move-layout",
+            "move-workshop",
+            "move-layout-result",
+            "move-workshop-result",
+        ] {
+            let name = format!("{tag}-004-{suffix}.html");
+            let html = view::render(Page::named(&name).expect("second example route"))
+                .expect("localised page");
+            assert!(html.contains("H0-004"), "{name}");
+            assert!(!html.contains("H0-003"), "{name}");
+            for choice in Language::ALL {
+                let other = format!(r#"href="{}-004-{suffix}.html""#, choice.tag());
+                assert!(html.contains(&other), "wrong language target on {name}");
+            }
+            if suffix == "wagon" {
+                assert!(html.contains(&format!(r#"href="{tag}-results.html#row-H0-004""#)));
+            }
+            if matches!(suffix, "place" | "place-short" | "place-unknown") {
+                assert!(html.contains(match language {
+                    Language::English => "The wagon length has not been measured.",
+                    Language::German => "Die Wagenlänge wurde noch nicht gemessen.",
+                }));
+                assert!(!html.contains("Too short") && !html.contains("Zu kurz"));
+            }
+            if suffix.starts_with("place-") || suffix == "place" {
+                assert!(!html.contains(r#"type="checkbox""#));
+                assert_eq!(
+                    html.contains(&format!(r#"action="{tag}-004-placed.html#placed""#)),
+                    suffix != "place-occupied"
+                );
+            }
+        }
     }
 }

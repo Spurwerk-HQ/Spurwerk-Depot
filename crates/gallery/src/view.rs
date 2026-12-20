@@ -7,14 +7,15 @@ use std::fmt::Write;
 
 use spwk_depot_equipment::api::{
     Bend, Measurement, Pantograph, Position, Track, VehicleDimensions, VehicleEquipment,
+    WagonCategory,
 };
 
 use super::GalleryResult;
-use super::catalogue::{Catalogue, Language, Message};
+use super::catalogue::{self, Catalogue, Language, Message};
 use super::inventory;
 use super::movement;
-use super::page::{Page, PositionTrial, Selection, Sort};
-use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE, Locomotive, WAGON_NUMBER};
+use super::page::{Page, PositionTrial, Selection, Sort, WagonRoute};
+use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE, Locomotive, Wagon};
 
 pub(super) fn render(route: Page) -> GalleryResult<String> {
     match route {
@@ -22,7 +23,7 @@ pub(super) fn render(route: Page) -> GalleryResult<String> {
             language,
             selection,
         } => vehicle(language, selection),
-        Page::Wagon { language } => wagon(language),
+        Page::Wagon(route) => wagon(route),
         Page::Results { language, sort } => {
             let catalogue = Catalogue::load(language)?;
             let mut page =
@@ -32,9 +33,9 @@ pub(super) fn render(route: Page) -> GalleryResult<String> {
             super::results::table(&mut page, &catalogue, language, sort)?;
             finish(page, &catalogue)
         }
-        Page::Placement { language, trial } => super::placement::review(language, trial),
-        Page::Placed { language } => super::placement::placed(language),
-        Page::Movement { language, review } => movement::render(language, review),
+        Page::Placement { route, trial } => super::placement::review(route, trial),
+        Page::Placed(route) => super::placement::placed(route),
+        Page::Movement { route, review } => movement::render(route, review),
     }
 }
 
@@ -90,7 +91,11 @@ fn vehicle(language: Language, selection: Selection) -> GalleryResult<String> {
             r#"<nav aria-label="{}"><a id="wagon" href="{}#measured">{}</a>
 <a href="{}">{}</a></nav>"#,
             text(Message::EXAMPLES)?,
-            Page::Wagon { language }.name(),
+            Page::Wagon(WagonRoute {
+                language,
+                wagon: Wagon::First
+            })
+            .name(),
             text(Message::WAGON_TITLE)?,
             Sort::DEFAULT.name(language),
             text(Message::RESULTS)?,
@@ -99,21 +104,39 @@ fn vehicle(language: Language, selection: Selection) -> GalleryResult<String> {
     finish(page, &catalogue)
 }
 
-fn wagon(language: Language) -> GalleryResult<String> {
+fn wagon(route: WagonRoute) -> GalleryResult<String> {
+    let language = route.language;
     let catalogue = Catalogue::load(language)?;
     let text = |id| catalogue.text(id);
-    let vehicle = sample::wagon()?;
-    let mut page = super::banner::start(language, &catalogue, Message::WAGON_TITLE, |language| {
-        Page::Wagon { language }.name()
+    let record = route.wagon.record()?;
+    let vehicle = record.dimensions();
+    let number = route.wagon.number();
+    let category = match record.article.category() {
+        WagonCategory::Coach => Message::COACH,
+        WagonCategory::Freight => Message::FREIGHT,
+        _ => return Err("unsupported sample category".into()),
+    };
+    let note = match route.wagon {
+        Wagon::First => Message::WAGON_NOTE,
+        Wagon::Second => Message::UNMEASURED_NOTE,
+    };
+    let mut page = super::banner::start(language, &catalogue, Message::WAGON_TITLE, |choice| {
+        Page::Wagon(route.localised(choice)).name()
     })?;
     write!(
         page,
         r#"<header class="intro"><h1>{}</h1></header>
 <section aria-labelledby="measured">
-<h2 id="measured" tabindex="-1">{} <span class="number">{WAGON_NUMBER}</span></h2>
-<dl class="metrics">"#,
+<h2 id="measured" tabindex="-1">{} <span class="number">{number}</span></h2>
+<dl class="metrics">
+<div><dt>{}</dt><dd>{}</dd></div>
+<div><dt>{}</dt><dd>{}</dd></div>"#,
         text(Message::WAGON_TITLE)?,
         text(Message::MEASUREMENTS)?,
+        text(Message::DESIGNATION)?,
+        catalogue::escape_html(record.article.designation()),
+        text(Message::CATEGORY)?,
+        text(category)?,
     )?;
     for (label, data) in [
         (Message::BUFFERS, vehicle.over_buffers),
@@ -132,12 +155,15 @@ fn wagon(language: Language) -> GalleryResult<String> {
         page,
         r#"</dl><p class="note">{}</p></section>
 <nav aria-label="{}"><a href="{}#wagon">{}</a>
+<a href="{}#row-{number}">{}</a>
 <a id="place" href="{}#check">{}</a></nav>"#,
-        text(Message::WAGON_NOTE)?,
+        text(note)?,
         text(Message::EXAMPLES)?,
         Selection::All(Locomotive::Standard).name(language),
         text(Message::LOCOMOTIVES)?,
-        PositionTrial::Vacant.name(language),
+        Sort::DEFAULT.name(language),
+        text(Message::RESULTS)?,
+        PositionTrial::Vacant.name(route),
         text(Message::PLACE_OPEN)?,
     )?;
     finish(page, &catalogue)

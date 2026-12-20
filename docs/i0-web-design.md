@@ -1,6 +1,6 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-21.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
@@ -342,6 +342,27 @@ and 7.79 to 1 in Dark. The selection bar against the selected row measured
 10.25 to 1 in Light and 3.13 to 1 in Dark, rounded down to two decimals.
 Enhanced row navigation and screen reader checks remain separate.
 
+### Two wagons of one article
+
+Open H0-003 and H0-004 from the vehicle list. Both show article 007-B
+and the goods wagon category. Only H0-003 has individual measurements.
+H0-004 follows all measured lengths in either length order. Open its
+[placement review](#placement-and-conflict-trial). Both 130 mm and 120 mm
+give an unknown fit. No overlength acknowledgement applies. An occupied
+slot still blocks confirmation. Changing language keeps the wagon, slot
+example and decision stage. The vehicle list link returns to the wagon
+in the default number order.
+
+On 21 December 2026 Chrome 159.0.8154.59 and Edge 159.0.4402.72 on Windows
+x86-64 each verified all 58 offline pages at 320 CSS pixels in Dark and
+forced colours. In each browser the two passes resolved 636 local link
+and form targets and 396 label and description references. No page
+requested external resources. Repeating the 12 [table](#script-free-vehicle-list)
+combinations with four vehicles and the 12 keyboard placement and conflict
+combinations for each wagon passed with scripts disabled. The [route
+tests](../crates/gallery/src/placement_tests.rs) also check both language
+links at every stage for H0-004.
+
 ### Connected wagon rehearsal
 
 Use fictional entries only. Start from a name and category, locate the wagon,
@@ -363,7 +384,7 @@ is 04. Check the named position and usable length before confirming.
 | Vacant | The 130 mm slot fits lengthways. Confirm and use **Undo placement** to return to the wagon. |
 | Occupied | No submit button or form. Do not identify the occupant. |
 | Length unknown | Read the missing length and unknown fit. Cancel and check that focus returns to the wagon's placement link. |
-| Too short | The 120 mm slot triggers a warning. Submitting with the acknowledgement unticked must focus the invalid checkbox. Press Space, Tab and Enter to confirm. |
+| Shorter compartment (120 mm) | The 120 mm slot triggers a warning. Submitting with the acknowledgement unticked must focus the invalid checkbox. Press Space, Tab and Enter to confirm. |
 
 From the simulated result, follow **Simulate a conflicting move** and
 [review both destinations](i0-conflict.md#try-both-decisions). The box is

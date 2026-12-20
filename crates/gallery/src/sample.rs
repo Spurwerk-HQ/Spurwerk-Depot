@@ -5,12 +5,11 @@
 
 use spwk_depot_equipment::api::{
     Bend, LateralProfile, Length, Margin, Measurement, Pantograph, PantographDrive, Source, Track,
-    VehicleDimensions, VehicleEquipment,
+    VehicleDimensions, VehicleEquipment, WagonArticle, WagonCategory,
 };
 
 use super::GalleryResult;
 
-pub(super) const WAGON_NUMBER: &str = "H0-003";
 pub(super) const ALLOWANCES: [u32; 3] = [0, 2, 4];
 pub(super) const DEFAULT_ALLOWANCE: u32 = 2;
 
@@ -46,14 +45,50 @@ pub(super) fn locomotive() -> GalleryResult<VehicleDimensions> {
     })
 }
 
-pub(super) fn wagon() -> GalleryResult<VehicleDimensions> {
-    Ok(VehicleDimensions {
-        over_buffers: Measurement::Inapplicable,
-        over_couplings: measured(124)?,
-        maximum_width: Measurement::Unknown,
-        running_height: measured(38)?,
-        pantograph: Pantograph::NoneFitted,
-    })
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Wagon {
+    First,
+    Second,
+}
+
+impl Wagon {
+    pub(super) const ALL: [Self; 2] = [Self::First, Self::Second];
+
+    pub(super) const fn number(self) -> &'static str {
+        match self {
+            Self::First => "H0-003",
+            Self::Second => "H0-004",
+        }
+    }
+
+    pub(super) fn record(self) -> GalleryResult<WagonRecord> {
+        let article =
+            WagonArticle::new("007-B", WagonCategory::Freight).ok_or("invalid sample wagon")?;
+        let observed = match self {
+            Self::First => Some(VehicleDimensions {
+                over_buffers: Measurement::Inapplicable,
+                over_couplings: measured(124)?,
+                maximum_width: Measurement::Unknown,
+                running_height: measured(38)?,
+                pantograph: Pantograph::NoneFitted,
+            }),
+            Self::Second => None,
+        };
+        Ok(WagonRecord { article, observed })
+    }
+}
+
+pub(super) struct WagonRecord {
+    pub(super) article: WagonArticle<'static>,
+    observed: Option<VehicleDimensions>,
+}
+
+impl WagonRecord {
+    pub(super) fn dimensions(&self) -> &VehicleDimensions {
+        self.observed
+            .as_ref()
+            .unwrap_or_else(|| self.article.dimensions())
+    }
 }
 
 pub(super) fn curve(direction: Bend) -> GalleryResult<Track> {

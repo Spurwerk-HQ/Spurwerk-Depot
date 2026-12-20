@@ -128,9 +128,16 @@ place-cancel = Abbrechen
 place-confirm = Einlagerung bestätigen
 place-cases = Anderes Beispiel testen
 place-free-case = Frei
-place-short-case = Zu kurz
+place-shorter-case = Kürzeres Fach ({ $value } mm)
 place-unknown-case = Länge unbekannt
 place-occupied-case = Belegt
 place-done = Wagen eingelagert
 place-undo = Einlagerung rückgängig machen
 place-conflict = Widersprüchliche Umbuchung simulieren
+
+coach = Reisezugwagen
+freight = Güterwagen
+designation = Artikelbezeichnung
+category = Kategorie
+unmeasured-note = Für diesen Wagen fehlen Messwerte. Die Maße anderer Exemplare werden nicht automatisch übernommen.
+place-unmeasured = Passung unbekannt. Die Wagenlänge wurde noch nicht gemessen.

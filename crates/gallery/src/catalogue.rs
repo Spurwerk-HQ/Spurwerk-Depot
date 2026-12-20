@@ -44,6 +44,12 @@ impl Language {
 pub(super) struct Message(&'static str);
 
 impl Message {
+    pub(super) const COACH: Self = Self("coach");
+    pub(super) const FREIGHT: Self = Self("freight");
+    pub(super) const DESIGNATION: Self = Self("designation");
+    pub(super) const CATEGORY: Self = Self("category");
+    pub(super) const UNMEASURED_NOTE: Self = Self("unmeasured-note");
+    pub(super) const PLACE_UNMEASURED: Self = Self("place-unmeasured");
     pub(super) const PLACE_OPEN: Self = Self("place-open");
     pub(super) const PLACE_TITLE: Self = Self("place-title");
     pub(super) const PLACE_SLOT: Self = Self("place-slot");
@@ -57,7 +63,7 @@ impl Message {
     pub(super) const PLACE_CONFIRM: Self = Self("place-confirm");
     pub(super) const PLACE_CASES: Self = Self("place-cases");
     pub(super) const PLACE_FREE_CASE: Self = Self("place-free-case");
-    pub(super) const PLACE_SHORT_CASE: Self = Self("place-short-case");
+    pub(super) const PLACE_SHORTER_CASE: Self = Self("place-shorter-case");
     pub(super) const PLACE_UNKNOWN_CASE: Self = Self("place-unknown-case");
     pub(super) const PLACE_OCCUPIED_CASE: Self = Self("place-occupied-case");
     pub(super) const PLACE_DONE: Self = Self("place-done");

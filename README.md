@@ -50,7 +50,7 @@ follow the system for the current page. Filter by fitted pantograph
 drive or compare the two locomotives. Select the extra space above the locomotive to compare required heights for three pantograph positions. The gallery
 uses synthetic data and starts no server. Choose a different directory for another run.
 
-Open **Vehicle list** or `out/de-DE-results.html` to sort the three vehicles by
+Open **Vehicle list** or `out/de-DE-results.html` to sort the four vehicles by
 number or length over couplings. Sorting uses micrometres. The gallery displays
 up to three decimal places in millimetres using the selected language.
 Select rows with Space and open the focused vehicle link with Enter. Ticks apply to the current page only.
@@ -60,6 +60,11 @@ Follow **Wagon dimensions** on the unfiltered first locomotive page, or open
 unknown. This wagon has no buffers or pantograph, so those dimensions do not apply.
 The locomotive table also distinguishes the measured left curve from an unmeasured
 right curve of the same radius.
+
+Open H0-004 in **Vehicle list** or go to `out/de-DE-004-wagon.html`.
+It shares article 007-B with H0-003. The second wagon has no measurements.
+It appears last in both length orders. Try the 120 mm compartment with
+each wagon. Only H0-003 has a known overlength.
 
 From H0-003 follow **Choose a compartment** for the [placement trial](docs/i0-web-design.md#placement-and-conflict-trial).
 Check the wagon against box H0-017, compartment 04. Try the occupied,

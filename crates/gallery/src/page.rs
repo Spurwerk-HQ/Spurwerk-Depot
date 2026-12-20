@@ -4,7 +4,43 @@
 //! Closed set of local gallery routes.
 
 use crate::catalogue::Language;
-use crate::sample::Locomotive;
+use crate::sample::{Locomotive, Wagon};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) struct WagonRoute {
+    pub(super) language: Language,
+    pub(super) wagon: Wagon,
+}
+
+impl std::fmt::Display for WagonRoute {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.write_str(self.language.tag())?;
+        match self.wagon {
+            Wagon::First => Ok(()),
+            Wagon::Second => out.write_str("-004"),
+        }
+    }
+}
+
+impl WagonRoute {
+    pub(super) const fn localised(self, language: Language) -> Self {
+        Self { language, ..self }
+    }
+
+    fn pages(self) -> impl Iterator<Item = Page> {
+        let movements = MovementReview::all().map(move |review| Page::Movement {
+            route: self,
+            review,
+        });
+        let positions = PositionTrial::ALL
+            .into_iter()
+            .map(move |trial| Page::Placement { route: self, trial });
+        [Page::Wagon(self), Page::Placed(self)]
+            .into_iter()
+            .chain(positions)
+            .chain(movements)
+    }
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Selection {
@@ -69,12 +105,11 @@ impl MovementReview {
         std::iter::once(Self::Pending).chain(decisions)
     }
 
-    pub(super) fn name(self, language: Language) -> String {
-        let tag = language.tag();
+    pub(super) fn name(self, route: WagonRoute) -> String {
         match self {
-            Self::Pending => format!("{tag}-move.html"),
-            Self::Confirm(choice) => format!("{tag}-move-{}.html", choice.slug()),
-            Self::Result(choice) => format!("{tag}-move-{}-result.html", choice.slug()),
+            Self::Pending => format!("{route}-move.html"),
+            Self::Confirm(choice) => format!("{route}-move-{}.html", choice.slug()),
+            Self::Result(choice) => format!("{route}-move-{}-result.html", choice.slug()),
         }
     }
 }
@@ -136,26 +171,24 @@ pub(super) enum PositionTrial {
 impl PositionTrial {
     pub(super) const ALL: [Self; 4] = [Self::Vacant, Self::Short, Self::Unknown, Self::Occupied];
 
-    pub(super) fn name(self, language: Language) -> String {
+    pub(super) fn name(self, route: WagonRoute) -> String {
         let suffix = match self {
             Self::Vacant => "",
             Self::Short => "-short",
             Self::Unknown => "-unknown",
             Self::Occupied => "-occupied",
         };
-        format!("{}-place{suffix}.html", language.tag())
+        format!("{route}-place{suffix}.html")
     }
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Page {
     Placement {
-        language: Language,
+        route: WagonRoute,
         trial: PositionTrial,
     },
-    Placed {
-        language: Language,
-    },
+    Placed(WagonRoute),
     Results {
         language: Language,
         sort: Sort,
@@ -164,11 +197,9 @@ pub(super) enum Page {
         language: Language,
         selection: Selection,
     },
-    Wagon {
-        language: Language,
-    },
+    Wagon(WagonRoute),
     Movement {
-        language: Language,
+        route: WagonRoute,
         review: MovementReview,
     },
 }
@@ -184,18 +215,11 @@ impl Page {
                     language,
                     selection,
                 });
-            let movements =
-                MovementReview::all().map(move |review| Self::Movement { language, review });
-            let positions = PositionTrial::ALL
+            let wagons = Wagon::ALL
                 .into_iter()
-                .map(move |trial| Self::Placement { language, trial });
+                .flat_map(move |wagon| WagonRoute { language, wagon }.pages());
             let tables = Sort::all().map(move |sort| Self::Results { language, sort });
-            vehicles
-                .chain([Self::Wagon { language }])
-                .chain(movements)
-                .chain(tables)
-                .chain(positions)
-                .chain([Self::Placed { language }])
+            vehicles.chain(wagons).chain(tables)
         })
     }
 
@@ -210,10 +234,10 @@ impl Page {
                 selection,
             } => selection.name(language),
             Self::Results { language, sort } => sort.name(language),
-            Self::Placement { language, trial } => trial.name(language),
-            Self::Placed { language } => format!("{}-placed.html", language.tag()),
-            Self::Wagon { language } => format!("{}-wagon.html", language.tag()),
-            Self::Movement { language, review } => review.name(language),
+            Self::Placement { route, trial } => trial.name(route),
+            Self::Placed(route) => format!("{route}-placed.html"),
+            Self::Wagon(route) => format!("{route}-wagon.html"),
+            Self::Movement { route, review } => review.name(route),
         }
     }
 }

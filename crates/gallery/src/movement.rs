@@ -9,22 +9,24 @@ use spwk_depot_label_check::api::NUMBER as BOX_NUMBER;
 
 use crate::GalleryResult;
 use crate::banner;
-use crate::catalogue::{Catalogue, Language, Message};
-use crate::page::{Destination, MovementReview};
-use crate::sample::WAGON_NUMBER;
+use crate::catalogue::{Catalogue, Message};
+use crate::page::{Destination, MovementReview, WagonRoute};
 
-pub(super) fn render(language: Language, review: MovementReview) -> GalleryResult<String> {
-    let catalogue = Catalogue::load(language)?;
+pub(super) fn render(route: WagonRoute, review: MovementReview) -> GalleryResult<String> {
+    let catalogue = Catalogue::load(route.language)?;
+    let number = route.wagon.number();
     let title = match review {
         MovementReview::Pending => Message::MOVE_PENDING,
         MovementReview::Confirm(_) => Message::MOVE_REVIEW,
         MovementReview::Result(_) => Message::MOVE_RESULT,
     };
-    let mut html = banner::start(language, &catalogue, title, |choice| review.name(choice))?;
+    let mut html = banner::start(route.language, &catalogue, title, |choice| {
+        review.name(route.localised(choice))
+    })?;
     write!(
         html,
         r#"<header class="intro">
-<p class="eyebrow">{} <span class="number">{WAGON_NUMBER}</span></p>
+<p class="eyebrow">{} <span class="number">{number}</span></p>
 <h1>{}</h1>
 <p>{}</p>
 </header>
@@ -36,13 +38,13 @@ pub(super) fn render(language: Language, review: MovementReview) -> GalleryResul
     match review {
         MovementReview::Pending => {
             comparison(&mut html, &catalogue)?;
-            choices(&mut html, &catalogue, language)?;
+            choices(&mut html, &catalogue, route)?;
         }
         MovementReview::Confirm(choice) => {
             comparison(&mut html, &catalogue)?;
-            confirmation(&mut html, &catalogue, language, choice)?;
+            confirmation(&mut html, &catalogue, route, choice)?;
         }
-        MovementReview::Result(choice) => outcome(&mut html, &catalogue, language, choice)?,
+        MovementReview::Result(choice) => outcome(&mut html, &catalogue, route, choice)?,
     }
     html.push_str("</div>\n</main>\n</body>\n</html>\n");
     Ok(html)
@@ -71,7 +73,7 @@ fn comparison(html: &mut String, catalogue: &Catalogue) -> GalleryResult<()> {
     Ok(())
 }
 
-fn choices(html: &mut String, catalogue: &Catalogue, language: Language) -> GalleryResult<()> {
+fn choices(html: &mut String, catalogue: &Catalogue, route: WagonRoute) -> GalleryResult<()> {
     write!(
         html,
         r#"<section aria-labelledby="question">
@@ -90,7 +92,7 @@ fn choices(html: &mut String, catalogue: &Catalogue, language: Language) -> Gall
             html,
             r#"<a id="{}" href="{}#review">{}</a>"#,
             choice.slug(),
-            MovementReview::Confirm(choice).name(language),
+            MovementReview::Confirm(choice).name(route),
             catalogue.text(label)?,
         )?;
     }
@@ -101,7 +103,7 @@ fn choices(html: &mut String, catalogue: &Catalogue, language: Language) -> Gall
 fn confirmation(
     html: &mut String,
     catalogue: &Catalogue,
-    language: Language,
+    route: WagonRoute,
     choice: Destination,
 ) -> GalleryResult<()> {
     let (question, effect, confirm) = match choice {
@@ -128,8 +130,8 @@ fn confirmation(
 </section>"#,
         catalogue.text(question)?,
         catalogue.text(effect)?,
-        MovementReview::Result(choice).name(language),
-        MovementReview::Pending.name(language),
+        MovementReview::Result(choice).name(route),
+        MovementReview::Pending.name(route),
         choice.slug(),
         catalogue.text(Message::MOVE_CANCEL)?,
         catalogue.text(confirm)?,
@@ -140,7 +142,7 @@ fn confirmation(
 fn outcome(
     html: &mut String,
     catalogue: &Catalogue,
-    language: Language,
+    route: WagonRoute,
     choice: Destination,
 ) -> GalleryResult<()> {
     let (location, effect) = match choice {
@@ -160,7 +162,7 @@ fn outcome(
         catalogue.text(Message::MOVE_OUTCOME)?,
         catalogue.text(location)?,
         catalogue.text(effect)?,
-        MovementReview::Pending.name(language),
+        MovementReview::Pending.name(route),
         catalogue.text(Message::MOVE_RESET)?,
     )?;
     Ok(())

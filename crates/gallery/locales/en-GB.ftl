@@ -341,8 +341,8 @@ place-confirm = Confirm placement
 place-cases = Try another example
 # Example link for an empty position with a measured length.
 place-free-case = Vacant
-# Example link for a short position.
-place-short-case = Too short
+# Example link for the shorter compartment. $value is its usable length in millimetres.
+place-shorter-case = Shorter compartment ({ $value } mm)
 # Example link for a position without a length.
 place-unknown-case = Length unknown
 # Example link for an occupied position.
@@ -353,3 +353,16 @@ place-done = Wagon placed in storage
 place-undo = Undo placement
 # Start the separate example of a concurrent movement from this box.
 place-conflict = Simulate a conflicting move
+
+# Article category for a passenger vehicle.
+coach = Passenger coach
+# Article category for a freight vehicle.
+freight = Goods wagon
+# Catalogue name shared by individual wagons.
+designation = Article name
+# Article classification on the wagon detail page.
+category = Category
+# Explain why another wagon of the same article has different dimensions.
+unmeasured-note = This wagon has not been measured. Measurements on other examples do not apply automatically.
+# Placement decision when the wagon has no measured length.
+place-unmeasured = Fit unknown. The wagon length has not been measured.

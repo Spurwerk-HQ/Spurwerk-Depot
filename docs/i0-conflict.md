@@ -1,6 +1,6 @@
 # Spurwerk Depot | Offline movement review
 
-> **Doc type:** Living reference — I0 trial. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — I0 trial. Last reviewed: 2026-12-21.
 
 [Offline gallery](i0.md#offline-control-gallery) · [Conflict review](i0-web-design.md#conflict-review) · [T09](plan/04-roadmap.md#9-verification-plan)
 
@@ -13,8 +13,11 @@ Both destinations are visible to the fictional reviewer.
 
 The [placement trial](i0-web-design.md#placement-and-conflict-trial)
 lets the reviewer confirm a position in H0-017, compartment 04, before
-simulating a conflict. Undo returns to H0-003. Starting the conflict opens
-the same two choices as the standalone review.
+simulating a conflict. Undo returns to the selected wagon. Starting the conflict opens
+the same two choices as the standalone review. Repeat with
+[H0-004](i0-web-design.md#two-wagons-of-one-article) using
+`en-GB-004-move.html` or `de-DE-004-move.html`. The two scenarios are
+independent. They do not place two wagons in the same compartment.
 
 ## Try both decisions
 
