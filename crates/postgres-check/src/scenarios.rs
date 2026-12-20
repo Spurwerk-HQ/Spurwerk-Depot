@@ -5,8 +5,8 @@
 
 use super::Trial;
 use super::claims;
-use super::cluster::{Cluster, ServerAction};
-use super::profiles::{self, Profile};
+use super::cluster::{Cluster, Profile, ServerAction};
+use super::profiles;
 
 const BALANCE: &str = "SELECT owned, owned-installed, installed, reserved,
     owned-installed-reserved, revision FROM depot.lot
@@ -92,5 +92,6 @@ fn backup(cluster: &Cluster) -> Trial {
     observer.write("COMMIT;")?;
     observer.finish()?;
     cluster.expect("postgres", "CREATE DATABASE restored;", "")?;
-    cluster.restore("restored", CHECKPOINT)
+    super::verified(cluster.restore(Profile::Bundled, CHECKPOINT)?)?;
+    Ok(())
 }

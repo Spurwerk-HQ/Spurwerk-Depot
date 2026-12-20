@@ -3,7 +3,7 @@
 
 //! Disposable PostgreSQL cluster with socket-only initialisation.
 
-use std::process::Command;
+use std::process::{Command, Output};
 
 use super::driver::Driver;
 use super::engine::Engine;
@@ -12,6 +12,23 @@ use super::{Trial, verified};
 
 const DATA: &str = "/var/lib/postgresql/depot";
 const SOCKET: &str = "/var/run/postgresql";
+
+/// Installation profile whose snapshot is under test.
+#[derive(Clone, Copy)]
+pub(super) enum Profile {
+    Provided,
+    Bundled,
+}
+
+impl Profile {
+    /// Returns the empty database allocated to this recovery trial.
+    pub(super) const fn recovery_target(self) -> &'static str {
+        match self {
+            Self::Provided => "provided_recovery",
+            Self::Bundled => "restored",
+        }
+    }
+}
 
 #[derive(Clone, Copy)]
 pub(super) enum ServerAction {
@@ -78,23 +95,44 @@ impl Cluster {
         Ok(output.stdout)
     }
 
-    /// Restores an archive into the existing disposable target in one transaction.
+    fn restore_command(&self, database: &str, archive: &str) -> Command {
+        let mut command = self.command("pg_restore");
+        command.args([
+            "--username=depot_owner",
+            "--no-password",
+            "--no-owner",
+            "--exit-on-error",
+            "--single-transaction",
+            "--dbname",
+            database,
+            archive,
+        ]);
+        command
+    }
+
+    /// Runs `pg_restore` as the migration role and returns its status for the scenario to check.
     ///
     /// # Errors
-    /// Returns an error if the restore process fails.
-    pub(super) fn restore(&self, database: &str, archive: &str) -> Trial {
-        verified(
-            self.command("pg_restore")
-                .args([
-                    "--exit-on-error",
-                    "--single-transaction",
-                    "--dbname",
-                    database,
-                    archive,
-                ])
-                .output()?,
+    /// Fails if the process cannot run or the temporary grant cannot be checked or removed.
+    pub(super) fn restore(&self, profile: Profile, archive: &str) -> Trial<Output> {
+        const RIGHTS: &str =
+            "SELECT has_database_privilege('depot_owner', current_database(), 'CREATE'),
+                    has_database_privilege('depot_runtime', current_database(), 'CREATE');";
+        let database = profile.recovery_target();
+        self.expect(database, RIGHTS, "f|f")?;
+        self.expect(
+            database,
+            &format!("GRANT CREATE ON DATABASE {database} TO depot_owner;"),
+            "",
         )?;
-        Ok(())
+        let result = self.restore_command(database, archive).output();
+        self.expect(
+            database,
+            &format!("REVOKE CREATE ON DATABASE {database} FROM depot_owner;"),
+            "",
+        )?;
+        self.expect(database, RIGHTS, "f|f")?;
+        Ok(result?)
     }
 
     pub(super) fn initialise(&self) -> Trial {
@@ -136,5 +174,39 @@ impl Cluster {
                 .output()?,
         )?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Cluster, Engine};
+    use crate::isolation::DriverMount;
+
+    #[test]
+    fn restores_as_the_migration_login_without_reassigning_owners_or_prompting() {
+        let cluster = Cluster {
+            engine: Engine::Docker,
+            id: "synthetic".into(),
+            driver: DriverMount::Absent,
+        };
+        let command = cluster.restore_command("provided_recovery", "/fixture.dump");
+        let args: Vec<_> = command.get_args().collect();
+        let position = args
+            .iter()
+            .position(|&arg| arg == "pg_restore")
+            .expect("restore");
+        assert_eq!(
+            &args[position + 1..],
+            [
+                "--username=depot_owner",
+                "--no-password",
+                "--no-owner",
+                "--exit-on-error",
+                "--single-transaction",
+                "--dbname",
+                "provided_recovery",
+                "/fixture.dump"
+            ]
+        );
     }
 }

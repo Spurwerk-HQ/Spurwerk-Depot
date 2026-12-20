@@ -4,6 +4,22 @@
 
 [Deployment decision](adr/0001-service-and-storage.md) · [Test tool register](i0.md#postgresql-test-tools) · [Transaction rules](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment)
 
+## I0 server support matrix
+
+The [PostgreSQL version list](https://www.postgresql.org/support/versioning/) was checked
+on 20 December 2026. I0 qualifies PostgreSQL 19.0 only. The harness requires
+`server_version_num` 190000. The server, `psql`, `pg_dump` and `pg_restore` come from
+the same [pinned image](../crates/postgres-check/postgres-image.txt).
+
+| Environment | Server profiles | Client coverage |
+|---|---|---|
+| Local Linux amd64 under Docker Desktop, Engine 29.10.2 | Bundled and pre-provisioned | Peer migration and recovery, separate [TLS reference check](i0-postgres-tls.md) on container loopback |
+| Native Linux amd64 and arm64, Docker 28.0.4 and rootless Podman 4.9.3 | Bundled and pre-provisioned on each engine | Same reference checks, independent [tokio-postgres 0.7.19 transactions](i0-driver.md#native-linux-execution) and [Rust TLS 1.3 sessions](i0-driver-tls.md#native-results) with tokio-rustls 0.26.6 and rustls 0.23.49 |
+
+Both installations use disposable databases. A pre-provisioned database here simulates
+an existing installation inside the test container. Other versions, cross-version
+recovery, remote hosts and production driver selection remain outside this evidence.
+
 ## Run the experiment
 
 Use the approved Docker engine with a local Linux socket or Docker Desktop's local
@@ -199,6 +215,33 @@ passed both profiles on native amd64 and arm64 with Docker and rootless Podman.
 They used a single operating-system peer in each container. Independent client
 credentials and server authentication require separate tests.
 
+### Restricted restore
+
+Corrected 2026-12-20. Earlier checks verified restricted logins after recovery.
+The operator had run the restore itself. In both profiles the operator now provisions
+the target and grants database [CREATE](https://www.postgresql.org/docs/19/ddl-priv.html)
+to `depot_owner` for one restore. This privilege also permits publications and trusted
+extensions. Limit it to the disposable target and the synthetic archive.
+
+The [harness](../crates/postgres-check/src/cluster.rs) invokes
+[pg_restore](https://www.postgresql.org/docs/19/app-pgrestore.html) directly as
+`depot_owner` over the private peer socket. Suppress password prompts and ownership
+changes, retain grants and stop on the first error within one transaction. Revoke
+the temporary grant before evaluating the process result, including on launch failure.
+Check that neither Depot role has database CREATE before or after each attempt.
+
+For the provided database, capture an extra archive while a temporary role holds
+SELECT on the stock table. Revoke that grant and remove the role before taking
+the normal snapshot. Restoring the first archive must fail specifically on the
+missing grant recipient. Require the Depot schema to be absent and the unrelated
+marker to remain 29. Restore the normal snapshot into that same target without
+cleaning or recreating it.
+
+On 20 December 2026 both restricted restores passed under Docker 29.10.2 on
+Linux amd64. The stale grant failed as expected, the target could be reused
+and both logins lacked database CREATE after all three attempts. The same
+socket run completed 100 lookups at each of 40,000 and 80,000 photos.
+
 ### Recovery of the provided profile
 
 The [provided profile](../crates/postgres-check/src/profiles.rs) restores into
@@ -210,9 +253,8 @@ and target share the two pre-existing roles and the private socket.
    stay outside the archive. The source lot has two items and no reservations.
    After the dump, the runtime reserves one item and advances the revision to one.
 2. Seed `provided_recovery` with its own `neighbour.sentinel` holding 29. Confirm
-   there is no `depot` schema. The operator [restores](../crates/postgres-check/src/cluster.rs)
-   the complete archive with [pg_restore](https://www.postgresql.org/docs/19/app-pgrestore.html)
-   in a single transaction. A duplicate `neighbour` schema would cause the restore to fail.
+   there is no `depot` schema. Run the [failed and successful attempts](#restricted-restore)
+   as the migration login. A duplicate `neighbour` schema would cause the restore to fail.
 3. Check version 1 and the migration role's ownership of the schema and lot table.
    The runtime can reserve one item and roll back. After rollback, the reserved
    quantity and revision must both be zero. The live source must still show one

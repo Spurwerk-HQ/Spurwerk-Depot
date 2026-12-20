@@ -4,12 +4,13 @@
 //! Migration and recovery of bundled and pre-provisioned disposable databases.
 
 use super::Trial;
-use super::cluster::{Cluster, ServerAction};
+use super::cluster::{Cluster, Profile, ServerAction};
 use super::session::{Login, Response, Session};
 
 const PROVIDED: &str = "provided";
-const RECOVERY: &str = "provided_recovery";
+const RECOVERY: &str = Profile::Provided.recovery_target();
 const ARCHIVE: &str = "/var/lib/postgresql/provided.dump";
+const WITH_STALE_GRANT: &str = "/var/lib/postgresql/stale-grant.dump";
 const SENTINEL: &str = "SELECT marker FROM neighbour.sentinel;";
 const PROVIDED_LOT: &str = "\\set inventory 9\n\\set article 1";
 const RESERVE: &str = "UPDATE depot.lot SET reserved = reserved + 1, revision = revision + 1
@@ -109,20 +110,20 @@ fn existing_database(cluster: &Cluster) -> Trial {
     let mut migration = cluster.login(PROVIDED, Login::Migration)?;
     migration.write("INSERT INTO depot.lot (inventory, article, owned) VALUES (9, 1, 2);")?;
     migration.finish()?;
-    super::verified(
-        cluster
-            .command("pg_dump")
-            .args([
-                "--username=depot_owner",
-                "--no-password",
-                "--format=custom",
-                "--schema=depot",
-                "--file",
-                ARCHIVE,
-                PROVIDED,
-            ])
-            .output()?,
+    cluster.expect(
+        PROVIDED,
+        "CREATE ROLE depot_retired NOLOGIN;
+         GRANT SELECT ON depot.lot TO depot_retired;",
+        "",
     )?;
+    dump_provided(cluster, WITH_STALE_GRANT)?;
+    cluster.expect(
+        PROVIDED,
+        "REVOKE SELECT ON depot.lot FROM depot_retired;
+         DROP ROLE depot_retired;",
+        "",
+    )?;
+    dump_provided(cluster, ARCHIVE)?;
     let mut runtime = cluster.login(PROVIDED, Login::Runtime)?;
     runtime.write(PROVIDED_LOT)?;
     runtime.write(RESERVE)?;
@@ -134,22 +135,42 @@ fn existing_database(cluster: &Cluster) -> Trial {
     verify_neighbour(cluster, PROVIDED, observer, SOURCE_MARKER)
 }
 
+fn dump_provided(cluster: &Cluster, path: &str) -> Trial {
+    super::verified(
+        cluster
+            .command("pg_dump")
+            .args([
+                "--username=depot_owner",
+                "--no-password",
+                "--format=custom",
+                "--schema=depot",
+                "--file",
+                path,
+                PROVIDED,
+            ])
+            .output()?,
+    )?;
+    Ok(())
+}
+
 fn restore_provided(cluster: &Cluster) -> Trial {
     const TARGET_MARKER: u32 = 29;
+    const EMPTY: &str = "SELECT to_regnamespace('depot') IS NULL;";
     cluster.expect("postgres", "CREATE DATABASE provided_recovery;", "")?;
     let observer = observe_neighbour(cluster, RECOVERY, TARGET_MARKER)?;
-    cluster.expect(RECOVERY, "SELECT to_regnamespace('depot') IS NULL;", "t")?;
-    cluster.restore(RECOVERY, ARCHIVE)?;
+    cluster.expect(RECOVERY, EMPTY, "t")?;
+    let failed = cluster.restore(Profile::Provided, WITH_STALE_GRANT)?;
+    let reason = std::str::from_utf8(&failed.stderr)?;
+    if failed.status.code() != Some(1) || !reason.contains(r#"role "depot_retired" does not exist"#)
+    {
+        return Err(format!("expected the missing grant recipient: {reason}").into());
+    }
+    cluster.expect(RECOVERY, EMPTY, "t")?;
+    cluster.expect(RECOVERY, SENTINEL, &TARGET_MARKER.to_string())?;
+    super::verified(cluster.restore(Profile::Provided, ARCHIVE)?)?;
     verify_recovery(cluster, Profile::Provided)?;
     cluster.expect(RECOVERY, BALANCE, "2|0|0")?;
     verify_neighbour(cluster, RECOVERY, observer, TARGET_MARKER)
-}
-
-/// Installation profile whose snapshot is under test.
-#[derive(Clone, Copy)]
-pub(super) enum Profile {
-    Provided,
-    Bundled,
 }
 
 /// Checks schema ownership and a reversible reservation through the restored role grants.
@@ -157,13 +178,10 @@ pub(super) enum Profile {
 /// # Errors
 /// Returns an error if either login, its privileges or the recovered balance differs.
 pub(super) fn verify_recovery(cluster: &Cluster, profile: Profile) -> Trial {
-    let (database, lot, expected) = match profile {
-        Profile::Provided => (RECOVERY, PROVIDED_LOT, "2|1|1\n2|0|0"),
-        Profile::Bundled => (
-            "restored",
-            "\\set inventory 1\n\\set article 2",
-            "12|1|1\n12|0|0",
-        ),
+    let database = profile.recovery_target();
+    let (lot, expected) = match profile {
+        Profile::Provided => (PROVIDED_LOT, "2|1|1\n2|0|0"),
+        Profile::Bundled => ("\\set inventory 1\n\\set article 2", "12|1|1\n12|0|0"),
     };
     verify_schema(
         cluster,
