@@ -287,7 +287,15 @@ and [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/506731414
 jobs at `c401f94` passed both PostgreSQL profiles, transactions, recovery and
 [Rust TLS checks](i0-driver-tls.md#native-results) under Docker and rootless
 Podman with the [refreshed image](i0-containers.md#postgresql-base-refresh-on-20-december-2026).
-These jobs used Tokio 1.54.2. Native results for 1.55.0 remain open.
+These jobs used Tokio 1.54.2.
+
+The [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50674915072/job/156367137211)
+and [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50674915072/job/156367137329)
+jobs at `07dedad` on 20 December built both clients with Tokio 1.55.0.
+On both platforms Docker 28.0.4 and rootless Podman 4.9.3 passed the socket,
+transaction, recovery and Rust TLS trials after [container inspection](i0-postgres.md#checks-before-database-initialisation).
+The two profile rehearsals and the signed offline installation also passed
+on all four combinations.
 
 The peer trial used role switching within socket sessions. Separate tests
 covered login identities and TLS. The socket trial leaves the retry and replay

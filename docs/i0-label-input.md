@@ -66,8 +66,12 @@ started from four seeds. It completed 61 executions in 61 seconds with no
 reported failure and 38 MiB reported resident memory at the end. Its length
 limit remained six bytes. The [full-length seed](../fuzz/corpus/label_frame/qr-full)
 requires all sixteen patches from the first corpus pass regardless of mutation
-speed. A passing 60-second run exercises only the covered synthetic cases. On 20 December
-2026 the owner limited the draft PR to the 60-second check. Before merging,
+speed. The [repeat at 07dedad](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50674915072/job/156367137211)
+read five seeds between 1 and 81 bytes and completed 54 executions in 62 seconds.
+The reported final resident memory was 38 MiB. There was no reported failure.
+This short trial covers synthetic frames only.
+
+On 20 December 2026 the owner limited the draft PR to the 60-second check. Before merging,
 prepare the separate 3,600-second daily run with reviewed Actions, a protected
 corpus and encrypted crash handling for the owner's verified public key.
 Confirm scheduled execution on the default branch.

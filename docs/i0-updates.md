@@ -229,7 +229,8 @@ entries. The additional windows-link 0.101.0 in each graph is inactive
 on Linux. The original 0.2.1 exception applies only to the transitive
 dependencies which still require that series. The local repeat passed all 308 registry entries
 in nine locks, both driver digests, the tool checks and the image index under
-the approved exceptions. Repeat the native driver checks in Linux CI.
+the approved exceptions. Both [native driver checks](i0-driver.md#native-linux-execution)
+passed on both Linux architectures at `07dedad`.
 
 ## Outstanding evidence
 

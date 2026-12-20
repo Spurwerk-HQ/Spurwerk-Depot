@@ -154,4 +154,7 @@ remain separate checks.
 On 20 December 2026 the [native rerun](i0-driver.md#native-linux-execution)
 at `c401f94` passed the Rust TLS phases with the refreshed PostgreSQL base on
 amd64 and arm64 under Docker and rootless Podman. The client used Tokio 1.54.2.
-Native results for 1.55.0 remain open.
+The [Tokio 1.55.0 repeat at 07dedad](i0-driver.md#native-linux-execution)
+passed all certificate phases on both platforms and both engines on the same
+date. The GNU client confirmed TLS 1.3, X25519 and PostgreSQL ALPN. These
+are in-container database results only.

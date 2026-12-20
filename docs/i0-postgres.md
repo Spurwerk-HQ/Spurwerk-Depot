@@ -77,7 +77,9 @@ On 20 December 2026 Docker 29.10.2 on Linux amd64 under Docker Desktop reported
 the pinned index and the reviewed platform manifest. The local socket and TLS
 checks passed both profiles. The socket trial exercised ten sessions for the
 40,000- and 80,000-photo metadata batches. The TLS trial repeated both logins
-and certificate rotation.
+and certificate rotation. The [native repeat](i0-driver.md#native-linux-execution)
+at `07dedad` passed inspection with and without a mounted driver on amd64 and
+arm64 under Docker and rootless Podman.
 
 The [synthetic tests](../crates/postgres-check/src/isolation/tests.rs) exercise
 both engine reports, including the wrong platform, changed permissions, missing
