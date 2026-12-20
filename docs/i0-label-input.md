@@ -52,12 +52,19 @@ that cannot forward this option. Require offline mode and stop on a changed lock
 Build in development mode on the pinned stable compiler, with coverage and no
 sanitiser, bootstrap or nightly options. Run only the bounded [scanner case](../fuzz/fuzz_targets/label_frame.rs).
 Split the canvas into fixed-width rows before painting. Reject an incomplete
-row or a height other than 288 pixels. Use four synthetic seeds, a private
+row or a height other than 288 pixels. Use five synthetic seeds, a private
 scratch corpus, one process, an 81-byte maximum,
 a five-second input timeout and a 512 MiB resident memory limit. Keep raw trial
 output and generated inputs off the repository and out of published artefacts.
 
-A passing 60-second run exercises only the covered synthetic cases. On 20 December
+## Hosted scope
+
+On 20 December 2026 the [first native run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50674157759/job/156364851129)
+started from four seeds. It completed 61 executions in 61 seconds with no
+reported failure and 38 MiB reported resident memory at the end. Its length
+limit remained six bytes. The [full-length seed](../fuzz/corpus/label_frame/qr-full)
+requires all sixteen patches from the first corpus pass regardless of mutation
+speed. A passing 60-second run exercises only the covered synthetic cases. On 20 December
 2026 the owner limited the draft PR to the 60-second check. Before merging,
 prepare the separate 3,600-second daily run with reviewed Actions, a protected
 corpus and encrypted crash handling for the owner's verified public key.

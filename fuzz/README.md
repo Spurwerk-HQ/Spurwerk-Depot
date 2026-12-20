@@ -10,10 +10,11 @@ workspace alone. Only `libfuzzer-sys` 0.4.13 has an NCSA exception.
 
 Each input describes one 720 × 288 greyscale frame. The first byte selects a
 centred QR symbol (odd) or Code 128 (even). Empty input selects QR. Depot
-renders both templates from its fixed fixture. The four seeds select the
+renders both templates from its fixed fixture. The first four seeds select the
 [QR](corpus/label_frame/qr) and [Code 128](corpus/label_frame/code128) originals
 and one [QR](corpus/label_frame/qr-patch) and [Code 128](corpus/label_frame/code128-patch)
-variant with a grey patch.
+variant with a grey patch. The [full-length seed](corpus/label_frame/qr-full)
+selects QR and supplies all sixteen patches.
 
 Each complete group of five more bytes paints one rectangle. The first two
 scale its left and top edges across the frame. The next two give width and
