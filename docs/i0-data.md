@@ -52,6 +52,20 @@ The decimal separator belongs to the selected locale. Showing 208.125 mm in en-G
 and 208,125 mm in de-DE keeps the same model value. The number of stored digits
 alone says nothing about measurement accuracy.
 
+### Unidentified wagon
+
+The [article trial](../crates/equipment/src/wagon_article.rs) accepts a
+single-line designation and a category for a passenger coach or goods wagon.
+Keep punctuation, leading zeroes, case and accents. Reject a blank designation
+or a control character. An inventory number belongs to an individual example.
+No manufacturer, catalogue number or measurement is needed for this draft.
+
+The [tests](../crates/equipment/tests/wagon_article.rs) start with all
+dimensions and pantograph presence unknown. Measuring one example at 124 mm
+over couplings triggers the short-space warning for a 120 mm slot. A second
+example of the same article still has an unknown fit. This in-memory exercise
+allocates no identity or stock and reads no form submissions.
+
 ### Length entry
 
 The [conversion checks](../crates/equipment/tests/length_input.rs) cover the

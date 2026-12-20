@@ -11,3 +11,4 @@ mod length;
 mod storage;
 mod vehicle_dimensions;
 mod vehicle_equipment;
+mod wagon_article;

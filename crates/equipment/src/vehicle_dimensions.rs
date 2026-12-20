@@ -18,7 +18,7 @@ pub enum Source {
 }
 
 /// A length with its provenance or the reason it is absent.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Measurement {
     /// A recorded positive length.
     Known {
@@ -28,17 +28,19 @@ pub enum Measurement {
         source: Source,
     },
     /// The length has yet to be established.
+    #[default]
     Unknown,
     /// This configuration has no such dimension.
     Inapplicable,
 }
 
 /// Raised pantograph dimensions for one configuration, measured from the rail head.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Pantograph {
     /// No pantograph is present.
     NoneFitted,
     /// Presence has yet to be confirmed.
+    #[default]
     Unknown,
     /// A pantograph is present, even if some heights are unknown.
     Fitted {
@@ -63,7 +65,7 @@ pub enum Position {
 }
 
 /// Model dimensions for one vehicle configuration, excluding clearance margins.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct VehicleDimensions {
     /// Distance between the outer buffer faces.
     pub over_buffers: Measurement,
