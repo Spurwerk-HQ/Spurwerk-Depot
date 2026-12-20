@@ -103,11 +103,16 @@ const TMPFS: &str = "{{range $path, $options := .HostConfig.Tmpfs}}{{$path}}:{{$
 fn projection(engine: Engine) -> String {
     let confinement = match engine {
         Engine::Docker => concat!(
-            "{{.HostConfig.NanoCPUs}}|{{range .HostConfig.CapDrop}}{{.}},{{end}}|",
+            "{{.HostConfig.NanoCPUs}}|",
+            r#"{{if and (eq .HostConfig.CgroupnsMode "private") (eq .HostConfig.PidMode "")}}"#,
+            "private{{else}}unexpected{{end}}|",
+            "{{range .HostConfig.CapDrop}}{{.}},{{end}}|",
             "{{if .HostConfig.DeviceRequests}}extra{{else}}none{{end}}|",
         ),
         Engine::Podman => concat!(
             "{{.HostConfig.NanoCpus}}|",
+            r#"{{if and (eq .HostConfig.CgroupMode "private") (eq .HostConfig.PidMode "private")}}"#,
+            "private{{else}}unexpected{{end}}|",
             "{{if or .BoundingCaps .EffectiveCaps}}extra{{else}}none{{end}}|",
         ),
     };
@@ -153,6 +158,9 @@ fn verify(engine: Engine, id: &str, image: &str, profile: Profile, report: &str)
         if fields.next() != Some(expected) {
             return Err(format!("unexpected container {description} limit").into());
         }
+    }
+    if fields.next() != Some("private") {
+        return Err("expected private cgroup and PID namespaces".into());
     }
     if engine == Engine::Docker && fields.next() != Some("ALL,") {
         return Err("expected all container capabilities to be dropped".into());

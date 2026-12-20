@@ -7,16 +7,62 @@ use super::{Engine, Profile};
 
 const DOCKER: &str = concat!(
     "container|image|65532:65532|false|none|false|true|false|no-new-privileges,|none|",
-    "67108864|67108864|16|100000000|ALL,|none|\n",
+    "67108864|67108864|16|100000000|private|ALL,|none|\n",
 );
 const PODMAN: &str = concat!(
     "container|image|65532:65532|false|none|false|true|false|no-new-privileges:true,|none|",
-    "67108864|67108864|16|100000000|none|\n",
+    "67108864|67108864|16|100000000|private|none|\n",
 );
 const ENGINES: [(Engine, &str); 2] = [(Engine::Docker, DOCKER), (Engine::Podman, PODMAN)];
 
 fn accepted(engine: Engine, profile: Profile, report: &str) -> bool {
     super::verify(engine, "container", "image", profile, report).is_ok()
+}
+
+#[test]
+fn rejects_missing_or_shared_namespace_evidence() {
+    for (engine, report) in ENGINES {
+        let missing = report.replace("|private|", "|");
+        assert!(
+            !accepted(engine, Profile::Small, &missing),
+            "{engine:?} accepted missing namespace evidence"
+        );
+        assert!(accepted(engine, Profile::Small, report));
+        for mode in [
+            "",
+            "host",
+            "unexpected",
+            "shared",
+            "private|private",
+            "container:other",
+            "ns:/example",
+        ] {
+            let altered = report.replace("|private|", &format!("|{mode}|"));
+            assert!(
+                !accepted(engine, Profile::Small, &altered),
+                "{engine:?} accepted {mode}"
+            );
+        }
+    }
+}
+
+#[test]
+fn requires_private_cgroup_and_process_namespaces_without_exporting_paths() {
+    for (engine, _) in ENGINES {
+        let template = super::projection(engine);
+        let (cgroup, process) = match engine {
+            Engine::Docker => ("CgroupnsMode", ""),
+            Engine::Podman => ("CgroupMode", "private"),
+        };
+        for (field, mode) in [(cgroup, "private"), ("PidMode", process)] {
+            let condition = format!(r#"eq .HostConfig.{field} "{mode}""#);
+            assert!(
+                template.contains(&condition),
+                "{engine:?} lacks {condition}"
+            );
+            assert_eq!(template.matches(&format!(".HostConfig.{field}")).count(), 1);
+        }
+    }
 }
 
 #[test]

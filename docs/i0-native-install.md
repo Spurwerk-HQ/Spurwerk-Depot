@@ -1,6 +1,6 @@
 # I0 signed archive installation on native Linux
 
-> **Doc type:** Living reference — extended preflight passed on both native hosts. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — internal preflight and installation trials. Last reviewed: 2026-12-21.
 
 [Installation plan](i0-offline.md) · [Earlier two-platform OCI archives](i0-oci.md) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
 
@@ -175,6 +175,28 @@ Start the inspected ID with [Docker](https://docs.docker.com/reference/cli/docke
 or [Podman](https://docs.podman.io/en/v4.9.3/markdown/podman-start.1.html)
 attached. Remove the trial container and check for leftovers even when
 inspection or execution fails.
+
+### Namespace checks
+
+Corrected 2026-12-21. The trial requested a private cgroup namespace but
+accepted a stopped container report with no namespace evidence. The
+[regression tests](../crates/xtask/src/offline/container/tests.rs)
+reproduced the omission. Require a private cgroup namespace and the
+engine's private process ID (PID) namespace before starting either role.
+Check the engine's settings in the inspection template. Emit one fixed
+result so that a path or another container's ID cannot enter the report.
+Only a single `private` result passes. Missing, empty, duplicated and
+unexpected results stop the trial.
+
+| Engine checked on 21 December 2026 | Cgroup field | PID field |
+|---|---|---|
+| Docker 28.0.4 | [`CgroupnsMode`](https://github.com/moby/moby/blob/v28.0.4/api/types/container/hostconfig.go#L16-L43) must be `private`. | [`PidMode`](https://github.com/moby/moby/blob/v28.0.4/api/types/container/hostconfig.go#L228-L250) must be the empty string, the private default. |
+| Rootless Podman 4.9.3 | [`CgroupMode`](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect_linux.go#L220-L241) must be `private`. | [`PidMode`](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect_linux.go#L258-L280) must be `private`. |
+
+These checks cover the stopped configuration. Continue to measure resource
+enforcement and the [worker's running identity](i0-worker-identity.md).
+The earlier installation results below predate the namespace checks.
+Repeat the native installation and preview jobs on both architectures.
 
 ## Installation results
 
