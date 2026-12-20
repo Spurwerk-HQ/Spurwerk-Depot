@@ -34,6 +34,10 @@ pub enum Control {
     DataIsolation,
     /// Visibility of other jobs.
     JobStaging,
+    /// Evidence from the expected worker and deployment.
+    ObservationSource,
+    /// A newer observation for each check of the worker.
+    ObservationOrder,
     /// Exclusive job execution.
     SingleJob,
 }
