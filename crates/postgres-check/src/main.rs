@@ -7,6 +7,7 @@ mod claims;
 mod cluster;
 mod driver;
 mod engine;
+mod isolation;
 mod profiles;
 mod scenarios;
 mod session;

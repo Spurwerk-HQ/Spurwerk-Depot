@@ -10,7 +10,7 @@ use std::process::Command;
 use super::driver::Driver;
 use super::{Trial, verified};
 
-const IMAGE: &str = include_str!("../postgres-image.txt");
+pub(super) const IMAGE: &str = include_str!("../postgres-image.txt");
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Engine {
@@ -98,10 +98,7 @@ impl Engine {
             Self::Docker => "uid=999,gid=999",
             Self::RootlessPodman => "U",
         };
-        for (path, size) in [
-            ("/var/lib/postgresql", "192m"),
-            ("/var/run/postgresql", "1m"),
-        ] {
+        for (path, size) in [("/var/lib/postgresql", "192m"), ("/run/postgresql", "1m")] {
             command.arg("--tmpfs").arg(format!(
                 "{path}:rw,noexec,nosuid,nodev,size={size},{owner},mode=0700"
             ));
@@ -119,7 +116,7 @@ impl Engine {
                     "--tmpfs",
                     "/dev/shm:rw,noexec,nosuid,nodev,size=64m,mode=1777",
                 ]);
-                config_id(env::consts::ARCH)?
+                platform(env::consts::ARCH)?.config
             }
         };
         command.args(["--entrypoint=sleep", image, "300"]);
@@ -127,10 +124,21 @@ impl Engine {
     }
 }
 
-fn config_id(arch: &str) -> Trial<&'static str> {
+pub(super) struct Platform {
+    pub(super) config: &'static str,
+    pub(super) manifest: &'static str,
+}
+
+pub(super) fn platform(arch: &str) -> Trial<Platform> {
     match arch {
-        "x86_64" => Ok("aaedd39cfb96d19ad2b279709e36360b25a6e1fd6251e65979eb71d3e96dd021"),
-        "aarch64" => Ok("a09de41b8d74e956fbfa3e5c426351a472cc319f63e998d0bc783e7ea7c048f6"),
+        "x86_64" => Ok(Platform {
+            config: "aaedd39cfb96d19ad2b279709e36360b25a6e1fd6251e65979eb71d3e96dd021",
+            manifest: "d455254c50c665d80688ad9e17f061fcb1ce9c317a213ef8a3816022f10efd81",
+        }),
+        "aarch64" => Ok(Platform {
+            config: "a09de41b8d74e956fbfa3e5c426351a472cc319f63e998d0bc783e7ea7c048f6",
+            manifest: "d6722b8662a98955c4eb365a393854d23568af3b2fc2d7ebfbbaaceddb013f12",
+        }),
         _ => Err("expected a reviewed PostgreSQL image platform".into()),
     }
 }
@@ -199,7 +207,10 @@ mod tests {
                     ] {
                         assert!(arguments.contains(&flag), "{flag}");
                     }
-                    assert!(arguments.contains(&super::config_id(std::env::consts::ARCH).unwrap()));
+                    assert!(
+                        arguments
+                            .contains(&super::platform(std::env::consts::ARCH).unwrap().config)
+                    );
                 }
             }
         }
@@ -216,10 +227,7 @@ mod tests {
                 .get_args()
                 .map(|arg| arg.to_str().unwrap())
                 .collect::<Vec<_>>();
-            for (path, size) in [
-                ("/var/lib/postgresql", "192m"),
-                ("/var/run/postgresql", "1m"),
-            ] {
+            for (path, size) in [("/var/lib/postgresql", "192m"), ("/run/postgresql", "1m")] {
                 let mount = format!("{path}:rw,noexec,nosuid,nodev,size={size},{owner},mode=0700");
                 assert!(
                     args.windows(2).any(|pair| pair == ["--tmpfs", &mount]),
@@ -238,13 +246,13 @@ mod tests {
             "Review both native configuration IDs when changing the image index"
         );
         assert_eq!(
-            super::config_id("x86_64").unwrap(),
+            super::platform("x86_64").unwrap().config,
             "aaedd39cfb96d19ad2b279709e36360b25a6e1fd6251e65979eb71d3e96dd021"
         );
         assert_eq!(
-            super::config_id("aarch64").unwrap(),
+            super::platform("aarch64").unwrap().config,
             "a09de41b8d74e956fbfa3e5c426351a472cc319f63e998d0bc783e7ea7c048f6"
         );
-        assert!(super::config_id("unknown").is_err());
+        assert!(super::platform("unknown").is_err());
     }
 }

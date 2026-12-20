@@ -40,6 +40,51 @@ read-only file mount for the test executable. The [native TLS client](i0-driver-
 uses the same single-file rule with its own executable on the two authorised
 Linux CI runners. The regular profiles run without it.
 
+## Checks before database initialisation
+
+For OPS-03 and T11 the [harness](../crates/postgres-check/src/cluster.rs) starts
+only `sleep` and [inspects the running container](../crates/postgres-check/src/isolation.rs)
+before `initdb` in every mode. A failed inspection or a mismatch stops the trial.
+The cleanup path still stops the new container by its full ID. Request selected
+fields with [Docker](https://docs.docker.com/reference/cli/docker/container/inspect/)
+or [rootless Podman](https://docs.podman.io/en/v4.9.3/markdown/podman-container-inspect.1.html).
+Keep environment variables and host source paths out of the report. Never print
+raw inspection output on failure. Sources checked 20 December 2026.
+
+- Match the full ID, running state and [native configuration](#hosted-platforms).
+  [Docker 28.0.4](https://github.com/moby/moby/blob/v28.0.4/daemon/inspect.go)
+  and [29.10.2](https://github.com/moby/moby/blob/docker-v29.10.2/daemon/inspect.go)
+  can also supply a manifest descriptor. Check any reported manifest against
+  the [native digest](i0-containers.md#postgresql-base-refresh-on-20-december-2026).
+  Require that descriptor when Docker reports the index as the image ID.
+- Require the `postgres` account, a read-only root, unprivileged mode and only
+  `no-new-privileges`. Require network mode `none`, no published ports, no
+  added devices or capabilities and the CPU, memory and process budgets above.
+  The combined memory and swap ceiling is also 512 MiB. Check the
+  [Docker capability drop](https://github.com/moby/moby/blob/v28.0.4/api/types/container/hostconfig.go)
+  or empty [Podman bounding and effective sets](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go).
+- Require only the two private tmpfs mounts with UID and GID 999, mode 0700,
+  `noexec`, `nosuid`, `nodev` and their exact sizes. Check 64 MiB of shared
+  memory via Docker's size field or Podman's additional `/dev/shm` tmpfs.
+  Use the [image's socket directory](https://github.com/docker-library/postgres/blob/5f4fd2610c1a678ef1bc7ec2962e39f32d895387/19/trixie/Dockerfile)
+  at `/run/postgresql`. Podman [resolves symlinks](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_internal_common.go#L579-L596)
+  before [matching the requested mount paths](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_internal.go#L2416-L2444).
+  Its [tmpfs defaults](https://github.com/podman-container-tools/podman/blob/v4.9.3/pkg/util/mountOpts.go)
+  include `rprivate` and `tmpcopyup`. Reject volumes and bind mounts except for
+  one read-only bind at `/depot-driver` when the selected check requires it.
+
+On 20 December 2026 Docker 29.10.2 on Linux amd64 under Docker Desktop reported
+the pinned index and the reviewed platform manifest. The local socket and TLS
+checks passed both profiles. The socket trial exercised ten sessions for the
+40,000- and 80,000-photo metadata batches. The TLS trial repeated both logins
+and certificate rotation.
+
+The [synthetic tests](../crates/postgres-check/src/isolation/tests.rs) exercise
+both engine reports, including the wrong platform, changed permissions, missing
+limits and extra mounts. This checks the engine's settings at one instant.
+Kernel enforcement, independent verification of the mounted file contents and
+the final deployment remain separate checks.
+
 ## Hosted platforms
 
 Corrected 2026-12-20. The [approved base refresh](i0-containers.md#postgresql-base-refresh-on-20-december-2026)
@@ -59,7 +104,7 @@ checks the index together with both native configuration IDs.
 
 On 17 December 2026 the [official tag](https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/19.0-trixie)
 matched the [original index](i0-containers.md#registry-observations-on-17-december-2026).
-The hosted Docker checks use that index, then inspect the local image against
+The hosted Docker checks used that index, then inspected the local image against
 the native runner before starting either profile.
 
 | Linux target | Platform manifest SHA-256 |

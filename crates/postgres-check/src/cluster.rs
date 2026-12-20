@@ -7,6 +7,7 @@ use std::process::Command;
 
 use super::driver::Driver;
 use super::engine::Engine;
+use super::isolation::{self, DriverMount};
 use super::{Trial, verified};
 
 const DATA: &str = "/var/lib/postgresql/depot";
@@ -22,6 +23,7 @@ pub(super) enum ServerAction {
 pub(super) struct Cluster {
     engine: Engine,
     id: String,
+    driver: DriverMount,
 }
 
 impl Cluster {
@@ -31,7 +33,11 @@ impl Cluster {
         if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err("expected a full container ID".into());
         }
-        Ok(Self { engine, id })
+        let driver = match driver {
+            Some(_) => DriverMount::ReadOnly,
+            None => DriverMount::Absent,
+        };
+        Ok(Self { engine, id, driver })
     }
 
     pub(super) fn stop(self) -> Trial {
@@ -92,6 +98,7 @@ impl Cluster {
     }
 
     pub(super) fn initialise(&self) -> Trial {
+        isolation::check(self.engine, &self.id, self.driver)?;
         verified(
             self.command("initdb")
                 .args(["-D", DATA, "--auth-local=peer", "--auth-host=reject"])

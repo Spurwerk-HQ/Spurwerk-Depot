@@ -13,7 +13,7 @@ use std::path::Path;
 use crate::Trial;
 use crate::cluster::Cluster;
 
-const PROGRAM: &str = "/depot-driver";
+pub(super) const PROGRAM: &str = "/depot-driver";
 const BALANCE: &str = "SELECT quantity, (SELECT count(*) FROM depot.movement),
     (SELECT sum(quantity) FROM depot.movement),
     (SELECT string_agg(operation::text, ',' ORDER BY operation) FROM depot.movement)
