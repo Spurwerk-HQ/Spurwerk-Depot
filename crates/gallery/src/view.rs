@@ -14,7 +14,7 @@ use super::catalogue::{Catalogue, Language, Message};
 use super::inventory;
 use super::movement;
 use super::page::{Page, Selection, Sort};
-use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE, Locomotive, WAGON_NUMBER, whole_mm};
+use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE, Locomotive, WAGON_NUMBER};
 
 pub(super) fn render(route: Page) -> GalleryResult<String> {
     match route {
@@ -149,9 +149,7 @@ fn finish(mut page: String, catalogue: &Catalogue) -> GalleryResult<String> {
 
 fn measurement(catalogue: &Catalogue, data: Measurement) -> GalleryResult<String> {
     match data {
-        Measurement::Known { length, .. } => {
-            catalogue.with_value(Message::MILLIMETRES, whole_mm(length)?)
-        }
+        Measurement::Known { length, .. } => catalogue.with_length(Message::MILLIMETRES, length),
         Measurement::Unknown => catalogue.text(Message::UNKNOWN),
         Measurement::Inapplicable => catalogue.text(Message::INAPPLICABLE),
     }
@@ -275,7 +273,7 @@ fn heights(
             write!(
                 page,
                 r#"<td class="margin-{value}">{}</td>"#,
-                catalogue.with_value(Message::MILLIMETRES, whole_mm(required)?)?
+                catalogue.with_length(Message::MILLIMETRES, required)?
             )?;
         }
         page.push_str("</tr>");
@@ -308,8 +306,8 @@ fn widths(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()> {
         let name = match track {
             Track::Straight => catalogue.text(Message::STRAIGHT)?,
             Track::Curve { direction, radius } => match direction {
-                Bend::Left => catalogue.with_value(Message::CURVE, whole_mm(radius)?)?,
-                Bend::Right => catalogue.with_value(Message::RIGHT_CURVE, whole_mm(radius)?)?,
+                Bend::Left => catalogue.with_length(Message::CURVE, radius)?,
+                Bend::Right => catalogue.with_length(Message::RIGHT_CURVE, radius)?,
             },
             _ => return Err("unsupported sample track".into()),
         };
@@ -319,7 +317,7 @@ fn widths(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()> {
                 write!(
                     page,
                     "<td>{}</td>",
-                    catalogue.with_value(Message::MILLIMETRES, whole_mm(length)?)?
+                    catalogue.with_length(Message::MILLIMETRES, length)?
                 )?;
             }
         } else {
@@ -333,4 +331,41 @@ fn widths(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()> {
     }
     page.push_str("</tbody></table>");
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use spwk_depot_equipment::api::{Length, Measurement, Source};
+
+    use super::{Catalogue, Language, measurement};
+
+    #[test]
+    fn exact_display_preserves_submillimetre_digits_and_localises_the_decimal_mark() {
+        let english = Catalogue::load(Language::English).unwrap();
+        let german = Catalogue::load(Language::German).unwrap();
+        for (micrometres, expected) in [
+            (1, "0.001"),
+            (19_050, "19.05"),
+            (25_400, "25.4"),
+            (208_000, "208"),
+            (208_005, "208.005"),
+            (208_125, "208.125"),
+            (u32::MAX, "4294967.295"),
+        ] {
+            let value = Measurement::Known {
+                length: Length::from_micrometres(micrometres).unwrap(),
+                source: Source::Measured,
+            };
+            for (catalogue, number) in [
+                (&english, expected.to_owned()),
+                (&german, expected.replace('.', ",")),
+            ] {
+                let shown = measurement(catalogue, value).unwrap();
+                assert_eq!(
+                    shown.replace(['\u{2068}', '\u{2069}'], ""),
+                    format!("{number} mm")
+                );
+            }
+        }
+    }
 }

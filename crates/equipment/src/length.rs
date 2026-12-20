@@ -92,14 +92,22 @@ impl Length {
         Self::from_micrometres(value).ok_or(LengthError::OutOfRange)
     }
 
+    /// Returns the whole millimetres and the remaining zero to 999 micrometres.
+    #[must_use]
+    pub const fn millimetre_parts(self) -> (u32, u32) {
+        let value = self.as_micrometres();
+        (
+            value / MICROMETRES_PER_MILLIMETRE,
+            value % MICROMETRES_PER_MILLIMETRE,
+        )
+    }
+
     /// Returns exact whole millimetres, or `None` if rounding would be necessary.
     #[must_use]
     pub const fn whole_millimetres(self) -> Option<u32> {
-        let value = self.as_micrometres();
-        if value.is_multiple_of(MICROMETRES_PER_MILLIMETRE) {
-            Some(value / MICROMETRES_PER_MILLIMETRE)
-        } else {
-            None
+        match self.millimetre_parts() {
+            (whole, 0) => Some(whole),
+            _ => None,
         }
     }
 

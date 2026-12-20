@@ -5,7 +5,7 @@
 
 use std::fmt::Write;
 
-use spwk_depot_equipment::api::Measurement;
+use spwk_depot_equipment::api::{Length, Measurement};
 
 use crate::GalleryResult;
 use crate::catalogue::{Catalogue, Language, Message};
@@ -15,7 +15,7 @@ use crate::sample::{self, Locomotive, WAGON_NUMBER};
 struct Row {
     number: &'static str,
     destination: Page,
-    length_mm: u32,
+    length: Length,
 }
 
 impl Row {
@@ -30,7 +30,7 @@ impl Row {
         Ok(Self {
             number,
             destination,
-            length_mm: sample::whole_mm(length)?,
+            length,
         })
     }
 }
@@ -58,7 +58,7 @@ fn rows(language: Language, sort: Sort) -> GalleryResult<Vec<Row>> {
     rows.sort_unstable_by(|a, b| {
         let comparison = match column {
             Column::Number => a.number.cmp(b.number),
-            Column::Length => a.length_mm.cmp(&b.length_mm),
+            Column::Length => a.length.as_micrometres().cmp(&b.length.as_micrometres()),
         };
         match order {
             Order::Ascending => comparison,
@@ -133,7 +133,7 @@ pub(super) fn table(
 <th scope="row"><a class="number" id="row-{number}" href="{}#measured">{number}</a></th>
 <td>{}</td></tr>"#,
             row.destination.name(),
-            catalogue.with_value(Message::MILLIMETRES, row.length_mm)?,
+            catalogue.with_length(Message::MILLIMETRES, row.length)?,
         )?;
     }
     html.push_str("</tbody></table>");

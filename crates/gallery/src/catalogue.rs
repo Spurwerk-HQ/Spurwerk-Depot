@@ -4,6 +4,7 @@
 //! Fluent messages for the bilingual equipment gallery.
 
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource};
+use spwk_depot_equipment::api::Length;
 use unic_langid::LanguageIdentifier;
 
 use super::GalleryResult;
@@ -153,7 +154,10 @@ impl Message {
     pub(super) const MILLIMETRES: Self = Self("vehicle-millimetres");
 }
 
-pub(super) struct Catalogue(FluentBundle<FluentResource>);
+pub(super) struct Catalogue {
+    bundle: FluentBundle<FluentResource>,
+    language: Language,
+}
 
 impl Catalogue {
     pub(super) fn load(language: Language) -> GalleryResult<Self> {
@@ -164,7 +168,7 @@ impl Catalogue {
         bundle
             .add_resource(resource)
             .map_err(|errors| format!("{}: {errors:?}", language.tag()))?;
-        Ok(Self(bundle))
+        Ok(Self { bundle, language })
     }
 
     pub(super) fn text(&self, message: Message) -> GalleryResult<String> {
@@ -177,15 +181,30 @@ impl Catalogue {
         self.format(message, Some(&args))
     }
 
+    pub(super) fn with_length(&self, message: Message, length: Length) -> GalleryResult<String> {
+        let (whole, remaining) = length.millimetre_parts();
+        if remaining == 0 {
+            return self.with_value(message, whole);
+        }
+        let separator = match self.language {
+            Language::English => '.',
+            Language::German => ',',
+        };
+        let decimal = format!("{whole}{separator}{remaining:03}");
+        let mut args = FluentArgs::new();
+        args.set("value", decimal.trim_end_matches('0'));
+        self.format(message, Some(&args))
+    }
+
     fn format(&self, message: Message, args: Option<&FluentArgs<'_>>) -> GalleryResult<String> {
         let key = message.0;
         let pattern = self
-            .0
+            .bundle
             .get_message(key)
             .and_then(|entry| entry.value())
             .ok_or_else(|| format!("missing message {key}"))?;
         let mut errors = Vec::new();
-        let value = self.0.format_pattern(pattern, args, &mut errors);
+        let value = self.bundle.format_pattern(pattern, args, &mut errors);
         if !errors.is_empty() {
             return Err(format!("{key}: {errors:?}").into());
         }

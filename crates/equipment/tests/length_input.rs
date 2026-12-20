@@ -20,6 +20,10 @@ fn converts_exact_metric_and_imperial_ratios_without_intermediate_rounding() {
     ] {
         let length = Length::from_fraction(numerator, denominator, unit).unwrap();
         assert_eq!(length.as_micrometres(), expected);
+        assert_eq!(
+            length.millimetre_parts(),
+            (expected / 1_000, expected % 1_000)
+        );
     }
 }
 

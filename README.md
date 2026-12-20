@@ -51,7 +51,8 @@ drive or compare the two locomotives. Select the extra space above the locomotiv
 uses synthetic data and starts no server. Choose a different directory for another run.
 
 Open **Vehicle list** or `out/de-DE-results.html` to sort the three vehicles by
-number or length over couplings. Select rows with Space and open the focused
+number or length over couplings. Sorting uses micrometres. The gallery displays
+up to three decimal places in millimetres using the selected language. Select rows with Space and open the focused
 vehicle link with Enter. Ticks apply to the current page only.
 
 Follow **Wagon dimensions** on the unfiltered first locomotive page, or open

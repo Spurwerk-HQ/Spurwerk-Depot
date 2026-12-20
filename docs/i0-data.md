@@ -67,6 +67,14 @@ Both step sizes operate on the exact value. Subtracting 0.1 mm from
 Neither operation may wrap or produce zero. A form must retain the user's
 edit on failure. The arithmetic tests do not exercise browser entry.
 
+The [gallery renderer](../crates/gallery/src/catalogue.rs) formats the
+millimetre part and the remaining micrometres independently. Retain leading
+zeroes in the fractional part and omit trailing zeroes. The [display test](../crates/gallery/src/view.rs)
+covers 0.001, 19.05, 25.4, 208, 208.005, 208.125 and 4294967.295 mm in
+both languages. The [table](../crates/gallery/src/results.rs) sorts the
+underlying micrometres. All 26 fixture pages and their stylesheet matched
+the browser-tested export byte for byte on 20 December 2026.
+
 ### Purchase date precision
 
 For INV-05, keep a purchase recorded as May 2024 at month precision when the

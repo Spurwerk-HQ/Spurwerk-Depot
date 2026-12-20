@@ -333,6 +333,13 @@ to the first checkbox, Space on two rows, deselection and Enter on the wagon
 link. Wait for the native `:focus` state after page load. A single immediate sample
 can precede fragment focus in Edge. The [route tests](../crates/gallery/src/filtering.rs)
 also check the target language and detail link for each row.
+In both browsers, both languages and both Light and Dark at 320 CSS pixels,
+the accessibility tree exposed row and column headers, H0-003 and its checked
+state. Using [WCAG 2.2 relative luminance](https://www.w3.org/TR/WCAG22/#dfn-relative-luminance)
+on computed sRGB colours, the lowest measured text contrast across caption,
+selection heading, buttons, number links and lengths was 6.12 to 1 in Light
+and 7.79 to 1 in Dark. The selection bar against the selected row measured
+10.25 to 1 in Light and 3.13 to 1 in Dark, rounded down to two decimals.
 Enhanced row navigation and screen reader checks remain separate.
 
 ### Connected wagon rehearsal

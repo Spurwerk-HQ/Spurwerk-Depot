@@ -14,12 +14,6 @@ pub(super) const WAGON_NUMBER: &str = "H0-003";
 pub(super) const ALLOWANCES: [u32; 3] = [0, 2, 4];
 pub(super) const DEFAULT_ALLOWANCE: u32 = 2;
 
-pub(super) fn whole_mm(length: Length) -> GalleryResult<u32> {
-    length
-        .whole_millimetres()
-        .ok_or_else(|| "the sample requires whole millimetres".into())
-}
-
 fn mm(value: u32) -> GalleryResult<Length> {
     Length::from_millimetres(value).ok_or_else(|| format!("invalid sample length {value}").into())
 }
