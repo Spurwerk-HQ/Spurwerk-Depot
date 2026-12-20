@@ -58,6 +58,17 @@ struct Edge {
     pkg: String,
 }
 
+pub(super) fn check_repeatability() -> CheckResult {
+    let mut first = Vec::new();
+    let mut second = Vec::new();
+    write(&mut first)?;
+    write(&mut second)?;
+    if first.is_empty() || first != second {
+        return Err("expected two identical, non-empty Cargo inventories".into());
+    }
+    Ok(())
+}
+
 pub(super) fn write(writer: &mut impl Write) -> CheckResult {
     let locked = fs::read_to_string("Cargo.lock")?;
     let output = super::cargo()

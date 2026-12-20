@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 Cargo software bill of materials
 
-> **Doc type:** Living reference — pre-build inventory verified. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — pre-build inventory verified. Last reviewed: 2026-12-20.
 
 [I0 evidence](i0.md) · [BUILD-03](plan/03-security-and-deployment.md) · [T12](plan/04-roadmap.md)
 
@@ -11,9 +11,14 @@ document to standard output. It inventories the workspace as resolved before com
 including development tools and transitive dependencies. The [generator](../crates/xtask/src/sbom.rs)
 runs in the existing verification binary with its reviewed Serde dependencies.
 Use a trusted checkout and a populated Cargo cache.
-The [isolated driver test](i0-driver.md#repeatable-driver-check), the
-[second JPEG decoder](i0-independent-jxl.md) and [three preview experiments](i0-ci.md#native-preview-checks)
-have separate locks and licence reviews. Their packages are outside this root workspace inventory.
+The [driver test](i0-driver.md#repeatable-driver-check), [TLS driver](i0-driver-tls.md),
+[second JPEG decoder](i0-independent-jxl.md), [three preview experiments](i0-ci.md#native-preview-checks)
+[simulated scanner](i0-camera.md) and [label frame target](i0-label-input.md)
+have separate lock files and licence reviews.
+This inventory covers only the root workspace resolution. The
+[version review](i0-updates.md) covers all nine locks. After the workspace checks,
+`cargo xtask check` runs the generator twice against the local cache and rejects
+empty or differing output. The offline schema check remains a separate step.
 
 - [Cargo metadata format 1](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html)
   runs with `--locked --offline`. The generator joins package IDs to resolved dependencies
@@ -89,11 +94,29 @@ preview policy for upload decisions. SHA-256 was
 `04e551a21f50653b67ce2a150b06c065d73927678a11f6a9f3cf865f7a0778e3`.
 The counts and new dependency were checked directly. The schema check was not repeated.
 
+## Workspace refresh on 20 December 2026
+
+After the [dependency refresh](i0-updates.md#refresh-on-20-december-2026), two
+offline runs of `cargo xtask sbom` used a clean export of
+[commit d2171d9](https://github.com/Spurwerk-HQ/Spurwerk-Depot/commit/d2171d99878c31391ec67dbf7727c2d2f95f78e1514c6dd0df0f0ac1c877a458)
+on Windows x86-64 with Rust and Cargo 1.100.1. The files were byte-identical
+at 19,562 bytes each. SHA-256 was
+`6a18203b4a7abf7863bf46f3e2988f7a6ea516d34fa3efc927922233265be3b1`.
+
+An independent comparison with locked Cargo metadata confirmed all 15 workspace
+packages, 31 registry packages and 59 distinct directed edges in both inventories.
+Each component had one declared licence expression. All 31 distribution digests
+matched `Cargo.lock`, including `smallvec` 1.16.7. The lock file stayed unchanged.
+
+PowerShell 7.6.9 accepted both files against the [four verified schemas](#repeat-the-schema-check)
+and rejected a copy with an invalid component type. All four
+[generator tests](../crates/xtask/src/sbom/tests.rs) passed.
+
 ## Repeat the schema check
 
 The [current specification](https://cyclonedx.org/specification/overview/) uses
 `specVersion` 1.7. The [1.7.2 release](https://github.com/CycloneDX/specification/releases/tag/1.7.2)
-supplied these [schema files](https://github.com/CycloneDX/specification/tree/1.7.2/schema).
+supplied these [schema files](https://github.com/CycloneDX/specification/tree/349314a9d7671d7d2ca5b711a725f49a73979da6/schema).
 The published [web schema](https://cyclonedx.org/schema/bom-1.7.schema.json) and
 release schema had equivalent parsed JSON on 17 December 2026. The digests below
 apply to the release files.

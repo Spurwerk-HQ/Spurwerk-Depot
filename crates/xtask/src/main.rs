@@ -74,6 +74,7 @@ fn check(root: &Path) -> CheckResult {
     fragments::check(&files)?;
     verify_applications(&graph)?;
     verify_workspace("Cargo.toml")?;
+    sbom::check_repeatability()?;
     for (manifest, config) in ISOLATED_MANIFESTS {
         verify_workspace(manifest)?;
         verify_isolated_dependencies(manifest, config)?;
