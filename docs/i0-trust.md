@@ -98,6 +98,21 @@ snapshot without a previous grant. The trial makes decisions in memory. I1 still
 trusted membership loading, live revocation, per-field checks on returned values and
 enforcement across all service routes. Device restrictions remain separate under SEC-05.
 
+## File transfer trial
+
+The [eight offline cases](../crates/media-study/tests/file_transfer.rs) exercise
+[the exchange limits](plan/02-spurwerk-interface.md#checks-against-the-approved-design)
+on synthetic classifications. Supply current, independently scoped member and installation
+rights for the same actor. Match inventory, immutable attachment version, direction and
+access category before returning any size or format result. Even explicit upload rights
+cannot make a receipt or warranty file writable. Apply the document checks to both.
+
+On 20 December 2026 the trial rejected substituted references, general grants in place of
+restricted ones, empty and oversized files, active content and incomplete inspection.
+It accepts the exact upper bounds. It assumes trusted inspection results. It does not
+inspect bytes, remove metadata, fetch files or grant access to stored originals.
+Test those boundaries again on both builds with the published validators at M6.
+
 ## Identity trial
 
 Run `cargo test --locked -p spwk-depot-identity-policy` for the

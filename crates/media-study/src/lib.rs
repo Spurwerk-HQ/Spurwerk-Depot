@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Storage accounting for synthetic JPEG reconstruction trials.
+//! Synthetic trials for media storage, original retrieval and file exchange.
 
 pub mod api;
 
 mod attempt;
 mod delivery;
+mod file_transfer;
 mod report;
 mod resources;
 mod study;
