@@ -14,7 +14,7 @@ use crate::catalogue::{Catalogue, Language, Message};
 use crate::page::{MovementReview, Page, PositionTrial, WagonRoute};
 use crate::sample;
 
-const SLOT: &str = "04";
+pub(super) const SLOT: &str = "04";
 const SHORT_MM: u32 = 120;
 const AVAILABLE_MM: u32 = 130;
 
@@ -79,30 +79,64 @@ pub(super) fn locate(route: WagonRoute) -> GalleryResult<String> {
     Ok(html)
 }
 
+pub(super) struct Assessment {
+    pub(super) fit: StorageFit,
+    wagon: Measurement,
+    usable: Measurement,
+}
+
+impl Assessment {
+    pub(super) fn new(trial: PositionTrial, wagon: Measurement) -> GalleryResult<Self> {
+        let (space, usable) = match trial {
+            PositionTrial::Vacant => (Compartment::Vacant, sample::measured(AVAILABLE_MM)?),
+            PositionTrial::Short => (Compartment::Vacant, sample::measured(SHORT_MM)?),
+            PositionTrial::Unknown => (Compartment::Vacant, Measurement::Unknown),
+            PositionTrial::Occupied => (Compartment::Occupied, sample::measured(AVAILABLE_MM)?),
+        };
+        let fit = space.assess(usable, wagon, Margin::None);
+        Ok(Self { fit, wagon, usable })
+    }
+
+    pub(super) fn describe(&self, html: &mut String, catalogue: &Catalogue) -> GalleryResult<()> {
+        let Self { fit, wagon, usable } = *self;
+        for (id, value) in [(Message::COUPLINGS, wagon), (Message::PLACE_USABLE, usable)] {
+            write!(
+                html,
+                "<div><dt>{}</dt><dd>{}</dd></div>",
+                catalogue.text(id)?,
+                catalogue.measurement(value)?
+            )?;
+        }
+        html.push_str("</dl>");
+        let status = match fit {
+            StorageFit::Occupied => Message::PLACE_OCCUPIED,
+            StorageFit::Unknown if !matches!(wagon, Measurement::Known { .. }) => {
+                Message::PLACE_UNMEASURED
+            }
+            StorageFit::Unknown => Message::PLACE_UNKNOWN,
+            StorageFit::Fits => Message::PLACE_FITS,
+            StorageFit::Overlength { .. } => Message::PLACE_SHORT,
+            StorageFit::Overflow => return Err("unrepresentable trial length".into()),
+            _ => return Err("unsupported placement decision".into()),
+        };
+        writeln!(
+            html,
+            r#"<p id="decision" class="feedback">{}</p>"#,
+            catalogue.text(status)?
+        )?;
+        Ok(())
+    }
+}
+
 pub(super) fn review(route: WagonRoute, trial: PositionTrial) -> GalleryResult<String> {
-    let (space, usable) = match trial {
-        PositionTrial::Vacant => (Compartment::Vacant, sample::measured(AVAILABLE_MM)?),
-        PositionTrial::Short => (Compartment::Vacant, sample::measured(SHORT_MM)?),
-        PositionTrial::Unknown => (Compartment::Vacant, Measurement::Unknown),
-        PositionTrial::Occupied => (Compartment::Occupied, sample::measured(AVAILABLE_MM)?),
-    };
     let wagon = route.wagon.record()?.dimensions().over_couplings;
-    let fit = space.assess(usable, wagon, Margin::None);
+    let assessment = Assessment::new(trial, wagon)?;
     let catalogue = Catalogue::load(route.language)?;
-    let text = |id| catalogue.text(id);
     let mut html = start(route, &catalogue, Message::PLACE_TITLE, "check", |choice| {
         trial.name(route.localised(choice))
     })?;
-    for (id, value) in [(Message::COUPLINGS, wagon), (Message::PLACE_USABLE, usable)] {
-        write!(
-            html,
-            "<div><dt>{}</dt><dd>{}</dd></div>",
-            text(id)?,
-            catalogue.measurement(value)?
-        )?;
-    }
-    html.push_str("</dl>");
-    decision(&mut html, route, &catalogue, fit, wagon)?;
+    assessment.describe(&mut html, &catalogue)?;
+    decision(&mut html, route, &catalogue, assessment.fit)?;
     html.push_str("</section>");
     cases(&mut html, route, &catalogue, trial)?;
     html.push_str("</div></main></body></html>\n");
@@ -114,24 +148,10 @@ fn decision(
     route: WagonRoute,
     catalogue: &Catalogue,
     fit: StorageFit,
-    wagon: Measurement,
 ) -> GalleryResult<()> {
-    let status = match fit {
-        StorageFit::Occupied => Message::PLACE_OCCUPIED,
-        StorageFit::Unknown if !matches!(wagon, Measurement::Known { .. }) => {
-            Message::PLACE_UNMEASURED
-        }
-        StorageFit::Unknown => Message::PLACE_UNKNOWN,
-        StorageFit::Fits => Message::PLACE_FITS,
-        StorageFit::Overlength { .. } => Message::PLACE_SHORT,
-        StorageFit::Overflow => return Err("unrepresentable trial length".into()),
-        _ => return Err("unsupported placement decision".into()),
-    };
     write!(
         html,
-        r#"<p id="decision" class="feedback">{}</p>
-<a href="{}#place">{}</a>"#,
-        catalogue.text(status)?,
+        r#"<a href="{}#place">{}</a>"#,
         Page::Wagon(route).name(),
         catalogue.text(Message::PLACE_CANCEL)?
     )?;

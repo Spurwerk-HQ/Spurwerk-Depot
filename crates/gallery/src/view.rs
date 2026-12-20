@@ -17,6 +17,14 @@ use super::movement;
 use super::page::{Page, Selection, Sort, WagonRoute};
 use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE, Locomotive, Wagon};
 
+pub(super) fn category_label(category: WagonCategory) -> GalleryResult<Message> {
+    match category {
+        WagonCategory::Coach => Ok(Message::COACH),
+        WagonCategory::Freight => Ok(Message::FREIGHT),
+        _ => Err("unsupported sample category".into()),
+    }
+}
+
 pub(super) fn render(route: Page) -> GalleryResult<String> {
     match route {
         Page::Vehicle {
@@ -112,11 +120,7 @@ fn wagon(route: WagonRoute) -> GalleryResult<String> {
     let record = route.wagon.record()?;
     let vehicle = record.dimensions();
     let number = route.wagon.number();
-    let category = match record.article.category() {
-        WagonCategory::Coach => Message::COACH,
-        WagonCategory::Freight => Message::FREIGHT,
-        _ => return Err("unsupported sample category".into()),
-    };
+    let category = category_label(record.article.category())?;
     let note = match route.wagon {
         Wagon::First => Message::WAGON_NOTE,
         Wagon::Second => Message::UNMEASURED_NOTE,

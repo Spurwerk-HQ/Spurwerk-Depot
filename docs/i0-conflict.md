@@ -19,6 +19,17 @@ the same two choices as the standalone review. Repeat with
 `en-GB-004-move.html` or `de-DE-004-move.html`. The two scenarios are
 independent. They do not place two wagons in the same compartment.
 
+## Position boundary
+
+For T05, the [placement assessment](../crates/gallery/src/placement.rs)
+compares the individual wagon with the usable compartment length before
+a movement review. The [boundary test](../crates/gallery/src/placement_tests.rs)
+uses 130,000 µm and 130,001 µm in the same 130 mm space. Only the latter
+requires acknowledgement. An unmeasured wagon gives an unknown fit.
+In all three cases an occupied single position blocks the move.
+The [conflict controls](../crates/gallery/src/movement.rs) derive the
+question, effect and explicit confirmation from the selected destination.
+
 ## Try both decisions
 
 Generate the [gallery](i0.md#offline-control-gallery) in a new directory. Keep its HTML files

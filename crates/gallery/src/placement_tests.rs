@@ -136,3 +136,27 @@ fn the_unmeasured_wagon_keeps_its_number_through_review_and_language_changes() {
         }
     }
 }
+
+#[test]
+fn the_compartment_boundary_is_exact_and_occupancy_takes_priority() {
+    use spwk_depot_equipment::api::{Length, Measurement, Source, StorageFit};
+
+    use crate::page::PositionTrial;
+    use crate::placement::Assessment;
+
+    let measured = |amount| Measurement::Known {
+        length: Length::from_micrometres(amount).expect("positive length"),
+        source: Source::Measured,
+    };
+    let assess = |slot, wagon| Assessment::new(slot, wagon).expect("slot").fit;
+    let vacant = PositionTrial::Vacant;
+    assert_eq!(assess(vacant, measured(130_000)), StorageFit::Fits);
+    assert!(matches!(
+        assess(vacant, measured(130_001)),
+        StorageFit::Overlength { .. }
+    ));
+    assert_eq!(assess(vacant, Measurement::Unknown), StorageFit::Unknown);
+    for wagon in [measured(130_000), measured(130_001), Measurement::Unknown] {
+        assert_eq!(assess(PositionTrial::Occupied, wagon), StorageFit::Occupied);
+    }
+}
