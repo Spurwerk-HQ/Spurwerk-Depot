@@ -313,6 +313,28 @@ Shift extends and the platform selection modifier toggles membership. Typing
 finds a match. Enter opens the focused record. Leave keys in editing controls
 alone. Never turn a read-only table into a keyboard trap.
 
+### Script-free vehicle list
+
+Open the [gallery](i0.md#offline-control-gallery) and follow **Vehicle list**.
+Sort by number and by length over couplings. The two locomotives share one
+article. Sorting uses the [resolved length](../crates/gallery/src/results.rs)
+for each vehicle. From shortest to longest, expect H0-003 at 124 mm, H0-001
+at 208 mm and H0-002 at 212 mm. Each sort button names its next action.
+An arrow and `aria-sort` identify the active direction. The link fragment
+targets the same button on the next page. Tick rows after sorting. Checkboxes
+are local to the current document. They do not submit any inventory data.
+
+On 20 December 2026 Chrome 159.0.8154.59 and Edge 159.0.4402.72 on Windows
+x86-64 passed 12 combinations using the [offline harness](i0-phone.md#isolated-browser-results)
+with page scripts disabled. Test both languages at 320 and 1,280 CSS pixels
+in Dark and at 320 with forced colours. Check all four orders, document width,
+control clipping, named checkboxes, focus after loading each sort result, Tab
+to the first checkbox, Space on two rows, deselection and Enter on the wagon
+link. Wait for the native `:focus` state after page load. A single immediate sample
+can precede fragment focus in Edge. The [route tests](../crates/gallery/src/filtering.rs)
+also check the target language and detail link for each row.
+Enhanced row navigation and screen reader checks remain separate.
+
 ### Connected wagon rehearsal
 
 Use fictional entries only. Start from a name and category, locate the wagon,

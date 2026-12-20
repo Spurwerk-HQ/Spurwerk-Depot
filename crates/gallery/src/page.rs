@@ -80,7 +80,57 @@ impl MovementReview {
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Column {
+    Number,
+    Length,
+}
+
+impl Column {
+    pub(super) const fn slug(self) -> &'static str {
+        match self {
+            Self::Number => "number",
+            Self::Length => "length",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Order {
+    Ascending,
+    Descending,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) struct Sort(pub(super) Column, pub(super) Order);
+
+impl Sort {
+    pub(super) const DEFAULT: Self = Self(Column::Number, Order::Ascending);
+
+    fn all() -> impl Iterator<Item = Self> {
+        [Column::Number, Column::Length]
+            .into_iter()
+            .flat_map(|column| {
+                [Order::Ascending, Order::Descending].map(|order| Self(column, order))
+            })
+    }
+
+    pub(super) fn name(self, language: Language) -> String {
+        let suffix = match self {
+            Self(Column::Number, Order::Ascending) => "",
+            Self(Column::Number, Order::Descending) => "-reverse",
+            Self(Column::Length, Order::Ascending) => "-length",
+            Self(Column::Length, Order::Descending) => "-length-reverse",
+        };
+        format!("{}-results{suffix}.html", language.tag())
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Page {
+    Results {
+        language: Language,
+        sort: Sort,
+    },
     Vehicle {
         language: Language,
         selection: Selection,
@@ -107,7 +157,11 @@ impl Page {
                 });
             let movements =
                 MovementReview::all().map(move |review| Self::Movement { language, review });
-            vehicles.chain([Self::Wagon { language }]).chain(movements)
+            let tables = Sort::all().map(move |sort| Self::Results { language, sort });
+            vehicles
+                .chain([Self::Wagon { language }])
+                .chain(movements)
+                .chain(tables)
         })
     }
 
@@ -121,6 +175,7 @@ impl Page {
                 language,
                 selection,
             } => selection.name(language),
+            Self::Results { language, sort } => sort.name(language),
             Self::Wagon { language } => format!("{}-wagon.html", language.tag()),
             Self::Movement { language, review } => review.name(language),
         }

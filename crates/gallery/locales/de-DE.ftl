@@ -103,3 +103,14 @@ move-outcome = Simulierter Standort
 move-moved = Der Beispielwagen wurde von der Werkstatt auf die H0-Anlage umgebucht.
 move-kept = Die ausstehende Änderung wurde verworfen. Der Beispielwagen bleibt in der Werkstatt.
 move-reset = Beispiel neu starten
+
+results = Fahrzeugliste
+result-note = Sortiere die Tabelle, bevor du Zeilen auswählst. Die Auswahl gilt nur für diese Seite. Öffne eine Fahrzeugnummer, um die Maße zu sehen.
+result-caption = Länge über Kupplungen je Fahrzeug
+result-pick = Auswahl
+result-number = Nummer
+result-length = Länge
+result-lowest = Nummer aufsteigend sortieren
+result-highest = Nummer absteigend sortieren
+result-shortest = Länge aufsteigend sortieren
+result-longest = Länge absteigend sortieren

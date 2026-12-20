@@ -50,6 +50,10 @@ follow the system for the current page. Filter by fitted pantograph
 drive or compare the two locomotives. Select the extra space above the locomotive to compare required heights for three pantograph positions. The gallery
 uses synthetic data and starts no server. Choose a different directory for another run.
 
+Open **Vehicle list** or `out/de-DE-results.html` to sort the three vehicles by
+number or length over couplings. Select rows with Space and open the focused
+vehicle link with Enter. Ticks apply to the current page only.
+
 Follow **Wagon dimensions** on the unfiltered first locomotive page, or open
 `out/en-GB-wagon.html` or `out/de-DE-wagon.html`. The width of H0-003 is still
 unknown. This wagon has no buffers or pantograph, so those dimensions do not apply.

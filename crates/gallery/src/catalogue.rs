@@ -43,6 +43,16 @@ impl Language {
 pub(super) struct Message(&'static str);
 
 impl Message {
+    pub(super) const RESULTS: Self = Self("results");
+    pub(super) const RESULT_NOTE: Self = Self("result-note");
+    pub(super) const RESULT_CAPTION: Self = Self("result-caption");
+    pub(super) const RESULT_PICK: Self = Self("result-pick");
+    pub(super) const RESULT_NUMBER: Self = Self("result-number");
+    pub(super) const RESULT_LENGTH: Self = Self("result-length");
+    pub(super) const RESULT_LOWEST: Self = Self("result-lowest");
+    pub(super) const RESULT_HIGHEST: Self = Self("result-highest");
+    pub(super) const RESULT_SHORTEST: Self = Self("result-shortest");
+    pub(super) const RESULT_LONGEST: Self = Self("result-longest");
     pub(super) const SCHEME: Self = Self("scheme");
     pub(super) const DARK: Self = Self("scheme-dark");
     pub(super) const LIGHT: Self = Self("scheme-light");

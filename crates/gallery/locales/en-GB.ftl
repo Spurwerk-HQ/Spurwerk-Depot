@@ -293,3 +293,24 @@ move-kept = The pending edit was discarded. The example wagon stayed in the work
 
 # Link back to the original pending conflict.
 move-reset = Restart example
+
+# Link and title for the table of individual vehicles.
+results = Vehicle list
+# Instructions above the local results. No selection is stored.
+result-note = Sort before ticking rows. The selection applies to this page only. Open a vehicle number to inspect its dimensions.
+# Table caption identifying the length compared in each row.
+result-caption = Length over couplings by vehicle
+# First header, also names each checkbox together with the vehicle number.
+result-pick = Select
+# Sort button for the inventory number.
+result-number = Number
+# Sort button for the length over couplings.
+result-length = Length
+# Accessible number button name for ascending order.
+result-lowest = Number, sort lowest first
+# Accessible number button name for descending order.
+result-highest = Number, sort highest first
+# Accessible length button name for ascending order.
+result-shortest = Length, sort shortest first
+# Accessible length button name for descending order.
+result-longest = Length, sort longest first

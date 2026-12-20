@@ -6,15 +6,15 @@
 use std::fmt::Write;
 
 use spwk_depot_equipment::api::{
-    Bend, Length, Measurement, Pantograph, Position, Track, VehicleDimensions, VehicleEquipment,
+    Bend, Measurement, Pantograph, Position, Track, VehicleDimensions, VehicleEquipment,
 };
 
 use super::GalleryResult;
 use super::catalogue::{Catalogue, Language, Message};
 use super::inventory;
 use super::movement;
-use super::page::{Page, Selection};
-use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE, Locomotive, WAGON_NUMBER};
+use super::page::{Page, Selection, Sort};
+use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE, Locomotive, WAGON_NUMBER, whole_mm};
 
 pub(super) fn render(route: Page) -> GalleryResult<String> {
     match route {
@@ -23,6 +23,15 @@ pub(super) fn render(route: Page) -> GalleryResult<String> {
             selection,
         } => vehicle(language, selection),
         Page::Wagon { language } => wagon(language),
+        Page::Results { language, sort } => {
+            let catalogue = Catalogue::load(language)?;
+            let mut page =
+                super::banner::start(language, &catalogue, Message::RESULTS, |choice| {
+                    sort.name(choice)
+                })?;
+            super::results::table(&mut page, &catalogue, language, sort)?;
+            finish(page, &catalogue)
+        }
         Page::Movement { language, review } => movement::render(language, review),
     }
 }
@@ -76,10 +85,13 @@ fn vehicle(language: Language, selection: Selection) -> GalleryResult<String> {
     if selection == Selection::All(Locomotive::Standard) {
         writeln!(
             page,
-            r#"<nav aria-label="{}"><a id="wagon" href="{}#measured">{}</a></nav>"#,
+            r#"<nav aria-label="{}"><a id="wagon" href="{}#measured">{}</a>
+<a href="{}">{}</a></nav>"#,
             text(Message::EXAMPLES)?,
             Page::Wagon { language }.name(),
             text(Message::WAGON_TITLE)?,
+            Sort::DEFAULT.name(language),
+            text(Message::RESULTS)?,
         )?;
     }
     finish(page, &catalogue)
@@ -133,12 +145,6 @@ fn finish(mut page: String, catalogue: &Catalogue) -> GalleryResult<String> {
         catalogue.text(Message::FOOTER)?,
     )?;
     Ok(page)
-}
-
-fn whole_mm(length: Length) -> GalleryResult<u32> {
-    length
-        .whole_millimetres()
-        .ok_or_else(|| "the sample requires whole millimetres".into())
 }
 
 fn measurement(catalogue: &Catalogue, data: Measurement) -> GalleryResult<String> {

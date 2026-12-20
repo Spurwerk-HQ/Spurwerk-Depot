@@ -185,7 +185,7 @@ nav a[aria-current="page"] {
 :is(nav a, label, tbody tr):hover { background: var(--surface-hover); }
 :is(nav a, label):active { background: var(--surface-pressed); }
 
-input[type="radio"] {
+input:is([type="radio"], [type="checkbox"]) {
     scroll-margin-block: calc((var(--size-touch-target) - var(--size-icon-small)) / 2);
     inline-size: var(--size-icon-small);
     block-size: var(--size-icon-small);
@@ -250,6 +250,26 @@ thead th { padding-block: var(--space-1); }
 .tools button:hover { border-color: var(--accent-on-fill); text-decoration: underline; }
 .tools button:active { outline: var(--stroke-hairline) solid var(--accent-edge); }
 
+.results { background: var(--surface-panel); }
+.results :is(th, td) { text-align: center; }
+.results td:last-child { padding-inline-end: var(--space-3); font: var(--type-number); }
+.results .tools { margin: 0; justify-content: center; }
+.results .tools button { padding-inline: var(--space-2); }
+.results a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--size-touch-target);
+    padding-inline: var(--space-1);
+    color: var(--text-link);
+}
+.results td:first-child { border-inline-start: var(--stroke-selection) solid transparent; }
+.results tr:has(:checked) {
+    background: var(--selection-fill);
+    color: var(--selection-on-fill);
+}
+.results tr:has(:checked) td:first-child { border-inline-start-color: var(--selection-indicator); }
+.results tr:has(:checked) a { color: inherit; text-decoration-thickness: var(--stroke-focus); }
+
 .vehicles ul { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
 .vehicles li { border-block-start: var(--divider); }
 .vehicles a {
@@ -269,7 +289,7 @@ thead th { padding-block: var(--space-1); }
     border-inline-start-color: var(--selection-indicator);
 }
 .vehicles a[aria-current] span { color: inherit; }
-.vehicles a:focus-visible, .tools :is(button, input):focus-visible,
+.results a:focus-visible, .vehicles a:focus-visible, .tools :is(button, input):focus-visible,
 .feedback:focus, #measured:focus-visible, .movement :is(a, h2):focus-visible {
     outline: var(--stroke-focus) solid var(--focus-ring);
     outline-offset: var(--stroke-hairline);

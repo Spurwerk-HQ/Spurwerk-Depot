@@ -67,7 +67,7 @@ fn request_names_are_an_exact_closed_set() {
     for page in Page::all() {
         assert_eq!(Page::named(&page.name()), Some(page));
     }
-    assert_eq!(Page::all().count(), 18);
+    assert_eq!(Page::all().count(), 26);
     for other in [
         "../en-GB.html",
         "de-DE.html?",
@@ -141,5 +141,74 @@ fn the_unmeasured_right_curve_never_inherits_a_left_or_straight_opening() {
             assert!(page.contains("<td>24 mm</td><td>22 mm</td><td>46 mm</td>"));
             assert!(page.contains("<td>20 mm</td><td>20 mm</td><td>40 mm</td>"));
         }
+    }
+}
+
+#[test]
+fn results_sort_resolved_vehicle_lengths_separately_from_numbers() {
+    for language in Language::ALL {
+        let tag = language.tag();
+        for (suffix, order, expected, next) in [
+            ("", "ascending", ["001", "002", "003"], "-reverse"),
+            ("-reverse", "descending", ["003", "002", "001"], ""),
+            (
+                "-length",
+                "ascending",
+                ["003", "001", "002"],
+                "-length-reverse",
+            ),
+            (
+                "-length-reverse",
+                "descending",
+                ["002", "001", "003"],
+                "-length",
+            ),
+        ] {
+            let page = html(&format!("{tag}-results{suffix}.html"));
+            let (_, rows) = page.split_once("<tbody>").unwrap();
+            let numbers: Vec<_> = rows
+                .split("<tr>")
+                .skip(1)
+                .map(|row| row.split_once("H0-").unwrap().1.split('"').next().unwrap())
+                .collect();
+            assert_eq!(numbers, expected);
+            assert_eq!(page.matches("aria-sort=").count(), 1);
+            let (_, active) = page.split_once(&format!(r#"aria-sort="{order}""#)).unwrap();
+            let (header, _) = active.split_once("</th>").unwrap();
+            assert!(header.contains(&format!(r#"action="{tag}-results{next}.html#sort-"#)));
+            for item in Language::ALL {
+                assert!(page.contains(&format!(r#"href="{}-results{suffix}.html""#, item.tag())));
+            }
+        }
+    }
+}
+
+#[test]
+fn results_have_named_controls_and_local_destinations_without_a_script() {
+    for language in Language::ALL {
+        let tag = language.tag();
+        let page = html(&format!("{tag}-results.html"));
+        assert!(html(&format!("{tag}.html")).contains(&format!(r#"href="{tag}-results.html""#)));
+        assert!(page.contains("<caption>"));
+        assert_eq!(page.matches(r#"scope="col""#).count(), 3);
+        assert_eq!(page.matches(r#"scope="row""#).count(), 3);
+        assert_eq!(page.matches(r#"type="checkbox""#).count(), 3);
+        assert_eq!(page.matches(r#"type="submit""#).count(), 2);
+        for (number, target, mm) in [
+            ("001", "", 208),
+            ("002", "-002", 212),
+            ("003", "-wagon", 124),
+        ] {
+            let (_, row) = page
+                .split_once(&format!(r#"id="pick-H0-{number}""#))
+                .unwrap();
+            let (row, _) = row.split_once("</tr>").unwrap();
+            assert!(row.contains(&format!(r#"aria-labelledby="pick row-H0-{number}""#)));
+            assert!(row.contains(&format!(
+                r#"href="{tag}{target}.html#measured">H0-{number}</a>"#
+            )));
+            assert!(row.contains(&format!("{mm} mm")));
+        }
+        assert!(!page.contains("<script"));
     }
 }
