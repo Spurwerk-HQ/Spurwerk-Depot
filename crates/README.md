@@ -6,7 +6,7 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | Package | Layer | Responsibility |
 |---|---|---|
 | [units](units/src/lib.rs) | 0 · kernel | Exact byte counts for storage, upload and worker limits |
-| [equipment](equipment/src/lib.rs) | 1 · domain | Individual equipment, vehicle measurements and operating clearances without I/O |
+| [equipment](equipment/src/lib.rs) | 1 · domain | Individual equipment, vehicle measurements, operating clearances and compartment fit without I/O |
 | [identity-policy](identity-policy/src/lib.rs) | 1 · domain | Confirming additional sign-in methods against a synthetic local account |
 | [inventory-policy](inventory-policy/src/lib.rs) | 1 · domain | Synthetic availability, assigned slots and delegation of custom field definitions |
 | [purchase](purchase/src/lib.rs) | 1 · domain | Exact shares of one purchase by weight and stable position ID |

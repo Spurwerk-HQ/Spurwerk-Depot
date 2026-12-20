@@ -8,5 +8,6 @@ pub mod api;
 mod clearance;
 mod lateral_profile;
 mod length;
+mod storage;
 mod vehicle_dimensions;
 mod vehicle_equipment;

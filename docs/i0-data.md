@@ -245,8 +245,12 @@ The linked trials cover only the stated subsets.
 4. **Storage, T05.** Two vehicles measured at 266 mm each need at least 532 mm
    before spacers. A shared compartment with 530 mm usable length needs an
    overlength confirmation. Confirmation cannot override an occupied individual
-   slot. A box scan after moving a vehicle to a layout shows it absent from its
-   home compartment.
+   slot. The [compartment tests](../crates/equipment/tests/storage.rs) cover
+   exact fit, a one-micrometre spacer, incomplete measurements and overflow.
+   A known subtotal can prove a shortfall even with an unmeasured occupant.
+   Otherwise incomplete lengths leave fit unknown. A fit applies only along
+   the measured axis. A box scan after moving a vehicle to a layout shows it
+   absent from its home compartment.
 5. **Shared file, T06 and T11.** Two articles reference the same drawing in one
    inventory. Detaching the first reference keeps the bytes. A backup holding
    the drawing prevents collection after the second detachment. A restored copy
