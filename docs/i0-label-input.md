@@ -72,6 +72,11 @@ read five seeds between 1 and 81 bytes and completed 54 executions in 62 seconds
 The reported final resident memory was 38 MiB. There was no reported failure.
 This short trial covers synthetic frames only.
 
+The [dedicated PR job](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50678171491/job/156377459740)
+passed 60 executions in 61 seconds including startup on 20 December 2026.
+The public-key probe and both fingerprint substitutions passed on Ubuntu.
+The upload, cache save and lookup steps were skipped. The [historical prefix](i0-ci.md#historical-cache-prefix)
+needed separate review in the full-history scan.
 The trial authorises no real inventory data, hardware, camera or deployed scanner.
 
 ## Scheduled checks and confidentiality

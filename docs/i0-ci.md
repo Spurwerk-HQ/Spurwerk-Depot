@@ -185,6 +185,18 @@ and host mode. Remove the archive even on failure. The [database trial](i0-postg
 selects only the matching reviewed configuration ID. JPEG XL tool admission remains subject to
 [its own checks](i0-jxl.md#verified-inputs).
 
+## Historical cache prefix
+
+On 20 December 2026 Gitleaks 8.30.1 reported one `generic-api-key` finding in
+[the public restore prefix](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/03746c94d429bd563033236312bf7abc8487cedd4d7626d3f178b66ef1b1cce7/.github/workflows/label-inputs.yml#L42).
+This string selects synthetic corpus entries. It grants no access. The owner
+approved one [commit-specific fingerprint](../.gitleaksignore) for that exact
+path, rule and line. Keep the full history scan and all default rules. No
+path-wide or global exception. Recheck the [matching semantics](https://github.com/gitleaks/gitleaks/blob/v8.30.1/detect/detect.go)
+on a tool change. Retire the entry when the unfiltered scan stops reporting
+that immutable finding. The same line passed to `gitleaks stdin` outside that
+commit still triggered the rule with full redaction.
+
 ## Negative checks
 
 On 17 December 2026 a temporary archive of c73be7b passed the workflow's SHA-256
