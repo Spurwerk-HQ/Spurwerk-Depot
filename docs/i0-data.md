@@ -52,6 +52,21 @@ The decimal separator belongs to the selected locale. Showing 208.125 mm in en-G
 and 208,125 mm in de-DE keeps the same model value. The number of stored digits
 alone says nothing about measurement accuracy.
 
+### Length entry
+
+The [conversion checks](../crates/equipment/tests/length_input.rs) cover the
+[approved coupling field](i0-web-design.md#length-over-couplings). In the
+domain, convert a ratio of two unsigned 64-bit integers in millimetres or
+inches. Scale the numerator in 128 bits before dividing. Separate undefined
+fractions, results requiring rounding and results outside the positive range.
+One [international inch](https://www.nist.gov/pml/owm/si-units-length)
+equals 25,400 µm, checked on 20 December 2026.
+
+Both step sizes operate on the exact value. Subtracting 0.1 mm from
+208.125 mm gives 208.025 mm. Adding 1 mm to 208.125 mm gives 209.125 mm.
+Neither operation may wrap or produce zero. A form must retain the user's
+edit on failure. The arithmetic tests do not exercise browser entry.
+
 ### Purchase date precision
 
 For INV-05, keep a purchase recorded as May 2024 at month precision when the

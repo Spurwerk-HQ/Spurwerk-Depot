@@ -3,9 +3,46 @@
 
 //! Exact linear measurements.
 
+use core::error::Error;
+use core::fmt;
 use core::num::NonZeroU32;
 
 const MICROMETRES_PER_MILLIMETRE: u32 = 1_000;
+const MICROMETRES_PER_INCH: u32 = 25_400;
+
+/// The unit in which a model length was entered.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum LengthUnit {
+    /// A metric millimetre.
+    Millimetre,
+    /// An international inch, exactly 25.4 millimetres.
+    Inch,
+}
+
+/// A length that cannot be represented in positive whole micrometres.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum LengthError {
+    /// The fraction is undefined.
+    ZeroDenominator,
+    /// The conversion would lose a fraction of a micrometre.
+    Inexact,
+    /// The result is zero or exceeds the supported range.
+    OutOfRange,
+}
+
+impl fmt::Display for LengthError {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str(match self {
+            Self::ZeroDenominator => "zero length denominator",
+            Self::Inexact => "length requires rounding to micrometres",
+            Self::OutOfRange => "length outside the positive micrometre range",
+        })
+    }
+}
+
+impl Error for LengthError {}
 
 /// A positive model length with micrometre precision.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -30,6 +67,31 @@ impl Length {
         }
     }
 
+    /// Converts a fraction of the specified unit without rounding.
+    ///
+    /// # Errors
+    /// Rejects a zero denominator, fractional micrometres and values outside the length range.
+    pub fn from_fraction(
+        numerator: u64,
+        denominator: u64,
+        unit: LengthUnit,
+    ) -> Result<Self, LengthError> {
+        if denominator == 0 {
+            return Err(LengthError::ZeroDenominator);
+        }
+        let scale = match unit {
+            LengthUnit::Millimetre => MICROMETRES_PER_MILLIMETRE,
+            LengthUnit::Inch => MICROMETRES_PER_INCH,
+        };
+        let scaled = u128::from(numerator) * u128::from(scale);
+        let divisor = u128::from(denominator);
+        if !scaled.is_multiple_of(divisor) {
+            return Err(LengthError::Inexact);
+        }
+        let value = u32::try_from(scaled / divisor).map_err(|_overflow| LengthError::OutOfRange)?;
+        Self::from_micrometres(value).ok_or(LengthError::OutOfRange)
+    }
+
     /// Returns exact whole millimetres, or `None` if rounding would be necessary.
     #[must_use]
     pub const fn whole_millimetres(self) -> Option<u32> {
@@ -41,8 +103,18 @@ impl Length {
         }
     }
 
-    pub(crate) fn checked_add(self, other: Self) -> Option<Self> {
+    /// Returns the sum, or `None` if it exceeds the length range.
+    #[must_use]
+    pub fn checked_add(self, other: Self) -> Option<Self> {
         self.0.checked_add(other.as_micrometres()).map(Self)
+    }
+
+    /// Returns the difference, or `None` if the result would not be positive.
+    #[must_use]
+    pub fn checked_sub(self, other: Self) -> Option<Self> {
+        self.as_micrometres()
+            .checked_sub(other.as_micrometres())
+            .and_then(Self::from_micrometres)
     }
 
     /// Returns the exact number of micrometres.

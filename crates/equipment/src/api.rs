@@ -5,6 +5,6 @@
 
 pub use crate::clearance::{ClearanceError, Margin};
 pub use crate::lateral_profile::{Bend, LateralProfile, Track};
-pub use crate::length::Length;
+pub use crate::length::{Length, LengthError, LengthUnit};
 pub use crate::vehicle_dimensions::{Measurement, Pantograph, Position, Source, VehicleDimensions};
 pub use crate::vehicle_equipment::{PantographDrive, VehicleEquipment};
