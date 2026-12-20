@@ -14,7 +14,9 @@ renders both templates from its fixed fixture. The first four seeds select the
 [QR](corpus/label_frame/qr) and [Code 128](corpus/label_frame/code128) originals
 and one [QR](corpus/label_frame/qr-patch) and [Code 128](corpus/label_frame/code128-patch)
 variant with a grey patch. The [full-length seed](corpus/label_frame/qr-full)
-selects QR and supplies all sixteen patches.
+selects QR and supplies all sixteen patches. A sixth [centre patch](corpus/label_frame/qr-centre)
+obscures the middle of the QR code. It took longer to reject in the
+[local timing trial](../docs/i0-label-input.md#occluded-qr-centre) than the first QR patch.
 
 Each complete group of five more bytes paints one rectangle. The first two
 scale its left and top edges across the frame. The next two give width and
@@ -58,7 +60,7 @@ cargo fuzz run --dev --sanitizer none label_frame <copy-of-seed-directory> -- -m
 The [runner](https://github.com/rust-fuzz/cargo-fuzz/blob/984c861c8dfea28055254c5f1d2659ab2cd63f76/src/project.rs)
 defaults to a release build with AddressSanitizer. It uses the selected
 compiler without switching to nightly. `--dev` keeps the development profile.
-Only the pure Rust decoder `anyd` uses optimisation level 2 here. Keep debug
+The decoder `anyd` and the `libfuzzer-sys` runtime use optimisation level 2 here. Keep debug
 assertions and overflow checks active. Preserve the five-second timeout
 even if a run times out.
 `--sanitizer none` retains coverage instrumentation without requesting the

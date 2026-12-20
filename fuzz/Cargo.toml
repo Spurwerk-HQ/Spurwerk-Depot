@@ -33,6 +33,11 @@ opt-level = 2
 debug-assertions = true
 overflow-checks = true
 
+[profile.dev.package.libfuzzer-sys]
+opt-level = 2
+debug-assertions = true
+overflow-checks = true
+
 [lints]
 workspace = true
 

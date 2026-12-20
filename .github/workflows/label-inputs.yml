@@ -192,7 +192,7 @@ jobs:
             if (!$folder.PSIsContainer -or $folder.LinkType) { throw 'Expected a corpus directory.' }
             $entries = @(Get-ChildItem -LiteralPath $path -Force | Select-Object -First 4097)
             if (!$entries.Count -or $entries.Count -gt 4096) { throw 'Review corpus size.' }
-            if ($seeds -and $entries.Count -ne $seeds.Count) { throw 'Expected the five label seeds.' }
+            if ($seeds -and $entries.Count -ne $seeds.Count) { throw 'Unexpected label seed count.' }
             foreach ($file in $entries) {
               if ($file.PSIsContainer -or $file.LinkType -or $file.UnixStat.ItemType -cne 'File' -or
                   !$file.Length -or $file.Length -gt $maxLength) {
@@ -285,7 +285,7 @@ jobs:
             Get-ChildItem -LiteralPath "$scratch/restored" | Copy-Item -Destination $corpus
           }
           $tracked = 'fuzz/corpus/label_frame'
-          Assert-Corpus $tracked @{ qr = 1; code128 = 1; 'qr-patch' = 6; 'code128-patch' = 6; 'qr-full' = $maxLength }
+          Assert-Corpus $tracked @{ qr = 1; code128 = 1; 'qr-patch' = 6; 'qr-centre' = 6; 'code128-patch' = 6; 'qr-full' = $maxLength }
           Get-ChildItem -LiteralPath $tracked | Copy-Item -Destination $corpus
           if (Invoke-LabelTool 'build' (@('build') + $options)) { throw 'Label build failed.' }
           $seconds = if ($daily) { 3600 } else { 60 }

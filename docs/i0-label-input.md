@@ -54,7 +54,7 @@ that cannot forward this option. Require offline mode and stop on a changed lock
 Build in development mode on the pinned stable compiler, with coverage and no
 sanitiser, bootstrap or nightly options. Run only the bounded [scanner case](../fuzz/fuzz_targets/label_frame.rs).
 Split the canvas into fixed-width rows before painting. Reject an incomplete
-row or a height other than 288 pixels. Use five synthetic seeds, a private
+row or a height other than 288 pixels. Use six synthetic seeds, a private
 scratch corpus, one process, an 81-byte maximum,
 a five-second input timeout and a 512 MiB resident memory limit. Keep raw trial
 output and generated inputs out of the repository and public logs. Only the
@@ -88,11 +88,35 @@ aggregate counts cannot distinguish a slow input from host scheduling delays.
 
 Use a [development profile override](https://doc.rust-lang.org/cargo/reference/profiles.html#overrides)
 for `anyd` in the [fuzz workspace](../fuzz/Cargo.toml) only. Apply optimisation
-level 2 with explicit debug assertions and checked arithmetic. The tool, harness,
-native test library, browser and product profiles are unchanged. Keep the same
+level 2 with explicit debug assertions and checked arithmetic. Keep the tool,
+harness, browser and product profiles unchanged. Keep the same
 720 × 288 pixels, up to 16 patches, 512 MiB and five seconds per input. Record the
 next hosted count including startup. A new successful run measures throughput.
 It cannot reproduce the discarded input or rule out a slow frame.
+
+### Occluded QR centre
+
+On 20 December 2026 the [run at feda48b](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50685014171/job/156398993710)
+also timed out. Its generated input is unavailable. A separate local experiment
+on Windows x86-64 isolated a slow QR case by trying all 16 subsets of four
+synthetic patches. With just one patch, the QR pass took 172 ms and the linear
+pass 11 ms. At half width and height the QR pass still took 103 ms.
+
+Exercise this class of input on every run with a hand-designed
+[centre patch](../fuzz/corpus/label_frame/qr-centre). It covers 67 × 67 pixels
+from (338, 92) at grey level 88 in the 720 × 288 raster. In three local
+`read_frame` trials the [existing patch](../fuzz/corpus/label_frame/qr-patch)
+took 15–22 ms and the centre patch 290–375 ms. Both were unreadable.
+These local timings exclude fuzz instrumentation. The CI deadline stays at five seconds.
+
+The [pinned runner](https://github.com/rust-fuzz/cargo-fuzz/blob/984c861c8dfea28055254c5f1d2659ab2cd63f76/src/project.rs)
+instruments comparisons. Apply the same development override to the runtime
+that handles them. The [libfuzzer-sys build](https://github.com/rust-fuzz/libfuzzer/blob/719e4efb9b8857ebaa782ae59376c8cbb78fed0f/build.rs)
+uses [cc 1.15.0](https://docs.rs/cc/1.15.0/cc/struct.Build.html#method.opt_level)
+with Cargo's optimisation level. Keep comparison tracing, coverage, checked
+arithmetic and all time and memory limits. Only the approved Linux runner
+builds the native library. Passing the six seeds and fresh mutations cannot
+establish the cause of the two discarded cases.
 
 ## Scheduled checks and confidentiality
 
@@ -106,7 +130,7 @@ offline lock checks, input timeout and memory limits for both paths.
 The [pinned cache Actions](i0-updates.md#workflow-action-pins) restore a separate
 directory of previously successful synthetic inputs. Expect 1–4,096 regular files
 with libFuzzer's 40-character lower-case hexadecimal names and 1–81 bytes each.
-Reject malformed entries. On a miss use just the five tracked seeds. Always copy
+Reject malformed entries. On a miss use just the six tracked seeds. Always copy
 the seeds into private working storage. Only the scheduled run minimises the
 corpus into an empty directory with `-merge=1` and replays it with `-runs=0`.
 Use [cargo-fuzz run](https://github.com/rust-fuzz/cargo-fuzz/blob/984c861c8dfea28055254c5f1d2659ab2cd63f76/src/project.rs)
