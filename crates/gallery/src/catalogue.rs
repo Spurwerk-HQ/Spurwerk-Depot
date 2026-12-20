@@ -53,6 +53,8 @@ impl Message {
     pub(super) const SCAN_REFUSED: Self = Self("scan-refused");
     pub(super) const SCAN_MANUAL: Self = Self("scan-manual");
     pub(super) const SCAN_CANCELLED: Self = Self("scan-cancelled");
+    pub(super) const PHONE_INTRO: Self = Self("phone-intro");
+    pub(super) const PHONE_SCAN: Self = Self("phone-scan");
     pub(super) const BOX_AREA: Self = Self("box-area");
     pub(super) const BOX_TITLE: Self = Self("box-title");
     pub(super) const BOX_INTRO: Self = Self("box-intro");

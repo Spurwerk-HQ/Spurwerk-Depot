@@ -5,6 +5,7 @@
 
 use std::fmt::Write;
 use std::io::Read;
+use std::path::Path;
 
 use spwk_depot_label_check::api::{self, Decision, Visibility};
 
@@ -27,12 +28,73 @@ pub(super) fn read_entry(input: impl Read) -> GalleryResult<String> {
     Ok(entry)
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Mode {
+    Server,
+    Phone,
+}
+
+pub(super) fn export_phone(directory: &Path) -> GalleryResult<()> {
+    std::fs::create_dir(directory)?;
+    for language in Language::ALL {
+        let tag = language.tag();
+        for (page, entry) in [("box", None), ("review", Some(api::NUMBER))] {
+            std::fs::write(
+                directory.join(format!("{tag}-{page}.html")),
+                phone(language, entry)?,
+            )?;
+        }
+    }
+    std::fs::write(directory.join("theme.css"), include_str!("theme.css"))?;
+    Ok(())
+}
+
 pub(super) fn render(language: Language, entry: Option<&str>) -> GalleryResult<String> {
+    lookup(language, entry, Mode::Server)
+}
+
+fn phone(language: Language, entry: Option<&str>) -> GalleryResult<String> {
+    lookup(language, entry, Mode::Phone)
+}
+
+const REVIEW_POLICY: &str = r#"
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">"#;
+
+const PHONE_POLICY: &str = r#"
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="no-referrer">"#;
+
+fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<String> {
     let catalogue = Catalogue::load(language)?;
     let text = |id| catalogue.text(id);
-    let mut page = banner::start(language, &catalogue, Message::BOX_TITLE, |choice| {
-        format!("{}-box.html", choice.tag())
-    })?;
+    let (head, method, target, attributes, intro) = match mode {
+        Mode::Server => (
+            "",
+            "post",
+            "box",
+            String::from(r#"name="box""#),
+            Message::BOX_INTRO,
+        ),
+        Mode::Phone => (
+            if entry.is_some() {
+                REVIEW_POLICY
+            } else {
+                PHONE_POLICY
+            },
+            "get",
+            "review",
+            format!(r#"pattern="{}|{}""#, api::NUMBER, api::IDENTIFIER),
+            Message::PHONE_INTRO,
+        ),
+    };
+    let mut page = banner::with_head(
+        language,
+        &catalogue,
+        Message::BOX_TITLE,
+        |choice| format!("{}-box.html", choice.tag()),
+        head,
+    )?;
     let found = entry.and_then(|value| {
         if let Decision::Review(number) = api::submit(value.as_bytes(), || Visibility::Permitted) {
             Some(number)
@@ -55,17 +117,17 @@ pub(super) fn render(language: Language, entry: Option<&str>) -> GalleryResult<S
 <p>{}</p>
 </header>
 <section class="lookup" aria-labelledby="box-label">
-<form method="post" action="{}-box.html#result" autocomplete="off">
+<form method="{method}" action="{}-{target}.html#result" autocomplete="off">
 <label id="box-label" for="box">{}</label>
 <div class="tools">
-<input id="box" name="box" type="text" value="{field}" {feedback} required spellcheck="false">
+<input id="box" {attributes} type="text" value="{field}" {feedback} required spellcheck="false">
 <button type="submit">{}</button>
 </div>
 <p class="hint" id="hint">{}</p>
 </form>"#,
         text(Message::BOX_AREA)?,
         text(Message::BOX_TITLE)?,
-        text(Message::BOX_INTRO)?,
+        text(intro)?,
         language.tag(),
         text(Message::BOX_FIELD)?,
         text(Message::BOX_SUBMIT)?,
@@ -91,13 +153,20 @@ pub(super) fn render(language: Language, entry: Option<&str>) -> GalleryResult<S
         )?;
     }
     if entry.is_none() {
-        scan_controls(&mut page, &catalogue)?;
+        scan_controls(&mut page, &catalogue, mode)?;
+    } else if mode == Mode::Phone {
+        write!(
+            page,
+            r#"<a href="{}-box.html">{}</a>"#,
+            language.tag(),
+            text(Message::SCAN_START)?
+        )?;
     }
     page.push_str("</section>\n</main>\n</body>\n</html>\n");
     Ok(page)
 }
 
-fn scan_controls(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()> {
+fn scan_controls(page: &mut String, catalogue: &Catalogue, mode: Mode) -> GalleryResult<()> {
     let text = |id| catalogue.text(id);
     let start = text(Message::SCAN_START)?;
     write!(
@@ -110,8 +179,7 @@ fn scan_controls(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()> 
 </div>
 <p role="status" aria-atomic="true">
 <span id="scan-status"></span> <strong id="scan-box" class="number" hidden></strong>
-</p>
-</div>"#,
+</p>"#,
         text(Message::SCAN_STOP)?,
         text(Message::SCAN_ACTIVE)?,
         text(Message::SCAN_REFUSED)?,
@@ -119,5 +187,15 @@ fn scan_controls(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()> 
         text(Message::SCAN_CANCELLED)?,
         text(Message::BOX_FOUND)?,
     )?;
+    if mode == Mode::Phone {
+        write!(
+            page,
+            r#"<p class="hint">{}</p>
+<div id="viewfinder" aria-hidden="true"></div>
+<script type="module" src="scan.js"></script>"#,
+            text(Message::PHONE_SCAN)?
+        )?;
+    }
+    page.push_str("\n</div>");
     Ok(())
 }

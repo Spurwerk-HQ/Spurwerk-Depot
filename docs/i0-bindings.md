@@ -1,6 +1,6 @@
 # I0 generated browser bindings
 
-> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-20.
 
 [Label readback](i0-labels.md) · [I0 evidence](i0.md) ·
 [Browser requirements](plan/01-product-and-inventory.md) · [T05](plan/04-roadmap.md)
@@ -33,6 +33,9 @@ This check does not independently reproduce the executable.
 On 17 December 2026 @greluc separately extended these entries to the
 [synthetic stream adapter](i0-camera.md). The fixed readback below remains
 a distinct experiment with no DOM or media access.
+
+On 20 December 2026 @greluc extended both entries to the separate
+[owner-only phone trial](i0-phone.md). The default build still rejects a real source.
 
 ## Locked inputs
 

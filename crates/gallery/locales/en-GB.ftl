@@ -7,16 +7,16 @@ scan-start = Scan
 # The same control while waiting for the camera or reading a label.
 scan-stop = Stop
 
-# Announced while a simulated capture is pending.
+# Announced while a capture is pending.
 scan-active = Scanning a test label…
 
-# Status after the browser refuses the simulated permission request.
+# Status after the browser refuses the permission request.
 scan-refused = Camera access denied. Enter the box number or try again.
 
 # Status when a scan cannot show an authorised result.
 scan-manual = No box to show. Enter the number or scan again.
 
-# Status after stopping the simulated scan.
+# Status after stopping the scan.
 scan-cancelled = Scan stopped. Enter the box number or try again.
 
 # Legend of the colour scheme radio group in the gallery banner.
@@ -152,6 +152,10 @@ vehicle-individual = Measured on this locomotive
 # The measurement comes from the article.
 vehicle-inherited = Article default
 
+# Single-box phone test. The browser validates either number without sending it.
+phone-intro = Try box H0-017. The camera stays off until you choose Scan. Images stay on this device.
+# Aiming instructions for one QR or Code 128 symbol in the camera strip.
+phone-scan = Centre one code in the frame and hold still. Scanning stops after 20 seconds.
 # Section label above the offline box lookup.
 box-area = Storage · Trial label
 

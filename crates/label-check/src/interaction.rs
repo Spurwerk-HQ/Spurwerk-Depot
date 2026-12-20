@@ -5,8 +5,10 @@
 
 use std::fmt;
 
-pub(super) const NUMBER: &str = "H0-017";
-pub(super) const IDENTIFIER: &str = "04270361589204617385";
+/// Short number of the only box in the public trial.
+pub const NUMBER: &str = "H0-017";
+/// Exact payload of both trial symbols.
+pub const IDENTIFIER: &str = "04270361589204617385";
 
 /// Output of the local test reader for one attempt.
 #[non_exhaustive]
@@ -51,7 +53,7 @@ pub enum Decision {
     ManualEntry,
 }
 
-/// Guard for one simulated capture, released on cancellation or completion.
+/// Guard for one trial capture, released on cancellation or completion.
 #[must_use]
 pub struct Capture<F: FnOnce()> {
     stop: Option<F>,

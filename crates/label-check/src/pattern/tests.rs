@@ -68,6 +68,20 @@ fn padded_frame(pattern: &Pattern) -> Vec<u8> {
 }
 
 #[test]
+fn the_reader_can_wait_for_a_clear_frame_before_ending_capture() {
+    let blank = vec![255; FRAME_WIDTH * FRAME_HEIGHT];
+    assert!(matches!(
+        crate::api::read_frame(&blank),
+        Ok(crate::api::Reading::Unreadable)
+    ));
+    for pattern in [Pattern::qr().unwrap(), Pattern::code128().unwrap()] {
+        let reading = crate::api::read_frame(&padded_frame(&pattern)).unwrap();
+        let decision = Capture::started(|| {}).complete(reading, || Visibility::Permitted);
+        assert_eq!(decision, Decision::Review("H0-017"));
+    }
+}
+
+#[test]
 fn either_video_symbol_stops_before_new_access_check() {
     for pattern in [Pattern::qr().unwrap(), Pattern::code128().unwrap()] {
         let frame = padded_frame(&pattern);

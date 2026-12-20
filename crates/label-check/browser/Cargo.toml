@@ -3,7 +3,7 @@ resolver = "3"
 
 [package]
 name = "spwk-depot-camera-check"
-description = "Isolated synthetic video trial for Depot I0"
+description = "Isolated single-label scanner trials for Depot I0"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.100.1"
@@ -13,6 +13,9 @@ publish = false
 [package.metadata.spwk]
 layer = 4
 kind = "support"
+
+[features]
+phone = ["web-sys/Navigator", "web-sys/MediaTrackConstraints", "web-sys/Performance"]
 
 [lib]
 crate-type = ["cdylib"]

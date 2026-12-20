@@ -14,12 +14,22 @@ pub(super) fn start(
     title: Message,
     destination: impl Fn(Language) -> String,
 ) -> GalleryResult<String> {
+    with_head(language, catalogue, title, destination, "")
+}
+
+pub(super) fn with_head(
+    language: Language,
+    catalogue: &Catalogue,
+    title: Message,
+    destination: impl Fn(Language) -> String,
+    extra: &'static str,
+) -> GalleryResult<String> {
     let text = |id| catalogue.text(id);
     let mut page = format!(
         r#"<!doctype html>
 <html lang="{}">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8">{extra}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{}</title>
 <link rel="stylesheet" href="theme.css">

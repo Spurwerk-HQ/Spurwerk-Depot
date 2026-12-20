@@ -1,6 +1,6 @@
-# Simulated camera trial
+# Isolated scanner profiles
 
-This isolated I0 workspace takes video from an offline browser fixture only.
+The default I0 build takes video from an offline browser fixture only.
 Do not connect a physical device. Follow the [permissions, scope and browser
 procedure](../../../docs/i0-camera.md). The gallery and product do not load this
 module. The generated files stay in a private test directory.
@@ -19,3 +19,20 @@ wasm-bindgen --target deno --no-typescript --out-dir <private-output> --out-name
 
 The [host tests](../src/pattern/tests.rs) check frame dimensions, both symbols,
 grant withdrawal, manual fallback and stop order. The browser checks are separate.
+
+## Owner-only phone profile
+
+Follow the [scope, review and manual test procedure](../../../docs/i0-phone.md).
+Use a new private directory and a separate Cargo target directory for this profile.
+Run from the root on the approved Windows host. Replace the placeholders with local paths.
+The ordinary gallery and default build remain independent.
+
+```text
+cargo run --locked --offline -p spwk-depot-gallery -- --phone-pages <private-output>
+cargo build --locked --offline --manifest-path crates/label-check/browser/Cargo.toml --target wasm32-unknown-unknown --features phone
+wasm-bindgen --target deno --no-typescript --out-dir <private-output> --out-name scan <input.wasm>
+```
+
+Check the output for the expected single local fetch, camera constraints and absence of
+telemetry, image transfer or storage. Never load a newly generated module before review.
+Keep the HTML, stylesheet and both generated files together and outside version control.

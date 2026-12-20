@@ -29,6 +29,9 @@ type GalleryResult<T> = Result<T, Box<dyn Error>>;
 fn main() -> GalleryResult<()> {
     let mut args = env::args_os().skip(1);
     let destination = match (args.next(), args.next(), args.next()) {
+        (Some(mode), Some(path), None) if mode == "--phone-pages" => {
+            return boxes::export_phone(std::path::Path::new(&path));
+        }
         (Some(mode), Some(name), None) if mode == "--render" => {
             let page = name
                 .to_str()
@@ -56,7 +59,7 @@ fn main() -> GalleryResult<()> {
         _ => {
             return Err(concat!(
                 "usage: spwk-depot-gallery <new directory> | --render <page> | ",
-                "--box-form <language> | --check-box <language>"
+                "--box-form <language> | --check-box <language> | --phone-pages <new directory>"
             )
             .into());
         }

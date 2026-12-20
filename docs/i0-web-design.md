@@ -1,6 +1,6 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-20.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
@@ -142,6 +142,13 @@ throughout. Retain the current context, unsent edits and focus when switching me
 4. On refusal, interruption, cancellation, unreadable content or unsupported decoding,
    stop capture and show the manual alternative without clearing the form. Stop camera
    tracks on leaving. A failed scan must be recoverable without a page reload.
+
+On 20 December 2026 @greluc approved a separate local page for the owner's phone.
+Prefer the rear camera. Display only the centred strip used for recognition while
+scanning. Match the 720 × 288 sample without stretching the image. Keep the Stop
+button in reach. End each attempt within 20 seconds, also while awaiting permission.
+On exit remove the live view. Render only the fixed box for review. Keep an independent
+manual and keyboard path for this single public test label without sending the entry.
 
 Test both codes and the keyboard path independently. Check permission prompts, a blocked
 module, interruption, loss of grant, focus restoration and fallback in both languages.

@@ -1,6 +1,6 @@
 # Spurwerk Depot planning index
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-20.
 
 On 17 December 2026 @greluc selected **Spurwerk Depot**, created this repository and required
 the bidirectional inventory interface before Spurwerk 1.0. The owner confirmed the
@@ -25,6 +25,7 @@ lists technical work and approvals that remain before deployment.
 | [Daily version review](i0-updates.md) | Read-only checks for upstream changes and the approved exceptions | BUILD-01, BUILD-04, T12 |
 | [Continuous integration](i0-ci.md) | Pinned verification inputs and outstanding hosted checks | BUILD-01–04, T12 |
 | [Simulated video capture](i0-camera.md) | Offline QR and Code 128, cancellation, stale requests, fallback and track shutdown | LOC-06, UI-05, T05 |
+| [Owner's phone trial](i0-phone.md) | Local H0-017 check, centred preview, deadline, manual fallback and evidence limits | LOC-06, UI-05, T05 |
 | [Generated browser bindings](i0-bindings.md) | Offline WebAssembly readback and manual entry under download and compilation failures | LOC-06, UI-05, T05 |
 | [Printable test labels](i0-labels.md) | QR and Code 128, pixel readback, paper dimensions and physical checks | LOC-05–06, T05 |
 | [Movement review](i0-conflict.md) | Compare a pending wagon move with the recorded workshop, cancel or confirm | UI-01, UI-03–05, T09 |

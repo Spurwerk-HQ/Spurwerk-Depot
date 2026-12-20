@@ -54,6 +54,8 @@ vehicle-coupling-source = Quelle des Kupplungsmaßes
 vehicle-individual = An dieser Lok gemessen
 vehicle-inherited = Artikelwert
 
+phone-intro = Teste die Box H0-017. Die Kamera startet erst mit „Scannen“. Bilder bleiben auf diesem Gerät.
+phone-scan = Halte einen Code mittig in den Ausschnitt und das Handy ruhig. Der Scan endet nach 20 Sekunden.
 box-area = Lager · Testetikett
 box-title = Box finden
 box-intro = Prüfe das Etikett, bevor du den Bestand umbuchst.

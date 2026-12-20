@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 label trial
 
-> **Doc type:** Living reference — synthetic print and scan trial. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — synthetic print and scan trial. Last reviewed: 2026-12-20.
 
 [Web design mapping](i0-web-design.md#print-and-patterns-requiring-agreement) ·
 [Storage and labels](plan/01-product-and-inventory.md#33-storage-and-labels) ·
@@ -146,10 +146,10 @@ The [loopback trial](i0-tls.md#gallery-and-labels-over-loopback-https) covers
 delivery of the sheets. The [binding trial](i0-bindings.md#browser-results)
 covers synthetic browser readback. Roll stock, a physical keyboard reader,
 phone scans in Depot through both HTTPS paths and focus after a physical camera
-interruption still need evidence. Keep the reader restricted to synthetic
-frames. Before accepting camera or file data, bound resource use, fuzz the
-input path and complete the independent review under the
-[development rules](development.md).
+interruption still need evidence. The [phone trial](i0-phone.md) approved on 20 December 2026
+is limited to the owner's H0-017 test. Keep automated tests synthetic. Before
+physical use, bound resource use, fuzz the input path and complete independent
+review under the [development rules](development.md).
 
 ### Camera-free box lookup
 

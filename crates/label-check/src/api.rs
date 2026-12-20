@@ -7,8 +7,8 @@ use std::fmt;
 
 use anyd::Symbology;
 
-pub use crate::frame::{FRAME_HEIGHT, FRAME_WIDTH};
-pub use crate::interaction::{Capture, Decision, Reading, Visibility, submit};
+pub use crate::frame::{FRAME_HEIGHT, FRAME_WIDTH, read_frame};
+pub use crate::interaction::{Capture, Decision, IDENTIFIER, NUMBER, Reading, Visibility, submit};
 use crate::pattern::Pattern;
 use crate::print;
 

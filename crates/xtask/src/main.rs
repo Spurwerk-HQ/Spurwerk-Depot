@@ -118,16 +118,20 @@ fn verify_isolated_dependencies(manifest: &str, config: &str) -> CheckResult {
                 "--target",
                 WASM_TARGET,
             ];
-            run(cargo()
-                .arg("clippy")
-                .args(target)
-                .args(["--", "-D", "warnings"]))?;
-            run(cargo().arg("build").args(target))?;
-            run(cargo()
-                .env("RUSTDOCFLAGS", "-D warnings")
-                .arg("doc")
-                .args(target)
-                .arg("--no-deps"))?;
+            for features in [&["--features", "phone"][..], &[][..]] {
+                run(cargo()
+                    .arg("clippy")
+                    .args(target)
+                    .args(features)
+                    .args(["--", "-D", "warnings"]))?;
+                run(cargo().arg("build").args(target).args(features))?;
+                run(cargo()
+                    .env("RUSTDOCFLAGS", "-D warnings")
+                    .arg("doc")
+                    .args(target)
+                    .args(features)
+                    .arg("--no-deps"))?;
+            }
         }
         return Ok(());
     }

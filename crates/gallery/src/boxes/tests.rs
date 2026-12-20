@@ -8,6 +8,27 @@ use super::{Language, read_entry, render};
 const KEYBOARD: &str = "04270361589204617385";
 
 #[test]
+fn the_phone_form_keeps_the_camera_optional_and_manual_entries_local() {
+    for language in Language::ALL {
+        let page = super::phone(language, None).unwrap();
+        assert!(page.contains(r#"pattern="H0-017|04270361589204617385""#));
+        assert!(page.contains(r#"id="viewfinder""#));
+        assert!(page.contains(r#"type="module" src="scan.js""#));
+        assert!(page.contains("form-action 'self'"));
+        assert!(page.contains(r#"id="scan-panel" hidden"#));
+        assert!(!page.contains(r#"name="box""#));
+        assert!(!page.contains("https:"));
+        let confirmed = super::phone(language, Some("H0-017")).unwrap();
+        assert!(confirmed.contains(r#"<span class="number">H0-017</span>"#));
+        assert!(!confirmed.contains("<script"));
+        assert!(!confirmed.contains("wasm-unsafe-eval"));
+        assert!(!confirmed.contains("connect-src"));
+        assert!(confirmed.contains("default-src 'none'"));
+        assert!(!confirmed.contains(r#"name="box""#));
+    }
+}
+
+#[test]
 fn the_form_keeps_the_number_out_of_the_url() {
     for language in Language::ALL {
         let page = render(language, None).unwrap();

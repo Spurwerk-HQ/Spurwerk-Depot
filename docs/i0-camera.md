@@ -1,8 +1,12 @@
 # I0 simulated video capture
 
-> **Doc type:** Living reference — isolated browser trial. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — isolated browser trial. Last reviewed: 2026-12-20.
 
 [Scanner interaction](i0-web-design.md#scanner-interaction) · [Trial workspace](../crates/label-check/browser/README.md) · [T05](plan/04-roadmap.md#9-verification-plan)
+
+This record covers the default profile. The [phone trial](i0-phone.md) has its own
+build, data-flow approval and generated files. The hashes below identify the
+17 December run only.
 
 ## Scope and inputs
 

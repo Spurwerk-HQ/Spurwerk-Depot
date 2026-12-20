@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Fixed greyscale canvas for the synthetic browser trial.
+//! Fixed greyscale canvas for the single-label browser trial.
 
 use anyd::{GrayFrame, Symbology};
 
@@ -26,6 +26,21 @@ pub(super) fn identify(
     }
 }
 
+/// Recognises only the trial payload, allowing another attempt on an unclear frame.
+///
+/// # Errors
+/// Rejects a buffer outside the fixed greyscale dimensions or an invalid frame.
+pub fn read_frame(pixels: &[u8]) -> Result<Reading<'static>, Error> {
+    if pixels.len() != FRAME_WIDTH * FRAME_HEIGHT {
+        return Err(Error::Bounds);
+    }
+    Ok(match identify(pixels, FRAME_WIDTH, FRAME_HEIGHT)? {
+        Some(Symbology::QrCode) => Reading::Qr(IDENTIFIER.as_bytes()),
+        Some(Symbology::Code128) => Reading::Code128(IDENTIFIER.as_bytes()),
+        _ => Reading::Unreadable,
+    })
+}
+
 impl<F: FnOnce()> Capture<F> {
     /// Reads one synthetic frame and stops capture before checking the test box.
     ///
@@ -36,14 +51,6 @@ impl<F: FnOnce()> Capture<F> {
         pixels: &[u8],
         check: impl FnOnce() -> Visibility,
     ) -> Result<Decision, Error> {
-        if pixels.len() != FRAME_WIDTH * FRAME_HEIGHT {
-            return Err(Error::Bounds);
-        }
-        let reading = match identify(pixels, FRAME_WIDTH, FRAME_HEIGHT)? {
-            Some(Symbology::QrCode) => Reading::Qr(IDENTIFIER.as_bytes()),
-            Some(Symbology::Code128) => Reading::Code128(IDENTIFIER.as_bytes()),
-            _ => Reading::Unreadable,
-        };
-        Ok(self.complete(reading, check))
+        Ok(self.complete(read_frame(pixels)?, check))
     }
 }

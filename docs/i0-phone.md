@@ -1,0 +1,109 @@
+# I0 phone label check
+
+> **Doc type:** Living reference — owner-only optical trial. Last reviewed: 2026-12-20.
+
+[Interaction](i0-web-design.md#scanner-interaction) · [Test label](i0-labels.md) ·
+[Default simulated profile](i0-camera.md) · [T05](plan/04-roadmap.md#9-verification-plan)
+
+## Scope and preparation
+
+On 20 December 2026 @greluc approved preparing an isolated page for a personal test
+of the printed H0-017 fixture. Only the owner may operate a physical camera. Agent
+tests use synthetic canvas streams, no physical camera and no listening port. No
+deployment, publication, inventory lookup, authentication, booking or product approval.
+
+1. Follow the [build instructions](../crates/label-check/browser/README.md).
+   Inspect the generated assets and compare their hashes before use. Keep the seven
+   files together. Do not copy production data into this directory. The number and
+   code are intentionally public test data. The review page is a static example.
+2. Before physical use complete the [input checks](development.md#per-change).
+   For the approved test use a private, trusted HTTPS origin under the owner's
+   control, without other scripts, service workers, analytics or user content.
+   Open `de-DE-box.html` or `en-GB-box.html` directly. Local file previews may block
+   the module or camera. Do not dismiss a certificate warning.
+3. Serve JavaScript as `text/javascript` and WebAssembly as `application/wasm`.
+   Use `Permissions-Policy: camera=(self), microphone=()` on the scanner and
+   `camera=(), microphone=()` on the review page. Deny framing with the HTTP
+   `Content-Security-Policy: frame-ancestors 'none'` header. Keep the document's
+   own content policy. Only the scanner allows `wasm-unsafe-eval` and loads code.
+4. Type H0-017 and press Enter. Repeat with the keyboard reader's complete digits,
+   including the leading zero. The browser validates the pattern locally. The field
+   has no name. A match opens the fixed review page without including any input.
+   The same route works if the scanner module fails to load.
+5. On the scanner page, activate Scan and allow the camera only for this test.
+   Centre one printed symbol at a time in the strip. Leave the blank margins visible.
+   Check the returned number and camera indicator. Repeat with the other symbol,
+   then test Stop, denial, changing tabs and waiting without a label. Record the
+   browser, device, paper size, light, result and shutdown behaviour without images.
+   Revoke the permission after the trial. A phone camera application's recognition
+   of a QR symbol does not prove either in-page result.
+
+## Capture boundary
+
+The [optional adapter](../crates/label-check/browser/src/lib.rs) requires a secure
+top-level context. It requests video only, preferring the [rear camera](https://developer.mozilla.org/en-US/docs/Web/API/MediaTrackConstraints/facingMode).
+A detached video feeds a single [centred crop](../crates/label-check/browser/src/pixels.rs)
+sampled at most once per 200 ms of frame timestamps. Display and read the same
+720 × 288 pixels. Never attach the uncropped video to the page. A different label,
+a blank frame or ambiguous symbols cannot select a box.
+
+A 20-second timer starts at activation. Reject late streams and check the monotonic
+clock again after decoding. Browser scheduling or synchronous decoding can delay
+the timer callback. The deadline governs acceptance of results. Actual stop latency must be measured on each device.
+End every track and remove the crop on completion, failure, cancellation, timeout,
+page hide or visibility change. Preserve the manual field. The [capture lifecycle](https://www.w3.org/TR/mediacapture-streams/)
+and [video callback](https://developer.mozilla.org/en-US/docs/Web/API/HTMLVideoElement/requestVideoFrameCallback)
+references were checked on 20 December 2026.
+
+## Build and independent review
+
+The owner extended the [binding approvals](i0-bindings.md#approval-and-native-code-register)
+to this trial only on 20 December 2026. The CLI archive, binary and licence hashes
+matched the registered 0.2.130 release. The registry check covered all 16 unchanged
+pins. The phone feature adds only Navigator, MediaTrackConstraints and Performance
+in web-sys 0.3.107. The default profile still requires an injected synthetic source.
+Windows x86-64, Rust 1.100.1, debug build, remapped paths and warnings denied.
+
+| Checked object | Bytes | SHA-256 |
+|---|---:|---|
+| Input WebAssembly | 2,515,773 | `a72f6bef404e5cb5b04821da4929d34157012080ab14d639419fddd9816ccae6` |
+| `scan.js` | 19,826 | `07c34a792a346737db06c5bc1a5c845f1c225d0d96ca61ed060a75be2efe6469` |
+| `scan_bg.wasm` | 1,492,041 | `7365df6a0603b110e073d51512e6acf99fef5e8a65e9a542975e92c842be1ece` |
+
+All 75 imports were functions in the generated binding module. Its only fetch loads
+the sibling WebAssembly file. No storage, telemetry, dynamic script evaluation or
+frame transfer. No hand-written JavaScript ships with the test. The independent
+static review identified a result accepted after expiry, the uncropped feed when CSS
+was unavailable and unnecessary script permissions on the review page. The final
+trial uses the crop alone, checks expiry after recognition and restricts the review
+page to CSS and local navigation. Recheck generated output on any build change.
+
+## Isolated browser results
+
+On 20 December 2026 @greluc approved a temporary [Node.js 26.15.1](https://nodejs.org/dist/v26.15.1/SHASUMS256.txt)
+Windows x86-64 executable ([MIT and bundled notices](https://github.com/nodejs/node/blob/v26.15.1/LICENSE))
+and [Playwright Core 1.66.1](https://registry.npmjs.org/playwright-core/1.66.1)
+(Apache-2.0) for this offline harness only. Node had a valid OpenJS Foundation
+signature. Its SHA-256 was `b1ace379282a421fdd144e7b4b6870bec23daba268f8919e3405b307d7c5500e`.
+The Playwright archive matched the npm SHA-512 and had SHA-256
+`278b23535e0c0047aba3e773dc6733320afcc029d045664ee56b6e0d272ec743`.
+No installation, external test site, proxy or product dependency. Approval expires
+with this trial. Review again before changing tools or scope.
+
+Chrome 159.0.8154.59 and Edge 159.0.4402.72 ran at 320 × 780 CSS pixels, in both
+languages in Dark and with forced colours. Block service workers, camera and microphone
+in the browser, intercept the reserved origin offline and replace only the stream source.
+Redraw the roll symbol rectangles on a tinted background after four blank frames.
+
+- In eight contexts QR at 720 × 1280 and Code 128 at both 1280 × 720 and 640 × 480
+  each returned H0-017. The crop stayed in view without horizontal overflow.
+  A code entirely outside the strip gave no result. No frame or entered number left the page.
+- Each context rejected a clock advance during readback. Denial, explicit stop,
+  page hide and a late stream during a replacement scan preserved the manual edit.
+  Two blank runs timed out after 20,025 and 20,042 ms including harness overhead.
+  All 66 issued tracks ended.
+- Eight additional contexts blocked the WebAssembly response. All 16 accepted the
+  correct manual or keyboard entry and rejected a missing leading zero.
+
+Physical focus, lighting, permission prompts, actual shutdown latency, mobile browsers,
+assistive technology and the deployed direct and proxied HTTPS paths still need evidence.
