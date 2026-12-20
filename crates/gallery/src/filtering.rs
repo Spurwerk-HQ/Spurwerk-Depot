@@ -67,7 +67,7 @@ fn request_names_are_an_exact_closed_set() {
     for page in Page::all() {
         assert_eq!(Page::named(&page.name()), Some(page));
     }
-    assert_eq!(Page::all().count(), 16);
+    assert_eq!(Page::all().count(), 18);
     for other in [
         "../en-GB.html",
         "de-DE.html?",
@@ -78,5 +78,68 @@ fn request_names_are_an_exact_closed_set() {
         "",
     ] {
         assert_eq!(Page::named(other), None);
+    }
+}
+
+#[test]
+fn the_wagon_distinguishes_unknown_measurements_from_inapplicable_ones() {
+    for language in Language::ALL {
+        let tag = language.tag();
+        let initial = html(&format!("{tag}.html"));
+        let target = format!(r#"id="wagon" href="{tag}-wagon.html#measured""#);
+        assert!(initial.contains(&target), "missing {target}");
+        let wagon = html(&format!("{tag}-wagon.html"));
+        for choice in Language::ALL {
+            assert!(wagon.contains(&format!(r#"href="{}-wagon.html""#, choice.tag())));
+        }
+        assert!(wagon.contains(&format!(r#"href="{tag}.html#wagon""#)));
+        assert!(wagon.contains(r#"id="measured" tabindex="-1""#));
+        assert!(wagon.contains("H0-003"));
+        for absent in ["<script", "://", "<form", "0 mm", "H0-001", "H0-002"] {
+            assert!(!wagon.contains(absent), "{absent} in {tag}");
+        }
+        let rows = match language {
+            Language::English => [
+                ("Length over buffers", "Not applicable"),
+                ("Length over couplings", "124 mm"),
+                ("Maximum width", "Unknown"),
+                ("Running height", "38 mm"),
+                ("Height on the wire", "Not applicable"),
+                ("Height fully extended", "Not applicable"),
+            ],
+            Language::German => [
+                ("Länge über Puffer", "Entfällt"),
+                ("Länge über Kupplungen", "124 mm"),
+                ("Größte Fahrzeugbreite", "Unbekannt"),
+                ("Höhe im Fahrbetrieb", "38 mm"),
+                ("Höhe am Fahrdraht", "Entfällt"),
+                ("Höhe voll ausgefahren", "Entfällt"),
+            ],
+        };
+        for (label, value) in rows {
+            let pair = format!("<dt>{label}</dt><dd>{value}</dd>");
+            assert!(wagon.contains(&pair), "missing {pair}");
+        }
+    }
+}
+
+#[test]
+fn the_unmeasured_right_curve_never_inherits_a_left_or_straight_opening() {
+    for language in Language::ALL {
+        let (curve, unknown) = match language {
+            Language::English => ("Right curve", "Unknown"),
+            Language::German => ("Rechtsbogen", "Unbekannt"),
+        };
+        let tag = language.tag();
+        for suffix in ["", "-002", "-fitted"] {
+            let page = html(&format!("{tag}{suffix}.html"));
+            let (_, row) = page
+                .split_once(&format!("{curve}, R = 500 mm</th>"))
+                .unwrap();
+            let (widths, _) = row.split_once("</tr>").unwrap();
+            assert_eq!(widths, format!(r#"<td colspan="3">{unknown}</td>"#));
+            assert!(page.contains("<td>24 mm</td><td>22 mm</td><td>46 mm</td>"));
+            assert!(page.contains("<td>20 mm</td><td>20 mm</td><td>40 mm</td>"));
+        }
     }
 }

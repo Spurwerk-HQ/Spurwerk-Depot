@@ -14,7 +14,7 @@ use super::catalogue::{Catalogue, Language, Message};
 use super::inventory;
 use super::movement;
 use super::page::{Page, Selection};
-use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE};
+use super::sample::{self, ALLOWANCES, DEFAULT_ALLOWANCE, Locomotive, WAGON_NUMBER};
 
 pub(super) fn render(route: Page) -> GalleryResult<String> {
     match route {
@@ -22,6 +22,7 @@ pub(super) fn render(route: Page) -> GalleryResult<String> {
             language,
             selection,
         } => vehicle(language, selection),
+        Page::Wagon { language } => wagon(language),
         Page::Movement { language, review } => movement::render(language, review),
     }
 }
@@ -69,15 +70,67 @@ fn vehicle(language: Language, selection: Selection) -> GalleryResult<String> {
     widths(&mut page, &catalogue)?;
     writeln!(
         page,
-        r#"<p class="note">{}</p>
-</section>
-</div>
-</main>
-<footer><small>{}</small></footer>
-</body>
-</html>"#,
-        text(Message::NOTE)?,
-        text(Message::FOOTER)?,
+        r#"<p class="note">{}</p></section></div>"#,
+        text(Message::CURVE_LIMIT)?,
+    )?;
+    if selection == Selection::All(Locomotive::Standard) {
+        writeln!(
+            page,
+            r#"<nav aria-label="{}"><a id="wagon" href="{}#measured">{}</a></nav>"#,
+            text(Message::EXAMPLES)?,
+            Page::Wagon { language }.name(),
+            text(Message::WAGON_TITLE)?,
+        )?;
+    }
+    finish(page, &catalogue)
+}
+
+fn wagon(language: Language) -> GalleryResult<String> {
+    let catalogue = Catalogue::load(language)?;
+    let text = |id| catalogue.text(id);
+    let vehicle = sample::wagon()?;
+    let mut page = super::banner::start(language, &catalogue, Message::WAGON_TITLE, |language| {
+        Page::Wagon { language }.name()
+    })?;
+    write!(
+        page,
+        r#"<header class="intro"><h1>{}</h1></header>
+<section aria-labelledby="measured">
+<h2 id="measured" tabindex="-1">{} <span class="number">{WAGON_NUMBER}</span></h2>
+<dl class="metrics">"#,
+        text(Message::WAGON_TITLE)?,
+        text(Message::MEASUREMENTS)?,
+    )?;
+    for (label, data) in [
+        (Message::BUFFERS, vehicle.over_buffers),
+        (Message::COUPLINGS, vehicle.over_couplings),
+        (Message::WIDTH, vehicle.maximum_width),
+        (Message::WAGON_RUNNING, vehicle.height(Position::Lowered)),
+        (Message::WAGON_WORKING, vehicle.height(Position::Working)),
+        (
+            Message::WAGON_EXTENDED,
+            vehicle.height(Position::FullyExtended),
+        ),
+    ] {
+        metric(&mut page, &catalogue, label, data)?;
+    }
+    writeln!(
+        page,
+        r#"</dl><p class="note">{}</p></section>
+<nav aria-label="{}"><a href="{}#wagon">{}</a></nav>"#,
+        text(Message::WAGON_NOTE)?,
+        text(Message::EXAMPLES)?,
+        Selection::All(Locomotive::Standard).name(language),
+        text(Message::LOCOMOTIVES)?,
+    )?;
+    finish(page, &catalogue)
+}
+
+fn finish(mut page: String, catalogue: &Catalogue) -> GalleryResult<String> {
+    writeln!(
+        page,
+        "</main>\n<footer><small>{}</small></footer>\n</body>\n</html>",
+        catalogue.text(Message::FOOTER)?,
     )?;
     Ok(page)
 }
@@ -89,10 +142,32 @@ fn whole_mm(length: Length) -> GalleryResult<u32> {
 }
 
 fn measurement(catalogue: &Catalogue, data: Measurement) -> GalleryResult<String> {
-    let Measurement::Known { length, .. } = data else {
-        return Err("missing measurement for sample locomotive".into());
+    match data {
+        Measurement::Known { length, .. } => {
+            catalogue.with_value(Message::MILLIMETRES, whole_mm(length)?)
+        }
+        Measurement::Unknown => catalogue.text(Message::UNKNOWN),
+        Measurement::Inapplicable => catalogue.text(Message::INAPPLICABLE),
+    }
+}
+
+fn metric(
+    page: &mut String,
+    catalogue: &Catalogue,
+    label: Message,
+    data: Measurement,
+) -> GalleryResult<()> {
+    let class = match data {
+        Measurement::Known { .. } => "",
+        Measurement::Unknown | Measurement::Inapplicable => r#" class="source""#,
     };
-    catalogue.with_value(Message::MILLIMETRES, whole_mm(length)?)
+    writeln!(
+        page,
+        "<div{class}><dt>{}</dt><dd>{}</dd></div>",
+        catalogue.text(label)?,
+        measurement(catalogue, data)?
+    )?;
+    Ok(())
 }
 
 fn dimensions(
@@ -115,12 +190,7 @@ fn dimensions(
         (Message::WIDTH, vehicle.maximum_width),
         (Message::WIRE, contact_wire_height),
     ] {
-        writeln!(
-            page,
-            "<div><dt>{}</dt><dd>{}</dd></div>",
-            catalogue.text(label)?,
-            measurement(catalogue, data)?
-        )?;
+        metric(page, catalogue, label, data)?;
     }
     let source = if equipment.coupling_override.is_some() {
         Message::INDIVIDUAL
@@ -223,25 +293,34 @@ fn widths(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()> {
         write!(page, r#"<th scope="col">{}</th>"#, catalogue.text(label)?)?;
     }
     page.push_str("</tr></thead><tbody>");
-    for profile in sample::profiles()? {
-        let name = match profile.track {
+    let profiles = sample::profiles()?;
+    for track in [
+        Track::Straight,
+        sample::curve(Bend::Left)?,
+        sample::curve(Bend::Right)?,
+    ] {
+        let name = match track {
             Track::Straight => catalogue.text(Message::STRAIGHT)?,
             Track::Curve { direction, radius } => match direction {
                 Bend::Left => catalogue.with_value(Message::CURVE, whole_mm(radius)?)?,
-                Bend::Right => return Err("the sample uses a left curve".into()),
+                Bend::Right => catalogue.with_value(Message::RIGHT_CURVE, whole_mm(radius)?)?,
             },
             _ => return Err("unsupported sample track".into()),
         };
         write!(page, r#"<tr><th scope="row">{name}</th>"#)?;
-        for length in [
-            profile.left,
-            profile.right,
-            profile.width_for(profile.track)?,
-        ] {
+        if let Some(profile) = profiles.iter().find(|profile| profile.track == track) {
+            for length in [profile.left, profile.right, profile.width_for(track)?] {
+                write!(
+                    page,
+                    "<td>{}</td>",
+                    catalogue.with_value(Message::MILLIMETRES, whole_mm(length)?)?
+                )?;
+            }
+        } else {
             write!(
                 page,
-                "<td>{}</td>",
-                catalogue.with_value(Message::MILLIMETRES, whole_mm(length)?)?
+                r#"<td colspan="3">{}</td>"#,
+                catalogue.text(Message::UNKNOWN)?
             )?;
         }
         page.push_str("</tr>");

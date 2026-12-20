@@ -115,8 +115,38 @@ vehicle-straight = Straight
 # Track description. $value is the left curve radius in millimetres.
 vehicle-curve = Left curve, R = { $value } mm
 
-# Limit of the recorded horizontal clearances.
-vehicle-note = The curve already includes the side allowances. Other radii need their own measurements.
+# Track description. $value is the right curve radius in millimetres.
+vehicle-right-curve = Right curve, R = { $value } mm
+
+# Below the width table. A measured curve only covers its own radius and direction.
+vehicle-curve-limit = The left curve includes the side allowances. We need separate measurements to know whether the locomotive fits on the right curve or at other radii.
+
+# Accessible name of the links between the two vehicle examples.
+vehicle-examples = Vehicle examples
+
+# Link from the wagon to the unfiltered locomotive list.
+vehicle-locomotives = Show locomotives
+
+# Link and page title for the sample wagon without a pantograph.
+wagon-title = Wagon dimensions
+
+# Explanation below the sample wagon measurements.
+wagon-note = This wagon has no buffers or pantograph. Its maximum width has yet to be measured.
+
+# Overall wagon height above the rail head in its normal running configuration.
+wagon-running = Running height
+
+# Overall height with the pantograph touching the contact wire.
+wagon-working = Height on the wire
+
+# Overall height with the pantograph at its mechanical limit.
+wagon-extended = Height fully extended
+
+# A measurement or required opening for which no value is known.
+vehicle-unknown = Unknown
+
+# A dimension that cannot apply to the current equipment.
+vehicle-inapplicable = Not applicable
 
 # Scope of the offline example.
 vehicle-footer = Sample vehicle · No inventory data is saved.

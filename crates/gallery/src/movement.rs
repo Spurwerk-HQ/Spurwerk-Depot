@@ -9,8 +9,8 @@ use crate::GalleryResult;
 use crate::banner;
 use crate::catalogue::{Catalogue, Language, Message};
 use crate::page::{Destination, MovementReview};
+use crate::sample::WAGON_NUMBER;
 
-const WAGON_NUMBER: &str = "H0-003";
 const BOX_NUMBER: &str = "H0-017";
 
 pub(super) fn render(language: Language, review: MovementReview) -> GalleryResult<String> {

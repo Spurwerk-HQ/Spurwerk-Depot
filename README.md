@@ -50,6 +50,12 @@ follow the system for the current page. Filter by fitted pantograph
 drive or compare the two locomotives. Select the extra space above the locomotive to compare required heights for three pantograph positions. The gallery
 uses synthetic data and starts no server. Choose a different directory for another run.
 
+Follow **Wagon dimensions** on the unfiltered first locomotive page, or open
+`out/en-GB-wagon.html` or `out/de-DE-wagon.html`. The width of H0-003 is still
+unknown. This wagon has no buffers or pantograph, so those dimensions do not apply.
+The locomotive table also distinguishes the measured left curve from an unmeasured
+right curve of the same radius.
+
 Open `out/en-GB-move.html` or `out/de-DE-move.html` to [review a conflicting
 wagon move](docs/i0-conflict.md). Compare the box, layout and workshop, then cancel
 or confirm the proposed outcome. The simulation changes no stock.

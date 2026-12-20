@@ -85,6 +85,9 @@ pub(super) enum Page {
         language: Language,
         selection: Selection,
     },
+    Wagon {
+        language: Language,
+    },
     Movement {
         language: Language,
         review: MovementReview,
@@ -104,7 +107,7 @@ impl Page {
                 });
             let movements =
                 MovementReview::all().map(move |review| Self::Movement { language, review });
-            vehicles.chain(movements)
+            vehicles.chain([Self::Wagon { language }]).chain(movements)
         })
     }
 
@@ -118,6 +121,7 @@ impl Page {
                 language,
                 selection,
             } => selection.name(language),
+            Self::Wagon { language } => format!("{}-wagon.html", language.tag()),
             Self::Movement { language, review } => review.name(language),
         }
     }

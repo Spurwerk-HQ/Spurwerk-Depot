@@ -79,6 +79,38 @@ Use a full-page response with a [Fluent plural](https://projectfluent.org/fluent
 for the result count. Keep the two measurement tables and the local allowance control.
 Show all three states in each language, including focus and forced colours.
 
+### Missing vehicle dimensions
+
+On 20 December 2026 the [Spurwerk design system](https://github.com/Spurwerk-HQ/Spurwerk/tree/c114ada63a0c9d1dda7059d137aefe9d9279d9b6685e361a0ce4f456f0b04d20/docs/design/system)
+still supported this read-only inspector. The changes to text scaling and desktop
+accessibility in chapters 04, 08, 11 and 12 require no new web component here.
+
+In the [offline gallery](i0.md#offline-control-gallery), open **Wagon dimensions**
+from the initial English locomotive page or **Wagenmaße** from the German one.
+The link sits outside the locomotive results. Switching language keeps the wagon,
+and **Show locomotives** returns to the link. Inspect the [T03 sample](../crates/gallery/src/sample.rs)
+H0-003. The measured length over couplings is 124 mm and the running height above
+the rail head is 38 mm. Its maximum width is unknown. The wagon has no buffers
+or pantograph, so the length over buffers and both raised heights do not apply.
+
+Compare the two 500 mm curves on either locomotive. Only the left curve has a
+recorded profile. The right curve has no known side offsets or total width.
+Neither the straight nor the left curve establishes a fit on the right curve.
+
+On 20 December 2026 the [renderer tests](../crates/gallery/src/filtering.rs)
+checked both languages, the six wagon values, the links and the three width rows
+in all locomotive views. On Windows x86-64 with Rust 1.100.1, all 18 exported
+HTML files matched their individual responses and all 90 local references resolved.
+On the same date the owner extended the [isolated browser tools](i0-phone.md#isolated-browser-results)
+to the offline I0 gallery. Chrome 159.0.8154.59 and Edge 159.0.4402.72 passed all
+16 combinations of English and German, 320 and 1280 CSS pixels, and normal and
+forced colours with a light system preference. The gallery started in Dark.
+Tab to the wagon link and press Enter. Wait for focus on the measurements heading.
+Check the six values and press Tab and Enter to return to the original link.
+Both pages fitted the viewport. The unmeasured curve reported an unknown width.
+Screen reader output remains unverified. Numeric entry and error correction
+await the [number field mapping](#remaining-patterns).
+
 ## Gallery and acceptance
 
 Use the [synthetic vehicle in T03 and T08](plan/04-roadmap.md#9-verification-plan).

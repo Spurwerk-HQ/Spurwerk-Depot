@@ -128,7 +128,17 @@ impl Message {
     pub(super) const TOTAL: Self = Self("vehicle-total");
     pub(super) const STRAIGHT: Self = Self("vehicle-straight");
     pub(super) const CURVE: Self = Self("vehicle-curve");
-    pub(super) const NOTE: Self = Self("vehicle-note");
+    pub(super) const RIGHT_CURVE: Self = Self("vehicle-right-curve");
+    pub(super) const CURVE_LIMIT: Self = Self("vehicle-curve-limit");
+    pub(super) const EXAMPLES: Self = Self("vehicle-examples");
+    pub(super) const LOCOMOTIVES: Self = Self("vehicle-locomotives");
+    pub(super) const WAGON_TITLE: Self = Self("wagon-title");
+    pub(super) const WAGON_NOTE: Self = Self("wagon-note");
+    pub(super) const WAGON_RUNNING: Self = Self("wagon-running");
+    pub(super) const WAGON_WORKING: Self = Self("wagon-working");
+    pub(super) const WAGON_EXTENDED: Self = Self("wagon-extended");
+    pub(super) const UNKNOWN: Self = Self("vehicle-unknown");
+    pub(super) const INAPPLICABLE: Self = Self("vehicle-inapplicable");
     pub(super) const FOOTER: Self = Self("vehicle-footer");
     pub(super) const MILLIMETRES: Self = Self("vehicle-millimetres");
 }

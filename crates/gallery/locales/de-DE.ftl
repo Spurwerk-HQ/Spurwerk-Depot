@@ -37,7 +37,17 @@ vehicle-right = Rechts
 vehicle-total = Gesamt
 vehicle-straight = Gerade
 vehicle-curve = Linksbogen, R = { $value } mm
-vehicle-note = Die seitlichen Zugaben sind im Bogen bereits enthalten. Andere Radien brauchen eigene Messwerte.
+vehicle-right-curve = Rechtsbogen, R = { $value } mm
+vehicle-curve-limit = Im Linksbogen sind die seitlichen Zugaben enthalten. Ob die Lok im Rechtsbogen oder bei anderen Radien passt, lässt sich erst mit eigenen Messwerten beurteilen.
+vehicle-examples = Beispielfahrzeuge
+vehicle-locomotives = Lokomotiven anzeigen
+wagon-title = Wagenmaße
+wagon-note = Dieser Wagen hat keine Puffer und keinen Stromabnehmer. Seine größte Breite wurde noch nicht gemessen.
+wagon-running = Höhe im Fahrbetrieb
+wagon-working = Höhe am Fahrdraht
+wagon-extended = Höhe voll ausgefahren
+vehicle-unknown = Unbekannt
+vehicle-inapplicable = Entfällt
 vehicle-footer = Beispielfahrzeug · Es werden keine Inventardaten gespeichert.
 vehicle-millimetres = { $value } mm
 

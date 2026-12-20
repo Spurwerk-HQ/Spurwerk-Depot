@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Synthetic measured locomotive and lateral profiles from T03.
+//! Synthetic vehicles and lateral profiles from T03.
 
 use spwk_depot_equipment::api::{
     Bend, LateralProfile, Length, Margin, Measurement, Pantograph, PantographDrive, Source, Track,
@@ -10,6 +10,7 @@ use spwk_depot_equipment::api::{
 
 use super::GalleryResult;
 
+pub(super) const WAGON_NUMBER: &str = "H0-003";
 pub(super) const ALLOWANCES: [u32; 3] = [0, 2, 4];
 pub(super) const DEFAULT_ALLOWANCE: u32 = 2;
 
@@ -45,6 +46,23 @@ pub(super) fn locomotive() -> GalleryResult<VehicleDimensions> {
     })
 }
 
+pub(super) fn wagon() -> GalleryResult<VehicleDimensions> {
+    Ok(VehicleDimensions {
+        over_buffers: Measurement::Inapplicable,
+        over_couplings: measured(124)?,
+        maximum_width: Measurement::Unknown,
+        running_height: measured(38)?,
+        pantograph: Pantograph::NoneFitted,
+    })
+}
+
+pub(super) fn curve(direction: Bend) -> GalleryResult<Track> {
+    Ok(Track::Curve {
+        direction,
+        radius: mm(500)?,
+    })
+}
+
 pub(super) fn profiles() -> GalleryResult<[LateralProfile; 2]> {
     Ok([
         LateralProfile {
@@ -53,10 +71,7 @@ pub(super) fn profiles() -> GalleryResult<[LateralProfile; 2]> {
             right: mm(20)?,
         },
         LateralProfile {
-            track: Track::Curve {
-                direction: Bend::Left,
-                radius: mm(500)?,
-            },
+            track: curve(Bend::Left)?,
             left: mm(24)?,
             right: mm(22)?,
         },
