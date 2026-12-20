@@ -67,11 +67,25 @@ pins. The phone feature adds only Navigator, MediaTrackConstraints and Performan
 in web-sys 0.3.107. The default profile still requires an injected synthetic source.
 Windows x86-64, Rust 1.100.1, debug build, remapped paths and warnings denied.
 
-| Checked object | Bytes | SHA-256 |
+The input WebAssembly stays in the build directory. Its 2,515,440 bytes had
+SHA-256 `127d0ecce17fa5461055770b18eeb93ec7ef545419d159ad3edc90611210ce13`.
+Only the following seven regular files belong in this reviewed phone directory.
+
+| Phone file | Bytes | SHA-256 |
 |---|---:|---|
-| Input WebAssembly | 2,515,440 | `127d0ecce17fa5461055770b18eeb93ec7ef545419d159ad3edc90611210ce13` |
+| `de-DE-box.html` | 2,561 | `d0bca0484c43320e35624730506b11e38857c58c52333722b500832f14d41cf7` |
+| `de-DE-review.html` | 1,946 | `738dce09b0ef5729574a06238c9c1d2c83901f80b58dce7656cb395d9282bb0b` |
+| `en-GB-box.html` | 2,455 | `1271cf4c042b52a0695614916fc0287dc46cd308122e450fd30d1a0df2957af8` |
+| `en-GB-review.html` | 1,897 | `c1fcd1a4a9fd302874fa9f428dd622c9051a9e03ce34447ed4e894582733b5ca` |
 | `scan.js` | 19,523 | `7d9ea75fc5f5705acf33cfd7d3acca8ec0aaf4863af81aa448f2a4d86feb2a42` |
 | `scan_bg.wasm` | 1,491,589 | `ecd96b59a693196f74e7be284a096d64024f530bf216c3673f4896f3f66e5a77` |
+| `theme.css` | 12,245 | `2bd536bd2893aab13a4f9813ec4a218b356d6f22b5e042530d8f54606316e4f5` |
+
+On 20 December 2026 a fresh offline render with `--phone-pages` reproduced all
+four HTML files and the stylesheet byte for byte. The two existing binding files
+matched the reviewed hashes. Compare names, sizes and hashes before the
+owner trial. Stop on any difference, extra file, directory or link. A rebuild
+with different inputs needs its own review.
 
 All 73 imports were functions in the generated binding module. Its only fetch loads
 the sibling WebAssembly file. No storage, telemetry, dynamic script evaluation or
