@@ -57,7 +57,8 @@ Split the canvas into fixed-width rows before painting. Reject an incomplete
 row or a height other than 288 pixels. Use five synthetic seeds, a private
 scratch corpus, one process, an 81-byte maximum,
 a five-second input timeout and a 512 MiB resident memory limit. Keep raw trial
-output and generated inputs off the repository and out of published artefacts.
+output and generated inputs out of the repository and public logs. Only the
+[encrypted daily report](#scheduled-checks-and-confidentiality) may carry a failing case.
 
 ## Hosted scope
 
@@ -71,8 +72,71 @@ read five seeds between 1 and 81 bytes and completed 54 executions in 62 seconds
 The reported final resident memory was 38 MiB. There was no reported failure.
 This short trial covers synthetic frames only.
 
-On 20 December 2026 the owner limited the draft PR to the 60-second check. Before merging,
-prepare the separate 3,600-second daily run with reviewed Actions, a protected
-corpus and encrypted crash handling for the owner's verified public key.
-Confirm scheduled execution on the default branch.
-It does not authorise real inventory data, hardware, a camera or a deployed scanner.
+The trial authorises no real inventory data, hardware, camera or deployed scanner.
+
+## Scheduled checks and confidentiality
+
+On 20 December 2026 the owner approved the [dedicated workflow](../.github/workflows/label-inputs.yml).
+It builds the target on Linux x86-64. A pull request gets 60 seconds. Only the
+original repository's [schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+on `main` requests 3,600 seconds at 02:19 UTC. There is no manual trigger.
+Keep the [reviewed compiler](i0-ci.md#scanner-compiler-inventory), debug tool,
+offline lock checks, input timeout and memory limits for both paths.
+
+The [pinned cache Actions](i0-updates.md#workflow-action-pins) restore a separate
+directory of previously successful synthetic inputs. Expect 1–4,096 regular files
+with libFuzzer's 40-character lower-case hexadecimal names and 1–81 bytes each.
+Reject malformed entries. On a miss use just the five tracked seeds. Always copy
+the seeds into private working storage. Only the scheduled run minimises the
+corpus into an empty directory with `-merge=1` and replays it with `-runs=0`.
+Use [cargo-fuzz run](https://github.com/rust-fuzz/cargo-fuzz/blob/984c861c8dfea28055254c5f1d2659ab2cd63f76/src/project.rs)
+for the merge and require [first-attempt success](https://github.com/llvm/llvm-project/blob/a47b42eb9f9b302167b4fc413e6c92798d65dd0b/compiler-rt/lib/fuzzer/FuzzerMerge.cpp#L491-L518).
+An inner failure can be retried even when the outer process returns zero. Check
+for findings separately. Counts include [initial replay](https://github.com/llvm/llvm-project/blob/a47b42eb9f9b302167b4fc413e6c92798d65dd0b/compiler-rt/lib/fuzzer/FuzzerLoop.cpp#L830-L893).
+It can use up the PR budget before the first mutation. Save only after success and require an exact-key lookup.
+Forks can read the cache. Never include a build, key, report or failing case.
+
+Keep tool output on the disposable runner. The owner's I0 confidentiality rule
+also withholds PR failure data from public logs. This narrows the diagnostic
+output permitted by Spurwerk ADR-0018. On a finding disclose only the target
+and a fixed category. A scheduled failure with an input tries `tmin` on the first input
+for up to 90 seconds across all [child attempts](https://github.com/llvm/llvm-project/blob/a47b42eb9f9b302167b4fc413e6c92798d65dd0b/compiler-rt/lib/fuzzer/FuzzerDriver.cpp#L425-L497).
+Preserve the original with its diagnostic output in case reduction fails. Encrypt
+the report before setting the upload condition. The [upload](i0-updates.md#workflow-action-pins)
+accepts just that run's ciphertext for seven days. No PR upload. No plaintext
+fallback. Keep a failed job red even when upload succeeds. The owner checks the
+failed run privately and triages it under [Spurwerk ADR-0018](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/adr/0018-fuzzing-with-cargo-fuzz-on-stable.md).
+Commit a safe minimised regression with each fix.
+
+## Public recipient and native tools
+
+On 20 December 2026 the owner approved BUILD-01 and BUILD-02 exceptions only
+for this isolated I0 encryption trial and scheduled reports. Recheck on any
+version or scope change and at the end of I0. No installation or distribution.
+
+| Host | Preinstalled tools |
+|---|---|
+| [Ubuntu 24.04 amd64](https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29) | Require installed `gpg 2.4.4-2ubuntu17.6` and `libgcrypt20 1.10.3-2ubuntu0.2` before using the public key. Review the [Ubuntu changelog](https://changelogs.ubuntu.com/changelogs/pool/main/g/gnupg2/gnupg2_2.4.4-2ubuntu17.7/changelog) and [Libgcrypt update](https://ubuntu.com/security/notices/USN-8711-1) on runner changes. |
+| Windows x86-64 | Verified the executable signature and used GnuPG 2.5.24 with Libgcrypt 1.12.4 for synthetic checks only. |
+
+Both installations predate [GnuPG 2.5.25](https://lists.gnupg.org/pipermail/gnupg-announce/2026q4/000518.html).
+[GnuPG](https://github.com/gpg/gnupg/blob/gnupg-2.4.4/g10/gpg.c) is GPL-3.0-or-later.
+[Libgcrypt](https://www.gnupg.org/software/libgcrypt/index.html) is LGPL-2.1-or-later.
+Keep these tools outside the product. Use a fresh private directory, the
+[public GitHub key list](https://docs.github.com/en/rest/users/gpg-keys#list-gpg-keys-for-a-user)
+and [recipient-file encryption](https://manpages.ubuntu.com/manpages/noble/man1/gpg.1.html)
+without user options, keyring, agent start, key discovery, import or decryption.
+
+- Bound the selected public block to 8,192 characters. Check the decoded key
+  against SHA-256 `73B71F943F4077B995CFA5F3DCD6302000DC7EDDCF79139F0C5B82179C039D4F`
+  before inspection. The armour comments can vary between requests.
+- Require primary `5F5DE6E3507B01CD0DE11F39DC14DEA2E8F63D7B` and exactly one
+  encryption subkey `1DB3E19039AF649533F1177C505B6F85F9905FD7`. Reject unexpected
+  keys, capabilities or invalid status. Require the selected key, completed
+  encryption and a non-empty ciphertext. Stop on rotation pending owner review.
+- Exercise both fingerprint substitutions and encrypt a synthetic report in
+  every job. On 20 December Windows passed that probe. Nine simulated control
+  paths covered cold and warm runs, an oversized input, a PR failure and failures
+  in generation, reduction, merge retry and replay. Only the four scheduled failures set the
+  upload condition. These checks simulated libFuzzer, the Linux file type and
+  GitHub storage. Confirm the first scheduled run and cache lookup after merge.

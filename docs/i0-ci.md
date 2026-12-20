@@ -42,6 +42,10 @@ Depot's `ubuntu-24.04` amd64 runner for the [isolated label check](i0-label-inpu
 only. This I0 exception to Spurwerk's 26.04 runner ends on any version or scope change
 or at the end of I0. Check the package, version, architecture and installed state
 before compiling. The ordinary workspace never builds the native label target.
+Use the [separate label workflow](../.github/workflows/label-inputs.yml) with the
+[approved encryption tools](i0-label-input.md#public-recipient-and-native-tools).
+The PR only reads the corpus. [Daily writes](i0-label-input.md#scheduled-checks-and-confidentiality)
+are confined to a successful synthetic corpus or an encrypted failure report.
 
 | Ubuntu packages | Approved version |
 |---|---|

@@ -232,6 +232,42 @@ in nine locks, both driver digests, the tool checks and the image index under
 the approved exceptions. Both [native driver checks](i0-driver.md#native-linux-execution)
 passed on both Linux architectures at `07dedad`.
 
+## Workflow Action pins
+
+On 20 December 2026 the owner approved the cache and upload Actions for the
+[scanner workflow](../.github/workflows/label-inputs.yml). The [latest stable release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
+and [exact tag reference](https://docs.github.com/en/rest/git/refs#get-a-reference)
+in each upstream repository gave the following commits. GitHub reported valid
+commit signatures for both new Actions. Pin the full commit ID in each
+`uses` declaration. The version job itself runs only the pinned checkout Action.
+
+| Upstream release | Commit ID | Required declarations |
+|---|---|---|
+| [actions/checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1) | `3d3c42e5aac5ba805825da76410c181273ba90b1` | One checkout in each workflow. |
+| [actions/cache v6.1.0](https://github.com/actions/cache/releases/tag/v6.1.0) | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` | Two [restores](https://github.com/actions/cache/blob/55cc8345863c7cc4c66a329aec7e433d2d1c52a9/restore/action.yml) and one [save](https://github.com/actions/cache/blob/55cc8345863c7cc4c66a329aec7e433d2d1c52a9/save/action.yml) in the scanner workflow only. |
+| [actions/upload-artifact v7.0.2](https://github.com/actions/upload-artifact/releases/tag/v7.0.2) | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` | One [upload](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/action.yml) in the scanner workflow only. |
+
+The [cache](https://github.com/actions/cache/blob/55cc8345863c7cc4c66a329aec7e433d2d1c52a9/LICENSE)
+and [upload](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/LICENSE)
+Actions use the MIT licence and Node.js 24. Check the [GitHub Actions terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features#actions)
+and [cache access rules](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching).
+Pull requests can read the base branch cache, including from forks. Restore only
+synthetic corpus data. Reserve the save, its exact-key lookup and the encrypted
+crash upload for scheduled runs. A [save](https://github.com/actions/cache/blob/55cc8345863c7cc4c66a329aec7e433d2d1c52a9/src/saveImpl.ts)
+can report a warning without failing the step. Check that the key exists.
+
+The daily version review compares names, counts and commit IDs in plain
+`uses` declarations. It checks the [cargo-fuzz sparse index](https://index.crates.io/ca/rg/cargo-fuzz)
+against the scanner workflow's single archive URL and adjacent SHA-256 check.
+On 20 December the latest stable non-yanked version was [0.13.2](i0-label-input.md#native-review-and-exceptions).
+Review the execution conditions, cache contents and encryption separately.
+
+PowerShell 7.6.9 accepted three valid inventories locally, including the
+version workflow's own declarations. It rejected 64 synthetic changes,
+including extra, missing or substituted Actions, duplicate restores in place
+of a save, pre-releases, moved tags, shortened commit IDs, a different
+archive host, a changed checksum and a newer scanner tool.
+
 ## Outstanding evidence
 
 Confirm scheduled and manual execution after the workflow reaches main. Keep the checks

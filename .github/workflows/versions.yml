@@ -228,6 +228,18 @@ jobs:
             Test-LockedPackages $tlsLock 'depot-i0-tls-driver-review' $tlsDigest $tlsExceptions
           }
 
+          function Test-ScannerArchive([string]$Workflow) {
+            $tool = Get-RegistryVersions 'cargo-fuzz' | Sort-Object { [semver]$_.vers } -Descending | Select-Object -First 1
+            if (!$tool -or $tool.cksum -cnotmatch '^[0-9a-f]{64}\z') { throw 'Invalid cargo-fuzz metadata.' }
+            $url = "https://static.crates.io/crates/cargo-fuzz/cargo-fuzz-$($tool.vers).crate"
+            $download = [regex]::Escape("Invoke-WebRequest '$url' -OutFile `$archive")
+            $check = [regex]::Escape("if ((Get-FileHash -LiteralPath `$archive).Hash -ne '$($tool.cksum)') {")
+            if ([regex]::Matches($Workflow, '/crates/cargo-fuzz/').Count -ne 1 -or
+                $Workflow -cnotmatch "(?m)^ +$download\r?\n +$check\r?$") {
+              $review.Add('Review the cargo-fuzz archive and its installation lock.')
+            }
+          }
+
           function Test-Registry {
             Test-LockedPackages 'Cargo.lock'
             $cameraLock = 'crates/label-check/browser/Cargo.lock'
@@ -238,12 +250,7 @@ jobs:
             $fuzzDigest = '39ADF3B4D7E6F12D41811C4B4B865FD10E9F3321CCF15CF12488F404D2CDD43D'
             $fuzzPackages = @('spwk-depot-fuzz', 'spwk-depot-label-check')
             Test-LockedPackages $fuzzLock $fuzzPackages $fuzzDigest @{}
-            $tool = Get-RegistryVersions 'cargo-fuzz' | Sort-Object { [semver]$_.vers } -Descending | Select-Object -First 1
-            $workflow = Get-Content .github/workflows/check.yml -Raw
-            if (!$tool -or !$workflow.Contains("cargo-fuzz-$($tool.vers).crate") -or
-                !$workflow.Contains($tool.cksum)) {
-              $review.Add('Review the cargo-fuzz archive and its installation lock.')
-            }
+            Test-ScannerArchive (Get-Content -LiteralPath .github/workflows/label-inputs.yml -Raw)
             Test-DriverRegistry
             $jpegLock = 'crates/jxl-check/independent/Cargo.lock'
             $jpegDigest = '3DDDBAB9E6A314C5FE6BEDA76B383D9B61662A4CC248265AE828842B951A980D'
@@ -253,18 +260,44 @@ jobs:
             Test-PreviewRegistry
           }
 
-          function Test-WorkflowInputs {
-            $tag = (Get-StableRelease 'actions/checkout' 'v').tag_name
-            $ref = Read-Metadata "https://api.github.com/repos/actions/checkout/git/ref/tags/$tag"
-            $commit = (ConvertFrom-Json $ref -Depth 20).object
-            if ($commit.type -cne 'commit' -or $commit.sha -cnotmatch '^[0-9a-f]{40}\z') {
-              throw 'Review the checkout tag target.'
+          function Get-ActionCommit([string]$Repo) {
+            $tag = (Get-StableRelease $Repo 'v').tag_name
+            $json = Read-Metadata "https://api.github.com/repos/$Repo/git/ref/tags/$tag"
+            $ref = ConvertFrom-Json $json -Depth 20
+            if ($ref.ref -cne "refs/tags/$tag" -or $ref.object.type -cne 'commit' -or
+                $ref.object.sha -isnot [string] -or $ref.object.sha -cnotmatch '^[0-9a-f]{40}\z') {
+              throw "Review the $Repo tag target."
             }
-            foreach ($file in Get-ChildItem .github/workflows -File -Filter '*.y*ml') {
-              $uses = @(Get-Content $file -Encoding utf8 | Where-Object { $_ -match '^\s*(-\s*)?uses\s*:' })
-              if ($uses.Count -ne 1 -or $uses[0].Trim() -cne "uses: actions/checkout@$($commit.sha)") {
-                $review.Add("Review workflow Action pins against checkout $tag at $($commit.sha).")
+            $ref.object.sha
+          }
+
+          function Test-ActionPins([string]$Name, [string[]]$Lines, $Pins) {
+            $expected = @("actions/checkout@$($Pins.checkout)")
+            if ($Name -ceq 'label-inputs.yml') {
+              $restore = "actions/cache/restore@$($Pins.cache)"
+              $expected += $restore, $restore, "actions/cache/save@$($Pins.cache)",
+                "actions/upload-artifact@$($Pins.upload)"
+            }
+            $declarations = $Lines -match '(?:^|[\s{,])[''"]?uses[''"]?\s*:'
+            $actual = @(foreach ($line in $declarations) {
+              if ($line -cnotmatch '^ +uses: ([a-z0-9/-]+@[0-9a-f]{40}) *\z') {
+                throw "Unexpected Action declaration in $Name."
               }
+              $Matches[1]
+            })
+            if ($actual.Count -ne $expected.Count -or (Compare-Object $expected $actual -CaseSensitive)) {
+              $review.Add("Review Action names, counts and latest stable commit IDs in $Name.")
+            }
+          }
+
+          function Test-WorkflowInputs {
+            $pins = @{
+              checkout = Get-ActionCommit 'actions/checkout'
+              cache = Get-ActionCommit 'actions/cache'
+              upload = Get-ActionCommit 'actions/upload-artifact'
+            }
+            foreach ($file in Get-ChildItem -LiteralPath .github/workflows -Force -File -Filter '*.y*ml') {
+              Test-ActionPins $file.Name (Get-Content -LiteralPath $file.FullName -Encoding utf8) $pins
             }
 
             $ci = Get-Content .github/workflows/check.yml -Raw

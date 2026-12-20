@@ -29,7 +29,7 @@ images, identifiers and other tools’ data out of the corpus.
 
 ## Running in CI
 
-Use **Check label frames** in [Check Depot](../.github/workflows/check.yml)
+Use [Check label inputs](../.github/workflows/label-inputs.yml)
 on the approved Linux x86-64 runner. Follow the [I0 toolchain limits](../docs/adr/0004-i0-toolchain.md)
 and [fuzzing rules](../docs/development.md#per-change). Native builds and
 runs are confined to CI. From the repository root, prepare the disposable
@@ -64,8 +64,9 @@ and custom libFuzzer paths unset.
 
 The [libFuzzer options](https://llvm.org/docs/LibFuzzer.html#options) bound
 each input to five seconds and set a 512 MiB resident memory limit. Use
-60 seconds for the affected pull request target. A daily run requires
-3,600 seconds and the protected corpus, output and crash handling of
+60 seconds for the pull request target. The [scheduled job](../docs/i0-label-input.md#scheduled-checks-and-confidentiality)
+uses 3,600 seconds on main. Only that job may save a reduced, replayed corpus
+or send an encrypted failure report. Follow the handling rules of
 [ADR-0018](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/adr/0018-fuzzing-with-cargo-fuzz-on-stable.md).
 Keep generated inputs and crash artefacts out of version control. Add a
 safe, minimised regression to the label tests when fixing a failure.
