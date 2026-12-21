@@ -307,8 +307,11 @@ on the verification page. The client keeps the polling code private.
   Check the [delay after a refusal](../i0-trust.md#waiting-after-a-refusal)
   against the [Spurwerk client cases](https://github.com/Spurwerk-HQ/Spurwerk/blob/29ab935d27ce026cc9ce1e33ccae0f285609f107bd8b23313ee4cb8585466991/docs/spec/depot/0.1.0-draft.2/admission-checks.md).
   A refused start leaves existing attempts and their polling rules intact.
-  Test actual duplicate fields,
-  size limits, the verification origin, late replies and storage separately.
+  Apply the [seconds rule](../i0-trust.md#seconds-in-device-replies) to both
+  clients. The [isolated reply reader](https://github.com/Spurwerk-HQ/Spurwerk/blob/930581a652c9f5aeb730917110a64d86334232b652200c9e5f65be3467d9972c/docs/spec/depot/0.1.0-draft.2/wire-check/README.md#device-replies)
+  rejected duplicate decoded names, oversized bodies, altered verification
+  addresses and non-digit duration spellings. Test the deployed readers
+  and writer, actual origin, late replies and storage separately.
 - **T08 and T09.** On 21 December 2026 the owner fixed the [first contract limits](https://github.com/Spurwerk-HQ/Spurwerk/blob/1a3a02c864ab6911e1b10d851891d7919527c2286fe21981e6500cc71f323ef4/docs/spec/depot/0.1.0-draft.2/authorisation.md#rotation-and-revocation)
   at ten minutes for pairing, at most five minutes for each access issue and
   30 days of inactivity before fresh pairing. The [updated checks](https://github.com/Spurwerk-HQ/Spurwerk/blob/1a3a02c864ab6911e1b10d851891d7919527c2286fe21981e6500cc71f323ef4/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md)

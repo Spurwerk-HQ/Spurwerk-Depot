@@ -19,10 +19,16 @@ impl AccessLifetime {
     /// Longest permitted access period.
     pub const MAX: Self = Self(Duration::from_mins(5));
 
+    /// Returns the positive integer for `expires_in` at issue or renewal.
+    #[must_use]
+    pub const fn as_seconds(self) -> u64 {
+        self.0.as_secs()
+    }
+
     /// Rejects zero or excessive durations without clamping them.
     #[must_use]
     pub const fn from_seconds(seconds: u64) -> Option<Self> {
-        if seconds == 0 || seconds > Self::MAX.0.as_secs() {
+        if seconds == 0 || seconds > Self::MAX.as_seconds() {
             return None;
         }
         Some(Self(Duration::from_secs(seconds)))

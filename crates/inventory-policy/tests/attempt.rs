@@ -70,6 +70,28 @@ fn approval_issues_exactly_one_read_only_grant_for_the_confirming_account() {
 }
 
 #[test]
+fn the_challenge_advertises_the_first_poll_and_the_exclusive_deadline() {
+    let due = Duration::from_secs(DeviceAttempt::INITIAL_INTERVAL_SECONDS);
+    let deadline = Duration::from_secs(DeviceAttempt::EXPIRES_IN_SECONDS);
+    assert_eq!((due, deadline), (FIRST_POLL, DEADLINE));
+    let before = |at: Duration| at.checked_sub(Duration::from_nanos(1)).unwrap();
+    for client in CLIENTS {
+        for elapsed in [before(due), due, before(deadline), deadline] {
+            let mut pending = attempt(client);
+            assert_eq!(pending.approve(ACCESS, Duration::ZERO), Decision::Allow);
+            let result = pending.poll(client, elapsed, |_| ACCESS);
+            if elapsed < due {
+                assert!(matches!(result, PairingPoll::SlowDown));
+            } else if elapsed == deadline {
+                assert!(matches!(result, PairingPoll::Refused));
+            } else {
+                assert!(matches!(result, PairingPoll::Issued { .. }));
+            }
+        }
+    }
+}
+
+#[test]
 fn expiry_is_exclusive_for_both_confirmation_and_collection() {
     for client in CLIENTS {
         let mut expired = attempt(client);

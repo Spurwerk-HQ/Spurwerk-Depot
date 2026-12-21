@@ -9,8 +9,8 @@ use crate::authority::{Authority, Binding, Generation, InstallationId, InstanceI
 use crate::device_grant::{AccessLifetime, DeviceClient, DeviceGrant, GrantIssue};
 use crate::scope::{Decision, InventoryId};
 
-const POLL_STEP: Duration = Duration::from_secs(5);
-pub(crate) const LIFETIME: Duration = Duration::from_mins(10);
+const POLL_STEP: Duration = Duration::from_secs(DeviceAttempt::INITIAL_INTERVAL_SECONDS);
+pub(crate) const LIFETIME: Duration = Duration::from_secs(DeviceAttempt::EXPIRES_IN_SECONDS);
 
 #[derive(Debug)]
 enum Approval {
@@ -53,6 +53,12 @@ pub struct DeviceAttempt {
 }
 
 impl DeviceAttempt {
+    /// Whole seconds advertised as `expires_in` on a fresh challenge.
+    pub const EXPIRES_IN_SECONDS: u64 = 600;
+
+    /// Whole seconds advertised as `interval` before any slowdown.
+    pub const INITIAL_INTERVAL_SECONDS: u64 = 5;
+
     /// Starts a pending attempt before the approving account is known.
     #[must_use]
     pub fn new(

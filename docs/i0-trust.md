@@ -174,6 +174,24 @@ assumes serial calls, matched codes and a trusted clock. Verify real code
 binding, attempt limits, concurrent polls, storage and late replies with
 both products before enabling a connection.
 
+### Seconds in device replies
+
+On 21 December 2026 the owner confirmed the [shared seconds rule](https://github.com/Spurwerk-HQ/Spurwerk/blob/930581a652c9f5aeb730917110a64d86334232b652200c9e5f65be3467d9972c/docs/spec/depot/0.1.0-draft.2/authorisation.md#seconds-in-json-replies).
+Depot supplies positive integers for the lifetime and initial interval.
+Use unquoted ASCII digits without signs, decimal points, leading zeroes or
+exponents. Both clients must inspect original tokens before conversion.
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test attempt --test grant`.
+All ten attempt and thirteen grant tests passed on Windows. The challenge
+advertises 600 and 5 seconds from the same constants that govern expiry
+and polling. For each client check one nanosecond before and exactly at
+each boundary. For each of the 300 valid access periods repeat both
+deadline checks using the [advertised lifetime](../crates/inventory-policy/tests/grant.rs).
+
+The [shared byte tests](https://github.com/Spurwerk-HQ/Spurwerk/blob/930581a652c9f5aeb730917110a64d86334232b652200c9e5f65be3467d9972c/docs/spec/depot/0.1.0-draft.2/wire-check/README.md#device-replies)
+use synthetic bodies. Depot tests the integer outputs of the policy.
+Check the actual JSON writer, requests and transport in the paired builds.
+
 ### Pairing limits
 
 On 21 December 2026 the owner chose ten display symbols and five failed

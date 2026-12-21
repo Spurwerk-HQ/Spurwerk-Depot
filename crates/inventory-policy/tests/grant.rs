@@ -318,6 +318,21 @@ fn access_requires_a_positive_whole_second_count_within_the_limit() {
 }
 
 #[test]
+fn every_advertised_access_period_ends_exactly_when_promised() {
+    for seconds in 1..=300 {
+        let lifetime = AccessLifetime::from_seconds(seconds).unwrap();
+        assert_eq!(lifetime.as_seconds(), seconds);
+        let deadline = Duration::from_secs(lifetime.as_seconds());
+        let before = deadline.checked_sub(Duration::from_nanos(1)).unwrap();
+        for client in CLIENTS {
+            let (mut grant, issue) = DeviceGrant::issue(client, LINK, ACCESS.generation, lifetime);
+            visible(&mut grant, issue, before);
+            denied(&mut grant, issue, ACCESS, deadline);
+        }
+    }
+}
+
+#[test]
 fn each_issue_enforces_its_own_access_lifetime() {
     let initial = AccessLifetime::from_seconds(1).unwrap();
     let renewal = AccessLifetime::from_seconds(17).unwrap();
