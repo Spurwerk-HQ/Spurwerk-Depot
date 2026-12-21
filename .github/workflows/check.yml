@@ -19,7 +19,7 @@ defaults:
 jobs:
   check:
     outputs: &probe-digests
-      digests: ${{ steps.staged.outputs.digests }}
+      digests: ${{ steps.cold.outputs.digests }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -165,30 +165,27 @@ jobs:
             Write-Output "The workspace checks use the minimum Rust version $minimum."
           }
 
-      - &prepare-scratch
-        name: Rebuild all six probes and check both native image inputs
-        id: staged
+      - &musl-targets
+        name: Require both musl targets
         run: |
-          $version = docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}'
-          if ($LASTEXITCODE -ne 0) { throw 'Local Docker engine unavailable.' }
-          if ($version -cnotin @('29.10.2', '28.0.4')) {
-            throw 'Review the hosted Docker version and rerun compatibility checks.'
-          }
-          Write-Output "Docker compatibility target: $version"
+          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+          if ($LASTEXITCODE -ne 0) { throw 'Both pinned musl targets are required.' }
+
+      - &cold-probes
+        name: Build all six probes independently
+        id: cold
+        env: &probe-options
+          CARGO_INCREMENTAL: '0'
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+        run: |
           $machine = uname -m
           if ($LASTEXITCODE -ne 0 -or
               (@{ X64 = 'x86_64'; ARM64 = 'aarch64' })[$env:RUNNER_ARCH] -cne $machine) {
             throw 'Expected a native Linux target.'
           }
-          $target = "$machine-unknown-linux-musl"
-          $arch = @{ X64 = 'amd64'; ARM64 = 'arm64' }[$env:RUNNER_ARCH]
-          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
-          if ($LASTEXITCODE -ne 0) { throw 'Both pinned musl targets are required.' }
-          $env:CARGO_INCREMENTAL = '0'
           $env:CARGO_TARGET_DIR = Join-Path $env:RUNNER_TEMP 'cold-probes'
           if (Test-Path -LiteralPath $env:CARGO_TARGET_DIR) { throw 'Expected an empty build location.' }
-          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
-          $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
           $env:CARGO_ENCODED_RUSTFLAGS = @('-D', 'warnings', "--remap-path-prefix=$PWD=/depot") -join [char]31
           $cold = [ordered]@{}
           foreach ($triple in 'x86_64-unknown-linux-musl', 'aarch64-unknown-linux-musl') {
@@ -203,6 +200,22 @@ jobs:
             }
           }
           "digests=$($cold.Values -join ',')" >> $env:GITHUB_OUTPUT
+
+      - &prepare-scratch
+        name: Check both native image inputs
+        id: staged
+        env: *probe-options
+        run: |
+          $version = docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}'
+          if ($LASTEXITCODE -ne 0) { throw 'Local Docker engine unavailable.' }
+          if ($version -cnotin @('29.10.2', '28.0.4')) {
+            throw 'Review the hosted Docker version and rerun compatibility checks.'
+          }
+          Write-Output "Docker compatibility target: $version"
+          $machine = @{ X64 = 'x86_64'; ARM64 = 'aarch64' }[$env:RUNNER_ARCH]
+          $target = "$machine-unknown-linux-musl"
+          $arch = @{ X64 = 'amd64'; ARM64 = 'arm64' }[$env:RUNNER_ARCH]
+          $env:CARGO_ENCODED_RUSTFLAGS = @('-D', 'warnings', "--remap-path-prefix=$PWD=/depot") -join [char]31
           $env:CARGO_TARGET_DIR = Join-Path $PWD 'target'
           $pins = @(Get-Content -LiteralPath 'crates/xtask/probe-inventories.sha256')
           if ($pins.Count -ne 4) { throw 'Expected two probe inventories per architecture.' }
@@ -216,7 +229,9 @@ jobs:
             if ($pins -cnotcontains "$digest  $name") { throw "Review the changed inventory for $name." }
             $file = Join-Path $env:CARGO_TARGET_DIR "$target/debug/$binary"
             $observed = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
-            if (!$observed -or $observed -cne $cold["$target/$binary"]) {
+            $rebuilt = Join-Path $env:RUNNER_TEMP "cold-probes/$target/debug/$binary"
+            $expected = (Get-FileHash -LiteralPath $rebuilt -Algorithm SHA256).Hash
+            if (!$observed -or $observed -cne $expected) {
               throw "The inventoried $binary differs from its isolated build for $target."
             }
             Write-Output "Matched native $target $binary $observed"
@@ -476,21 +491,44 @@ jobs:
             cargo test --locked --manifest-path "crates/$trial/Cargo.toml" --target aarch64-unknown-linux-gnu
             if ($LASTEXITCODE) { throw "Guard tests failed for $trial." }
           }
+      - *musl-targets
+      - *cold-probes
       - *prepare-scratch
       - *check-scratch
       - *check-postgres
       - *offline-images
 
+  rebuild-amd64:
+    outputs: *probe-digests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps: &rebuild-steps
+      - *depot-checkout
+      - *verify-format
+      - *install-toolchain
+      - *musl-targets
+      - name: Fetch the locked workspace for the isolated builds
+        run: cargo fetch --locked --target x86_64-unknown-linux-musl --target aarch64-unknown-linux-musl
+      - *cold-probes
+
+  rebuild-arm64:
+    outputs: *probe-digests
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps: *rebuild-steps
+
   compare-probes:
-    needs: [check, arm64]
+    needs: [check, arm64, rebuild-amd64, rebuild-arm64]
     permissions: {}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Compare both native builders without executing their output
+      - name: Compare both independent builder pairs without executing their output
         env:
           AMD64: ${{ needs.check.outputs.digests }}
           ARM64: ${{ needs.arm64.outputs.digests }}
+          REBUILT_AMD64: ${{ needs.rebuild-amd64.outputs.digests }}
+          REBUILT_ARM64: ${{ needs.rebuild-arm64.outputs.digests }}
         run: |
           function Test-DepotBuildMatch([string]$First, [string]$Second) {
             $values = $First -csplit ','
@@ -508,7 +546,24 @@ jobs:
               (Test-DepotBuildMatch $empty $empty) -or (Test-DepotBuildMatch $valid $swapped)) {
             throw 'Cold build comparison controls failed.'
           }
-          if (!(Test-DepotBuildMatch $env:AMD64 $env:ARM64)) {
+          if (!(Test-DepotBuildMatch $env:AMD64 $env:REBUILT_AMD64) -or
+              !(Test-DepotBuildMatch $env:ARM64 $env:REBUILT_ARM64)) {
             throw 'Missing or different cold probe digests.'
           }
-          Write-Output 'All six cross-host probe digests match.'
+          Write-Output 'All six builds match on each independent pair of hosts.'
+          $amd = $env:AMD64 -csplit ','
+          $arm = $env:ARM64 -csplit ','
+          $index = 0
+          foreach ($target in 'amd64','arm64') {
+            foreach ($part in 'preview-probe','jxl-check','gallery') {
+              $left = $amd[$index]
+              $right = $arm[$index]
+              if ($part -ceq 'gallery') {
+                Write-Output "Gallery $target match=$($left -ceq $right) amd64=$left arm64=$right"
+              } elseif ($left -cne $right) {
+                throw "Different cross-host digest for $part on $target."
+              }
+              $index++
+            }
+          }
+          Write-Output 'All four cross-host preview and JPEG XL builds match.'

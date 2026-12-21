@@ -142,8 +142,13 @@ four inputs before each load, including the second load on each engine.
 On 21 December 2026 the Windows x86-64 tests checked all sixteen combinations
 of four roles and targets with the four pinned digests. Only the four
 matching pairs passed. Empty and oversized inputs failed before hashing.
-The tests also checked both omissions and duplicate entries. The native
-signature and installation checks require the separate Linux jobs.
+The tests also checked both omissions and duplicate entries.
+At `b783cee` the [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50887068835/job/157073363090)
+and [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50887068835/job/157073362595)
+jobs rejected each omission with the test signature and verified the
+complete listing. Installation passed with both engines on both hosts.
+The separate [cross-host comparison](i0-reproducibility.md#host-architecture)
+found differing gallery builds between host architectures.
 
 ## Signing and verification
 

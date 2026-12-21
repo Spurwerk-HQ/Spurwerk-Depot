@@ -73,21 +73,60 @@ executables. The primary references above were checked on 17 December 2026.
 
 ## Cross-host comparison
 
-For each [CI run](../.github/workflows/check.yml) the two native Linux builders
-independently compile the preview probe, JPEG XL check and gallery, in that
-order for x86-64 then arm64. Use separate locked offline Cargo invocations
-with explicit package and binary selection, an empty build directory per
-host, Rust's bundled linker, source path remapping and no incremental
-compilation. Neither builder shares a build cache. No codec tool runs here.
+Each [CI run](../.github/workflows/check.yml) uses two Linux amd64 hosts
+and two Linux arm64 hosts. Every host independently compiles the preview
+probe, JPEG XL check and gallery, in that order for x86-64 then arm64.
+Use separate locked offline Cargo invocations with explicit package and
+binary selection, an empty build directory per host, Rust's bundled
+linker, source path remapping and no incremental compilation. No builder
+shares a build cache. No codec tool runs in the comparison.
 
-Each host also builds the two [native image inputs](#native-image-inputs)
+One host per architecture also builds the two [native image inputs](#native-image-inputs)
 in its ordinary build directory with the same compiler settings. Require
-each digest to match its isolated counterpart before packaging. Each job
-exports six SHA-256 values as [job outputs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs).
+each digest to match its isolated counterpart before packaging. The other
+host uses [locked fetching](https://doc.rust-lang.org/cargo/commands/cargo-fetch.html)
+for both targets and repeats the isolated builds without containers.
+Each exports six SHA-256 values as [job outputs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs).
 The comparison job requires six distinct uppercase digests in the same
-order on both hosts. Check the comparator with a valid pair, two absent
-galleries, a shared empty field and swapped gallery values. No checkout,
-token permission, executable transfer or key transfer is needed.
+order for each pair of hosts of the same architecture. Check the comparator
+with a valid pair, two absent galleries, a shared empty field and swapped
+gallery values. The comparison needs no checkout, token permissions,
+executable transfer or key transfer.
+
+### Host architecture
+
+On 21 December 2026 the [first six-way comparison](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50885736773/job/157071224309)
+found different gallery bytes for each target when changing the build host
+architecture. Both preview and both JPEG XL outputs agreed. The native
+image inputs matched their own isolated builds.
+
+The locked gallery graph includes `thiserror-impl` via `fluent-bundle`,
+`fluent-syntax` and `thiserror`. The two other probes have no procedural
+macro or build script in their selected graphs. Cargo 1.100.1 includes
+the [host in stable compiler metadata](https://github.com/rust-lang/cargo/blob/3acc79c0c841844675bc53a605922dbfc441e750/src/compiler/build_runner/compilation_files.rs#L907-L919)
+for host units. It also [combines dependency metadata](https://github.com/rust-lang/cargo/blob/3acc79c0c841844675bc53a605922dbfc441e750/src/compiler/build_runner/compilation_files.rs#L849-L862).
+This supplies a host-dependent input. The digest difference alone cannot
+identify every differing byte. Checked both references and the Cargo
+fetch options on 21 December 2026.
+
+On that date the owner approved independent repeats per host architecture
+for I0. Require all twelve same-architecture comparisons. Also require the
+four preview and JPEG XL matches across host architectures. Record the two
+additional gallery comparisons with both digests and their equality result.
+A difference here gives no evidence of cross-architecture reproducibility.
+Keep this distinction in release planning.
+
+A separate check compared the [first run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50885736773)
+with the [next run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50887068835).
+The commits differ in installation checks and documentation. The probe sources,
+lock file, toolchain and workflow are identical. All six digests repeated on
+each host architecture. The two gallery differences persisted across
+architectures. The paired jobs check a single revision directly.
+
+The local controls rejected 50 invalid pairs. A further 36 checks changed
+one of the six positions on one of four hosts or on both hosts of one
+architecture. Only the four paired gallery variations passed and each
+reported the differing target.
 
 On 17 December 2026 two local builds in independent output directories
 produced matching digests. The comparison refused empty, truncated, malformed

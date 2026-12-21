@@ -114,10 +114,14 @@ tests only inside the fresh TLS container, alongside psql and OpenSSL.
 Require all three certificate phases on both engines.
 
 The [cross-host comparison](i0-reproducibility.md#cross-host-comparison)
-compares all three tools for both targets on independent builders. Each
-native job also matches the inventoried gallery and preview executable
-against its isolated build before staging either image for installation.
-Only the comparison job receives the six digests from both hosts. It needs no checkout, token permissions, external
+compares all three tools for both targets on two independent builders per
+host architecture. The initial jobs also check the inventoried gallery and
+preview executables against their isolated builds before packaging.
+The repeat jobs reuse the checkout, toolchain and build steps through
+[YAML anchors](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)
+and run no containers. Only the comparison job receives all four sets
+of six digests. It enforces the [host comparison rules](i0-reproducibility.md#host-architecture)
+and needs no checkout, token permissions, external
 service, build cache or artefact upload.
 
 ## Hosted evidence
