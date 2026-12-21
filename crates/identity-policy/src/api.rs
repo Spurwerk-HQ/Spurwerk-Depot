@@ -4,6 +4,8 @@
 //! Local identity decisions on synthetic identifiers.
 
 pub use crate::evidence::{
-    AccountId, AddressId, Claim, Evidence, ExistingMethod, Identity, Issuer, LocalAccount, Subject,
+    AccountId, AddressId, Claim, Evidence, ExistingMethod, Identity, Issuer, LocalAccount, Refused,
+    Subject,
 };
-pub use crate::identity_policy::{Decision, IdentityPolicy, Proposal, Refused, SetupError};
+pub use crate::identity_policy::{Decision, IdentityPolicy, Proposal, SetupError};
+pub use crate::session_book::{Activity, SessionId, SessionLimits};

@@ -5,11 +5,13 @@
 
 use core::error::Error;
 use core::fmt;
+use core::time::Duration;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::evidence::{
-    AccountId, AddressId, Claim, Evidence, ExistingMethod, Identity, Issuer, LocalAccount,
+    AccountId, AddressId, Claim, Evidence, ExistingMethod, Identity, Issuer, LocalAccount, Refused,
 };
+use crate::session_book::{Activity, SessionBook, SessionId, SessionLimits};
 
 /// An ambiguous local account snapshot.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -21,10 +23,6 @@ pub enum SetupError {
     DuplicateAddress,
 }
 
-/// The trial cannot establish the required account or authority.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Refused;
-
 impl fmt::Display for SetupError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
@@ -35,14 +33,6 @@ impl fmt::Display for SetupError {
 }
 
 impl Error for SetupError {}
-
-impl fmt::Display for Refused {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("identity not confirmed")
-    }
-}
-
-impl Error for Refused {}
 
 /// An unconfirmed proposal carrying no account access.
 #[derive(Debug, Eq, PartialEq)]
@@ -75,6 +65,7 @@ pub struct IdentityPolicy {
     issuers: BTreeSet<Issuer>,
     active: BTreeMap<AccountId, AddressId>,
     links: BTreeMap<Identity, Binding>,
+    sessions: SessionBook,
 }
 
 impl IdentityPolicy {
@@ -98,6 +89,7 @@ impl IdentityPolicy {
             issuers: issuers.iter().copied().collect(),
             active,
             links: BTreeMap::new(),
+            sessions: SessionBook::default(),
         })
     }
 
@@ -165,14 +157,70 @@ impl IdentityPolicy {
         Ok(account)
     }
 
-    /// Disables further recognition through a provider.
+    /// Starts a new session after independent authentication of the supplied method.
+    /// The caller identifies the replaced browser session within this policy.
+    ///
+    /// # Errors
+    ///
+    /// Rejects inactive methods, clock regression and exhausted ordinals.
+    pub fn start_session(
+        &mut self,
+        method: ExistingMethod,
+        previous: Option<SessionId>,
+        now: Duration,
+        limits: SessionLimits,
+    ) -> Result<SessionId, Refused> {
+        let account = self.existing_account(method)?;
+        self.sessions.start(account, method, previous, now, limits)
+    }
+
+    /// Resolves a browser session without conveying inventory permissions.
+    /// Only a completed user action may be reported as confirmed.
+    ///
+    /// # Errors
+    ///
+    /// Rejects absent, expired or revoked sessions and clock regression.
+    pub fn session_account(
+        &mut self,
+        id: SessionId,
+        now: Duration,
+        activity: Activity,
+    ) -> Result<AccountId, Refused> {
+        self.sessions.account(id, now, activity)
+    }
+
+    /// Replaces a marker on privilege change without extending either deadline.
+    ///
+    /// # Errors
+    ///
+    /// Rejects inactive sessions, clock regression and exhausted ordinals.
+    pub fn rotate_session(&mut self, id: SessionId, now: Duration) -> Result<SessionId, Refused> {
+        self.sessions.rotate(id, now)
+    }
+
+    /// Ends one session without revealing its previous state.
+    pub fn end_session(&mut self, id: SessionId) {
+        self.sessions.end(id);
+    }
+
+    /// Invalidates all markers on restore without restarting the ordinal sequence.
+    pub fn end_all_sessions(&mut self) {
+        self.sessions.end_all();
+    }
+
+    /// Ends sessions and disables further recognition through a provider.
     pub fn disable_issuer(&mut self, issuer: Issuer) {
         self.issuers.remove(&issuer);
+        self.sessions.retain(|_, method| match method {
+            ExistingMethod::Local(_) => true,
+            ExistingMethod::Linked(identity) => identity.issuer != issuer,
+        });
     }
 
     /// Suspends a local account for the remainder of the trial.
     pub fn suspend(&mut self, account: AccountId) {
         self.active.remove(&account);
+        self.sessions.retain(|id, _| id != account);
     }
 
     /// Disables one binding on the verified owner's request.
@@ -189,6 +237,8 @@ impl IdentityPolicy {
             return Err(Refused);
         }
         self.links.insert(identity, Binding::Disabled);
+        self.sessions
+            .retain(|_, current| current != ExistingMethod::Linked(identity));
         Ok(())
     }
 }

@@ -656,8 +656,46 @@ Checked [claim stability](https://openid.net/specs/openid-connect-core-1_0.html#
 [provider validation](https://openid.net/specs/openid-connect-discovery-1_0.html#ProviderConfigurationValidation)
 and [issuer checks](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.4.2) on 17 December 2026.
 Competing confirmations run in sequence in memory. Issuer configuration, protocol verification,
-freshness, invitations, database uniqueness, session revocation and role enforcement still
+freshness, invitations, database uniqueness, durable revocation and role enforcement still
 need their own checks. No external provider, real address or credential is used.
+
+### Browser session trial
+
+Run `cargo test --locked --offline -p spwk-depot-identity-policy --test sessions`
+for the [nine serial cases](../crates/identity-policy/tests/sessions.rs).
+They start with independently verified methods. The [in-memory book](../crates/identity-policy/src/session_book.rs)
+uses opaque ordinals within one fixture. They carry no inventory rights and
+must never be used as credentials. The caller supplies one monotonic clock,
+the current browser marker and the outcome of an authorised user action.
+
+- A successful sign-in replaces the current browser marker. A failed
+  sign-in cannot replace it. A privilege change rotates the marker while
+  preserving both expiry times. An explicit logout affects one session.
+- Removing one link ends all sessions for that exact issuer and subject.
+  Disabling an issuer ends sessions for its other subjects too. Check the
+  same subject at a second issuer and the independent local method.
+  Suspending an account ends its local and linked sessions.
+- Invalidate every marker on simulated restore. Keep the ordinal sequence
+  within the trial so an old marker cannot match the next sign-in.
+- Use five seconds idle and twelve seconds overall as synthetic boundaries.
+  Count confirmed user actions on the same session. Background updates
+  leave both deadlines unchanged. Refuse access at either deadline and
+  on clock regression. Exercise the last nanosecond before expiry and the
+  end of the representable clock range.
+
+On 21 December 2026 Windows x86-64 passed the nine cases and all thirteen
+linking tests. In a separate copy the session cases rejected twelve faults
+in revocation scope, marker reuse, clock handling, rotation and expiry.
+The original passed again. Reviewed [OIDC Core 1.0 §5.7](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability),
+[NIST SP 800-63B-4 §5](https://pages.nist.gov/800-63-4/sp800-63b/session/)
+and [OWASP session expiry](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#session-expiration)
+on the same date.
+
+The durations exercise the model only. The Spurwerk grant has its own
+[activity rules](#pairing-activity-trial). Before deployment test real
+authentication, server-side activity classification, protected cookies,
+atomic access checks during revocation, secure identifiers, durable
+invalidation across recovery and all configured issuers separately.
 
 ## Data flows and approvals
 

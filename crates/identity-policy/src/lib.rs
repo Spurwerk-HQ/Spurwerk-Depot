@@ -3,10 +3,11 @@
 
 //! I0 trial of local account decisions on already validated synthetic evidence.
 //!
-//! Every fixture account has an independent local sign-in method. The trial never issues a
-//! session, validates external claims, grants inventory rights or creates an account.
+//! Every fixture account has an independent local sign-in method. Session markers are
+//! synthetic. No external claims, credentials or inventory permissions are processed.
 
 pub mod api;
 
 mod evidence;
 mod identity_policy;
+mod session_book;

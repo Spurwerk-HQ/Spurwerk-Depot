@@ -3,6 +3,21 @@
 
 //! Opaque identifiers stand for values compared by the trusted evidence source.
 
+use core::error::Error;
+use core::fmt;
+
+/// The trial cannot establish the required account or authority.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Refused;
+
+impl fmt::Display for Refused {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("identity not confirmed")
+    }
+}
+
+impl Error for Refused {}
+
 /// A synthetic local account identifier.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct AccountId(pub u32);
