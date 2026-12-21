@@ -213,7 +213,9 @@ directory fails. Compare the inventory bytes by SHA-256 with the corresponding
 Windows cross-build above. Review the package set, lock changes and schema
 results before replacing any reference digest.
 
-Record the inventory and file system tar digests together in the job log.
+Before creating the tar, match the executable against the [isolated build](i0-reproducibility.md#native-image-inputs)
+of that package and target by SHA-256. A match for one role cannot cover
+the other. Record the inventory and file system tar digests together in the job log.
 Check the tar digest again before the [offline trial](i0-native-install.md#archive-preparation).
 That trial compares the single file with the built executable and checks the
 saved image layer. This links each package observation to a tested payload

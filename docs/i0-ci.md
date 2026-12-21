@@ -114,8 +114,10 @@ tests only inside the fresh TLS container, alongside psql and OpenSSL.
 Require all three certificate phases on both engines.
 
 The [cross-host comparison](i0-reproducibility.md#cross-host-comparison)
-compares both probe targets on independent builders. Only the comparison
-job receives their digests. It needs no checkout, token permissions, external
+compares all three tools for both targets on independent builders. Each
+native job also matches the inventoried gallery and preview executable
+against its isolated build before staging either image for installation.
+Only the comparison job receives the six digests from both hosts. It needs no checkout, token permissions, external
 service, build cache or artefact upload.
 
 ## Hosted evidence

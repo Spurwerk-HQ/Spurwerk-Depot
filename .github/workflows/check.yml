@@ -19,7 +19,7 @@ defaults:
 jobs:
   check:
     outputs: &probe-digests
-      digests: ${{ steps.cold.outputs.digests }}
+      digests: ${{ steps.staged.outputs.digests }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -165,32 +165,8 @@ jobs:
             Write-Output "The workspace checks use the minimum Rust version $minimum."
           }
 
-      - &cold-probes
-        name: Build four isolated debug probes for comparison
-        id: cold
-        run: |
-          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
-          if ($LASTEXITCODE -ne 0) { throw 'Both pinned musl targets are required.' }
-          $env:CARGO_INCREMENTAL = '0'
-          $env:CARGO_TARGET_DIR = Join-Path $env:RUNNER_TEMP 'cold-probes'
-          if (Test-Path -LiteralPath $env:CARGO_TARGET_DIR) { throw 'Expected an empty build location.' }
-          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
-          $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
-          $env:CARGO_ENCODED_RUSTFLAGS = @('-D', 'warnings', "--remap-path-prefix=$PWD=/depot") -join [char]31
-          $digests = foreach ($target in 'x86_64-unknown-linux-musl', 'aarch64-unknown-linux-musl') {
-            cargo build --locked --offline --target $target -p spwk-depot-preview-probe -p spwk-depot-jxl-check
-            if ($LASTEXITCODE -ne 0) { throw "Cannot build cold probes for $target." }
-            foreach ($tool in 'preview-probe', 'jxl-check') {
-              $binary = Join-Path $env:CARGO_TARGET_DIR "$target/debug/spwk-depot-$tool"
-              $hash = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash
-              Write-Host "Cold build $target $tool $hash"
-              $hash
-            }
-          }
-          "digests=$($digests -join ',')" >> $env:GITHUB_OUTPUT
-
       - &prepare-scratch
-        name: Check Docker and inventory the native scratch executables
+        name: Rebuild all six probes and check both native image inputs
         id: staged
         run: |
           $version = docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}'
@@ -206,6 +182,27 @@ jobs:
           }
           $target = "$machine-unknown-linux-musl"
           $arch = @{ X64 = 'amd64'; ARM64 = 'arm64' }[$env:RUNNER_ARCH]
+          rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
+          if ($LASTEXITCODE -ne 0) { throw 'Both pinned musl targets are required.' }
+          $env:CARGO_INCREMENTAL = '0'
+          $env:CARGO_TARGET_DIR = Join-Path $env:RUNNER_TEMP 'cold-probes'
+          if (Test-Path -LiteralPath $env:CARGO_TARGET_DIR) { throw 'Expected an empty build location.' }
+          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_ENCODED_RUSTFLAGS = @('-D', 'warnings', "--remap-path-prefix=$PWD=/depot") -join [char]31
+          $cold = [ordered]@{}
+          foreach ($triple in 'x86_64-unknown-linux-musl', 'aarch64-unknown-linux-musl') {
+            foreach ($part in 'preview-probe', 'jxl-check', 'gallery') {
+              $binary = "spwk-depot-$part"
+              cargo build --locked --offline --target $triple --package $binary --bin $binary
+              if ($LASTEXITCODE -ne 0) { throw "Cannot build $binary for $triple." }
+              $file = Join-Path $env:CARGO_TARGET_DIR "$triple/debug/$binary"
+              $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+              Write-Host "Cold build $triple $part $hash"
+              $cold.Add("$triple/$binary", $hash)
+            }
+          }
+          "digests=$($cold.Values -join ',')" >> $env:GITHUB_OUTPUT
           $env:CARGO_TARGET_DIR = Join-Path $PWD 'target'
           $pins = @(Get-Content -LiteralPath 'crates/xtask/probe-inventories.sha256')
           if ($pins.Count -ne 4) { throw 'Expected two probe inventories per architecture.' }
@@ -217,6 +214,12 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Cannot inventory $binary." }
             $digest = (Get-FileHash -LiteralPath $inventory -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($pins -cnotcontains "$digest  $name") { throw "Review the changed inventory for $name." }
+            $file = Join-Path $env:CARGO_TARGET_DIR "$target/debug/$binary"
+            $observed = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+            if (!$observed -or $observed -cne $cold["$target/$binary"]) {
+              throw "The inventoried $binary differs from its isolated build for $target."
+            }
+            Write-Output "Matched native $target $binary $observed"
             $archive = Join-Path $env:RUNNER_TEMP "$part.tar"
             tar -cf $archive --format=ustar --blocking-factor=1 --mode=0555 --owner=0 --group=0 -C "target/$target/debug" $binary
             if ($LASTEXITCODE -ne 0) { throw "Cannot stage $binary." }
@@ -473,7 +476,6 @@ jobs:
             cargo test --locked --manifest-path "crates/$trial/Cargo.toml" --target aarch64-unknown-linux-gnu
             if ($LASTEXITCODE) { throw "Guard tests failed for $trial." }
           }
-      - *cold-probes
       - *prepare-scratch
       - *check-scratch
       - *check-postgres
@@ -490,7 +492,23 @@ jobs:
           AMD64: ${{ needs.check.outputs.digests }}
           ARM64: ${{ needs.arm64.outputs.digests }}
         run: |
-          if ($env:AMD64 -cnotmatch '^[A-F0-9]{64}(,[A-F0-9]{64}){3}$' -or $env:AMD64 -cne $env:ARM64) {
+          function Test-DepotBuildMatch([string]$First, [string]$Second) {
+            $values = $First -csplit ','
+            return $values.Count -eq 6 -and @($values -cnotmatch '\A[A-F0-9]{64}\z').Count -eq 0 -and
+              ($values | Select-Object -Unique).Count -eq 6 -and
+              [string]::Equals($First, $Second, [StringComparison]::Ordinal)
+          }
+
+          $sample = @(foreach ($letter in 'A','B','C','D','E','F') { $letter * 64 })
+          $valid = $sample -join ','
+          $missing = $sample[0,1,3,4] -join ','
+          $empty = $valid.Substring(64)
+          $swapped = $sample[0,1,5,3,4,2] -join ','
+          if (!(Test-DepotBuildMatch $valid $valid) -or (Test-DepotBuildMatch $missing $missing) -or
+              (Test-DepotBuildMatch $empty $empty) -or (Test-DepotBuildMatch $valid $swapped)) {
+            throw 'Cold build comparison controls failed.'
+          }
+          if (!(Test-DepotBuildMatch $env:AMD64 $env:ARM64)) {
             throw 'Missing or different cold probe digests.'
           }
-          Write-Output 'All four cross-host probe digests match.'
+          Write-Output 'All six cross-host probe digests match.'

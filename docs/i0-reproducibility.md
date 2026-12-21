@@ -1,6 +1,6 @@
 # I0 debug build reproducibility
 
-> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-21.
 
 [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [T12](plan/04-roadmap.md#9-verification-plan) · [I0 evidence](i0.md)
@@ -74,16 +74,20 @@ executables. The primary references above were checked on 17 December 2026.
 ## Cross-host comparison
 
 For each [CI run](../.github/workflows/check.yml) the two native Linux builders
-independently build both targets above with Rust's bundled linker. Each job
-uses an empty target directory, a locked offline Cargo invocation, a remapped
-source directory and no incremental compilation. Neither shares a build cache.
-The checks cover the Rust programs. They do not execute external codec tools.
+independently compile the preview probe, JPEG XL check and gallery, in that
+order for x86-64 then arm64. Use separate locked offline Cargo invocations
+with explicit package and binary selection, an empty build directory per
+host, Rust's bundled linker, source path remapping and no incremental
+compilation. Neither builder shares a build cache. No codec tool runs here.
 
-Each job exports four SHA-256 values as [job outputs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs).
-Use target order x86-64 then arm64, probe order preview then JPEG XL.
-A third job without checkout or token permissions requires four complete
-digests and an exact match between the two sets. It treats the outputs
-as data. No executable, archive or key passes between jobs.
+Each host also builds the two [native image inputs](#native-image-inputs)
+in its ordinary build directory with the same compiler settings. Require
+each digest to match its isolated counterpart before packaging. Each job
+exports six SHA-256 values as [job outputs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs).
+The comparison job requires six distinct uppercase digests in the same
+order on both hosts. Check the comparator with a valid pair, two absent
+galleries, a shared empty field and swapped gallery values. No checkout,
+token permission, executable transfer or key transfer is needed.
 
 On 17 December 2026 two local builds in independent output directories
 produced matching digests. The comparison refused empty, truncated, malformed
@@ -100,6 +104,26 @@ The comparison job accepted all four pairs.
 | x86_64 | `jxl-check` | `4a97debb8d8cd77db1185693c4bad1bdb7d96d07467cd782d75b2861b5e1c01f` |
 | aarch64 | `preview-probe` | `5c1bc6ae83c976d4bc9dd4bb2739d99a7359c7c5d259937ca13b76f1d526ab5f` |
 | aarch64 | `jxl-check` | `f0b3856cca57f87ddd8baa7234061ad603af165859ef0dd09a257dd0bd25c57f` |
+
+## Native image inputs
+
+Corrected 2026-12-21. Four matching hashes covered the preview and JPEG XL
+trials but left the packaged gallery unchecked. Compare both native inputs
+with their isolated builds independently of the [build inventories](i0-sbom.md#native-archive-comparison).
+The subsequent [archive check](i0-native-install.md#archive-preparation)
+compares the executable with the staged layer. This checks the program
+bytes. Packaging metadata can still differ.
+
+On 21 December 2026 a Windows x86-64 cross-build of the six debug targets
+at `c49dd2c` used Rust 1.100.1, the installed musl targets and the linker
+above. Repeat the gallery and preview builds with `probe-sbom` in a second
+empty target directory. Both inventory digests per architecture matched
+the pins. All four executables matched their isolated builds byte for byte.
+The comparator rejected 50 invalid pairs, including the same empty field
+on both sides, a changed digit in each position and extra terminal data.
+Rechecked [Cargo flags](https://doc.rust-lang.org/cargo/reference/environment-variables.html),
+[path remapping](https://doc.rust-lang.org/rustc/remap-source-paths.html)
+and the job output mechanism on that date.
 
 ## Limits
 
