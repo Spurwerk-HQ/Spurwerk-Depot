@@ -428,6 +428,29 @@ signing, installation key, network message or persistent write.
 Verify one movement and one audit event in the separate database and joint
 product checks. This trial can only retrieve an existing outcome.
 
+### Receipt decisions for proof challenges
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test replay -- challenges::proof_receipts --exact --quiet`.
+The [ordered cases](../crates/inventory-policy/tests/replay/challenges.rs)
+emit a fixed line beginning with `proof-receipts-v1 `. It contains no
+request data, keys or credentials. Use the independent Spurwerk challenge
+trial to check which responses a client could receive.
+
+Use the same committed edit as the [replay comparison](#ordered-replay-comparison).
+For desktop then headless, test age zero, one nanosecond before 24 hours
+and exactly 24 hours. At each age test the original then a restored
+generation. Each of these twelve cases starts a separate history and
+exercises two fresh proofs. Repeat each proof immediately.
+
+- **C** confirms the original receipt after one authorised lookup.
+- **G** requires reconciliation after restore without looking up a receipt.
+- **R** requires reconciliation at expiry after checking the stored edit.
+- **D** refuses duplicate evidence before the operation.
+
+The 48 positions include hypothetical replies even where a client must
+stop before sending. Only Spurwerk tracks the remaining delivery budget.
+The clocks for first submission and commit share an origin in this trial.
+
 ### Ordered replay comparison
 
 Run the following command at the Depot root. Use the I0 toolchain in the

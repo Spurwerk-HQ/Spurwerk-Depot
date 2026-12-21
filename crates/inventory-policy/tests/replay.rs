@@ -5,6 +5,8 @@
 
 #![cfg(test)]
 
+#[path = "replay/challenges.rs"]
+mod challenges;
 mod common;
 
 use core::time::Duration;
