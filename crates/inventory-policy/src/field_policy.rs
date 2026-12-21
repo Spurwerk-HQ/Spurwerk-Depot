@@ -42,16 +42,84 @@ impl Dimension {
         Field::Dimension(Self::Raised),
         Field::Dimension(Self::Openings),
     ];
+}
 
-    fn complete_or_absent(fields: &[Field]) -> bool {
-        let count = fields
-            .iter()
-            .filter(|field| matches!(field, Field::Dimension(_)))
-            .count();
-        count == 0
-            || (count == Self::FIELDS.len()
-                && Self::FIELDS.iter().all(|field| fields.contains(field)))
-    }
+/// One descriptive child of the technical equipment group.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum Technical {
+    /// The vehicle or item represented by the model.
+    Prototype,
+    /// Railway or operator.
+    Railway,
+    /// Catalogue era.
+    Era,
+    /// Vehicle class.
+    Class,
+    /// Running number as printed.
+    RunningNumber,
+    /// Model scale.
+    Scale,
+    /// Nominal size designation.
+    NominalSize,
+    /// Track gauge.
+    Gauge,
+    /// Applicable system.
+    System,
+    /// Stated minimum radius.
+    MinimumRadius,
+    /// Model mass.
+    Mass,
+    /// Electrical current.
+    Current,
+    /// Axle description.
+    Axles,
+    /// Bogie description.
+    Bogies,
+    /// Traction tyre description.
+    TractionTyres,
+    /// Traction description.
+    Traction,
+    /// Wheelset characteristics.
+    Wheelsets,
+    /// Declared standards.
+    Standards,
+    /// Pantograph drive status.
+    PantographDrive,
+    /// Descriptive functions.
+    Functions,
+    /// Supported protocol names.
+    Protocols,
+    /// One descriptive mobile decoder.
+    MobileDecoder,
+}
+
+impl Technical {
+    /// All affected fields when replacing or clearing technical equipment.
+    pub const FIELDS: [Field; 22] = [
+        Field::Technical(Self::Prototype),
+        Field::Technical(Self::Railway),
+        Field::Technical(Self::Era),
+        Field::Technical(Self::Class),
+        Field::Technical(Self::RunningNumber),
+        Field::Technical(Self::Scale),
+        Field::Technical(Self::NominalSize),
+        Field::Technical(Self::Gauge),
+        Field::Technical(Self::System),
+        Field::Technical(Self::MinimumRadius),
+        Field::Technical(Self::Mass),
+        Field::Technical(Self::Current),
+        Field::Technical(Self::Axles),
+        Field::Technical(Self::Bogies),
+        Field::Technical(Self::TractionTyres),
+        Field::Technical(Self::Traction),
+        Field::Technical(Self::Wheelsets),
+        Field::Technical(Self::Standards),
+        Field::Technical(Self::PantographDrive),
+        Field::Technical(Self::Functions),
+        Field::Technical(Self::Protocols),
+        Field::Technical(Self::MobileDecoder),
+    ];
 }
 
 /// Selected values classified by Depot before authorisation.
@@ -64,6 +132,8 @@ pub enum Field {
     Notes,
     /// Exact measurement permission within a complete group.
     Dimension(Dimension),
+    /// A descriptive equipment value, excluding operational data.
+    Technical(Technical),
     /// Work recorded in a manual service entry.
     MaintenanceWork,
     /// Cost of a service entry.
@@ -113,9 +183,37 @@ pub enum Intent {
 }
 
 impl Field {
+    fn complete_or_absent(
+        fields: &[Self],
+        required: &[Self],
+        belongs: impl Fn(Self) -> bool,
+    ) -> bool {
+        let count = fields.iter().filter(|&&field| belongs(field)).count();
+        count == 0
+            || (count == required.len() && required.iter().all(|field| fields.contains(field)))
+    }
+
+    fn complete_groups(fields: &[Self], intent: Intent) -> bool {
+        if !Self::complete_or_absent(fields, &Dimension::FIELDS, |field| {
+            matches!(field, Self::Dimension(_))
+        }) {
+            return false;
+        }
+        match intent {
+            Intent::Create | Intent::Read(_) => true,
+            Intent::Edit(_) => Self::complete_or_absent(fields, &Technical::FIELDS, |field| {
+                matches!(field, Self::Technical(_))
+            }),
+        }
+    }
+
     fn supports(self, intent: Intent) -> bool {
         match self {
-            Self::Name | Self::Notes | Self::Dimension(_) | Self::MaintenanceWork => true,
+            Self::Name
+            | Self::Notes
+            | Self::Dimension(_)
+            | Self::Technical(_)
+            | Self::MaintenanceWork => true,
             Self::ServiceCost
             | Self::Price
             | Self::Dealer
@@ -226,7 +324,7 @@ impl<'a> FieldPolicy<'a> {
         }
     }
 
-    /// Checks affected fields together, including all dimensions for a read, clear or replacement.
+    /// Checks complete dimensions on every operation and complete technical rights on replacement.
     /// The caller resolves the complete affected set, including cleared and replaced children.
     pub fn check(
         &self,
@@ -238,7 +336,7 @@ impl<'a> FieldPolicy<'a> {
         if !self.current.permits(binding)
             || self.current.generation != generation
             || fields.is_empty()
-            || !Dimension::complete_or_absent(fields)
+            || !Field::complete_groups(fields, intent)
         {
             return Decision::Deny;
         }

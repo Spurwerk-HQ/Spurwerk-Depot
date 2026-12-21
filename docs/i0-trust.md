@@ -157,6 +157,37 @@ wire input in Depot or prove that either client applied a real edit.
 Test record classification, nested values, conflicts and persistence
 against the released contract before product use.
 
+### Technical equipment permissions
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test technical`.
+The [T08 cases](../crates/inventory-policy/tests/technical.rs) distinguish
+individual values on read and creation from the full set of fields affected
+by a replacement or explicit clear. Follow the
+[Spurwerk field directions](https://github.com/Spurwerk-HQ/Spurwerk/blob/cee3ba91ca0da86c1c3ea8a178486d01df321a53dff9333d63bc715df8967107/docs/spec/depot/0.1.0-draft.2/fields.md#equipment).
+
+- For read and creation check just the requested technical fields.
+  The tests compare each of 22 single grants with every requested field
+  in both directions. Of 968 decisions, only the 44 exact matches pass.
+  Withhold a denied value before lookup.
+- For an edit, omission of the entire group leaves it untouched. For a
+  replacement or clear, classify all 22 children as affected even when
+  the new value contains only one. For example, replacing equipment with
+  a single decoder description can also remove the existing wheelsets.
+  Withdrawing any one edit grant from either the member or the installation
+  blocks the entire change. Check dimensions independently.
+- Keep operational addresses, decoder settings and real layout openings
+  outside the exchange. The drive field describes a pantograph. A mobile
+  decoder description grants no control rights.
+
+On 21 December 2026 a separate PowerShell 7.7.1 check matched all 22
+technical identifiers to the [draft schema](https://github.com/Spurwerk-HQ/Spurwerk/blob/cee3ba91ca0da86c1c3ea8a178486d01df321a53dff9333d63bc715df8967107/docs/spec/depot/0.1.0-draft.2/exchange.json).
+With a name on an object record, creation and edit, `Test-Json` accepted
+each single child and the full set, and rejected an empty group.
+Explicit `null` passed on read and edit only. These 75 shape checks
+do not establish permission. The [policy](../crates/inventory-policy/src/field_policy.rs)
+assumes trusted classification. Validate actual replacements, partial
+visibility and the handling of unknown fields separately before deployment.
+
 ### Snapshot note disclosure
 
 For SYNC-01, T08 and T09, run the field test with
