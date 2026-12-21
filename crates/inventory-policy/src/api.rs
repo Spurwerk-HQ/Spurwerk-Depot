@@ -7,6 +7,7 @@ pub use crate::authority::{Authority, Binding, Generation, GrantId, Installation
 pub use crate::checkpoint::{
     Checkpoint, Cursor, Durability, FilterId, Page, Position, Progress, SnapshotId,
 };
+pub use crate::device_grant::{DeviceClient, DeviceGrant, GrantIssue, Rotation};
 pub use crate::field_policy::{Disclosure, Field, FieldGrant, FieldPolicy, Intent};
 pub use crate::inventory::Inventory;
 pub use crate::pairing_activity::{PairingActivity, PairingError};

@@ -1,0 +1,239 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Serial grant traces with synthetic issue numbers for T07 to T09.
+
+#![cfg(test)]
+
+mod common;
+
+use core::time::Duration;
+
+use spwk_depot_inventory_policy::api::{
+    Authority, Decision, DeviceClient, DeviceGrant, Generation, GrantIssue, Intent, PairingError,
+    RecordId, Rotation,
+};
+
+use crate::common::{ACCESS, LINK};
+
+const CLIENTS: [DeviceClient; 2] = [DeviceClient::Desktop, DeviceClient::Headless];
+const WAGON: RecordId = RecordId(7);
+const READ: Intent = Intent::Read(WAGON);
+const SECOND: Duration = Duration::from_secs(1);
+const ACCESS_LIMIT: Duration = Duration::from_mins(5);
+const IDLE_LIMIT: Duration = Duration::from_hours(720);
+
+fn rotate(
+    grant: &mut DeviceGrant,
+    old: GrantIssue,
+    client: DeviceClient,
+    at: Duration,
+) -> GrantIssue {
+    let Rotation::Issued(next) = grant.renew(client, old, ACCESS, at) else {
+        panic!("current renewal refused at {at:?} for {client:?}");
+    };
+    assert_ne!(next, old);
+    next
+}
+
+fn denied(grant: &mut DeviceGrant, issue: GrantIssue, current: Authority, at: Duration) {
+    assert_eq!(
+        grant.inventory(issue, current, at, READ, || -> Result<(), ()> {
+            panic!("denied read reached storage");
+        }),
+        Err(PairingError::Denied)
+    );
+}
+
+fn visible(grant: &mut DeviceGrant, issue: GrantIssue, at: Duration) {
+    assert_eq!(
+        grant.inventory(issue, ACCESS, at, READ, || Ok::<_, ()>(WAGON)),
+        Ok(WAGON)
+    );
+}
+
+#[test]
+fn a_read_only_grant_rotates_at_the_exclusive_access_deadline() {
+    for client in CLIENTS {
+        let (mut grant, first) = DeviceGrant::issue(client, LINK, ACCESS.generation);
+        for intent in [Intent::Edit(WAGON), Intent::Create] {
+            assert_eq!(
+                grant.inventory(
+                    first,
+                    ACCESS,
+                    Duration::ZERO,
+                    intent,
+                    || -> Result<(), ()> {
+                        panic!("initial approval permitted a write");
+                    }
+                ),
+                Err(PairingError::Denied)
+            );
+        }
+        visible(&mut grant, first, Duration::from_secs(299));
+        denied(&mut grant, first, ACCESS, ACCESS_LIMIT);
+        let second = rotate(&mut grant, first, client, ACCESS_LIMIT);
+        denied(&mut grant, first, ACCESS, ACCESS_LIMIT);
+        visible(&mut grant, second, ACCESS_LIMIT);
+        denied(&mut grant, second, ACCESS, ACCESS_LIMIT * 2);
+    }
+}
+
+#[test]
+fn spending_a_renewal_twice_revokes_even_its_latest_replacement() {
+    for client in CLIENTS {
+        let (mut grant, first) = DeviceGrant::issue(client, LINK, ACCESS.generation);
+        let second = rotate(&mut grant, first, client, SECOND);
+        let third = rotate(&mut grant, second, client, SECOND);
+        assert_eq!(
+            grant.renew(client, first, ACCESS, SECOND),
+            Rotation::Revoked
+        );
+        denied(&mut grant, third, ACCESS, SECOND);
+        assert_eq!(
+            grant.renew(client, third, ACCESS, SECOND),
+            Rotation::Revoked
+        );
+    }
+}
+
+#[test]
+fn an_unissued_marker_cannot_revoke_or_renew_a_grant() {
+    for client in CLIENTS {
+        let (mut current, first) = DeviceGrant::issue(client, LINK, ACCESS.generation);
+        // Produce an impossible future number on a separate synthetic timeline.
+        let (mut future, start) = DeviceGrant::issue(client, LINK, ACCESS.generation);
+        let unknown = rotate(&mut future, start, client, SECOND);
+        assert_eq!(
+            current.renew(client, unknown, ACCESS, SECOND),
+            Rotation::Denied
+        );
+        current.revoke(client, unknown);
+        denied(&mut current, unknown, ACCESS, SECOND);
+        visible(&mut current, first, SECOND);
+    }
+}
+
+#[test]
+fn a_lost_rotation_reply_cannot_be_retried_with_the_spent_issue() {
+    for client in CLIENTS {
+        let (mut grant, first) = DeviceGrant::issue(client, LINK, ACCESS.generation);
+        let lost = rotate(&mut grant, first, client, SECOND);
+        assert_eq!(
+            grant.renew(client, first, ACCESS, SECOND),
+            Rotation::Revoked
+        );
+        denied(&mut grant, lost, ACCESS, SECOND);
+    }
+}
+
+#[test]
+fn revocation_and_reuse_affect_only_the_matching_pairing() {
+    for (client, other) in [
+        (DeviceClient::Desktop, DeviceClient::Headless),
+        (DeviceClient::Headless, DeviceClient::Desktop),
+    ] {
+        let (mut grant, first) = DeviceGrant::issue(client, LINK, ACCESS.generation);
+        let (mut independent, foreign) =
+            DeviceGrant::issue(client, common::other_grant(), ACCESS.generation);
+        let second = rotate(&mut grant, first, client, SECOND);
+        for (requester, issue) in [(other, first), (client, foreign)] {
+            assert_eq!(
+                grant.renew(requester, issue, ACCESS, SECOND),
+                Rotation::Denied
+            );
+            grant.revoke(requester, issue);
+        }
+        denied(&mut grant, foreign, ACCESS, SECOND);
+        visible(&mut grant, second, SECOND);
+        grant.revoke(client, second);
+        grant.revoke(client, second);
+        denied(&mut grant, second, ACCESS, SECOND);
+        let other_access = Authority {
+            binding: common::other_grant(),
+            ..ACCESS
+        };
+        assert_eq!(
+            independent.inventory(foreign, other_access, SECOND, READ, || Ok::<_, ()>(())),
+            Ok(())
+        );
+    }
+}
+
+#[test]
+fn current_authority_is_required_for_reads_and_renewals() {
+    for client in CLIENTS {
+        let (mut grant, issue) = DeviceGrant::issue(client, LINK, ACCESS.generation);
+        for invalid in [
+            Authority {
+                member: Decision::Deny,
+                ..ACCESS
+            },
+            Authority {
+                installation: Decision::Deny,
+                ..ACCESS
+            },
+            Authority {
+                generation: Generation(7),
+                ..ACCESS
+            },
+            Authority {
+                binding: common::other_grant(),
+                ..ACCESS
+            },
+        ] {
+            denied(&mut grant, issue, invalid, SECOND);
+            assert_eq!(
+                grant.renew(client, issue, invalid, SECOND),
+                Rotation::Denied
+            );
+        }
+        let (mut restored, replacement) = DeviceGrant::issue(client, LINK, Generation(7));
+        let current = Authority {
+            generation: Generation(7),
+            ..ACCESS
+        };
+        restored.revoke(client, issue);
+        denied(&mut restored, issue, current, SECOND);
+        assert_eq!(
+            restored.inventory(replacement, current, SECOND, READ, || Ok::<_, ()>(())),
+            Ok(())
+        );
+    }
+}
+
+#[test]
+fn rotation_and_failed_reads_do_not_extend_inactivity() {
+    for client in CLIENTS {
+        let (mut grant, first) = DeviceGrant::issue(client, LINK, ACCESS.generation);
+        let last = Duration::from_secs(2_591_999);
+        let next = rotate(&mut grant, first, client, last);
+        assert_eq!(
+            grant.inventory(next, ACCESS, last, READ, || Err::<(), _>(())),
+            Err(PairingError::Operation(()))
+        );
+        denied(&mut grant, next, ACCESS, IDLE_LIMIT);
+        assert_eq!(
+            grant.renew(client, next, ACCESS, IDLE_LIMIT),
+            Rotation::Revoked
+        );
+    }
+}
+
+#[test]
+fn an_empty_refresh_extends_only_inactivity() {
+    for client in CLIENTS {
+        let (mut grant, first) = DeviceGrant::issue(client, LINK, ACCESS.generation);
+        let last = Duration::from_secs(2_591_999);
+        let next = rotate(&mut grant, first, client, last);
+        assert_eq!(
+            grant.inventory(next, ACCESS, last, READ, || Ok::<_, ()>(None::<RecordId>)),
+            Ok(None)
+        );
+        visible(&mut grant, next, IDLE_LIMIT);
+        denied(&mut grant, next, ACCESS, last + ACCESS_LIMIT);
+        let third = rotate(&mut grant, next, client, IDLE_LIMIT + last);
+        denied(&mut grant, third, ACCESS, IDLE_LIMIT * 2);
+        denied(&mut grant, third, ACCESS, IDLE_LIMIT + last);
+    }
+}

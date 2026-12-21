@@ -10,6 +10,7 @@ pub mod api;
 
 mod authority;
 mod checkpoint;
+mod device_grant;
 mod field_policy;
 mod inventory;
 mod pairing_activity;

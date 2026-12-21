@@ -39,14 +39,17 @@ impl PairingActivity {
         }
     }
 
+    pub(crate) fn idle(&self, elapsed: Duration) -> bool {
+        elapsed.saturating_sub(self.last_use) >= IDLE_LIMIT
+    }
+
     /// Checks current rights and expiry without recording inventory activity.
     /// The fixture clock supplies monotonic elapsed time since issue.
     pub fn check(&self, current: Authority, elapsed: Duration) -> Decision {
         if current.permits(self.binding)
             && current.generation == self.generation
-            && elapsed
-                .checked_sub(self.last_use)
-                .is_some_and(|idle| idle < IDLE_LIMIT)
+            && elapsed >= self.last_use
+            && !self.idle(elapsed)
         {
             Decision::Allow
         } else {

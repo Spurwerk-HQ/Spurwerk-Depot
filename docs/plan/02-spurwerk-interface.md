@@ -250,7 +250,7 @@ check. Keep mismatched names and expired certificates as separate negative cases
 ### Review of the device profile
 
 On 21 December 2026 [Spurwerk #206](https://github.com/Spurwerk-HQ/Spurwerk/pull/206)
-proposed a [device profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/5870c4ec823e87934b34c9cfc4e6b9ff521f4843d92df0e7b9cbe677dde33e82/docs/spec/depot/0.1.0-draft.2/authorisation.md)
+merged a draft [device profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/5870c4ec823e87934b34c9cfc4e6b9ff521f4843d92df0e7b9cbe677dde33e82/docs/spec/depot/0.1.0-draft.2/authorisation.md)
 for both builds. The owner selected one public client name per build and fixed
 paths on the confirmed Depot origin. No per-installation registration or shared
 password is required. The name gives no rights. Depot must associate approval
@@ -267,6 +267,8 @@ on the verification page. The client keeps the polling code private.
   before each boundary and the boundary itself. Revoke immediately. Reject reuse
   of an old renewal credential and invalidate its latest replacement. Keep a second
   installation independent. Check expiry before allowing an operation.
+  Compare the [Depot serial cases](../i0-trust.md#renewal-and-revocation-trial)
+  with the reference traces before testing concurrent requests.
 - **Activity per pairing.** On 21 December 2026 the owner confirmed that the
   clock starts at issue. Each successful authorised inventory operation at Depot
   restarts the period for that pairing. Manual reads and automatic five-minute

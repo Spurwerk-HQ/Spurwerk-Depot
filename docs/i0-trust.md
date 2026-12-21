@@ -126,6 +126,42 @@ The trial assumes a current authority snapshot and serialised operations.
 It handles no credentials. Check concurrent revocation and durable activity
 updates with storage before using the rule in the service.
 
+## Renewal and revocation trial
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test grant` for the
+[serial grant cases](../crates/inventory-policy/tests/grant.rs). The
+[Rust model](../crates/inventory-policy/src/device_grant.rs) starts after
+approval. It uses opaque issue numbers in place of secrets. Each pairing
+has a unique binding and restore generation. The fixture supplies the
+authenticated match, current rights and monotonic elapsed time since pairing.
+
+- The initial grant permits reads only. An edit or a stale issue must fail
+  before lookup. Access expires at five minutes. Renewal starts a new access
+  period without extending the [inactivity deadline](#pairing-activity-trial).
+- Renew once per issue. If a response is lost, a second use of the same
+  renewal retires the grant and all replacements. Refuse an unissued number
+  without affecting the current issue. Keep other pairings independent.
+- Check the client, binding and restore generation. Repeated revocation
+  discloses no outcome. After restore an old marker cannot read from or
+  revoke the new grant. Never take the public client name as evidence of access.
+
+On 21 December 2026 both clients passed the [Spurwerk reference traces](https://github.com/Spurwerk-HQ/Spurwerk/blob/99dd0ffb6d2cca09dd73e7ad5e303a24b1e7f928f62881d11db2f27e0d0761d4/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md#expiry-renewal-and-revocation)
+in PowerShell 7.7.1. The independent Rust cases cover the corresponding
+access boundaries, successful and failed reads, renewal and revocation.
+All eight passed locally. In a separate copy the tests rejected access at the
+deadline, a second renewal of a spent issue and acceptance of a future issue.
+The original copy passed afterwards.
+
+Check [device approval](https://www.rfc-editor.org/rfc/rfc8628.html#section-3),
+[renewal](https://www.rfc-editor.org/rfc/rfc6749.html#section-6),
+[revocation](https://www.rfc-editor.org/rfc/rfc7009.html#section-2) and
+[rotation](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14) against
+the draft profile. These references were reviewed on 21 December 2026.
+
+This checks the serial order only. Test concurrent renewal, durable retirement,
+actual credential matching and live withdrawal in the service. No credential
+storage, DPoP implementation, connection or published validator is part of this trial.
+
 ## Lost reply trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test replay` for
