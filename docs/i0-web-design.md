@@ -492,6 +492,37 @@ Continue from that box to the [workshop conflict](#conflict-review). Test
 both decisions and cancellation. The rehearsal makes no durable changes,
 sends no print job and connects to no railway or Spurwerk installation.
 
+#### Focus after validation
+
+Keep the initial page free of automatic focus. After submission, focus the
+field needing correction and associate its visible message with that field.
+On a successful transition focus the new stage heading. If a length in a
+different step prevents a language change, describe the problem on the
+heading when the current name is valid. Do not mark a valid name as invalid.
+Apply the same rules without scripts and with the keyboard module.
+
+On 21 December 2026 the browser accessibility tree exposed the correction
+on the invalid field, but the form fragment sent focus to the heading.
+Removing that fragment lets the Rust response give a single element focus.
+Rechecked against Spurwerk 1c [inputs](https://github.com/Spurwerk-HQ/Spurwerk/blob/946fb4bfe9fe6827acb7063e7b9587c4d662940ce7dd28daf38668c0245276b1/docs/design/system/11-components-input.md)
+and [patterns](https://github.com/Spurwerk-HQ/Spurwerk/blob/946fb4bfe9fe6827acb7063e7b9587c4d662940ce7dd28daf38668c0245276b1/docs/design/system/13-patterns.md).
+
+Repeat the session below, also attempting a language change with a valid
+name and an unresolved length before trying a blank name. Inspect the
+focused node after each response. Check its role and name, the description
+against the correction text, the invalid state and the original field value.
+Check that the field has a visible outline and fits vertically in the viewport.
+
+Chrome 159.0.8154.59 and Edge 159.0.4402.72 on Windows x86-64 each passed
+both languages with and without the keyboard module. Test Dark at 1,280
+and 320 CSS pixels, then 320 with forced colours. Repeat both narrow cases
+at 400% browser zoom with a measured inner width of 320 CSS pixels, device
+pixel ratio 4 and visual viewport scale 1. All 40 sessions passed. Of 1,260
+responses, 240 focused the invalid field and 40 described the unresolved
+length on the heading. The rest focused the new stage heading. The checks
+covered accessible names for buttons, fields, radio buttons and checkboxes.
+They do not measure screen reader speech.
+
 #### Offline form session
 
 Use `cargo run --locked -p spwk-depot-gallery -- --wagon-trial de-DE` or
@@ -531,7 +562,7 @@ deadline in the test adapter, including time waiting for incomplete input.
 On 21 December 2026 Chrome and Edge on Windows x86-64 each exercised
 both languages at 320 and 1,280 CSS pixels in Dark and at 320 CSS pixels
 in forced colours. All 12 sessions of 31 submissions passed with page
-scripts disabled. The checks included heading focus after submission,
+scripts disabled. The initial checks included heading focus after submission,
 horizontal overflow, blocked confirmation, undo and both final outcomes.
 The first narrow-screen check measured a 21 CSS pixel creation button.
 After grouping the actions in the gallery's responsive controls, check the
@@ -615,9 +646,9 @@ and all 12 offline combinations passed in Chrome 159.0.8154.59 and Edge
 pixels in Dark and at 320 with forced colours. Disable page scripts. Check
 keyboard activation, fragment focus, horizontal overflow, the missing
 acknowledgement, undo, cancellation, both decisions and restart after each
-result. This covers the path from an existing wagon. Entering a new wagon
-by name and category, editing its length and a manual usability test
-remain open.
+result. This covers the path from an existing wagon. Corrected 2026-12-21. The
+[offline form session](#offline-form-session) covers new wagon entry and
+length editing. A manual usability check remains open.
 
 ## Reference checks
 

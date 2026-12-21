@@ -94,7 +94,7 @@ pub(super) fn render(language: Language, request: Option<(Action, &str)>) -> Gal
         &catalogue,
         &field,
         matches!(result, Some(Err(_))),
-        Requirement::Required,
+        Form::Standalone,
     )?;
     html.push_str("</form>");
     if let Some(outcome) = result {
@@ -112,9 +112,9 @@ pub(super) fn render(language: Language, request: Option<(Action, &str)>) -> Gal
 }
 
 #[derive(Clone, Copy)]
-pub(super) enum Requirement {
-    Required,
-    Optional,
+pub(super) enum Form {
+    Standalone,
+    Wagon,
 }
 
 pub(super) fn controls(
@@ -122,12 +122,13 @@ pub(super) fn controls(
     catalogue: &Catalogue,
     field: &str,
     invalid: bool,
-    requirement: Requirement,
+    form: Form,
 ) -> GalleryResult<()> {
     let field = escape_html(field);
-    let required = match requirement {
-        Requirement::Required => " required",
-        Requirement::Optional => "",
+    let behaviour = match form {
+        Form::Standalone => " required",
+        Form::Wagon if invalid => " autofocus",
+        Form::Wagon => "",
     };
     let text = |id| catalogue.text(id);
     let attributes = if invalid {
@@ -140,7 +141,7 @@ pub(super) fn controls(
         r#"<label id="length-label" for="length">{}</label>
 <p class="hint" id="hint">{}</p>
 <div class="tools">
-<input id="length" name="length" type="text" value="{field}" {attributes}{required} spellcheck="false">
+<input id="length" name="length" type="text" value="{field}" {attributes}{behaviour} spellcheck="false">
 </div>
 <div class="tools">"#,
         text(Message::LENGTH_LABEL)?,

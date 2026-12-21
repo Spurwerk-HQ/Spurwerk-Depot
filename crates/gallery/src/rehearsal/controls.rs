@@ -26,10 +26,11 @@ impl Trial {
             Stage::Placed => Message::PLACE_DONE,
             Stage::Conflict(review) => movement::title(review),
         };
+        let focus = self.heading_focus();
         let mut html = banner::frame(self.language, &c, title, "", "")?;
         write!(
             html,
-            r#"<header class="intro"><h1 id="stage" tabindex="-1">{}</h1><p>{}</p></header>"#,
+            r#"<header class="intro"><h1 id="stage" tabindex="-1"{focus}>{}</h1><p>{}</p></header>"#,
             c.text(title)?,
             c.text(Message::MOVE_SAMPLE)?
         )?;
@@ -44,7 +45,7 @@ impl Trial {
         }
         write!(
             html,
-            r#"<form method="post" action="wagon.html#stage" autocomplete="off" class="movement">"#
+            r#"<form method="post" action="wagon.html" autocomplete="off" class="movement">"#
         )?;
         match self.stage() {
             Stage::Create => self.create_fields(&mut html, &c)?,
@@ -69,9 +70,20 @@ impl Trial {
         Ok(html)
     }
 
+    fn heading_focus(&self) -> &'static str {
+        match (self.stage(), self.problem) {
+            (Stage::Create, Some(_)) if !self.name.trim().is_empty() => {
+                r#" autofocus aria-describedby="result""#
+            }
+            (_, Some(_)) => "",
+            (Stage::Create, None) if self.category.is_none() => "",
+            (_, None) => " autofocus",
+        }
+    }
+
     fn create_fields(&self, html: &mut String, c: &Catalogue) -> GalleryResult<()> {
         let error = if self.problem.is_some() && self.name.trim().is_empty() {
-            r#" aria-invalid="true" aria-describedby="result""#
+            r#" aria-invalid="true" aria-describedby="result" autofocus"#
         } else {
             ""
         };
@@ -113,7 +125,7 @@ impl Trial {
             c,
             self.length(),
             self.problem.is_some(),
-            length_form::Requirement::Optional,
+            length_form::Form::Wagon,
         )?;
         if self.problem.is_none()
             && let Ok(Measurement::Known { length, .. }) = self.measurement()

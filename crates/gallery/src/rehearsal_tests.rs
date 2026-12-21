@@ -225,6 +225,43 @@ fn switching_with_an_invalid_length_never_bypasses_the_article_fields() {
 }
 
 #[test]
+fn rejected_entries_focus_the_field_with_the_linked_correction() {
+    for language in Language::ALL {
+        let mut trial = Trial::new(language);
+        assert!(!trial.html().expect("initial form").contains("autofocus"));
+        for (command, value, target) in [
+            ("coach", "  ", "designation"),
+            ("coach", "Demo", "stage"),
+            ("locate", "1/3 in", "length"),
+            ("edit", "1/3 in", "stage"),
+            ("switch-coach", "Demo", "stage"),
+            ("coach", "Demo", "length"),
+            ("locate", "130", "stage"),
+            ("find", "H0-018", "box"),
+            ("find", "H0-017", "stage"),
+        ] {
+            trial.submit(command, value).expect("permitted action");
+            let page = trial.html().expect("response");
+            assert_eq!(page.matches(" autofocus").count(), 1, "{command}");
+            let focused = page
+                .split('<')
+                .find_map(|element| {
+                    let (tag, _) = element.split_once('>')?;
+                    tag.contains(" autofocus").then_some(tag)
+                })
+                .expect("one focused element");
+            assert!(focused.contains(&format!(r#"id="{target}""#)), "{focused}");
+            if target != "stage" {
+                assert!(focused.contains(r#"aria-invalid="true""#));
+            }
+            if page.contains(r#"id="result""#) {
+                assert!(focused.contains("aria-describedby=") && focused.contains("result"));
+            }
+        }
+    }
+}
+
+#[test]
 fn rehearsal_actions_stay_in_responsive_groups_and_keep_their_descriptions() {
     let mut trial = Trial::new(Language::English);
     for (command, value, expected) in [

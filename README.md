@@ -80,6 +80,8 @@ takes H0-005 from name and category through a length check, box lookup,
 confirmation, undo and a simulated conflict. The test adapter keeps the
 draft in memory for one session. It opens no port. The form stacks stage
 actions on narrow screens and separates them from the language switch.
+When an entry needs correction, the form returns focus to the field and
+links the explanation to it, even with scripts turned off.
 
 From either wagon follow **Find a box**. Enter `H0-017` or use the printed
 [trial label](docs/i0-labels.md) with a keyboard reader. Press Enter to

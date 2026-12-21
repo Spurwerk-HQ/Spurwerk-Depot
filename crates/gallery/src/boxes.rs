@@ -119,6 +119,11 @@ fn field(
         Entry::Empty => String::new(),
         Entry::Review(number) | Entry::Invalid(number) => escape_html(number),
     };
+    let focus = if matches!((input, entry), (Input::Wagon, Entry::Invalid(_))) {
+        " autofocus"
+    } else {
+        ""
+    };
     let feedback = match entry {
         Entry::Invalid(_) => r#"aria-invalid="true" aria-describedby="hint result""#,
         Entry::Empty | Entry::Review(_) => r#"aria-describedby="hint""#,
@@ -127,7 +132,7 @@ fn field(
         page,
         r#"<label id="box-label" for="box">{}</label>
 <div class="tools">
-<input id="box" {attributes} type="text" value="{value}" {feedback} required spellcheck="false">
+<input id="box" {attributes} type="text" value="{value}" {feedback}{focus} required spellcheck="false">
 <button type="submit"{action}>{submit}</button>
 </div>"#,
         catalogue.text(Message::BOX_FIELD)?,
