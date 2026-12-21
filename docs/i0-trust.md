@@ -255,6 +255,24 @@ keys or network. They leave proof verification, clock and nonce policy,
 protected storage, recovery across windows and D7 approval open under
 [O-94](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/open-points.md).
 
+## Operation visibility
+
+On 21 December 2026 the owner limited operation IDs to the original pairing.
+Run `cargo test --locked -p spwk-depot-inventory-policy --test operation_visibility`
+for the [three synthetic cases](../crates/inventory-policy/tests/operation_visibility.rs).
+
+Start with a change the reader may see. Apply the [operation check](../crates/inventory-policy/src/replay.rs)
+to the item and separately to every authorised movement. Only the original
+instance, inventory, account, installation, grant and generation with current
+rights can see its number. A second reader can see the same movement with
+that property omitted. Never supply a placeholder, a null value or another
+reader's number. An absent ID cannot confirm a pending local operation.
+
+The trial uses a trusted origin for each entry. It checks the projection in
+memory, including reused numbers on independent grants. Verify response
+serialisation and matching of receipts after a lost reply on both clients
+under [T09](plan/04-roadmap.md#9-verification-plan).
+
 ## Lost reply trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test replay` for

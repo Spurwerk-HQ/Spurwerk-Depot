@@ -141,6 +141,12 @@ with the published validators when available. Recheck access before looking up a
 operation or returning a receipt. A matching retry within 24 hours returns the original
 authorised result even when the base revision has advanced. Reject a changed body, target
 or precondition with the same key. Require a strong `If-Match` on edits and stock actions.
+On 21 December 2026 the owner restricted [operation visibility](../i0-trust.md#operation-visibility)
+to the originating pairing in the same inventory and generation. Apply the
+rule to each visible item and movement separately. Other authorised readers
+still receive the change. Never acknowledge a local edit solely because
+another grant used the same number.
+
 After three retries or expiry, reconcile by operation ID. A changed generation always
 requires fresh review. Finish the snapshot before advancing from its fixed watermark.
 Exercise [page progress](../i0-trust.md#page-progress-trial) separately from a lost write receipt.

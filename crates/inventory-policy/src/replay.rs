@@ -7,6 +7,7 @@ use core::fmt;
 use core::time::Duration;
 
 use crate::authority::{Authority, Binding, Generation};
+use crate::field_policy::Disclosure;
 use crate::scope::RecordId;
 
 const REPLAY_WINDOW: Duration = Duration::from_hours(24);
@@ -32,6 +33,18 @@ pub struct OperationKey {
     pub generation: Generation,
     /// Stable identifier for this change.
     pub operation: OperationId,
+}
+
+impl OperationKey {
+    /// Reveals the operation number only to the original pairing in the same generation.
+    /// Apply separately to each authorised record change and movement before rendering.
+    pub fn disclose(self, reader: Authority) -> Disclosure<OperationId> {
+        if reader.permits(self.binding) && reader.generation == self.generation {
+            Disclosure::Visible(self.operation)
+        } else {
+            Disclosure::Withheld
+        }
+    }
 }
 
 /// Intended operation with its original target and precondition.
