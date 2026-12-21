@@ -20,10 +20,13 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
     claims::competing_claims(cluster)?;
     backup(cluster)?;
     super::proofs::before_restart(cluster)?;
+    super::renewals::before_restart(cluster)?;
     cluster.control(ServerAction::Restart)?;
     super::proofs::after_restart(cluster)?;
+    super::renewals::after_restart(cluster)?;
     cluster.control(ServerAction::Restart)?;
     super::proofs::check_survivors(cluster)?;
+    super::renewals::check_survivors(cluster)?;
     profiles::verify_recovery(cluster, Profile::Bundled)?;
     claims::check_replays(cluster)?;
     cluster.expect(

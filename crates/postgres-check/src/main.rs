@@ -5,11 +5,13 @@
 
 mod claims;
 mod cluster;
+mod contention;
 mod driver;
 mod engine;
 mod isolation;
 mod profiles;
 mod proofs;
+mod renewals;
 mod scenarios;
 mod session;
 mod tls;
@@ -67,7 +69,8 @@ impl Check {
                 scenarios::run(cluster)?;
                 Ok("Disposable PostgreSQL checks passed. \
                     Proof contention and restart passed on both profiles. \
-                    Slot reclamation and second restart passed on both profiles.")
+                    Slot reclamation and second restart passed on both profiles. \
+                    Renewal contention and persistent revocation passed on both profiles.")
             }
             Self::Driver(_) => {
                 driver::peer_transactions(cluster)?;

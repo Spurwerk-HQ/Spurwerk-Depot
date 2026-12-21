@@ -349,6 +349,41 @@ PostgreSQL 19 references checked on 21 December 2026 include
 [returning rows from modifying statements](https://www.postgresql.org/docs/19/queries-with.html#QUERIES-WITH-MODIFYING)
 and [psql output control](https://www.postgresql.org/docs/19/app-psql.html).
 
+## Concurrent renewal
+
+T07 runs the [renewal trial](../crates/postgres-check/src/renewals.rs)
+over local sockets in both disposable profiles after the stock snapshot.
+Each pairing number represents one independently authenticated binding
+in a single restore generation. Both requests have already presented
+distinct valid proofs. Only synthetic numbers cross this boundary under
+the [I0 approval](i0-trust.md#data-flows-and-approvals).
+
+Two restricted sessions submit issue 1 for the same pairing. Hold the
+first update open until PostgreSQL identifies it as the blocker of the
+second. At [Read Committed](https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED)
+the waiting [update](https://www.postgresql.org/docs/19/sql-update.html)
+must still match a spent issue after the first commit. Read the updated
+row to distinguish reuse from a first renewal. Both references were
+checked on 21 December 2026.
+
+- Commit the first transaction. Only it can issue replacement 2. The
+  waiter retires that pairing without advancing the issue again.
+- Repeat on another pairing and roll back the first transaction. The
+  waiter must then issue replacement 2 without revoking it.
+- Restart the cluster. Reject both issues of the retired pairing. Refuse
+  an unissued number on the other pairing and allow its current issue
+  to advance. Verify both rows again after the second restart.
+
+This fixture tests serialisation and normal restart. It leaves concurrent
+rights changes, crash recovery, credential storage and the service
+implementation outside the trial.
+
+On 21 December 2026 the current-issue-only control missed reuse after
+the first commit. The [atomic update](../crates/postgres-check/sql/renew.sql)
+passed on both profiles under Docker 29.10.2 on Linux amd64 with PostgreSQL
+19.0. Require `Renewal contention and persistent revocation passed on both profiles.`
+once per engine on each native CI architecture.
+
 ## Concurrent proof reservations
 
 For T07 and O-94, reproduce one [sender binding case](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md#sender-binding-decision-cases)
