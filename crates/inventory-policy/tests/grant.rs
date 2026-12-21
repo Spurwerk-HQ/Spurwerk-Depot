@@ -119,6 +119,63 @@ fn an_unissued_marker_cannot_revoke_or_renew_a_grant() {
 }
 
 #[test]
+fn spent_renewal_still_retires_a_pairing_while_access_is_suspended() {
+    for client in CLIENTS {
+        for suspended in [
+            Authority {
+                member: Decision::Deny,
+                ..ACCESS
+            },
+            Authority {
+                installation: Decision::Deny,
+                ..ACCESS
+            },
+        ] {
+            let (mut grant, first) =
+                DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
+            let latest = rotate(&mut grant, first, client, SECOND);
+            assert_eq!(
+                grant.renew(client, latest, suspended, SECOND, AccessLifetime::MAX),
+                Rotation::Denied
+            );
+            visible(&mut grant, latest, SECOND);
+            let reuse = grant.renew(client, first, suspended, SECOND, AccessLifetime::MAX);
+            denied(&mut grant, latest, ACCESS, SECOND);
+            assert_eq!(reuse, Rotation::Revoked);
+            assert_eq!(
+                grant.renew(client, latest, ACCESS, SECOND, AccessLifetime::MAX),
+                Rotation::Revoked
+            );
+        }
+    }
+}
+
+#[test]
+fn foreign_authority_cannot_retire_a_grant_with_an_old_issue() {
+    for client in CLIENTS {
+        let (mut grant, first) =
+            DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
+        let latest = rotate(&mut grant, first, client, SECOND);
+        for foreign in [
+            Authority {
+                generation: Generation(7),
+                ..ACCESS
+            },
+            Authority {
+                binding: common::other_grant(),
+                ..ACCESS
+            },
+        ] {
+            assert_eq!(
+                grant.renew(client, first, foreign, SECOND, AccessLifetime::MAX),
+                Rotation::Denied
+            );
+            visible(&mut grant, latest, SECOND);
+        }
+    }
+}
+
+#[test]
 fn a_lost_rotation_reply_cannot_be_retried_with_the_spent_issue() {
     for client in CLIENTS {
         let (mut grant, first) =

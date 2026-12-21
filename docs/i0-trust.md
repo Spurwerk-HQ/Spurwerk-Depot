@@ -290,6 +290,20 @@ including one second at issue and 17 seconds at renewal on each client.
 The tests rejected three isolated faults. They allowed neither a read at
 expiry, a renewal extended to the maximum nor a 301-second lifetime.
 
+Corrected 2026-12-21. The serial trial could reject a spent renewal while
+rights were suspended yet allow its replacement to read after reinstatement.
+The regression reached the synthetic lookup. Check the authenticated client,
+issue family, current binding and generation before retiring anything.
+A verified reuse retires the whole matching family even during suspension.
+A refusal of the current issue for missing permission alone issues nothing
+and does not consume that issue. An explicit revocation remains final.
+
+All twelve [grant tests](../crates/inventory-policy/tests/grant.rs) passed
+on Windows x86-64. Both builds covered suspension of member and installation
+rights separately. Returning rights after reuse allowed neither a read nor
+a renewal. Another grant or restore generation could not retire this one.
+Keep [sender verification](#sender-binding-trial) before this decision.
+
 Check [device approval](https://www.rfc-editor.org/rfc/rfc8628.html#section-3),
 [renewal](https://www.rfc-editor.org/rfc/rfc6749.html#section-6),
 [revocation](https://www.rfc-editor.org/rfc/rfc7009.html#section-2) and

@@ -119,17 +119,22 @@ impl DeviceGrant {
         elapsed: Duration,
         lifetime: AccessLifetime,
     ) -> Rotation {
-        if client != self.latest.client || !issue.belongs_to(self.latest) {
+        if client != self.latest.client
+            || !issue.belongs_to(self.latest)
+            || current.binding != issue.binding
+            || current.generation != issue.generation
+        {
             return Rotation::Denied;
+        }
+        // A matched reuse invalidates the pairing even while its rights are suspended.
+        if issue != self.latest {
+            return self.retire();
         }
         let Some(start) = self.active_since(elapsed) else {
             return Rotation::Revoked;
         };
         if elapsed < start || self.activity.check(current, elapsed) != Decision::Allow {
             return Rotation::Denied;
-        }
-        if issue != self.latest {
-            return self.retire();
         }
         let Some(number) = issue.number.checked_add(1) else {
             return self.retire();
