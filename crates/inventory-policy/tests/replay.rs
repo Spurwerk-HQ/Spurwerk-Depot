@@ -281,20 +281,20 @@ fn stock_proof(client: DeviceClient) -> VerifiedProof {
 #[test]
 fn a_retry_needs_new_sender_evidence_for_the_original_stock_operation() {
     const OTHER: SignerId = SignerId(2);
-    const FRESH: ProofId = ProofId(2);
+    const RETRIES: [ProofId; 2] = [ProofId(2), ProofId(3)];
     let elapsed = SAVED.age;
     for client in [DeviceClient::Desktop, DeviceClient::Headless] {
         let proof = stock_proof(client);
         let sender = proof.sender;
-        let fresh = VerifiedProof { id: FRESH, ..proof };
+        let [first, second] = RETRIES.map(|id| VerifiedProof { id, ..proof });
         let foreign = VerifiedProof {
             sender: Sender {
                 signer: OTHER,
                 ..sender
             },
-            ..fresh
+            ..first
         };
-        let mut history = ProofHistory::new(2);
+        let mut history = ProofHistory::new(1 + RETRIES.len());
         let original = history
             .dispatch(sender, Some(proof), Duration::ZERO, || CHANGE)
             .expect("committed movement in the synthetic store");
@@ -311,19 +311,21 @@ fn a_retry_needs_new_sender_evidence_for_the_original_stock_operation() {
                 Err::<Replay, _>(reason)
             );
         }
-        let response = history.dispatch(sender, Some(fresh), elapsed, || {
-            api::replay(ACCESS, CHANGE, |key| {
-                assert_eq!(key, KEY);
-                Some(Committed { original, ..SAVED })
-            })
-        });
-        assert_eq!(response, Ok(Replay::Confirmed(SAVED.receipt)));
-        assert_eq!(
-            history.dispatch(sender, Some(fresh), elapsed, || panic!(
-                "duplicate confirmation"
-            )),
-            Err::<Replay, _>(ProofRefusal::Repeated)
-        );
+        for retry in [first, second] {
+            let response = history.dispatch(sender, Some(retry), elapsed, || {
+                api::replay(ACCESS, CHANGE, |key| {
+                    assert_eq!(key, KEY);
+                    Some(Committed { original, ..SAVED })
+                })
+            });
+            assert_eq!(response, Ok(Replay::Confirmed(SAVED.receipt)));
+            assert_eq!(
+                history.dispatch(sender, Some(retry), elapsed, || panic!(
+                    "duplicate confirmation"
+                )),
+                Err::<Replay, _>(ProofRefusal::Repeated)
+            );
+        }
     }
 }
 

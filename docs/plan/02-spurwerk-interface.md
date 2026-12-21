@@ -147,6 +147,9 @@ rule to each visible item and movement separately. Other authorised readers
 still receive the change. Never acknowledge a local edit solely because
 another grant used the same number.
 
+For the [isolated proof challenge trial](../i0-trust.md#proof-challenge-limits),
+allow at most two automatic retries per original request. Stop visibly on
+another challenge. Each retry of a saved change counts towards its delivery limit.
 After three retries or expiry, reconcile by operation ID. A changed generation always
 requires fresh review. Finish the snapshot before advancing from its fixed watermark.
 Exercise [page progress](../i0-trust.md#page-progress-trial) separately from a lost write receipt.

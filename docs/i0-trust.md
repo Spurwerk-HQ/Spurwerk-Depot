@@ -331,6 +331,22 @@ keys or network. They leave proof verification, clock and nonce policy,
 protected storage, recovery across clock changes and D7 approval open under
 [O-94](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/open-points.md).
 
+### Proof challenge limits
+
+On 21 December 2026 the owner limited the isolated client trial to two
+automatic retries per original request. The [Spurwerk example](https://github.com/Spurwerk-HQ/Spurwerk/blob/3d42948b7f09f6b8d085d99b33869c944961176cb7a4bb0fbe439cada8a50294/docs/spec/depot/0.1.0-draft.2/challenge-trial.md)
+passed five tests on Windows x86-64 for desktop and headless. Both stop on
+the third challenge. A token request cannot reset a pending inventory
+request. Separate the two nonce values and renew the proof even if the
+server repeats its value. Eight temporary faults failed the tests.
+
+Each retry of a saved change also spends one of its three delivery retries.
+The original deadline still applies. With only one retry left, the second
+challenge requires reconciliation. Never retry a spent renewal after a
+lost reply. The client owns these counters. Depot checks each proof and
+[the original operation](#retrying-a-stock-operation-with-fresh-evidence)
+independently. The trial adds no proof fields to D7.
+
 ## Operation visibility
 
 On 21 December 2026 the owner limited operation IDs to the original pairing.
@@ -388,8 +404,8 @@ signing, installation key, network message or persistent write.
 
 - Keep the original operation, target, base and bytes after losing a reply.
   An absent, substituted or previously used proof cannot reach the operation.
-  A new proof from the same sender returns the original receipt. Repeating
-  that proof stops before another lookup.
+  Two successive retries with distinct fresh proofs from the same sender
+  return the original receipt. Reuse of either proof stops before lookup.
 - With fresh evidence, withdrawal denies access and a restore requires
   reconciliation. Neither reads the outcome. Changing the quantity under
   the same operation key reaches the receipt check and fails as key reuse.
