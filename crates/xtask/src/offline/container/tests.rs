@@ -33,6 +33,7 @@ fn rejects_missing_or_shared_namespace_evidence() {
             "host",
             "unexpected",
             "shared",
+            "shareable",
             "private|private",
             "container:other",
             "ns:/example",
@@ -47,14 +48,19 @@ fn rejects_missing_or_shared_namespace_evidence() {
 }
 
 #[test]
-fn requires_private_cgroup_and_process_namespaces_without_exporting_paths() {
+fn requires_isolated_namespaces_without_exporting_paths() {
     for (engine, _) in ENGINES {
         let template = super::projection(engine);
-        let (cgroup, process) = match engine {
+        let (cgroup, private_mode) = match engine {
             Engine::Docker => ("CgroupnsMode", ""),
             Engine::Podman => ("CgroupMode", "private"),
         };
-        for (field, mode) in [(cgroup, "private"), ("PidMode", process)] {
+        for (field, mode) in [
+            (cgroup, "private"),
+            ("PidMode", private_mode),
+            ("IpcMode", "none"),
+            ("UTSMode", private_mode),
+        ] {
             let condition = format!(r#"eq .HostConfig.{field} "{mode}""#);
             assert!(
                 template.contains(&condition),

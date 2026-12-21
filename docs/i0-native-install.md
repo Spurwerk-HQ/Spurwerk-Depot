@@ -234,7 +234,7 @@ equal memory and memory-plus-swap limits, and the CPU limit in
 | Supervised JPEG XL and OxideAV | 1 | 256 MiB |
 | Supervised HEIF cases | 1 | 512 MiB |
 
-Only the worker limit trial may have a tmpfs. Require `/scratch` with
+Only the worker limit trial may request a scratch tmpfs. Require `/scratch` with
 `rw,nosuid,nodev,noexec,size=1m,mode=1777`. Podman
 [prepares the mounts](https://github.com/podman-container-tools/podman/blob/v4.9.3/pkg/specgen/generate/oci_linux.go#L307-L312)
 with the additional [defaults](https://github.com/podman-container-tools/podman/blob/v4.9.3/pkg/util/mountOpts.go#L175-L199)
@@ -267,6 +267,29 @@ These checks cover the stopped configuration. Continue to measure resource
 enforcement and the [worker's running identity](i0-worker-identity.md).
 The earlier installation results below predate the namespace checks.
 Repeat the native installation and preview jobs on both architectures.
+
+### IPC and hostname checks
+
+Corrected 2026-12-21. The cgroup and PID checks alone accepted reports
+without evidence of inter-process communication (IPC) or hostname (UTS)
+isolation. Request `--ipc=none` for both installation roles and every
+supervised preview. This selects private IPC without mounting `/dev/shm`
+on [Docker](https://docs.docker.com/reference/cli/docker/container/run/#ipc-settings---ipc)
+and [Podman](https://docs.podman.io/en/v4.9.3/markdown/podman-run.1.html).
+Require `HostConfig.IpcMode` to equal `none`. Check the private UTS mode in
+the same template before emitting the single namespace result. Keep the
+hostname and domain out of the report.
+
+| Engine checked on 21 December 2026 | Required `HostConfig.UTSMode` |
+|---|---|
+| Docker [28.0.4](https://github.com/moby/moby/blob/v28.0.4/api/types/container/hostconfig.go#L210-L226) and [29.10.2](https://github.com/moby/moby/blob/docker-v29.10.2/api/types/container/hostconfig.go#L209-L225) | Empty string |
+| Rootless [Podman 4.9.3](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect_linux.go#L187-L285) | [`private`](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container.go#L1412-L1458) |
+
+In a stopped Linux amd64 trial on Docker 29.10.2, the template reported
+private namespaces with and without the approved scratch mount. Omitting
+`--ipc=none` yielded `IpcMode=private` and failed the namespace check. An
+additional `--mount=type=tmpfs` alongside `--tmpfs` still failed the mount
+check. No container started during these local comparisons.
 
 ## Installation results
 
@@ -303,7 +326,7 @@ timed out on that revision. These results cover the container jobs only.
 ### Namespace results
 
 On 21 December 2026 the signed installation and preview workflows at
-`550860d` passed the [namespace checks](#namespace-checks) on both hosts.
+`550860d` passed the [cgroup and PID checks](#namespace-checks) on both hosts.
 Docker 28.0.4 and rootless Podman 4.9.3 each inspected the stopped gallery
 and worker before the installation trial started them. The separate
 supervised preview jobs exercised Docker only.

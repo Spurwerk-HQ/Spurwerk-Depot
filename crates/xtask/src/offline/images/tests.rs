@@ -297,6 +297,7 @@ fn keeps_both_roles_isolated_and_runs_by_id_without_an_entrypoint_override() {
                 "--security-opt=no-new-privileges",
                 "--user=65532:65532",
                 "--cgroupns=private",
+                "--ipc=none",
                 "--cpus=0.1",
                 "--memory=64m",
                 "--memory-swap=64m",

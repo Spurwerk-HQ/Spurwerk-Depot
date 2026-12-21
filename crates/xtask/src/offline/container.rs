@@ -64,6 +64,7 @@ impl Profile {
                 "--cap-drop=ALL",
                 "--security-opt=no-new-privileges",
                 "--cgroupns=private",
+                "--ipc=none",
             ])
             .arg(format!("--pids-limit={PROCESS_LIMIT}"))
             .arg(format!("--cpus={cpu}"))
@@ -104,14 +105,16 @@ fn projection(engine: Engine) -> String {
     let confinement = match engine {
         Engine::Docker => concat!(
             "{{.HostConfig.NanoCPUs}}|",
-            r#"{{if and (eq .HostConfig.CgroupnsMode "private") (eq .HostConfig.PidMode "")}}"#,
+            r#"{{if and (eq .HostConfig.CgroupnsMode "private") (eq .HostConfig.PidMode "") "#,
+            r#"(eq .HostConfig.IpcMode "none") (eq .HostConfig.UTSMode "")}}"#,
             "private{{else}}unexpected{{end}}|",
             "{{range .HostConfig.CapDrop}}{{.}},{{end}}|",
             "{{if .HostConfig.DeviceRequests}}extra{{else}}none{{end}}|",
         ),
         Engine::Podman => concat!(
             "{{.HostConfig.NanoCpus}}|",
-            r#"{{if and (eq .HostConfig.CgroupMode "private") (eq .HostConfig.PidMode "private")}}"#,
+            r#"{{if and (eq .HostConfig.CgroupMode "private") (eq .HostConfig.PidMode "private") "#,
+            r#"(eq .HostConfig.IpcMode "none") (eq .HostConfig.UTSMode "private")}}"#,
             "private{{else}}unexpected{{end}}|",
             "{{if or .BoundingCaps .EffectiveCaps}}extra{{else}}none{{end}}|",
         ),
@@ -160,7 +163,7 @@ fn verify(engine: Engine, id: &str, image: &str, profile: Profile, report: &str)
         }
     }
     if fields.next() != Some("private") {
-        return Err("expected private cgroup and PID namespaces".into());
+        return Err("unexpected cgroup, PID, IPC or UTS namespace mode".into());
     }
     if engine == Engine::Docker && fields.next() != Some("ALL,") {
         return Err("expected all container capabilities to be dropped".into());

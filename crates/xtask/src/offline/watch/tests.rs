@@ -114,6 +114,7 @@ fn all_workers_keep_their_approved_resource_and_isolation_flags() {
                 "--security-opt=no-new-privileges",
                 "--user=65532:65532",
                 "--cgroupns=private",
+                "--ipc=none",
                 "--pids-limit=16",
                 &format!("--cpus={cpu}"),
                 &format!("--memory={memory}"),
