@@ -101,6 +101,32 @@ This checks the decision after validation. The server still needs atomic
 commit, concurrency, grant revalidation, bounded retries and durable recovery
 tests against the published contract. See the [joint acceptance cases](plan/02-spurwerk-interface.md#53-joint-acceptance-with-spurwerk).
 
+## Page progress trial
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test checkpoint`
+for the [five offline cases](../crates/inventory-policy/tests/checkpoint.rs).
+On 21 December 2026 the trial used the [draft.2 recovery rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/README.md)
+and synthetic markers. A [checkpoint](../crates/inventory-policy/src/checkpoint.rs)
+identifies the next read after the last durable page. A late reply cannot
+advance another grant, generation, filter, snapshot or page.
+
+- Start changes only after the final snapshot page. Keep the original
+  watermark fixed throughout the snapshot. Follow a change continuation
+  before using the final change watermark. Reject a continuation pointing
+  straight back to the same page. An empty refresh can keep its watermark.
+- Simulate interruption at each page boundary. An unsaved item keeps the
+  previous checkpoint. A page may advance once all its changes are saved
+  or any outstanding conflicts have been recorded durably.
+- Recheck [current rights](../crates/inventory-policy/src/authority.rs)
+  before accepting a result. Stop on revocation. After expiry start a fresh
+  authorised snapshot. After restore require fresh pairing and reconciliation.
+
+The trial compares typed values in memory. It trusts the caller to identify
+the dispatched request and supply current rights and whole-page durability.
+It performs no parsing, storage, network traffic or client integration.
+Verify atomic progress, actual process restarts, bounded page traversal and
+suppression of echoed edits with both products at [T09](plan/04-roadmap.md#9-verification-plan).
+
 ## Inventory role trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy` for the

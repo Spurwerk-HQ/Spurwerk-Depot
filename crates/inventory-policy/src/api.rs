@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Synthetic inventory rights and retry decisions.
+//! Synthetic inventory rights, page progress and retry decisions.
 
+pub use crate::authority::{Authority, Binding, Generation, GrantId, InstallationId, InstanceId};
+pub use crate::checkpoint::{
+    Checkpoint, Cursor, Durability, FilterId, Page, Position, Progress, SnapshotId,
+};
 pub use crate::inventory::Inventory;
 pub use crate::replay::{
-    Authority, Binding, Committed, Generation, GrantId, InstallationId, InstanceId, Mutation,
-    OperationId, OperationKey, ReceiptId, RecordId, Replay, Revision, Write, replay,
+    Committed, Mutation, OperationId, OperationKey, ReceiptId, RecordId, Replay, Revision, Write,
+    replay,
 };
 pub use crate::scope::{AccountId, Action, ArticleId, Decision, InventoryId, Member, Role, SlotId};

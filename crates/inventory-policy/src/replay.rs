@@ -6,25 +6,9 @@
 use core::fmt;
 use core::time::Duration;
 
-use crate::scope::{AccountId, Decision, InventoryId};
+use crate::authority::{Authority, Binding, Generation};
 
 const REPLAY_WINDOW: Duration = Duration::from_hours(24);
-
-/// Depot instance in the synthetic trial.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct InstanceId(pub u32);
-
-/// Client installation in the synthetic trial.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct InstallationId(pub u32);
-
-/// Revocable permission set in the synthetic trial.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct GrantId(pub u32);
-
-/// Inventory restore generation in the synthetic trial.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Generation(pub u32);
 
 /// Identity of a saved operation in the synthetic trial.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -41,34 +25,6 @@ pub struct Revision(pub u32);
 /// Reference to the confirmed outcome in the synthetic trial.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ReceiptId(pub u32);
-
-/// Scope of one independently revocable pairing.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Binding {
-    /// Confirmed service.
-    pub instance: InstanceId,
-    /// Selected inventory.
-    pub inventory: InventoryId,
-    /// User who authorised this pairing.
-    pub account: AccountId,
-    /// Installation holding the grant.
-    pub installation: InstallationId,
-    /// Grant issued to this installation.
-    pub grant: GrantId,
-}
-
-/// Current evidence for the exact operation and access to its result.
-#[derive(Clone, Copy, Debug)]
-pub struct Authority {
-    /// Authenticated caller and destination.
-    pub binding: Binding,
-    /// Current inventory generation.
-    pub generation: Generation,
-    /// Effective user rights, including field restrictions.
-    pub member: Decision,
-    /// Independent installation permission.
-    pub installation: Decision,
-}
 
 /// Identity retained across attempts.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -147,10 +103,7 @@ pub fn replay<'a>(
     request: Mutation<'_>,
     lookup: impl FnOnce(OperationKey) -> Option<Committed<'a>>,
 ) -> Replay {
-    if authority.member != Decision::Allow
-        || authority.installation != Decision::Allow
-        || authority.binding != request.key.binding
-    {
+    if !authority.permits(request.key.binding) {
         return Replay::Denied;
     }
     if authority.generation != request.key.generation {

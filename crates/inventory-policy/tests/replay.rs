@@ -5,27 +5,18 @@
 
 #![cfg(test)]
 
+mod common;
+
 use core::time::Duration;
 
+use common::{ACCESS, LINK};
+
 use spwk_depot_inventory_policy::api::{
-    self, AccountId, Authority, Binding, Committed, Decision, Generation, GrantId, InstallationId,
+    self, AccountId, Authority, Binding, Committed, Decision, Generation, InstallationId,
     InstanceId, InventoryId, Mutation, OperationId, OperationKey, ReceiptId, RecordId, Replay,
     Revision, Write,
 };
 
-const LINK: Binding = Binding {
-    instance: InstanceId(1),
-    inventory: InventoryId(2),
-    account: AccountId(3),
-    installation: InstallationId(4),
-    grant: GrantId(5),
-};
-const ACCESS: Authority = Authority {
-    binding: LINK,
-    generation: Generation(6),
-    member: Decision::Allow,
-    installation: Decision::Allow,
-};
 const KEY: OperationKey = OperationKey {
     binding: LINK,
     generation: ACCESS.generation,
@@ -95,10 +86,7 @@ fn refusal_or_restore_precedes_lookup() {
             installation: InstallationId(5),
             ..LINK
         },
-        Binding {
-            grant: GrantId(6),
-            ..LINK
-        },
+        common::other_grant(),
     ] {
         let authority = Authority { binding, ..ACCESS };
         assert_eq!(api::replay(authority, CHANGE, no_read), Replay::Denied);
