@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 security register
 
-> **Doc type:** Living reference — initial review, verification pending. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — initial review, verification pending. Last reviewed: 2026-12-21.
 
 [Decisions](adr/README.md) · [Security and deployment](plan/03-security-and-deployment.md) · [Exchange](plan/02-spurwerk-interface.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -76,6 +76,30 @@ and custom rights separately. Use the complete [direction matrix](plan/02-spurwe
 Even an owner cannot write financial, warranty or related evidence fields through Spurwerk.
 A maintenance edit cannot change a cost. Revoke one grant during a pending send and check
 that its reads, writes and subscription stop while the second user continues.
+
+## Lost reply trial
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test replay` for
+[the T09 cases](../crates/inventory-policy/tests/replay.rs). A retry here
+means that an earlier submission may have committed. The
+[decision](../crates/inventory-policy/src/replay.rs) can refer to an existing
+outcome. It cannot grant a new write. The caller supplies synthetic, current
+decisions on the exact action and access to its result, and an elapsed age
+from a trusted clock. No wall clock, token, storage or network is consulted.
+
+- Deny a mismatch of instance, inventory, account, installation or grant.
+  Either permission may stop the request. None of these cases reads the
+  outcome store. A changed generation requires reconciliation before lookup.
+- Verify the full returned key. Keep the saved target, write kind, original
+  revision and payload identical. Compare every single-byte substitution
+  in the sample. Debug output omits the body.
+- Return the committed reference for a match inside the 24-hour window.
+  The boundary itself and a missing outcome both require reconciliation.
+  Keep durable identity after expiry. Never substitute a new operation ID.
+
+This checks the decision after validation. The server still needs atomic
+commit, concurrency, grant revalidation, bounded retries and durable recovery
+tests against the published contract. See the [joint acceptance cases](plan/02-spurwerk-interface.md#53-joint-acceptance-with-spurwerk).
 
 ## Inventory role trial
 

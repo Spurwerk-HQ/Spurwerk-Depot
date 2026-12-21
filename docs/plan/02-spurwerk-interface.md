@@ -1,6 +1,6 @@
 # Spurwerk Depot | Bidirectional inventory exchange
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-20.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-21.
 
 [Planning index](../README.md) · [Security and deployment](03-security-and-deployment.md) · [Acceptance tests](04-roadmap.md)
 
@@ -157,6 +157,44 @@ retention rules. Check actual content and server-side classification, including 
 At M2 measure the proposed 1 MiB JSON limit, depth 16, 100 records per page, 120-character
 search, 15-second deadline, one JSON request and one transfer per inventory, and 100
 pending operations. Keep local work usable when the queue is full.
+
+#### Review of Spurwerk changes on 21 December 2026
+
+Compared Depot with [Spurwerk main at 9fc47be](https://github.com/Spurwerk-HQ/Spurwerk/tree/9fc47bee3720c155db6987dcd8e00a61fc0ecef56808e03da9b46c2c27415b1c/docs)
+and the decisions of 17–21 December. The [O-87 decision](https://github.com/Spurwerk-HQ/Spurwerk/issues/168)
+covers the design and D7. [ADR-0029](https://github.com/Spurwerk-HQ/Spurwerk/blob/9fc47bee3720c155db6987dcd8e00a61fc0ecef56808e03da9b46c2c27415b1c/docs/adr/0029-spurwerk-depot-inventory-interface.md)
+and [ADR-0041](https://github.com/Spurwerk-HQ/Spurwerk/blob/9fc47bee3720c155db6987dcd8e00a61fc0ecef56808e03da9b46c2c27415b1c/docs/adr/0041-photos-and-documents-of-the-collection.md)
+are still proposals. Apply the following to the joint checks.
+
+- **Installation (T08).** [ADR-0014](https://github.com/Spurwerk-HQ/Spurwerk/blob/9fc47bee3720c155db6987dcd8e00a61fc0ecef56808e03da9b46c2c27415b1c/docs/adr/0014-native-programs-and-server-packages.md)
+  puts `spurwerk-headless` in desktop packages except AppImage. Exercise an installed
+  console, including the Linux package without recommended desktop dependencies.
+  Test refusal of a second process owning the same data root. For simultaneous
+  saves use distinct roots and grants against the same synthetic inventory.
+  The later server web interface and the camera sources of ADR-0044 add no Depot
+  permissions or endpoints.
+- **Pairing (T07, T10).** Compare the SHA-256 fingerprint shown by Depot for the
+  direct adapter endpoint with that presented to each client. Test a mismatch
+  and a replacement certificate without silently replacing the pin. The browser
+  proxy's certificate cannot stand in for the endpoint. Apply the [transport
+  requirements](03-security-and-deployment.md#62-post-quantum-migration-and-compatibility).
+  Both prompts show the short-lived user code and verification address.
+  Keep the polling credential out of the prompt and logs
+  ([RFC 8628 §3.3](https://www.rfc-editor.org/rfc/rfc8628.html#section-3.3)).
+- **Recovery (T09).** In addition to [saving and recovery](#saving-and-recovery),
+  test each original binding independently. Refuse an operation lookup after
+  revocation. Check identity and original bytes before returning an authorised
+  outcome. A changed grant cannot take over a queue. The [local retry trial](../i0-trust.md#lost-reply-trial)
+  covers this decision without a transport.
+- **Files (T06, T08).** The [exchange limits](#checks-against-the-approved-design)
+  leave Depot's own nine formats, 256 MiB photo and 100 MiB document defaults
+  intact. Check a locally accepted JPEG XL and a 21 MiB JPEG. Neither qualifies
+  for exchange. Keep originals unchanged when Spurwerk strips metadata in its own
+  copy. Treat an uninspectable office document as unsupported for exchange.
+- **Evidence (SYNC-01).** [Spurwerk #178](https://github.com/Spurwerk-HQ/Spurwerk/pull/178)
+  checks the OpenAPI description. [Draft PR #193](https://github.com/Spurwerk-HQ/Spurwerk/pull/193)
+  adds record and retry exercises and proposes how to report exact version pairs.
+  These provide review evidence only. No draft schema is imported into Depot.
 
 ### 5.3 Joint acceptance with Spurwerk
 

@@ -111,7 +111,8 @@ can keep its usual return slot while it is away.
 Depot works independently of [Spurwerk](https://github.com/Spurwerk-HQ/Spurwerk).
 **Before Spurwerk 1.0**, desktop and headless Spurwerk must both be able to search, link,
 create and edit records with Depot. Use of the connection is optional. Depot never controls
-the railway.
+the railway. The [offline retry trial](docs/i0-trust.md#lost-reply-trial) checks
+whether a lost reply may be recovered without duplicating a write.
 
 ## Plan
 
