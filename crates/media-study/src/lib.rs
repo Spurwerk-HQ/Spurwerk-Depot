@@ -12,3 +12,4 @@ mod report;
 mod resources;
 mod study;
 mod study_error;
+mod upload;

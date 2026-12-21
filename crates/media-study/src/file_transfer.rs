@@ -6,7 +6,7 @@
 use crate::attempt::Bytes;
 use crate::delivery::Reference;
 
-const MEBIBYTE: u64 = 1024 * 1024;
+pub(crate) const MEBIBYTE: u64 = 1024 * 1024;
 const PHOTO_LIMIT: Bytes = Bytes(20 * MEBIBYTE);
 const DOCUMENT_LIMIT: Bytes = Bytes(50 * MEBIBYTE);
 
@@ -22,6 +22,16 @@ pub enum FileCategory {
     Receipt,
     /// Evidence of warranty cover.
     WarrantyFile,
+}
+
+impl FileCategory {
+    pub(crate) fn accepts_length(self, size: Bytes) -> bool {
+        let maximum = match self {
+            Self::Photo => PHOTO_LIMIT,
+            Self::Document | Self::Receipt | Self::WarrantyFile => DOCUMENT_LIMIT,
+        };
+        size != Bytes(0) && size <= maximum
+    }
 }
 
 /// Result of inspecting a document for active content.
@@ -65,22 +75,21 @@ pub enum FileFormat {
 }
 
 impl FileFormat {
-    fn limit_for(self, category: FileCategory) -> Option<Bytes> {
+    fn supports(self, category: FileCategory) -> bool {
         match self {
-            Self::Jpeg | Self::Png | Self::WebP | Self::Heic => {
-                (category == FileCategory::Photo).then_some(PHOTO_LIMIT)
-            }
+            Self::Jpeg | Self::Png | Self::WebP | Self::Heic => category == FileCategory::Photo,
             Self::Pdf(check)
             | Self::Docx(check)
             | Self::Xlsx(check)
             | Self::Odt(check)
-            | Self::Ods(check) => (check == DocumentCheck::Clear
-                && matches!(
-                    category,
-                    FileCategory::Document | FileCategory::Receipt | FileCategory::WarrantyFile
-                ))
-            .then_some(DOCUMENT_LIMIT),
-            Self::Other => None,
+            | Self::Ods(check) => {
+                check == DocumentCheck::Clear
+                    && matches!(
+                        category,
+                        FileCategory::Document | FileCategory::Receipt | FileCategory::WarrantyFile
+                    )
+            }
+            Self::Other => false,
         }
     }
 }
@@ -143,24 +152,28 @@ pub enum TransferDecision {
 }
 
 impl FileGrants<'_> {
-    /// Checks one request against the current rights and independent classification.
-    pub fn check(&self, request: FileTransfer, file: &ClassifiedFile) -> TransferDecision {
+    pub(crate) fn allows(&self, request: FileTransfer) -> bool {
         let read_only = matches!(
-            file.category,
+            request.category,
             FileCategory::Receipt | FileCategory::WarrantyFile
         );
+        !(read_only && request.direction == Direction::Upload)
+            && self.member.contains(&request)
+            && self.pairing.contains(&request)
+    }
+
+    /// Checks one request against the current rights and independent classification.
+    pub fn check(&self, request: FileTransfer, file: &ClassifiedFile) -> TransferDecision {
         if request.reference != file.reference
             || request.category != file.category
-            || (read_only && request.direction == Direction::Upload)
-            || !self.member.contains(&request)
-            || !self.pairing.contains(&request)
+            || !self.allows(request)
         {
             return TransferDecision::Deny;
         }
-        let Some(limit) = file.format.limit_for(file.category) else {
+        if !file.format.supports(file.category) {
             return TransferDecision::Unsupported;
-        };
-        if file.size == Bytes(0) || file.size > limit {
+        }
+        if !file.category.accepts_length(file.size) {
             return TransferDecision::InvalidSize;
         }
         TransferDecision::Allow

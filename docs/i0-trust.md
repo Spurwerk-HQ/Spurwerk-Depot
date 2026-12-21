@@ -519,6 +519,50 @@ It accepts the exact upper bounds. It assumes trusted inspection results. It doe
 inspect bytes, remove metadata, fetch files or grant access to stored originals.
 Test those boundaries again on both builds with the published validators at M6.
 
+## Resuming a paired upload
+
+The [eight offline cases](../crates/media-study/tests/upload.rs) exercise
+one empty creation followed by append, offset and cancellation requests
+under [SYNC-01](plan/02-spurwerk-interface.md#checks-against-the-approved-design).
+Run `cargo test --locked --offline -p spwk-depot-media-study --test upload`.
+The engine accepts already decoded inputs. The caller binds the resource
+to one instance, generation, member and pairing, supplies current rights
+and measures elapsed time from creation. Check that binding and both
+grants before revealing even an offset. Only a granted photo or general
+document upload can start.
+
+On 21 December 2026 the Windows x86-64 trial resumed a synthetic 50 MiB
+document after 10 MiB. Both neighbouring offsets failed without changing
+the prefix. The remaining 40 pieces of 1 MiB completed the file once.
+Each block contains its zero-based index repeated for the whole block.
+The inspector compared every byte. A separate PowerShell calculation using
+`SHA256.HashData` gave the whole fixture digest
+`2eb4ce444bc900d72f0fd674de5a8880709a9b4089fad5dc41911276964bad40`.
+A temporary copy of the test saved the returned buffer to the task directory.
+`Get-FileHash -Algorithm SHA256` matched the source digest on all 52,428,800 bytes.
+
+| Event | Observed outcome |
+|---|---|
+| Interruption | Keep only the contiguous prefix. Require explicit completion even when all bytes arrived. |
+| Oversized piece within the declared remainder | Reject without advancing. |
+| Overrun, early completion or cancellation | Discard the partial bytes and reject reuse. |
+| Access loss or another owner | Withhold progress and prevent completion or cancellation. |
+| Age reaches 24 hours | Expire unfinished data even after recent progress. |
+| Wrong digest, unsafe document or substituted format | Return no file and close the resource. |
+
+The tests use synthetic inspection results for type and digest. Only
+the final inspector sees the assembled buffer. The trial hands verified
+bytes to its caller once. It has no HTTP listener, persistent storage,
+production digest provider or real document parser. Test those separately
+along with creation retries, lost final responses, download ranges and
+cleanup after a restart.
+
+Checked the contract's pinned
+[resumable upload draft 16, §§4.2–4.3 and 6–9](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-resumable-upload-16)
+and [RFC 9530 §3](https://www.rfc-editor.org/rfc/rfc9530.html#section-3)
+on 21 December 2026. A change to the pinned draft requires a new
+shared contract version.
+
 ## Identity trial
 
 Run `cargo test --locked -p spwk-depot-identity-policy` for the
