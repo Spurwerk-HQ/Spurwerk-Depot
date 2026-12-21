@@ -1,6 +1,6 @@
 # I0 HEIC and AVIF preview trial
 
-> **Doc type:** Living reference — isolated synthetic evidence. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — isolated synthetic evidence. Last reviewed: 2026-12-22.
 
 [MED-02 and MED-03](plan/01-product-and-inventory.md#34-media-documents-and-extensibility)
 require bounded processing and previews subject to [ADR-0005](adr/0005-heic-without-a-decoder.md). In this part of [T06](plan/04-roadmap.md), an
@@ -107,12 +107,13 @@ for both large grids on arm64.
 ## Combined CI trial
 
 On 17 December 2026 the owner approved native amd64 and arm64 CI for the
-isolated preview experiments. Use the [separate workspace](../crates/preview-probe/heif/README.md)
-and [lock](../crates/preview-probe/heif/Cargo.lock) with SHA-256
+isolated preview experiments. The 1.7.0 baseline used lock SHA-256
 `ab1baa521df5c83e462a319c18cf1a3d957376c76ec53ffa532eddb1f2555cf2`.
+Run the [separate workspace](../crates/preview-probe/heif/README.md)
+with the [current lock](#heifer-190-review) for the same five inputs.
 The two Linux musl targets enable `heic`, `avif` and `avif-encoder` on
 `heifer` with defaults off. The last feature also enables `encoder`.
-Both targets use only the six versions above. The Windows host uses none.
+Both targets select the same six packages. The Windows host uses none.
 
 Corrected 2026-12-17. The source comparison covered 143 files in total.
 Rechecking the six archives against the [registry index](https://index.crates.io/he/if/heifer)
@@ -135,7 +136,7 @@ The unused Unicode allowance warning remained visible.
    before generation and after sampling the counters. The test binary
    contains both encoders. Keep it out of deployment images.
 3. Require the exact encoded size, one primary image, the expected coding
-   and the same preview checks as the separate trial. The HEIC job must
+   and [every expected RGBA8 sample](#heifer-190-review). The HEIC job must
    also reject the AVIF profile without decoding a second surface. The
    250.02 MP input must fail with the explicit canvas size error.
 4. Apply the [independent host deadline](i0-ci.md#host-deadline-check)
@@ -151,6 +152,48 @@ The unused Unicode allowance warning remained visible.
 | `--grid-200` | grid-200 | 1 | 0 |
 | `--grid-250` | grid-250 | 1 | 0 |
 | `--over-limit` | over-limit | 0 | 1 |
+
+### Heifer 1.9.0 review
+
+On 22 December 2026 the [daily check](i0-updates.md#heif-refresh-on-22-december-2026)
+flagged all six packages. [1.8.0](https://github.com/HarpeLm/Heifer/releases/tag/v1.8.0)
+changed HEVC encoding and grid downsampling and fixed AV1 edge cases.
+[1.9.0](https://github.com/HarpeLm/Heifer/releases/tag/v1.9.0) changed AV1
+reference handling, AVIF encoding and colour conversion. The
+[isolated lock](../crates/preview-probe/heif/Cargo.lock) records the six
+archive checksums. Its SHA-256 is
+`e530232d53ffa539a2ac3479ae23c0b99aac1760e3120e37e05f7d8810739102`.
+
+All six archive digests matched the latest stable non-yanked registry entries.
+The source IDs and the Git blobs of 128 Rust files, six original manifests
+and twelve licence files matched [9aa849f](https://github.com/HarpeLm/Heifer/tree/9aa849fde3738f40d0de695ac694e880d5116331).
+All six declare MIT OR Apache-2.0 and Rust 1.88. The selected libraries
+contained no build scripts, native links, assembly, unsafe blocks or network
+clients. The four active features remain `heic`, `avif`, `encoder` and
+`avif-encoder`. Cargo-deny 0.22.3 passed the full lock and both musl graphs
+with [RustSec 068bac9](https://github.com/RustSec/advisory-db/commit/068bac9e95e91bee1954a626d600301380d8cbe2).
+The shared Unicode allowance remains unused. The product decoder and
+redistribution review remain separate.
+
+The new HEVC encoder changed four fixture lengths. The 1.7.0 checksums
+above describe that earlier generator only. In the combined trial check
+the encoded length and profile, then [verify every pixel](../crates/preview-probe/heif/src/cases.rs)
+of all four previews, including alpha. Keep the tolerance of twelve levels
+per channel. With 40 columns of 512 pixels, the dark area ends at source
+column 10,240 exclusive. At width 1,024, column 524 averages five dark
+and fourteen light samples to grey 163. Test both sides of this transition
+and reject interior colour and alpha errors even when the corners match.
+
+Local Docker 29.10.2 on Linux amd64 used a fresh isolated worker for
+each file. These measurements include generation and verification.
+
+| Input | File bytes | Preview pixels checked | Elapsed µs | Peak bytes |
+|---|---:|---:|---:|---:|
+| HEIC | 389 | 2,048 | 14,038 | 8,634,368 |
+| AVIF with alpha | 534 | 2,048 | 14,829 | 8,630,272 |
+| 200 MP grid | 103,590 | 524,288 | 26,088,820 | 16,764,928 |
+| 250 MP grid | 129,390 | 655,360 | 32,034,126 | 19,628,032 |
+| 250.02 MP grid | 129,390 | Refused | 501,677 | 10,452,992 |
 
 ### Single-input measurements
 

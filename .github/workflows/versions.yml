@@ -169,7 +169,7 @@ jobs:
 
           function Test-PreviewRegistry {
             $heifLock = 'crates/preview-probe/heif/Cargo.lock'
-            $heifDigest = 'AB1BAA521DF5C83E462A319C18CF1A3D957376C76EC53FFA532EDDB1F2555CF2'
+            $heifDigest = 'E530232D53FFA539A2AC3479AE23C0B99AAC1760E3120E37E05F7D8810739102'
             Test-LockedPackages $heifLock 'spwk-depot-heif-check' $heifDigest @{}
 
             $jxlLock = 'crates/preview-probe/jxl/Cargo.lock'

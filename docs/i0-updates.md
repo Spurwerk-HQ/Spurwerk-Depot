@@ -1,6 +1,6 @@
 # I0 daily version review
 
-> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-22.
 
 [BUILD-01 and BUILD-04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [CI](i0-ci.md) · [Dependency review](i0.md#dependency-review)
@@ -137,7 +137,7 @@ version of `syn` and `miniz_oxide`. All checksums matched and no pin was yanked.
 
 | Preview trial | Registry entries | Scoped BUILD-01 exceptions | Reviewed lock SHA-256 |
 |---|---:|---|---|
-| [HEIC and AVIF](i0-heif.md#combined-ci-trial) | 6 | None | [`ab1baa521df5c83e462a319c18cf1a3d957376c76ec53ffa532eddb1f2555cf2`](../crates/preview-probe/heif/Cargo.lock) |
+| [HEIC and AVIF](i0-heif.md#combined-ci-trial) | 6 | None | [`ab1baa521df5c83e462a319c18cf1a3d957376c76ec53ffa532eddb1f2555cf2`](i0-heif.md#combined-ci-trial) |
 | [JPEG XL](i0-jxl-preview.md#scope-and-exceptions) | 16 | `num-derive` 0.4.2 and `syn` 2.0.119 | [`b95ec6d042d23f3c2df060ed318de2d25cc006f3d8a5a176fc5279d4409bc9bb`](../crates/preview-probe/jxl/Cargo.lock) |
 | [Six raster formats](i0-raster.md#scope-and-approvals) | 35 | `color_quant` 1.1.0, `fax` 0.2.7, `miniz_oxide` 0.8.9, `moxcms` 0.8.2, `syn` 2.0.119 and `weezl` 0.1.12 | [`58b6cc955fcc69bb37fc524f171223b7f4f4b9cf7577ab18273b575a6c08b19d`](../crates/preview-probe/raster/Cargo.lock) |
 
@@ -282,6 +282,19 @@ version workflow's own declarations. It rejected 64 synthetic changes,
 including extra, missing or substituted Actions, duplicate restores in place
 of a save, pre-releases, moved tags, shortened commit IDs, a different
 archive host, a changed checksum and a newer scanner tool.
+
+## HEIF refresh on 22 December 2026
+
+PowerShell 7.6.9 ran the complete version step locally. It reported six
+outdated Heifer packages in the [isolated HEIC and AVIF trial](i0-heif.md#heifer-190-review).
+The [lock](../crates/preview-probe/heif/Cargo.lock) now selects 1.9.0 for all six,
+with no additional dependencies or exceptions. The workflow and
+[native preview jobs](../.github/workflows/jpeg-study.yml) require SHA-256
+`e530232d53ffa539a2ac3479ae23c0b99aac1760e3120e37e05f7d8810739102`.
+
+After the refresh the same step passed all 321 registry pins in the ten
+locks, the stable Rust channel, workflow inputs, experiment tools and
+PostgreSQL index checks. This local run did not dispatch a GitHub workflow.
 
 ## Outstanding evidence
 

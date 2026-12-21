@@ -9,9 +9,8 @@ use heifer_isobmff::boxes::HevcConfig;
 use heifer_isobmff::writer::{HeifWriter, ImageSpec};
 
 use crate::Trial;
-use crate::cases::{Case, DARK, LIGHT};
+use crate::cases::{Case, DARK, LIGHT, TILE_EDGE};
 
-const TILE: u16 = 512;
 const FAST: EncodeOptions = EncodeOptions::new()
     .with_speed(EncodeSpeed::Fast)
     .with_max_threads(1);
@@ -53,8 +52,8 @@ struct Tile {
 
 impl Tile {
     fn solid(grey: u8) -> Trial<Self> {
-        let rgb = vec![grey; usize::from(TILE).pow(2) * 3];
-        let bytes = heifer::encode_rgb8(TILE.into(), TILE.into(), &rgb, &FAST)?;
+        let rgb = vec![grey; usize::from(TILE_EDGE).pow(2) * 3];
+        let bytes = heifer::encode_rgb8(TILE_EDGE.into(), TILE_EDGE.into(), &rgb, &FAST)?;
         let file = HeifFile::parse(&bytes)?;
         let config = file
             .hevc_config(file.primary_id)?
@@ -78,14 +77,14 @@ impl Tile {
 }
 
 fn hidden(config: HevcConfig, slices: &[Vec<u8>]) -> ImageSpec<'_> {
-    let mut spec = ImageSpec::new(TILE.into(), TILE.into(), config, slices);
+    let mut spec = ImageSpec::new(TILE_EDGE.into(), TILE_EDGE.into(), config, slices);
     spec.hidden = true;
     spec
 }
 
 fn grid(width: u32, height: u32) -> Trial<Vec<u8>> {
-    let rows = u16::try_from(height.div_ceil(TILE.into()))?;
-    let columns = u16::try_from(width.div_ceil(TILE.into()))?;
+    let rows = u16::try_from(height.div_ceil(TILE_EDGE.into()))?;
+    let columns = u16::try_from(width.div_ceil(TILE_EDGE.into()))?;
     let dark = Tile::solid(DARK)?;
     let light = Tile::solid(LIGHT)?;
     let left = hidden(dark.config, &dark.slices);

@@ -8,7 +8,7 @@ keep the trial separate from both application builds. Never distribute it.
 From this directory use the [pinned compiler](../../../rust-toolchain.toml).
 Check both `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`
 as `<target>` with the bundled `rust-lld`. Verify the
-[source and licence record](../../../docs/i0-heif.md#source-and-licence-checks)
+[source and licence record](../../../docs/i0-heif.md#heifer-190-review)
 and lock digest before compiling.
 
 ```text
@@ -23,7 +23,8 @@ cargo build --locked --offline --target <target>
 ```
 
 The [preview](src/cases.rs) and [shared cgroup](../measurement.rs) tests use
-synthetic buffers and counters. Only the two musl targets select the six
+synthetic buffers and counters. Check each pixel of the four expected
+previews, including the blended grid column and AVIF alpha. Only the two musl targets select the six
 Heifer packages. Remap local workspace, Cargo and build paths in debug
 information when staging the disposable executable.
 

@@ -15,8 +15,8 @@ layer = 4
 kind = "support"
 
 [target.'cfg(all(target_os = "linux", target_env = "musl", any(target_arch = "x86_64", target_arch = "aarch64")))'.dependencies]
-heifer = { version = "=1.7.0", default-features = false, features = ["heic", "avif", "avif-encoder"] }
-heifer-isobmff = "=1.7.0"
+heifer = { version = "=1.9.0", default-features = false, features = ["heic", "avif", "avif-encoder"] }
+heifer-isobmff = "=1.9.0"
 
 [lints]
 workspace = true
