@@ -4,6 +4,7 @@
 //! Round-trip individual native scratch images through a signed archive trial.
 
 mod identity;
+mod layout;
 mod run;
 mod seed;
 #[cfg(test)]
@@ -139,20 +140,27 @@ fn verify_archive(
     require_archive(path)?;
     let manifest = read_member(path, Members::MANIFEST)?;
     let members = identity.members(str::from_utf8(&manifest)?)?;
-    let listing = with_tar_output(
-        path,
-        &["--list", "--ignore-zeros"],
-        &members.names(),
-        bounded_member,
-    )?;
-    members.check_listing(str::from_utf8(&listing)?)?;
+    let listing = with_tar_output(path, &["--list", "--ignore-zeros"], &[], bounded_member)?;
     let config = read_member(path, &members.config)?;
     let digest = tool.hash_bytes(&config)?;
-    if digest != identity::config_digest(&members.config)? {
+    if digest != identity::blob_digest(&members.config)? {
         return Err("saved image configuration digest mismatch".into());
     }
     identity.check_config(&config, platform()?)?;
-    seed::compare_member(path, &members.layer, File::open(input)?)?;
+    let seed = File::open(input)?;
+    let sizes = layout::Sizes {
+        config: u64::try_from(config.len())?,
+        layer: seed.metadata()?.len(),
+    };
+    layout::verify(
+        path,
+        identity,
+        &members,
+        str::from_utf8(&listing)?,
+        sizes,
+        tool,
+    )?;
+    seed::compare_member(path, &members.layer, seed)?;
     Ok(digest)
 }
 

@@ -8,6 +8,8 @@ use serde::Deserialize;
 use super::Role;
 use crate::CheckResult;
 
+pub(super) const BLOBS: &str = "blobs/sha256/";
+
 #[derive(Debug)]
 pub(super) struct Identity {
     pub(super) tag: String,
@@ -23,26 +25,6 @@ pub(super) struct Members {
 
 impl Members {
     pub(super) const MANIFEST: &str = "manifest.json";
-
-    /// Names selected from the local Docker export for verification.
-    pub(super) fn names(&self) -> [&str; 3] {
-        [Self::MANIFEST, &self.config, &self.layer]
-    }
-
-    /// Requires one entry per selected name, in any archive order.
-    pub(super) fn check_listing(&self, listing: &str) -> CheckResult {
-        let expected = self.names();
-        let lines = listing.split_terminator('\n');
-        if !listing.ends_with('\n')
-            || lines.clone().count() != expected.len()
-            || expected
-                .iter()
-                .any(|&name| !lines.clone().any(|line| line == name))
-        {
-            return Err("missing or duplicate saved image member".into());
-        }
-        Ok(())
-    }
 }
 
 impl Identity {
@@ -53,7 +35,7 @@ impl Identity {
             .strip_prefix("sha256:")
             .ok_or("unexpected layer algorithm")?;
         validate_digest(digest)?;
-        Ok(format!("blobs/sha256/{digest}"))
+        Ok(format!("{BLOBS}{digest}"))
     }
 
     /// Resolves only the expected local tag and its single uncompressed layer.
@@ -63,7 +45,7 @@ impl Identity {
         if entry.repo_tags[0] != self.tag || entry.layers[0] != layer {
             return Err("unexpected archive tag or layer reference".into());
         }
-        let digest = config_digest(&entry.config)?;
+        let digest = blob_digest(&entry.config)?;
         if self.layer.strip_prefix("sha256:") == Some(digest) {
             return Err("configuration and filesystem must have separate digests".into());
         }
@@ -91,7 +73,21 @@ impl Identity {
         self.validate(&image.config, platform)
     }
 
+    pub(super) fn check_legacy(&self, bytes: &[u8], platform: &str) -> CheckResult {
+        let config: Legacy = serde_json::from_slice(bytes)?;
+        validate_digest(&config.id)?;
+        self.validate_start(&config.start, platform)
+    }
+
     fn validate(&self, config: &Configuration, platform: &str) -> CheckResult {
+        self.validate_start(&config.start, platform)?;
+        if config.rootfs.kind != "layers" || config.rootfs.diff_ids[0] != self.layer {
+            return Err("the image must contain only the original root filesystem".into());
+        }
+        Ok(())
+    }
+
+    fn validate_start(&self, config: &Launch, platform: &str) -> CheckResult {
         if config.os != "linux"
             || Some(config.architecture.as_str()) != platform.strip_prefix("linux/")
         {
@@ -101,9 +97,6 @@ impl Identity {
             || config.config.entrypoint[0].strip_prefix('/') != Some(self.role.executable())
         {
             return Err("unexpected worker user or entry point".into());
-        }
-        if config.rootfs.kind != "layers" || config.rootfs.diff_ids[0] != self.layer {
-            return Err("the image must contain only the original root filesystem".into());
         }
         Ok(())
     }
@@ -120,11 +113,10 @@ pub(super) fn validate_digest(hash: &str) -> CheckResult {
     Ok(())
 }
 
-pub(super) fn config_digest(member: &str) -> CheckResult<&str> {
+pub(super) fn blob_digest(member: &str) -> CheckResult<&str> {
     let digest = member
-        .strip_prefix("blobs/sha256/")
-        .or_else(|| member.strip_suffix(".json"))
-        .ok_or("unexpected config member path")?;
+        .strip_prefix(BLOBS)
+        .ok_or("unexpected image blob path")?;
     validate_digest(digest)?;
     Ok(digest)
 }
@@ -148,14 +140,27 @@ struct Inspection {
 
 #[derive(Deserialize)]
 struct Configuration {
+    #[serde(flatten)]
+    start: Launch,
+    #[serde(alias = "RootFS")]
+    rootfs: Root,
+}
+
+#[derive(Deserialize)]
+struct Legacy {
+    id: String,
+    #[serde(flatten)]
+    start: Launch,
+}
+
+#[derive(Deserialize)]
+struct Launch {
     #[serde(alias = "Architecture")]
     architecture: String,
     #[serde(alias = "Os")]
     os: String,
     #[serde(alias = "Config")]
     config: Startup,
-    #[serde(alias = "RootFS")]
-    rootfs: Root,
 }
 
 #[derive(Deserialize)]

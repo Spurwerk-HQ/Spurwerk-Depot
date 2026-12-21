@@ -66,12 +66,13 @@ the substitution and check distinct digests, the exact layer name and one
 occurrence of each selected member.
 
 1. For the [Docker 28.0.4 exporter](https://github.com/moby/moby/blob/v28.0.4/image/tarexport/save.go)
-   checked on 20 December 2026, derive the expected uncompressed layer path
+   checked again on 21 December 2026, derive the expected uncompressed layer path
    from the local seed digest. Require the exact tag and that single path in
    the sole manifest entry. Validate the configuration path separately.
 2. Use [GNU tar on the runner](https://manpages.ubuntu.com/manpages/noble/en/man1/tar.1.html)
-   to list the selected manifest, configuration and layer. Read past zero
-   blocks. Require each selected name once. Limit the list and each metadata
+   to list the whole export. Read past zero blocks and check the
+   [complete set of members](#agreement-between-image-descriptions).
+   Limit the list and each metadata
    document to 64 KiB. Recompute the configuration hash and check the
    [startup settings](../crates/xtask/src/offline/images/identity.rs).
 3. [Stream the layer](../crates/xtask/src/offline/images/seed.rs) through
@@ -82,6 +83,38 @@ occurrence of each selected member.
 Only locally generated trial images enter this check. Other exporter layouts,
 compressed layers and validation of every entry in an external distribution
 archive remain outside this trial.
+
+### Agreement between image descriptions
+
+Corrected 2026-12-21. Checking only the three names selected from
+`manifest.json` allowed an incomplete listing to pass. The
+[pre-signing check](../crates/xtask/src/offline/images/layout.rs) now
+requires the complete layout produced by the pinned
+[Docker 28.0.4 exporter](https://github.com/moby/moby/blob/v28.0.4/image/tarexport/save.go)
+for one local import with a single tag. Check every name exactly once.
+
+- Require `blobs/`, `blobs/sha256/`, `manifest.json`, `repositories`,
+  `oci-layout`, `index.json` and four distinct SHA-256 blobs. Only the
+  original configuration, uncompressed layer, OCI manifest and legacy
+  image configuration are expected.
+- Reconstruct the [OCI manifest](https://github.com/opencontainers/image-spec/blob/v1.1.1/manifest.md)
+  from the checked configuration and original layer digests and byte counts.
+  Hash the expected bytes to derive the manifest path. Reconstruct the
+  [index](https://github.com/opencontainers/image-spec/blob/v1.1.1/image-index.md)
+  with this digest, size, full image name and tag. Compare both byte streams,
+  the [layout marker](https://github.com/opencontainers/image-spec/blob/v1.1.1/image-layout.md)
+  and the repository-to-layer mapping before signing.
+- Recompute the remaining blob's digest and check its legacy image ID
+  format, Linux architecture, numeric user and entry point. Stream the
+  actual filesystem against the build as above.
+
+The [tests](../crates/xtask/src/offline/images/tests.rs) reject incomplete
+and duplicate listings, extra paths, inconsistent legacy settings and a
+change to each reconstructed document. The byte comparison deliberately
+uses the pinned exporter's field order. Other OCI writers can produce
+different valid encodings. This check covers private CI output only.
+References checked on 21 December 2026 against OCI Image Specification 1.1.1
+and the exporter's bundled types.
 
 ## Signing and verification
 

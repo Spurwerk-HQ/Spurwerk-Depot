@@ -23,17 +23,18 @@ fn sample() -> Identity {
 #[test]
 fn accepts_only_a_single_saved_image_and_a_local_config_member() {
     let identity = sample();
-    let mut entry = json!({
+    let entry = json!({
         "RepoTags": [TAG],
         "Config": format!("blobs/sha256/{CONFIG}"),
         "Layers": [format!("blobs/sha256/{LAYER}")]
     });
     let encoded = |item: &serde_json::Value| json!([item]).to_string();
-    for path in [format!("{CONFIG}.json"), format!("blobs/sha256/{CONFIG}")] {
-        entry["Config"] = json!(path);
-        assert_eq!(identity.members(&encoded(&entry)).unwrap().config, path);
-    }
+    assert_eq!(
+        identity.members(&encoded(&entry)).unwrap().config,
+        members().config
+    );
     for path in [
+        &format!("{CONFIG}.json"),
         "../config.json",
         "/config.json",
         "blobs/sha256/short",
@@ -93,24 +94,140 @@ fn rejects_one_blob_claimed_as_both_configuration_and_filesystem() {
     assert!(identity.members(&document.to_string()).is_err());
 }
 
-#[test]
-fn requires_each_selected_member_exactly_once_before_installation() {
-    let members = super::identity::Members {
+const MANIFEST: &str =
+    "blobs/sha256/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcded";
+const LEGACY: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdec";
+
+fn members() -> super::identity::Members {
+    super::identity::Members {
         config: format!("blobs/sha256/{CONFIG}"),
         layer: format!("blobs/sha256/{LAYER}"),
-    };
-    let expected = format!("{}\nmanifest.json\n{}\n", members.layer, members.config);
-    members.check_listing(&expected).unwrap();
-    for name in members.names() {
-        let line = format!("{name}\n");
-        assert!(members.check_listing(&expected.replace(&line, "")).is_err());
-        assert!(members.check_listing(&format!("{expected}{line}")).is_err());
-        assert!(
-            members
-                .check_listing(&expected.replace(name, "other"))
-                .is_err()
-        );
     }
+}
+
+#[test]
+fn three_docker_members_alone_cannot_prove_the_saved_image() {
+    let members = members();
+    let partial = format!("{}\nmanifest.json\n{}\n", members.layer, members.config);
+    assert!(super::layout::legacy_digest(&members, MANIFEST, &partial).is_err());
+}
+
+#[test]
+fn requires_each_exported_member_once_and_only_one_legacy_blob() {
+    use super::layout::legacy_digest;
+
+    let members = members();
+    let legacy = format!("blobs/sha256/{LEGACY}");
+    let expected = format!(
+        "blobs/\nblobs/sha256/\n{}\n{legacy}\n{MANIFEST}\n{}\n\
+         index.json\nmanifest.json\noci-layout\nrepositories\n",
+        members.layer, members.config,
+    );
+    assert_eq!(
+        legacy_digest(&members, MANIFEST, &expected).unwrap(),
+        LEGACY
+    );
+    for name in expected.lines() {
+        let line = format!("{name}\n");
+        assert!(legacy_digest(&members, MANIFEST, &expected.replace(&line, "")).is_err());
+        assert!(legacy_digest(&members, MANIFEST, &format!("{expected}{line}")).is_err());
+        assert!(legacy_digest(&members, MANIFEST, &expected.replace(name, "other")).is_err());
+    }
+    for path in ["../other", "blobs/sha256/short", &members.layer, MANIFEST] {
+        assert!(legacy_digest(&members, MANIFEST, &expected.replace(&legacy, path)).is_err());
+    }
+    assert!(legacy_digest(&members, &members.layer, &expected).is_err());
+    assert!(legacy_digest(&members, MANIFEST, &format!("{expected}extra\n")).is_err());
+}
+
+#[test]
+fn both_views_reference_the_same_tag_sizes_and_content() {
+    use super::layout::{Sizes, expected_manifest, expected_references};
+
+    let bytes = expected_manifest(
+        &members(),
+        Sizes {
+            config: 31,
+            layer: 1024,
+        },
+    )
+    .unwrap();
+    let manifest: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(manifest["config"]["digest"], format!("sha256:{CONFIG}"));
+    assert_eq!(manifest["config"]["size"], 31);
+    assert_eq!(manifest["layers"][0]["digest"], format!("sha256:{LAYER}"));
+    assert_eq!(manifest["layers"][0]["size"], 1024);
+    let digest = MANIFEST.strip_prefix("blobs/sha256/").unwrap();
+    let (index, repos) = expected_references(&sample(), digest, bytes.len()).unwrap();
+    let index: serde_json::Value = serde_json::from_slice(&index).unwrap();
+    let reference = &index["manifests"][0];
+    assert_eq!(reference["size"], bytes.len());
+    assert_eq!(reference["digest"], format!("sha256:{digest}"));
+    assert_eq!(reference["annotations"]["io.containerd.image.name"], TAG);
+    assert_eq!(
+        reference["annotations"]["org.opencontainers.image.ref.name"],
+        "trial"
+    );
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&repos).unwrap(),
+        json!({"localhost/depot-i0":{"trial":LAYER}})
+    );
+}
+
+#[test]
+fn rejects_a_change_in_each_metadata_document_before_signing() {
+    use super::layout::{Sizes, check_metadata, expected_manifest, expected_references};
+
+    let identity = sample();
+    let manifest = expected_manifest(
+        &members(),
+        Sizes {
+            config: 31,
+            layer: 1024,
+        },
+    )
+    .unwrap();
+    let digest = MANIFEST.strip_prefix("blobs/sha256/").unwrap();
+    let (index, repositories) = expected_references(&identity, digest, manifest.len()).unwrap();
+    let files = [
+        (MANIFEST, manifest.as_slice()),
+        ("index.json", &index),
+        ("repositories", &repositories),
+        ("oci-layout", br#"{"imageLayoutVersion": "1.0.0"}"#),
+    ];
+    let verify = |changed| {
+        check_metadata(&identity, MANIFEST, &manifest, |name| {
+            let (_, bytes) = files.iter().find(|(path, _)| *path == name).unwrap();
+            let mut observed = bytes.to_vec();
+            if Some(name) == changed {
+                observed[0] ^= 1;
+            }
+            Ok(observed)
+        })
+    };
+    verify(None).unwrap();
+    for (name, _) in files {
+        assert!(verify(Some(name)).is_err(), "{name}");
+    }
+}
+
+#[test]
+fn legacy_configuration_agrees_with_the_local_trial() {
+    let mut legacy = json!({
+        "id": CONFIG, "os":"linux", "architecture":"arm64",
+        "config":{"User":"65532:65532","Entrypoint":["/spwk-depot-gallery"]}
+    });
+    let check = |value: &serde_json::Value| {
+        sample().check_legacy(&serde_json::to_vec(value).unwrap(), "linux/arm64")
+    };
+    check(&legacy).unwrap();
+    for field in ["id", "architecture", "os", "config"] {
+        let mut wrong = legacy.clone();
+        wrong[field] = json!("invalid");
+        assert!(check(&wrong).is_err());
+    }
+    legacy["config"]["User"] = json!("0");
+    assert!(check(&legacy).is_err());
 }
 
 #[test]
