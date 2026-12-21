@@ -247,8 +247,8 @@ jobs:
             $cameraPackages = @('spwk-depot-camera-check', 'spwk-depot-label-check')
             Test-LockedPackages $cameraLock $cameraPackages $cameraDigest @{}
             $fuzzLock = 'fuzz/Cargo.lock'
-            $fuzzDigest = '39ADF3B4D7E6F12D41811C4B4B865FD10E9F3321CCF15CF12488F404D2CDD43D'
-            $fuzzPackages = @('spwk-depot-fuzz', 'spwk-depot-label-check')
+            $fuzzDigest = '9EC9352162F63318A39FDED0F4065991FAB570026F1C2EF1EFE369411C183514'
+            $fuzzPackages = @('spwk-depot-fuzz', 'spwk-depot-label-check', 'spwk-depot-equipment', 'spwk-depot-fuzz-entry', 'spwk-depot-fuzz-fields')
             Test-LockedPackages $fuzzLock $fuzzPackages $fuzzDigest @{}
             Test-ScannerArchive (Get-Content -LiteralPath .github/workflows/label-inputs.yml -Raw)
             Test-DriverRegistry

@@ -6,6 +6,7 @@
 pub mod api;
 
 mod clearance;
+mod entry;
 mod lateral_profile;
 mod length;
 mod storage;

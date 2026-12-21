@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 field dictionary and storage lifecycle
 
-> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2026-12-21.
 
 [Inventory requirements](plan/01-product-and-inventory.md) · [Decisions](adr/README.md) · [I0 evidence](i0.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -88,6 +88,20 @@ covers 0.001, 19.05, 25.4, 208, 208.005, 208.125 and 4294967.295 mm in
 both languages. The [table](../crates/gallery/src/results.rs) sorts the
 underlying micrometres. All 26 fixture pages and their stylesheet matched
 the browser-tested export byte for byte on 20 December 2026.
+
+The local [length entry trial](../crates/equipment/src/entry.rs) accepts
+one unsigned integer, a decimal with digits on both sides of the selected
+decimal mark or two unsigned integers separated by a slash. Use a comma
+for German and a point for English. No grouping, exponent, signs or mixed
+numbers. Allow ASCII spaces around the number and before the optional
+lower-case unit `mm` or `in`. Bare numbers denote millimetres. Reject more
+than 64 UTF-8 bytes before trimming. Never truncate. This trial limit applies
+to a single field. Validate the entire transport separately.
+
+Drop insignificant trailing decimal zeroes before constructing the ratio.
+Distinguish syntax, input size, ratio overflow and conversion errors.
+Preserve the source text, unit and precision separately in the adapter.
+See the [independent review and pending checks](security-reviews/i0-length.md).
 
 ### Purchase date precision
 

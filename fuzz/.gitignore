@@ -8,3 +8,6 @@
 !/corpus/label_frame/qr-centre
 !/corpus/label_frame/qr-full
 !/corpus/label_frame/code128-patch
+/*/artifacts/
+/*/coverage/
+/*/corpus/

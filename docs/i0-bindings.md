@@ -1,6 +1,6 @@
 # I0 generated browser bindings
 
-> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-21.
 
 [Label readback](i0-labels.md) · [I0 evidence](i0.md) ·
 [Browser requirements](plan/01-product-and-inventory.md) · [T05](plan/04-roadmap.md)
@@ -12,6 +12,13 @@ I0 test only. The scope covers automatic start and module failure with fixed QR 
 Code 128 rasters. It excludes camera access, user data, deployment, distribution
 and changes to the product dependency graph. Recheck and obtain fresh approval
 before changing either version or the scope.
+
+On 21 December 2026 @greluc also approved the same temporary Windows CLI,
+binding macros and compiler probe for the isolated gallery keyboard trial.
+The crates.io index confirmed wasm-bindgen and its CLI at 0.2.130 and
+proc-macro2 at 1.0.107. Use only synthetic lengths and table rows. Inspect
+the generated bindings before running them. No network service, camera,
+installation or production dependency.
 
 | Component and licence | Target, behaviour and limits |
 |---|---|

@@ -66,6 +66,16 @@ It shares article 007-B with H0-003. The second wagon has no measurements.
 It appears last in both length orders. Try the 120 mm compartment with
 each wagon. Only H0-003 has a known overlength.
 
+The [length form trial](docs/i0-web-design.md#script-free-length-trial)
+uses a separate Rust response adapter. It checks exact millimetres and
+inches and allows steps of 0.1 and 1 mm without page scripts. It has no
+listener and does not change the exported vehicles.
+
+The separate [offline wagon session](docs/i0-web-design.md#offline-form-session)
+takes H0-005 from name and category through a length check, box lookup,
+confirmation, undo and a simulated conflict. The test adapter keeps the
+draft in memory for one session. It opens no port.
+
 From either wagon follow **Find a box**. Enter `H0-017` or use the printed
 [trial label](docs/i0-labels.md) with a keyboard reader. Press Enter to
 [check compartment 04](docs/i0-web-design.md#box-lookup-before-placement). Try the occupied,

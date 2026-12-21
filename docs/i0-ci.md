@@ -1,6 +1,6 @@
 # I0 continuous integration
 
-> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-21.
 
 The [check workflow](../.github/workflows/check.yml) covers pull requests and pushes to
 `main`. Its only permission is read access to repository contents. Checkout fetches full
@@ -41,7 +41,7 @@ identified the following packages. On that date @greluc approved these versions 
 Depot's `ubuntu-24.04` amd64 runner for the [isolated label check](i0-label-input.md)
 only. This I0 exception to Spurwerk's 26.04 runner ends on any version or scope change
 or at the end of I0. Check the package, version, architecture and installed state
-before compiling. The ordinary workspace never builds the native label target.
+before compiling. On 21 December 2026 the same limits were approved for [two synthetic form targets](i0-label-input.md#wagon-inputs). The ordinary workspace never builds native fuzz targets.
 Use the [separate label workflow](../.github/workflows/label-inputs.yml) with the
 [approved encryption tools](i0-label-input.md#public-recipient-and-native-tools).
 The [read-only API request](i0-label-input.md#public-recipient-and-native-tools)

@@ -142,3 +142,26 @@ designation = Artikelbezeichnung
 category = Kategorie
 unmeasured-note = Für diesen Wagen fehlen Messwerte. Die Maße anderer Exemplare werden nicht automatisch übernommen.
 place-unmeasured = Passung unbekannt. Die Wagenlänge wurde noch nicht gemessen.
+
+length-title = Wagenmaß prüfen
+length-label = Länge über Kupplungen (mm)
+length-hint = Gib eine Länge wie 208,125 mm, 1 in oder 3/4 in ein. Verwende ein Dezimalkomma.
+length-syntax = Prüfe Ziffern, Dezimalkomma und Einheit. Zulässig sind mm und in.
+length-check = Länge prüfen
+length-less = 0,1 mm abziehen
+length-more = 0,1 mm addieren
+length-down = 1 mm abziehen
+length-up = 1 mm addieren
+length-inexact = Diese Länge müsste gerundet werden. Gib ganze Mikrometer ein, etwa 0,001 mm.
+length-divisor = Gib einen Nenner größer als null ein.
+length-range = Die Länge muss zwischen 0,001 und 4294967,295 mm liegen.
+length-limit = Kürze die Zahl oder vereinfache den Bruch.
+length-result = Die Länge über Kupplungen beträgt { $value } mm.
+
+trial-title = Wagen anlegen
+trial-blank = Gib eine Bezeichnung mit mindestens einem sichtbaren Zeichen ein.
+trial-name = Bezeichnung des Wagens
+trial-create = Musterwagen anlegen
+trial-edit = Wagen bearbeiten
+trial-skip = Lass das Feld leer, wenn die Länge unbekannt ist.
+trial-draft = Vervollständige die Wagendaten und korrigiere oder lösche die Länge vor dem Sprachwechsel.

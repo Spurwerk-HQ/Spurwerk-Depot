@@ -1,6 +1,6 @@
 # Spurwerk Depot planning index
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-21.
 
 On 17 December 2026 @greluc selected **Spurwerk Depot**, created this repository and required
 the bidirectional inventory interface before Spurwerk 1.0. The owner confirmed the
@@ -25,6 +25,7 @@ lists technical work and approvals that remain before deployment.
 | [Daily version review](i0-updates.md) | Read-only checks for upstream changes and the approved exceptions | BUILD-01, BUILD-04, T12 |
 | [Continuous integration](i0-ci.md) | Pinned verification inputs and outstanding hosted checks | BUILD-01–04, T12 |
 | [Simulated video capture](i0-camera.md) | Offline QR and Code 128, cancellation, stale requests, fallback and track shutdown | LOC-06, UI-05, T05 |
+| [Length review](security-reviews/i0-length.md) | Static review of bounded exact length entry | T03, T05, UI-01 |
 | [Label review](security-reviews/i0-labels.md) | Independent scanner review and owner checklist | T05, LOC-06 |
 | [Label input checks](i0-label-input.md) | Linux CI scope, locked scanner target and native tool review | T05, LOC-06, BUILD-02 |
 | [Owner's phone trial](i0-phone.md) | Local H0-017 check, centred preview, deadline, manual fallback and evidence limits | LOC-06, UI-05, T05 |

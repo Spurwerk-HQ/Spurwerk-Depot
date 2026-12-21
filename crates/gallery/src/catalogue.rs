@@ -4,7 +4,7 @@
 //! Fluent messages for the bilingual equipment gallery.
 
 use fluent_bundle::{FluentArgs, FluentBundle, FluentResource};
-use spwk_depot_equipment::api::{Length, Measurement};
+use spwk_depot_equipment::api::{DecimalMark, Length, Measurement};
 use unic_langid::LanguageIdentifier;
 
 use super::GalleryResult;
@@ -32,6 +32,24 @@ impl Language {
         }
     }
 
+    pub(super) const fn mark(self) -> DecimalMark {
+        match self {
+            Self::English => DecimalMark::Point,
+            Self::German => DecimalMark::Comma,
+        }
+    }
+
+    pub(super) fn millimetres(self, length: Length) -> String {
+        let (whole, remaining) = length.millimetre_parts();
+        if remaining == 0 {
+            return whole.to_string();
+        }
+        let separator = self.mark().separator();
+        let mut decimal = format!("{whole}{separator}{remaining:03}");
+        decimal.truncate(decimal.trim_end_matches('0').len());
+        decimal
+    }
+
     const fn resource(self) -> &'static str {
         match self {
             Self::English => include_str!("../locales/en-GB.ftl"),
@@ -44,6 +62,27 @@ impl Language {
 pub(super) struct Message(&'static str);
 
 impl Message {
+    pub(super) const TRIAL_DRAFT: Self = Self("trial-draft");
+    pub(super) const TRIAL_TITLE: Self = Self("trial-title");
+    pub(super) const TRIAL_BLANK: Self = Self("trial-blank");
+    pub(super) const TRIAL_NAME: Self = Self("trial-name");
+    pub(super) const TRIAL_CREATE: Self = Self("trial-create");
+    pub(super) const TRIAL_EDIT: Self = Self("trial-edit");
+    pub(super) const TRIAL_SKIP: Self = Self("trial-skip");
+    pub(super) const LENGTH_TITLE: Self = Self("length-title");
+    pub(super) const LENGTH_LABEL: Self = Self("length-label");
+    pub(super) const LENGTH_SYNTAX: Self = Self("length-syntax");
+    pub(super) const LENGTH_HINT: Self = Self("length-hint");
+    pub(super) const LENGTH_CHECK: Self = Self("length-check");
+    pub(super) const LENGTH_LESS: Self = Self("length-less");
+    pub(super) const LENGTH_MORE: Self = Self("length-more");
+    pub(super) const LENGTH_DOWN: Self = Self("length-down");
+    pub(super) const LENGTH_UP: Self = Self("length-up");
+    pub(super) const LENGTH_INEXACT: Self = Self("length-inexact");
+    pub(super) const LENGTH_DIVISOR: Self = Self("length-divisor");
+    pub(super) const LENGTH_RANGE: Self = Self("length-range");
+    pub(super) const LENGTH_LIMIT: Self = Self("length-limit");
+    pub(super) const LENGTH_RESULT: Self = Self("length-result");
     pub(super) const COACH: Self = Self("coach");
     pub(super) const FREIGHT: Self = Self("freight");
     pub(super) const DESIGNATION: Self = Self("designation");
@@ -222,16 +261,7 @@ impl Catalogue {
     }
 
     pub(super) fn with_length(&self, message: Message, length: Length) -> GalleryResult<String> {
-        let (whole, remaining) = length.millimetre_parts();
-        if remaining == 0 {
-            return self.with_value(message, whole);
-        }
-        let separator = match self.language {
-            Language::English => '.',
-            Language::German => ',',
-        };
-        let decimal = format!("{whole}{separator}{remaining:03}");
-        self.with_text(message, decimal.trim_end_matches('0'))
+        self.with_text(message, &self.language.millimetres(length))
     }
 
     fn format(&self, message: Message, args: Option<&FluentArgs<'_>>) -> GalleryResult<String> {

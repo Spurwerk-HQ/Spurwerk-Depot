@@ -368,3 +368,47 @@ category = Category
 unmeasured-note = This wagon has not been measured. Measurements on other examples do not apply automatically.
 # Placement decision when the wagon has no measured length.
 place-unmeasured = Fit unknown. The wagon length has not been measured.
+
+# Heading of the local coupling length trial.
+length-title = Check a wagon measurement
+# Text field with millimetres as the default unit.
+length-label = Length over couplings (mm)
+# Examples for the coupling field. Match the decimal mark to the language.
+length-hint = Enter a length such as 208.125 mm, 1 in or 3/4 in. Use a point for decimals.
+# Syntax correction in the length form. Use the local decimal mark.
+length-syntax = Check the digits, decimal point and unit. Only mm and in are supported.
+# Primary form submission without a step.
+length-check = Check length
+# Small negative step from the entered value.
+length-less = Subtract 0.1 mm
+# Small positive step from the entered value.
+length-more = Add 0.1 mm
+# Large negative step from the entered value.
+length-down = Subtract 1 mm
+# Large positive step from the entered value.
+length-up = Add 1 mm
+# Precision correction. Match the decimal mark to the language.
+length-inexact = This length needs rounding. Enter a whole number of micrometres, for example 0.001 mm.
+# Correction for a fraction with a zero denominator.
+length-divisor = Use a denominator greater than zero.
+# Range correction after checking or stepping. Localise decimal marks.
+length-range = Keep the length between 0.001 and 4294967.295 mm.
+# Correction for an oversized value.
+length-limit = Shorten the number or simplify the fraction.
+# Checked result. $value is the localised number of millimetres.
+length-result = The length over couplings is { $value } mm.
+
+# Heading of the local wagon rehearsal.
+trial-title = Add a wagon
+# Correction for a blank wagon designation.
+trial-blank = Enter a name with at least one visible character.
+# Label for the example article name.
+trial-name = Wagon name
+# Continues to the length form with a synthetic wagon.
+trial-create = Create sample wagon
+# Returns to the name and category fields.
+trial-edit = Edit wagon
+# Explains how to keep the length unknown.
+trial-skip = Leave the field empty if the length is unknown.
+# Language change on the name page with an unresolved length draft.
+trial-draft = Complete the wagon details and correct or clear the length before changing language.

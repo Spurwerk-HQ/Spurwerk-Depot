@@ -4,6 +4,7 @@
 //! Vehicle equipment, dimensions and required openings.
 
 pub use crate::clearance::{ClearanceError, Margin};
+pub use crate::entry::{DecimalMark, EntryError};
 pub use crate::lateral_profile::{Bend, LateralProfile, Track};
 pub use crate::length::{Length, LengthError, LengthUnit};
 pub use crate::storage::{Compartment, StorageFit};

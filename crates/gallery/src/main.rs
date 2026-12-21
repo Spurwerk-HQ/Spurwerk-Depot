@@ -6,9 +6,13 @@
 mod banner;
 mod boxes;
 mod catalogue;
+mod fields;
 #[cfg(test)]
 mod filtering;
 mod inventory;
+mod length_form;
+#[cfg(test)]
+mod length_tests;
 mod movement;
 #[cfg(test)]
 mod movement_tests;
@@ -16,6 +20,9 @@ mod page;
 mod placement;
 #[cfg(test)]
 mod placement_tests;
+mod rehearsal;
+#[cfg(test)]
+mod rehearsal_tests;
 mod results;
 mod sample;
 mod view;
@@ -44,11 +51,23 @@ fn main() -> GalleryResult<()> {
             io::stdout().write_all(view::render(page)?.as_bytes())?;
             return Ok(());
         }
-        (Some(mode), Some(tag), None) if mode == "--box-form" || mode == "--check-box" => {
+        (Some(mode), Some(tag), None) => {
             let language = catalogue::Language::ALL
                 .into_iter()
                 .find(|lang| lang.tag() == tag)
-                .ok_or("unknown box form language")?;
+                .ok_or("unknown form language")?;
+            let mode = mode.to_str().ok_or("invalid form mode")?;
+            if mode == "--wagon-trial" {
+                return rehearsal::run(language, io::stdin().lock(), io::stdout().lock());
+            }
+            if let Some(action) = mode.strip_prefix("--length-") {
+                let page = length_form::response(language, action, io::stdin().lock())?;
+                io::stdout().write_all(page.as_bytes())?;
+                return Ok(());
+            }
+            if !matches!(mode, "--check-box" | "--box-form") {
+                return Err("unknown form mode".into());
+            }
             let entry = if mode == "--check-box" {
                 Some(boxes::read_entry(io::stdin().lock())?)
             } else {
@@ -63,7 +82,8 @@ fn main() -> GalleryResult<()> {
         _ => {
             return Err(concat!(
                 "usage: spwk-depot-gallery <new directory> | --render <page> | ",
-                "--box-form <language> | --check-box <language> | --phone-pages <new directory>"
+                "--box-form <language> | --check-box <language> | --phone-pages <new directory> | ",
+                "--length-{form,check,less,more,down,up} <language> | --wagon-trial <language>"
             )
             .into());
         }

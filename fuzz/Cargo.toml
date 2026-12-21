@@ -1,5 +1,9 @@
 [workspace]
 resolver = "3"
+members = ["entry", "fields"]
+
+[workspace.dependencies]
+libfuzzer-sys = { version = "=0.4.13", default-features = false, features = ["link_libfuzzer"] }
 
 [package]
 name = "spwk-depot-fuzz"
@@ -18,7 +22,7 @@ layer = 4
 kind = "support"
 
 [dependencies]
-libfuzzer-sys = { version = "=0.4.13", default-features = false, features = ["link_libfuzzer"] }
+libfuzzer-sys.workspace = true
 spwk-depot-label-check = { version = "=0.1.0", path = "../crates/label-check" }
 
 [[bin]]

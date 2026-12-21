@@ -1,6 +1,6 @@
 # I0 label input checks
 
-> **Doc type:** Living reference — isolated CI trial. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — isolated CI trial. Last reviewed: 2026-12-21.
 
 [Scope and command lines](../fuzz/README.md) · [Trial page](i0-phone.md) ·
 [T05](plan/04-roadmap.md#9-verification-plan) · [Dependency policy](development.md#dependencies-and-trust)
@@ -45,6 +45,20 @@ or on the next compatible update, whichever comes first.
   libc 0.2.192 for Unix pipes. These packages offer MIT or Apache-2.0.
   The C++ runtime belongs to the runner only. See the [toolchain inventory](i0-ci.md#scanner-compiler-inventory).
 
+## Wagon inputs
+
+On 21 December 2026 @greluc extended these exceptions, the [runner limits](i0-ci.md#scanner-compiler-inventory),
+the [public recipient check](#public-recipient-and-native-tools) and the
+[scheduled policy](#scheduled-checks-and-confidentiality) to two isolated
+I0 trials. The registry checks confirmed cargo-fuzz 0.13.2 and libfuzzer-sys
+0.4.13 with the archive digests above. The new workspace members use the
+same registry packages. No new native components, destinations or release use.
+
+- [Length entry](../fuzz/fuzz_targets/length_entry.rs) checks decimal
+  conventions and exact round trips up to and just beyond 64 bytes.
+- [Gallery fields](../fuzz/fuzz_targets/gallery_fields.rs) checks UTF-8,
+  control characters and framing, including an unread command suffix.
+
 ## Execution boundary
 
 Verify the SHA-256 of the test lock before fetching, building and running, and after
@@ -52,7 +66,8 @@ each internal Cargo invocation. Use `--locked` for install, fetch, lint and poli
 checks. The owner's narrow exception covers only [internal Cargo calls](https://github.com/rust-fuzz/cargo-fuzz/blob/984c861c8dfea28055254c5f1d2659ab2cd63f76/src/project.rs)
 that cannot forward this option. Require offline mode and stop on a changed lock.
 Build in development mode on the pinned stable compiler, with coverage and no
-sanitiser, bootstrap or nightly options. Run only the bounded [scanner case](../fuzz/fuzz_targets/label_frame.rs).
+sanitiser, bootstrap or nightly options. Run only the three bounded synthetic cases.
+For the [scanner case](../fuzz/fuzz_targets/label_frame.rs) use these limits.
 Split the canvas into fixed-width rows before painting. Reject an incomplete
 row or a height other than 288 pixels. Use six synthetic seeds, a private
 scratch corpus, one process, an 81-byte maximum,
@@ -121,7 +136,7 @@ establish the cause of the two discarded cases.
 ## Scheduled checks and confidentiality
 
 On 20 December 2026 the owner approved the [dedicated workflow](../.github/workflows/label-inputs.yml).
-It builds the target on Linux x86-64. A pull request gets 60 seconds. Only the
+Each target builds separately on Linux x86-64. A pull request gets 60 seconds per target. Only the
 original repository's [schedule](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 on `main` requests 3,600 seconds at 02:19 UTC. There is no manual trigger.
 Keep the [reviewed compiler](i0-ci.md#scanner-compiler-inventory), debug tool,
@@ -129,8 +144,10 @@ offline lock checks, input timeout and memory limits for both paths.
 
 The [pinned cache Actions](i0-updates.md#workflow-action-pins) restore a separate
 directory of previously successful synthetic inputs. Expect 1–4,096 regular files
-with libFuzzer's 40-character lower-case hexadecimal names and 1–81 bytes each.
-Reject malformed entries. On a miss use just the six tracked seeds. Always copy
+with libFuzzer's 40-character lower-case hexadecimal names. Require 1–81 bytes for
+frames, 1–65 for lengths and 1–291 for field pairs. Reject malformed entries.
+On a miss use the target's [synthetic seeds](../fuzz/README.md#form-inputs).
+Keep cache prefixes and encrypted report names separate by target. Always copy
 the seeds into private working storage. Only the scheduled run minimises the
 corpus into an empty directory with `-merge=1` and replays it with `-runs=0`.
 Use [cargo-fuzz run](https://github.com/rust-fuzz/cargo-fuzz/blob/984c861c8dfea28055254c5f1d2659ab2cd63f76/src/project.rs)

@@ -25,24 +25,7 @@ pub(super) fn with_head(
     extra: &'static str,
 ) -> GalleryResult<String> {
     let text = |id| catalogue.text(id);
-    let mut page = format!(
-        r#"<!doctype html>
-<html lang="{}">
-<head>
-<meta charset="utf-8">{extra}
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{}</title>
-<link rel="stylesheet" href="theme.css">
-</head>
-<body>
-<header class="masthead">
-<strong class="wordmark">{}</strong>
-<nav aria-label="{}">"#,
-        language.tag(),
-        text(title)?,
-        text(Message::BRAND)?,
-        text(Message::LANGUAGES)?,
-    );
+    let mut page = format!(r#"<nav aria-label="{}">"#, text(Message::LANGUAGES)?);
     for choice in Language::ALL {
         let current = if choice == language {
             r#" aria-current="page""#
@@ -57,9 +40,38 @@ pub(super) fn with_head(
             text(choice.name())?
         )?;
     }
+    page.push_str("</nav>");
+    frame(language, catalogue, title, extra, &page)
+}
+
+pub(super) fn frame(
+    language: Language,
+    catalogue: &Catalogue,
+    title: Message,
+    extra: &'static str,
+    navigation: &str,
+) -> GalleryResult<String> {
+    let text = |id| catalogue.text(id);
+    let mut page = format!(
+        r#"<!doctype html>
+<html lang="{}">
+<head>
+<meta charset="utf-8">{extra}
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{}</title>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<header class="masthead">
+<strong class="wordmark">{}</strong>
+{navigation}"#,
+        language.tag(),
+        text(title)?,
+        text(Message::BRAND)?,
+    );
     write!(
         page,
-        r#"</nav>
+        r#"
 <fieldset class="scheme">
 <legend>{}</legend>
 <label><input type="radio" name="scheme" value="dark" checked>{}</label>
@@ -75,4 +87,19 @@ pub(super) fn with_head(
         text(Message::SYSTEM)?,
     )?;
     Ok(page)
+}
+
+pub(super) fn error(
+    page: &mut String,
+    catalogue: &Catalogue,
+    message: Message,
+) -> GalleryResult<()> {
+    write!(
+        page,
+        r#"<p class="feedback error" id="result" tabindex="-1" role="status">
+<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor">
+<circle cx="10" cy="10" r="8"/><path d="M10 5v6m0 2v2"/></svg> {}</p>"#,
+        catalogue.text(message)?,
+    )?;
+    Ok(())
 }

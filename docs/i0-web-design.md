@@ -335,6 +335,37 @@ These are acceptance criteria. Record implementation and observed results separa
   Page Down by 1 mm. Keep focus in the field. Expose bounds and the current
   valid value with its unit. Preserve ordinary text editing and composition.
 
+### Script-free length trial
+
+The [local response adapter](../crates/gallery/src/length_form.rs) accepts
+one pre-decoded field. Run
+`cargo run --locked -p spwk-depot-gallery -- --length-form de-DE`
+to inspect the initial page. Use `--length-check` with that language
+and pass a synthetic UTF-8 field on standard input without a line ending.
+Use `--length-less` and `--length-more` for 0.1 mm, `--length-down` and
+`--length-up` for 1 mm. The same actions support `en-GB`. These commands
+render individual responses. The static export has no POST handler.
+
+Checking `1.2500 in` keeps the exact source in the English field and displays
+31.75 mm separately. Increasing by 0.1 mm makes 31.85 the editable value.
+In German the corresponding strings use commas. The [entry trial](i0-data.md#length-entry)
+accepts at most 64 bytes. The local adapter keeps rejected edits up to 256
+bytes available for correction. Reject larger input, control characters
+and invalid UTF-8 before rendering. An error keeps focus in the field and
+links the hint and correction. No movement or storage operation is available.
+
+On 21 December 2026 a temporary [offline browser adapter](i0-phone.md#isolated-browser-results)
+intercepted synthetic POST submissions before any network transport. Chrome
+159.0.8154.59 and Edge 159.0.4402.72 on Windows x86-64 each exercised both
+languages in Dark at 320 and 1,280 CSS pixels and in forced colours at 320.
+With scripts disabled, 16 submissions in each of 12 combinations checked
+the original field, exact results, four steps, invalid fractions, zero,
+overlong text, markup, correction and focus. All 192 passed with no
+horizontal overflow or field value in the URL. This covers the isolated
+control. The [connected trial](#offline-form-session) also exercises wagon creation.
+Enhanced keys remain separate.
+See the [review record](security-reviews/i0-length.md) for native test limits.
+
 ### Inventory results
 
 Use a [native table](https://www.w3.org/WAI/ARIA/apg/patterns/table/) with a
@@ -407,6 +438,63 @@ Require explicit acceptance for a short space and refuse double occupancy.
 Continue from that box to the [workshop conflict](#conflict-review). Test
 both decisions and cancellation. The rehearsal makes no durable changes,
 sends no print job and connects to no railway or Spurwerk installation.
+
+#### Offline form session
+
+Use `cargo run --locked -p spwk-depot-gallery -- --wagon-trial de-DE` or
+`en-GB` in an isolated test adapter. The [session](../crates/gallery/src/rehearsal/session.rs)
+renders the initial page and keeps one H0-005 draft in memory until EOF.
+It opens no listener. This exercise is separate from the 62 static pages.
+
+Use only the synthetic fields below. Intercept the form submission locally
+with JavaScript disabled on the page. Reject control characters in decoded
+values before framing. Map only the offered controls to actions. Write two
+NUL-terminated UTF-8 fields for each action. The first is a command of at
+most 32 bytes. The second is the current text field of at most 256 bytes,
+empty for reviews and confirmations. Read one NUL-terminated HTML response
+per action. End after at most 64 actions. Enforce a 45-second process
+deadline in the test adapter, including time waiting for incomplete input.
+
+1. Choose a passenger coach and supply an example name. Map **Create
+   sample wagon** to `coach` or `freight` according to the required radio
+   selection. Confirm the name is rendered as text, including quotes and
+   angle brackets. The language button uses `switch`, or `switch-coach`
+   or `switch-freight` with a category on the first page.
+2. Enter `1/3 in`. Check the correction. Return to the article with
+   `edit` and try to change language. Resolve the name and length first.
+   Check the returned text and linked correction. Enter `208.125 mm`
+   in English or `208,125 mm` in German. Step by 0.1 mm, switch languages
+   and check that the value is still 208,225 µm.
+3. Choose `locate`. Try an incorrect box with `find` and return with
+   `back`. Retry with the keyboard payload. Cancel the position review,
+   enter H0-017 and check slot 04. Submit `place` with the mandatory
+   acknowledgement unchecked and expect browser validation. Map `place`
+   to `accept` only with the explicit overlength acknowledgement.
+4. Undo the placement. Repeat with `3/4 in` and verify the fit
+   decision without an override. Choose `conflict`, review `layout`,
+   cancel and review either `layout` or `workshop` before `confirm`.
+   Confirm the same wagon name, number and category throughout.
+
+On 21 December 2026 Chrome and Edge on Windows x86-64 each exercised
+both languages at 320 and 1,280 CSS pixels in Dark and at 320 CSS pixels
+in forced colours. All 12 sessions of 31 submissions passed with page
+scripts disabled. The checks included heading focus after submission,
+horizontal overflow, blocked confirmation, undo and both final outcomes.
+The first narrow-screen check measured a 21 CSS pixel creation button.
+After grouping the actions in the gallery's responsive controls, check the
+initial form and each response. All buttons, text fields and radio and
+checkbox labels reached at least 40 CSS pixels in height at 320 CSS
+pixels. At 1,280 CSS pixels, buttons and fields reached 28 CSS pixels
+and choice labels at least 24 CSS pixels. For the overlength case, focus
+the acknowledgement checkbox and press Space. The next Tab reaches
+Cancel. Tab again to confirm the placement. All 12 sessions preserved
+this order.
+The [Rust tests](../crates/gallery/src/rehearsal_tests.rs) also exercise
+invalid action sequences, missing dimensions, the exact 130 mm boundary,
+repeated confirmations and malformed input. The rehearsal starts with
+a vacant slot. The [occupied slot](i0-conflict.md#position-boundary)
+is a separate test. No real keyboard scanner, database or HTTP service
+was involved.
 
 ### Box lookup before placement
 

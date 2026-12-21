@@ -19,13 +19,7 @@ mod tests;
 const ENTRY_LIMIT: u64 = 64;
 
 pub(super) fn read_entry(input: impl Read) -> GalleryResult<String> {
-    let mut entry = String::new();
-    let mut bounded = input.take(ENTRY_LIMIT + 1);
-    bounded.read_to_string(&mut entry)?;
-    if bounded.limit() == 0 || entry.chars().any(char::is_control) {
-        return Err("expected one bounded box identifier".into());
-    }
-    Ok(entry)
+    Ok(crate::fields::single(input, ENTRY_LIMIT)?)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -101,6 +95,7 @@ pub(super) fn compartment_field(
 
 #[derive(Clone, Copy)]
 enum Input {
+    Wagon,
     Post,
     Trial,
 }
@@ -112,8 +107,12 @@ fn field(
     entry: Entry<'_>,
     submit: &str,
 ) -> GalleryResult<()> {
+    let action = match input {
+        Input::Wagon => r#" name="action" value="find""#,
+        Input::Post | Input::Trial => "",
+    };
     let attributes = match input {
-        Input::Post => String::from(r#"name="box""#),
+        Input::Post | Input::Wagon => String::from(r#"name="box""#),
         Input::Trial => format!(r#"pattern="{}|{}""#, api::NUMBER, api::IDENTIFIER),
     };
     let value = match entry {
@@ -129,11 +128,31 @@ fn field(
         r#"<label id="box-label" for="box">{}</label>
 <div class="tools">
 <input id="box" {attributes} type="text" value="{value}" {feedback} required spellcheck="false">
-<button type="submit">{submit}</button>
+<button type="submit"{action}>{submit}</button>
 </div>"#,
         catalogue.text(Message::BOX_FIELD)?,
     )?;
     Ok(())
+}
+
+pub(super) fn wagon_field(
+    page: &mut String,
+    catalogue: &Catalogue,
+    value: &str,
+    problem: Option<Message>,
+) -> GalleryResult<()> {
+    let entry = if problem.is_some() {
+        Entry::Invalid(value)
+    } else {
+        Entry::Review(value)
+    };
+    field(
+        page,
+        catalogue,
+        Input::Wagon,
+        entry,
+        &catalogue.with_text(Message::CHECK_SLOT, crate::placement::SLOT)?,
+    )
 }
 
 fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<String> {
@@ -201,13 +220,7 @@ fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<
             text(Message::BOX_NOTE)?,
         )?;
     } else if matches!(entry, Entry::Invalid(_)) {
-        write!(
-            page,
-            r#"<p class="feedback error" id="result" tabindex="-1" role="status">
-<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor">
-<circle cx="10" cy="10" r="8"/><path d="M10 5v6m0 2v2"/></svg> {}</p>"#,
-            text(Message::BOX_ERROR)?,
-        )?;
+        banner::error(&mut page, &catalogue, Message::BOX_ERROR)?;
     }
     if matches!(entry, Entry::Empty) {
         scan_controls(&mut page, &catalogue, mode)?;

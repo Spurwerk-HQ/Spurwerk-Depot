@@ -1,0 +1,28 @@
+[package]
+name = "spwk-depot-fuzz-fields"
+description = "Synthetic gallery field checks"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100.1"
+license = "GPL-3.0-or-later"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[package.metadata.spwk]
+layer = 4
+kind = "support"
+
+[dependencies]
+libfuzzer-sys.workspace = true
+
+[[bin]]
+name = "gallery_fields"
+path = "../fuzz_targets/gallery_fields.rs"
+test = false
+doc = false
+bench = false
+
+[lints]
+workspace = true
