@@ -69,6 +69,58 @@ fn withdrawn_fields_are_withheld_before_lookup_while_visible_clears_survive() {
 }
 
 #[test]
+fn snapshot_notes() -> std::io::Result<()> {
+    use std::io::Write as _;
+
+    #[derive(Clone, Copy)]
+    enum Note {
+        Original,
+        Revised,
+    }
+
+    let name = [FieldGrant::new(READ, Field::Name)];
+    let both = [name[0], FieldGrant::new(READ, Field::Notes)];
+    let mut trace = String::new();
+    for (member, installation) in [
+        (&both[..], &both[..]),
+        (&name[..], &both[..]),
+        (&both[..], &name[..]),
+        (&name[..], &name[..]),
+    ] {
+        let policy = FieldPolicy::new(ACCESS, member, installation);
+        assert_eq!(
+            policy.check(LINK, ACCESS.generation, READ, &[Field::Name]),
+            Decision::Allow
+        );
+        for stored in [None, Some(Note::Original), Some(Note::Revised)] {
+            let disclosure = policy.read(
+                LINK,
+                ACCESS.generation,
+                WAGON,
+                Field::Notes,
+                |record, field| {
+                    assert_eq!((record, field), (WAGON, Field::Notes));
+                    assert_eq!(member, both);
+                    assert_eq!(installation, both);
+                    stored
+                },
+            );
+            trace.push(match disclosure {
+                Disclosure::Withheld => '-',
+                Disclosure::Visible(note) => match note {
+                    None => 'C',
+                    Some(Note::Original) => 'O',
+                    Some(Note::Revised) => 'R',
+                },
+                _ => return Err(std::io::Error::other("unexpected note disclosure")),
+            });
+        }
+    }
+    assert_eq!(trace, "COR---------");
+    writeln!(std::io::stdout().lock(), "snapshot-notes-v1 {trace}")
+}
+
+#[test]
 fn revoking_one_pairing_leaves_the_other_reader_independent() {
     let grants = [FieldGrant::new(READ, Field::Name)];
     let revoked = FieldPolicy::new(

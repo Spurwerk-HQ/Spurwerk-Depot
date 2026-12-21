@@ -80,7 +80,7 @@ that its reads, writes and subscription stop while the second user continues.
 ## Field direction trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test fields`.
-On 21 December 2026 the [nine synthetic cases](../crates/inventory-policy/tests/fields.rs)
+On 21 December 2026 the [ten synthetic cases](../crates/inventory-policy/tests/fields.rs)
 checked a subset of [field directions](https://github.com/Spurwerk-HQ/Spurwerk/blob/82030b48be101fea298c76db79413b80076ff56b81c6b327fb97c23ddadefa55/docs/spec/depot/0.1.0-draft.2/fields.md)
 for one inventory object. The [policy](../crates/inventory-policy/src/field_policy.rs)
 uses a trusted snapshot of the pairing, generation, current member rights
@@ -104,6 +104,24 @@ values. The caller must supply all affected fields, including children cleared
 by replacement. Check actual classification, custom fields, omitted values,
 search results and changes against the published contract on both builds.
 Use the separate [file checks](#file-transfer-trial) for attachment bytes.
+
+### Snapshot note disclosure
+
+For SYNC-01, T08 and T09, run the field test with
+`-- snapshot_notes --exact --quiet`. The output after `snapshot-notes-v1 `
+represents one authorised object across four independent grant combinations.
+Keep its name visible. Supply a cleared note, the original note and a revised
+note in that order. With both grants the decisions are **C**, **O** and **R**.
+Withdraw the member's note grant, the installation's or both. Each group
+must yield three omissions (**-**) without reading the note. No text from
+the record enters the trace.
+
+Use the twelve decisions in the independent Spurwerk comparison after
+cursor expiry. An omitted note carries no instruction about the saved
+copy. Only an authorised clear may propose removal. Review conflicting
+changes before replacing local work. This synthetic projection checks
+the grant boundary before serialisation. It cannot prove the behaviour
+of a JSON encoder, persistent Collection or deployed adapter.
 
 ## Device approval trial
 
