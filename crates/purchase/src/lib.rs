@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! In-memory trial of explicitly requested shares of a single synthetic purchase price.
+//! Purchase dates, periods of cover and explicit allocation of a synthetic purchase price.
 
 pub mod api;
+
+mod purchase_date;
+mod warranty_period;

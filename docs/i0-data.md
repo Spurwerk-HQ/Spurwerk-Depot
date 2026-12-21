@@ -126,6 +126,19 @@ A separate warranty date can be known exactly. Keep a year alone distinct from
 an unknown date. The [exchange plan](plan/02-spurwerk-interface.md#51-data-ownership-and-planned-permissions)
 covers the narrower draft representation.
 
+The [typed date trial](../crates/purchase/tests/calendar.rs) distinguishes a
+year, a month in that year and an exact day. Only the last yields a day for
+exchange. An absent purchase date stays absent. Warranty bounds are independent
+optional days. Compare them only when both are supplied. Same-day cover is valid.
+An omitted field does not authorise a change to an existing value.
+
+For the trial, use years 0001 to 9999 to match the
+[reference calendar](https://learn.microsoft.com/en-us/dotnet/api/system.datetime.minvalue)
+and its four-digit samples. Check month ends and leap days against
+[RFC 3339 §5.7 and Appendix C](https://www.rfc-editor.org/rfc/rfc3339.html#section-5.7).
+Both references were checked on 21 December 2026. The test spans all 4,800 months
+of the 2000–2399 cycle. Persistence and exchange adapters remain separate checks.
+
 ### Presence and provenance
 
 | Situation | Interpretation |

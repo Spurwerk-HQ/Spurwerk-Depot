@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Types for the purchase allocation trial.
+//! Purchase dates, warranty periods and allocation of costs.
 
 use core::cmp::Reverse;
 use core::error::Error;
 use core::fmt;
 use std::collections::BTreeMap;
+
+pub use crate::purchase_date::{CalendarDay, CalendarMonth, CalendarYear, DateError, PurchaseDate};
+pub use crate::warranty_period::WarrantyPeriod;
 
 /// Currency of a synthetic purchase line.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
