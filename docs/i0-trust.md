@@ -192,6 +192,27 @@ The [shared byte tests](https://github.com/Spurwerk-HQ/Spurwerk/blob/930581a652c
 use synthetic bodies. Depot tests the integer outputs of the policy.
 Check the actual JSON writer, requests and transport in the paired builds.
 
+### Discarded poll replies
+
+On 21 December 2026 both builds passed the
+[client delivery cases](https://github.com/Spurwerk-HQ/Spurwerk/blob/753af294a63ae497818cc412cb01566de99514b23c2a4affb3e9c1090fc3e6fc/docs/spec/depot/0.1.0-draft.2/wire-check/README.md#delayed-poll-replies)
+and the [Depot cases](../crates/inventory-policy/tests/late_reply.rs) in isolation.
+Run `cargo test --locked -p spwk-depot-inventory-policy --test late_reply`.
+Keep the challenge clock separate from time since issue.
+
+- Collect once at five seconds or at 599 seconds. Reject another collection,
+  confirmation or refusal through the consumed attempt.
+- Discard a cancelled or late response in the client. A local discard says
+  nothing about whether an already issued grant was revoked at Depot.
+- Start a second challenge one second after the first issue. Use the same
+  installation and inventory with a distinct grant. A stale issue cannot
+  read, renew or revoke through the second pairing. Explicitly revoke the
+  original and verify the second still reads the permitted record.
+
+These checks use local synthetic markers. They do not measure transport
+delays or exercise deployed credential storage. Keep the two product
+runs and confirmation of remote revocation in T07.
+
 ### Pairing limits
 
 On 21 December 2026 the owner chose ten display symbols and five failed
