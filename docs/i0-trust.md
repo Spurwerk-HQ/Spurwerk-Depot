@@ -376,6 +376,26 @@ with three authenticated runtime sessions in the bundled profile.
 The server still needs atomic commit, concurrency, grant revalidation, bounded retries and durable recovery
 tests against the published contract. See the [joint acceptance cases](plan/02-spurwerk-interface.md#53-joint-acceptance-with-spurwerk).
 
+### Retrying a stock operation with fresh evidence
+
+Run the [replay tests](../crates/inventory-policy/tests/replay.rs) above.
+On 21 December 2026 two cases combined the [sender trial](#sender-binding-trial)
+with lost stock replies for both public clients. They start after synthetic
+verification and assume a previously authorised movement. They exercise no
+signing, installation key, network message or persistent write.
+
+- Keep the original operation, target, base and bytes after losing a reply.
+  An absent, substituted or previously used proof cannot reach the operation.
+  A new proof from the same sender returns the original receipt. Repeating
+  that proof stops before another lookup.
+- With fresh evidence, withdrawal denies access and a restore requires
+  reconciliation. Neither reads the outcome. Changing the quantity under
+  the same operation key reaches the receipt check and fails as key reuse.
+  A failed request still consumes its proof.
+
+Verify one movement and one audit event in the separate database and joint
+product checks. This trial can only retrieve an existing outcome.
+
 ### Ordered replay comparison
 
 Run the following command at the Depot root. Use the I0 toolchain in the

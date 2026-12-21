@@ -315,7 +315,8 @@ on the verification page. The client keeps the polling code private.
   Prefer a hardware signing handle and assess protected software keys too.
   Without suitable protection refuse persistent pairing. A device trial and
   the choice of key provider still need separate approval.
-  Compare the [sender decisions](../i0-trust.md#sender-binding-trial) with the
+  Compare the [sender decisions](../i0-trust.md#sender-binding-trial) and
+  [lost stock reply cases](../i0-trust.md#retrying-a-stock-operation-with-fresh-evidence) with the
   [database contention cases](../i0-postgres.md#concurrent-proof-reservations).
   The proposal includes additional device and revocation proofs. Neither project
   may treat them as authorised D7 data. Retain the current approved scope until
@@ -369,5 +370,9 @@ notes to the same report in Spurwerk. Retain the last passing pair until a
 replacement passes. Repeat the checks at M9.
 
 On 21 December 2026 the [offline matrix example](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/delivery-checks.md#offline-completeness-check)
-accepted one complete sample and rejected 17 faulty variants. It covers two
-cases on a single synthetic platform. No product pair has passed T08–T10.
+accepted one complete sample and rejected 17 faulty variants. Corrected
+2026-12-21. The [extended check in Spurwerk #210](https://github.com/Spurwerk-HQ/Spurwerk/blob/81d269fd2c23d2ef1fdc20996ab21c5f83cb2ff3a1a7a4a2337886fb24a66eca/docs/spec/depot/0.1.0-draft.2/delivery-checks.md#offline-completeness-check)
+also rejects lists in scalar fields, unexpected columns and altered text
+that ordinary comparisons can overlook. Both row orders passed and 69
+faulty matrices failed. The example covers two cases on a single synthetic
+platform. No product pair has passed T08–T10.

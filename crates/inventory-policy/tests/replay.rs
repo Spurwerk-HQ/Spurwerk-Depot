@@ -13,9 +13,10 @@ use std::io::{self, Write as _};
 use common::{ACCESS, LINK};
 
 use spwk_depot_inventory_policy::api::{
-    self, AccountId, Authority, Binding, Committed, Decision, Generation, InstallationId,
-    InstanceId, InventoryId, Mutation, OperationId, OperationKey, ReceiptId, RecordId, Replay,
-    Revision, Write,
+    self, AccountId, Authority, Binding, Committed, Decision, DeviceClient, Generation,
+    InstallationId, InstanceId, InventoryId, Mutation, OperationId, OperationKey, ProofHistory,
+    ProofId, ProofRefusal, ReceiptId, RecordId, Replay, Revision, Sender, SignerId, VerifiedProof,
+    Write,
 };
 
 const KEY: OperationKey = OperationKey {
@@ -264,4 +265,107 @@ fn committed_edit_matrix() -> io::Result<()> {
     );
     assert_eq!(trace, expected);
     writeln!(io::stdout().lock(), "replay-v1 {trace}")
+}
+
+fn stock_proof(client: DeviceClient) -> VerifiedProof {
+    VerifiedProof {
+        sender: Sender {
+            client,
+            signer: SignerId(1),
+        },
+        id: ProofId(1),
+        valid_until: SAVED.age + Duration::from_secs(1),
+    }
+}
+
+#[test]
+fn a_retry_needs_new_sender_evidence_for_the_original_stock_operation() {
+    const OTHER: SignerId = SignerId(2);
+    const FRESH: ProofId = ProofId(2);
+    let elapsed = SAVED.age;
+    for client in [DeviceClient::Desktop, DeviceClient::Headless] {
+        let proof = stock_proof(client);
+        let sender = proof.sender;
+        let fresh = VerifiedProof { id: FRESH, ..proof };
+        let foreign = VerifiedProof {
+            sender: Sender {
+                signer: OTHER,
+                ..sender
+            },
+            ..fresh
+        };
+        let mut history = ProofHistory::new(2);
+        let original = history
+            .dispatch(sender, Some(proof), Duration::ZERO, || CHANGE)
+            .expect("committed movement in the synthetic store");
+
+        for (evidence, reason) in [
+            (None, ProofRefusal::Unbound),
+            (Some(foreign), ProofRefusal::Unbound),
+            (Some(proof), ProofRefusal::Repeated),
+        ] {
+            assert_eq!(
+                history.dispatch(sender, evidence, elapsed, || panic!(
+                    "invalid proof reached operation"
+                )),
+                Err::<Replay, _>(reason)
+            );
+        }
+        let response = history.dispatch(sender, Some(fresh), elapsed, || {
+            api::replay(ACCESS, CHANGE, |key| {
+                assert_eq!(key, KEY);
+                Some(Committed { original, ..SAVED })
+            })
+        });
+        assert_eq!(response, Ok(Replay::Confirmed(SAVED.receipt)));
+        assert_eq!(
+            history.dispatch(sender, Some(fresh), elapsed, || panic!(
+                "duplicate confirmation"
+            )),
+            Err::<Replay, _>(ProofRefusal::Repeated)
+        );
+    }
+}
+
+#[test]
+fn a_new_proof_cannot_override_stock_permissions_or_change_a_committed_move() {
+    let withdrawn = Authority {
+        installation: Decision::Deny,
+        ..ACCESS
+    };
+    let restored = Authority {
+        generation: Generation(7),
+        ..ACCESS
+    };
+    let changed = Mutation {
+        body: b"move two pieces",
+        ..CHANGE
+    };
+    for client in [DeviceClient::Desktop, DeviceClient::Headless] {
+        let proof = stock_proof(client);
+        let sender = proof.sender;
+        for (access, request, expected) in [
+            (withdrawn, CHANGE, Replay::Denied),
+            (restored, CHANGE, Replay::Reconcile),
+            (ACCESS, changed, Replay::KeyReuse),
+        ] {
+            let mut history = ProofHistory::new(1);
+            let mut consulted = false;
+            let response = history.dispatch(sender, Some(proof), SAVED.age, || {
+                api::replay(access, request, |key| {
+                    consulted = true;
+                    assert_eq!(key, KEY);
+                    Some(SAVED)
+                })
+            });
+            assert_eq!(response, Ok(expected));
+            assert_eq!(consulted, expected == Replay::KeyReuse);
+            assert_eq!(
+                history.dispatch(sender, Some(proof), SAVED.age, || panic!(
+                    "failed replay reused a proof"
+                )),
+                Err::<Replay, _>(ProofRefusal::Repeated)
+            );
+        }
+    }
 }
