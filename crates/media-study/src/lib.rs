@@ -7,6 +7,7 @@ pub mod api;
 
 mod attempt;
 mod delivery;
+mod download;
 mod file_transfer;
 mod report;
 mod resources;

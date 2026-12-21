@@ -8,7 +8,8 @@ use core::time::Duration;
 
 use crate::attempt::Bytes;
 use crate::file_transfer::{
-    ClassifiedFile, Direction, FileFormat, FileGrants, FileTransfer, MEBIBYTE, TransferDecision,
+    ClassifiedFile, Direction, FileFormat, FileGrants, FileTransfer, MEBIBYTE,
+    RepresentationDigest, TransferDecision,
 };
 
 const LIFETIME: Duration = Duration::from_hours(24);
@@ -27,10 +28,6 @@ pub struct UploadAccess<'a> {
     /// Elapsed time since creation, from a monotonic clock.
     pub age: Duration,
 }
-
-/// Decoded SHA-256 of the entire representation.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct RepresentationDigest(pub [u8; 32]);
 
 /// Results supplied by the trusted whole-file inspector.
 #[derive(Clone, Copy, Debug)]

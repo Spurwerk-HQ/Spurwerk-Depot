@@ -10,6 +10,10 @@ pub(crate) const MEBIBYTE: u64 = 1024 * 1024;
 const PHOTO_LIMIT: Bytes = Bytes(20 * MEBIBYTE);
 const DOCUMENT_LIMIT: Bytes = Bytes(50 * MEBIBYTE);
 
+/// Decoded SHA-256 of the entire representation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RepresentationDigest(pub [u8; 32]);
+
 /// The access class assigned by Depot independently of the file format.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]

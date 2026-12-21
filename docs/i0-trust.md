@@ -554,7 +554,7 @@ The tests use synthetic inspection results for type and digest. Only
 the final inspector sees the assembled buffer. The trial hands verified
 bytes to its caller once. It has no HTTP listener, persistent storage,
 production digest provider or real document parser. Test those separately
-along with creation retries, lost final responses, download ranges and
+along with creation retries, lost final responses, HTTP range responses and
 cleanup after a restart.
 
 Checked the contract's pinned
@@ -562,6 +562,33 @@ Checked the contract's pinned
 and [RFC 9530 §3](https://www.rfc-editor.org/rfc/rfc9530.html#section-3)
 on 21 December 2026. A change to the pinned draft requires a new
 shared contract version.
+
+## Resuming a paired download
+
+Run `cargo test --locked --offline -p spwk-depot-media-study --test download`.
+The [six cases](../crates/media-study/tests/download.rs) passed on Windows
+x86-64 on 21 December 2026. A synthetic read of a receipt requires the
+specific member and installation grants. An unmatched grant prevents
+the storage lookup even for an impossible range. The result withholds
+the file if the resolved inventory, category, classification or actual
+length differs from the authorised representation.
+
+The [range selector](../crates/media-study/src/download.rs) takes a
+decoded strong validator and one interval with an inclusive end or no
+end. A different tag returns the whole current file, even when the
+requested start would be beyond its end. A matching tag selects the
+interval up to the final byte, keeping the complete length and the
+digest of the entire representation. A reversed or unsatisfiable
+interval returns no bytes. In the combined trial, a verified document
+upload could supply the missing suffix only after a separate read
+grant. The reconstructed bytes matched the original.
+
+These decisions follow the [draft.2 exchange profile](plan/02-spurwerk-interface.md#checks-against-the-approved-design)
+and [RFC 9110 §§13.1.5 and 14](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.5),
+checked on 21 December 2026. The test uses an immutable snapshot with
+a trusted digest and opaque tag identity. Check actual header parsing,
+rejection of weak validators, metadata handling and client-side digest
+verification separately before enabling the connection.
 
 ## Identity trial
 
