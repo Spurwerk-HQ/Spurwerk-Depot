@@ -75,6 +75,8 @@ arrow and page steps to the test form with the reviewed browser module.
 On [vehicle links](docs/i0-web-design.md#keyboard-on-result-links) the same
 module supports row movement, selection and lookup by vehicle number.
 
+Use the [manual browser test](docs/i0-wagon-test.md) on Windows x86-64
+to try the entire flow in Chrome or Edge with page scripts disabled.
 The separate [offline wagon session](docs/i0-web-design.md#offline-form-session)
 takes H0-005 from name and category through a length check, box lookup,
 confirmation, undo and a simulated conflict. The test adapter keeps the

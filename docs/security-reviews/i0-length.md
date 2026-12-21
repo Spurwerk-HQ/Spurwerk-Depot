@@ -82,6 +82,22 @@ deadline because an incomplete read can wait for more bytes. The browser
 trial used synthetic data only. Do not expose this stream to HTTP clients.
 Only the synthetic target inputs enter the approved CI checks.
 
+## Offline form adapter review
+
+On 21 December 2026 a separate agent session reviewed the
+[manual test adapter](../i0-wagon-test.md#test-boundary) without the
+implementation context. This was a static review of the Windows test files.
+It assumes a private working directory, verified tools and fictional inputs.
+
+An old page could submit a language change to a later step and replace
+an edit. The [regression test](../../crates/gallery/tests/wagon/trial.test.cjs)
+reproduced this before the fix. The adapter now binds each target to the
+current step and rejects stale submissions before replay. The
+[walkthrough](../../crates/gallery/tests/wagon/walkthrough.cjs) also checks
+the actual localised destination after confirmation. The independent recheck
+found both issues resolved for the offline exercise. This review covers no
+network endpoint, persistent data or production authentication.
+
 ## Evidence and outstanding checks
 
 - The [six local tests](../../crates/equipment/tests/entry.rs) include the

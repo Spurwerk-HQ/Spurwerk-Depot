@@ -1,6 +1,6 @@
 # Development rules for Spurwerk Depot
 
-> **Doc type:** Living reference — binding. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — binding. Last reviewed: 2026-12-21.
 
 [Planning index](README.md) · [Agent instructions](../AGENTS.md) · [Decision register](adr/README.md)
 
@@ -34,6 +34,16 @@ guidance or workflows change.
 3. Keep the current rules until @greluc explicitly approves the practice for Depot. Record
    the agreed scope and update the applicable documentation and checks together. Preserve
    separate approvals for implementation, dependencies, data flows and publication.
+
+### I0 offline wagon adapter
+
+Approved by @greluc on 21 December 2026 for I0 only. The Node scripts in
+[`crates/gallery/tests/wagon`](../crates/gallery/tests/wagon/launch.cjs) are a
+[Windows-only Playwright test fixture](i0-wagon-test.md#test-boundary).
+Use only the approved versions in the [native register](i0.md#native-code-register).
+No script runs in the page. No installation, application dependency, listener,
+CI execution or distribution is allowed by this exception. Application and
+build code remain Rust. Review the exception before any change of scope.
 
 ## Rust and architecture
 

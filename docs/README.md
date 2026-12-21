@@ -32,6 +32,7 @@ lists technical work and approvals that remain before deployment.
 | [Generated browser bindings](i0-bindings.md) | Offline WebAssembly readback and manual entry under download and compilation failures | LOC-06, UI-05, T05 |
 | [Printable test labels](i0-labels.md) | QR and Code 128, pixel readback, paper dimensions and physical checks | LOC-05–06, T05 |
 | [Movement review](i0-conflict.md) | Compare a pending wagon move with the recorded workshop, cancel or confirm | UI-01, UI-03–05, T09 |
+| [Manual wagon test](i0-wagon-test.md) | Operator tasks and isolated browser setup | UI-01, UI-03, UI-04, T05 |
 | [Web design mapping](i0-web-design.md) | Spurwerk 1c tokens, web patterns, mobile photography and gallery acceptance | UI-01, MED-05, T03, T05, T06, T12 |
 | [Isolated PostgreSQL checks](i0-postgres.md) | Stock claims, privileges, restart and snapshot consistency | T02, T09, T11 |
 | [PostgreSQL TLS driver](i0-driver-tls.md) | Scoped native packages, authenticated query stream and certificate changes in both profiles | SEC-06, OPS-01, BUILD-01–02, T11 |

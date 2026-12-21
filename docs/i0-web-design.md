@@ -525,6 +525,10 @@ They do not measure screen reader speech.
 
 #### Offline form session
 
+For the [manual wagon test](i0-wagon-test.md) use the Windows x86-64
+adapter with one fresh Rust invocation per action. Number each form target
+so the browser cannot resubmit a previous step into a different field.
+
 Use `cargo run --locked -p spwk-depot-gallery -- --wagon-trial de-DE` or
 `en-GB` in an isolated test adapter. The [session](../crates/gallery/src/rehearsal/session.rs)
 renders the initial page and keeps one H0-005 draft in memory until EOF.
@@ -648,7 +652,9 @@ keyboard activation, fragment focus, horizontal overflow, the missing
 acknowledgement, undo, cancellation, both decisions and restart after each
 result. This covers the path from an existing wagon. Corrected 2026-12-21. The
 [offline form session](#offline-form-session) covers new wagon entry and
-length editing. A manual usability check remains open.
+length editing. On 21 December 2026 the owner confirmed the five steps in the
+[manual usability check](i0-wagon-test.md#operator-result). The launcher
+reported an error on exit. The manual check covers the form interaction only.
 
 ## Reference checks
 
