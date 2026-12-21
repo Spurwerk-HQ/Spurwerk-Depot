@@ -1,6 +1,6 @@
 # I0 review of exact length entry
 
-> **Doc type:** Living reference — static review and native trials recorded, owner checks pending. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — independent and owner reviews complete for the isolated form. Last reviewed: 2026-12-21.
 
 [Length entry](../i0-data.md#length-entry) · [Input checks](../development.md#per-change) ·
 [Owner checklist](../i0-trust.md#asvs-level-2-checklist-and-limits)
@@ -117,7 +117,16 @@ network endpoint, persistent data or production authentication.
   [keyboard trial](../i0-bindings.md#keyboard-build) use the same bounded
   parser. The earlier review does not cover the generated bindings or the
   subsequent [form spacing check](../i0-web-design.md#connected-wagon-rehearsal).
-- For the owner review, check the accepted units, decimal convention, size
+- On a repeat review, check the accepted units, decimal convention, size
   and precision limits. Check the adapter separately for bounded input,
   escaped feedback, retention of invalid edits and source precision, and
   refusal to submit a movement on error. No ASVS conformance is claimed.
+
+## Owner review
+
+On 21 December 2026 @greluc reported no objections after reviewing the
+[length checklist at a2409a8](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/a2409a8a681597c2bb4827e2ca02ec58649b45f5cd3afb7afddb396983c338e7/docs/security-reviews/i0-length.md#evidence-and-outstanding-checks)
+for the isolated I0 form. The scope includes input limits, exact units,
+preserving invalid edits and preventing a movement on error. The
+[manual session exit](../i0-wagon-test.md#operator-result) remains unexplained.
+The result does not cover a deployed service or persistent stock changes.

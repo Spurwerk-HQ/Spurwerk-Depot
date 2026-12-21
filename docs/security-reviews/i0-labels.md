@@ -1,6 +1,6 @@
 # I0 review of the H0-017 scanner
 
-> **Doc type:** Living reference — independent static check complete, owner review pending. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — independent and owner reviews complete for the isolated scanner. Last reviewed: 2026-12-21.
 
 [Scope and artefact hashes](../i0-phone.md) · [Threat review](../i0-trust.md) ·
 [Development requirements](../development.md#per-change)
@@ -62,6 +62,14 @@ static scope. Browser execution and the response headers are separate checks.
 
 The owner confirmed both symbols on the original page, then smooth preview
 and camera shutdown after both matches and Stop on the [revised page](../i0-phone.md#owner-result).
-These functional observations are separate from the pending owner security
-review and deployed transport checks.
+These functional observations are separate from the security review.
+
+## Owner review
+
+On 21 December 2026 @greluc reported no objections after reviewing the
+[scanner checklist at a2409a8](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/a2409a8a681597c2bb4827e2ca02ec58649b45f5cd3afb7afddb396983c338e7/docs/security-reviews/i0-labels.md#regression-and-owner-checklist)
+for the isolated H0-017 trial. This covers the test files and permissions,
+one visible symbol, local processing and camera shutdown. It grants no
+further camera session or network access. Deployed transport checks,
+roll stock and a physical keyboard reader remain separate.
 This review makes no general security or accessibility conformance claim.
