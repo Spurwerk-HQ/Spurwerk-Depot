@@ -1,6 +1,6 @@
 # Spurwerk Depot decisions
 
-> **Doc type:** Living reference — approved scope. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — approved scope. Last reviewed: 2026-12-21.
 
 [Planning index](../README.md) · [Verification and next steps](../plan/04-roadmap.md)
 
@@ -14,7 +14,7 @@ Spurwerk connection retain separate gates.
 |---|---|---|
 | [0001](0001-service-and-storage.md) | PostgreSQL, separate web and media containers, browser architecture and recovery | Accepted |
 | [0002](0002-accounts-and-trust.md) | Local authority, federated sign-in, transport and release verification | Accepted |
-| [0003](0003-spurwerk-exchange.md) | Inventory exchange and retention in the first version | Accepted for Depot scope. [O-87 and D7](../plan/02-spurwerk-interface.md) decided on 20 December 2026. Spurwerk ADR-0029 awaits O-14 and O-54. |
+| [0003](0003-spurwerk-exchange.md) | Inventory exchange and retention in the first version | Accepted for Depot scope. [O-87 and D7](../plan/02-spurwerk-interface.md) decided on 20 December 2026. Spurwerk accepted ADR-0029 and decided O-14 and O-54 on 21 December 2026. |
 | [0004](0004-i0-toolchain.md) | Temporary stable Rust compiler for I0 development and tests | Accepted until Rust 1.101 is stable or I0 ends, whichever comes first |
 
 ## Owner review

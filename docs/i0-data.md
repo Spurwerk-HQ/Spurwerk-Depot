@@ -252,8 +252,9 @@ and backups cannot be recalled.
 
 Spurwerk owns the shared versioned specification, field directions and validators.
 The [joint gates](plan/02-spurwerk-interface.md#53-joint-acceptance-with-spurwerk)
-include O-87 and D7, decided on 20 December 2026. ADR-0029 remains proposed
-until the owner resolves O-14 and O-54. Require acceptance before connecting.
+include O-87 and D7, decided on 20 December 2026. Corrected 2026-12-21.
+Spurwerk accepted ADR-0029 and decided O-14 and O-54 on 21 December 2026.
+Verify the [trust paths](plan/02-spurwerk-interface.md#spurwerk-transport-and-trust) before connecting.
 
 ## Worked cases
 

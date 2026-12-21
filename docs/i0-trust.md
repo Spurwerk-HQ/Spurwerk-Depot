@@ -216,15 +216,16 @@ storage positions and originals. Treat authentication and recovery material as s
 | Web service to local originals and job staging, then worker and back | Immutable uploads, bounded job input and candidate preview. Validate output before publication. No worker network, account, database, signing key, engine socket or library access. | Planned · MED-01–05 |
 | Service to host logs, encrypted backups and restore target | Local bounded diagnostics and separately protected history. Scheduled, manual and pre-upgrade copies of the consistent database, referenced originals, configuration and manifest. Review any network backup destination separately. | Planned · SEC-07, OPS-04–06 |
 | Spurwerk desktop or protected headless installation to confirmed Depot | Direct HTTPS only. Device authorisation, authorised refreshes, separately granted attachments and approved changes after successful manual Collection save. No reverse connection, Spurwerk listener, Project data, local Collection ID, operational data or hardware. | Design approved under D7 and O-87 · implementation pending |
-| Certificate verifier or dependency to additional hosts | Check for certificate, status or other network requests. Prevent undeclared access or obtain a separate approved row. | No destination approved · O-54 for Spurwerk |
+| Spurwerk operating system during D7 system trust verification | D9 permits certificate and revocation requests to certificate-specified addresses on Windows and macOS and Windows root retrieval via Windows Update. System proxy settings may apply. No such fetch on Linux or with a pin. | Spurwerk only · [ADR-0046](plan/02-spurwerk-interface.md#spurwerk-transport-and-trust) · 21 December 2026 |
+| Depot certificate verifier or dependency to additional hosts | Check for certificate, status or other network requests. Prevent undeclared access or obtain a separate approved row. | No destination approved for Depot |
 
 Keep telemetry, remote fonts, remote QR services, background catalogue
 downloads and automatic updates out of the application. Build-time checks and publication
 have their own [CI controls](development.md#development-environments-and-ci).
 
 Corrected 2026-12-20. [O-87 and D7](plan/02-spurwerk-interface.md) are decided.
-[Spurwerk ADR-0029](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/adr/0029-spurwerk-depot-inventory-interface.md)
-still requires acceptance. Resolve O-14 and O-54 before Spurwerk's first TLS connection. Check both installations
+Corrected 2026-12-21. Spurwerk accepted ADR-0029 and decided O-14 and O-54 on 21 December 2026.
+Check both installations
 against the versioned Spurwerk contract. The pre-1.0 deadline remains binding.
 
 ## Retention and deletion

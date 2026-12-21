@@ -12,8 +12,10 @@ the interface off. Depot works independently and local Spurwerk work needs no ac
 
 **Corrected 2026-12-20.** [Spurwerk PR #177](https://github.com/Spurwerk-HQ/Spurwerk/pull/177)
 records the owner's approval of O-87 and data flow D7. [Draft 0.1.0-draft.2](https://github.com/Spurwerk-HQ/Spurwerk/blob/c17060c0005c9428f9d8f528b34a0f3cb7f27d78bf57b17e4ac411b3483d6758/docs/spec/depot/0.1.0-draft.2/README.md)
-supersedes draft.1. ADR-0029 remains proposed pending O-14 and O-54. Resolve both before
-the first TLS connection and obtain acceptance of ADR-0029 before implementation.
+supersedes draft.1.
+
+**Corrected 2026-12-21.** Spurwerk accepted ADR-0029 and decided O-14 and O-54 on 21 December 2026.
+See the [transport and trust checks](#spurwerk-transport-and-trust).
 No live traffic or import of draft schemas is authorised here.
 
 The same built-in adapter in the main project serves desktop and headless Spurwerk. It starts
@@ -163,9 +165,10 @@ pending operations. Keep local work usable when the queue is full.
 
 Compared Depot with [Spurwerk main at 9fc47be](https://github.com/Spurwerk-HQ/Spurwerk/tree/9fc47bee3720c155db6987dcd8e00a61fc0ecef56808e03da9b46c2c27415b1c/docs)
 and the decisions of 17–21 December. The [O-87 decision](https://github.com/Spurwerk-HQ/Spurwerk/issues/168)
-covers the design and D7. [ADR-0029](https://github.com/Spurwerk-HQ/Spurwerk/blob/9fc47bee3720c155db6987dcd8e00a61fc0ecef56808e03da9b46c2c27415b1c/docs/adr/0029-spurwerk-depot-inventory-interface.md)
-and [ADR-0041](https://github.com/Spurwerk-HQ/Spurwerk/blob/9fc47bee3720c155db6987dcd8e00a61fc0ecef56808e03da9b46c2c27415b1c/docs/adr/0041-photos-and-documents-of-the-collection.md)
-are still proposals. Apply the following to the joint checks.
+covers the design and D7. Corrected 2026-12-21 at [82030b4](https://github.com/Spurwerk-HQ/Spurwerk/blob/82030b48be101fea298c76db79413b80076ff56b81c6b327fb97c23ddadefa55/docs/open-points.md).
+Spurwerk accepted [ADR-0029](https://github.com/Spurwerk-HQ/Spurwerk/blob/82030b48be101fea298c76db79413b80076ff56b81c6b327fb97c23ddadefa55/docs/adr/0029-spurwerk-depot-inventory-interface.md)
+and [ADR-0041](https://github.com/Spurwerk-HQ/Spurwerk/blob/82030b48be101fea298c76db79413b80076ff56b81c6b327fb97c23ddadefa55/docs/adr/0041-photos-and-documents-of-the-collection.md).
+Apply the following to the joint checks.
 
 - **Installation (T08).** [ADR-0014](https://github.com/Spurwerk-HQ/Spurwerk/blob/9fc47bee3720c155db6987dcd8e00a61fc0ecef56808e03da9b46c2c27415b1c/docs/adr/0014-native-programs-and-server-packages.md)
   puts `spurwerk-headless` in desktop packages except AppImage. Exercise an installed
@@ -192,6 +195,9 @@ are still proposals. Apply the following to the joint checks.
   intact. Check a locally accepted JPEG XL and a 21 MiB JPEG. Neither qualifies
   for exchange. Keep originals unchanged when Spurwerk strips metadata in its own
   copy. Treat an uninspectable office document as unsupported for exchange.
+  ADR-0041 prioritises a pure Rust HEIC decoder proven with current phone photos
+  before M6. The synthetic Depot grids cannot prove that coverage. Native fallback
+  needs separate review. Neither product inherits the other's decoder approval.
 - **Evidence (SYNC-01).** [Spurwerk #178](https://github.com/Spurwerk-HQ/Spurwerk/pull/178)
   checks the OpenAPI description. [Spurwerk #193](https://github.com/Spurwerk-HQ/Spurwerk/pull/193)
   merged the [record checks](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/record-checks.md),
@@ -203,7 +209,36 @@ are still proposals. Apply the following to the joint checks.
   and [#196](https://github.com/Spurwerk-HQ/Spurwerk/pull/196) cover M0 and M1.
   At [72fada2](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/open-points.md) the contract tree still matches #193.
   The choice of a JSON Schema test library in Spurwerk does not select
-  a validator for Depot or settle O-14 and O-54.
+  a validator for Depot. [ADR-0045](https://github.com/Spurwerk-HQ/Spurwerk/blob/82030b48be101fea298c76db79413b80076ff56b81c6b327fb97c23ddadefa55/docs/adr/0045-index-signatures-with-slh-dsa.md)
+  covers the Spurwerk package index. Depot still requires its ML-DSA release manifest.
+
+### Spurwerk transport and trust
+
+[Spurwerk #198](https://github.com/Spurwerk-HQ/Spurwerk/pull/198) decided O-14 and O-54
+in [ADR-0046](https://github.com/Spurwerk-HQ/Spurwerk/blob/82030b48be101fea298c76db79413b80076ff56b81c6b327fb97c23ddadefa55/docs/adr/0046-tls-with-aws-lc-rs-and-the-platform-verifier.md).
+[#199](https://github.com/Spurwerk-HQ/Spurwerk/pull/199) accepted ADR-0029. The
+[draft.2 update](https://github.com/Spurwerk-HQ/Spurwerk/blob/82030b48be101fea298c76db79413b80076ff56b81c6b327fb97c23ddadefa55/docs/spec/depot/0.1.0-draft.2/README.md)
+records the decisions. The schemas and version are unchanged. Spurwerk chose
+`rustls` with `aws-lc-rs` and `rustls-platform-verifier`. This selects no Depot
+library and grants no network or native-code approval to Depot.
+
+For both installations record the trust path separately from the negotiated
+group in T07 and T10. Apply [D7 and D9](https://github.com/Spurwerk-HQ/Spurwerk/blob/82030b48be101fea298c76db79413b80076ff56b81c6b327fb97c23ddadefa55/docs/plan/04-architecture.md)
+separately. D7 must connect directly to the confirmed origin with TLS 1.3 and
+`X25519MLKEM768`. Reject redirects even within that origin and reject proxies
+even if enabled for other Spurwerk requests.
+
+| Spurwerk trust path | Joint checks before connection approval |
+|---|---|
+| System trust on Windows and macOS | Depot serves the intermediate chain. Account for operating-system certificate and status requests during verification under D9. These can disclose the certificate to its issuer and use the system proxy. No Depot payload or credentials belong on that path. |
+| System trust on Linux | Test with the system CA files and a complete server chain. Expect no D9 fetches. Record that this path does not check certificate revocation. Test inventory grant withdrawal on every platform independently. |
+| Confirmed certificate pin | Trust only the compared pin. Expect no platform verification or D9 fetch. Reject a different certificate even if system-trusted. Require deliberate comparison again after rotation. |
+
+The [draft destination rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/82030b48be101fea298c76db79413b80076ff56b81c6b327fb97c23ddadefa55/docs/spec/depot/0.1.0-draft.2/README.md#destination-and-access)
+and Depot's transport checks also require validity and name checks. Show explicitly
+how the pinned path checks both locally in the shared conformance cases before
+publication. A successful fingerprint comparison alone does not demonstrate either
+check. Keep mismatched names and expired certificates as separate negative cases.
 
 ### 5.3 Joint acceptance with Spurwerk
 
@@ -221,7 +256,7 @@ each pair and separate data roots and grants for the two installations (O-70).
 
 | Spurwerk | Depot | Evidence required |
 |---|---|---|
-| Before M2 | I0 · SYNC-01 | Publish the versioned contract and checks in Spurwerk. O-87 and D7 are decided. Complete the authorisation details, independent validators and executable state tests. Apply the [version-pair procedure](#evidence-for-a-version-pair) to each candidate. Require acceptance of ADR-0029 and decisions on O-14 and O-54 before connecting. |
+| Before M2 | I0 · SYNC-01 | Publish the versioned contract and checks in Spurwerk. O-87 and D7 are decided. Complete the authorisation details, independent validators and executable state tests. Apply the [version-pair procedure](#evidence-for-a-version-pair) to each candidate. Verify the [accepted trust paths](#spurwerk-transport-and-trust) before connecting. |
 | M2 · R-COL-11 | I2 · SYNC-02 | With the adapter off, verify that no adapter thread starts, no connection opens and no Depot controls appear. With the initial read grant, both builds search and preview permitted records, link one of two identical vehicles and reopen the saved link. Verify that linking sends no local Collection ID, no stock changes when linking a lot, no write succeeds and private purchase data stays hidden. |
 | M6 · R-COL-12 and R-COL-13 | I4 · SYNC-03 to SYNC-10 | Complete [T08–T10](04-roadmap.md) on both builds against the same running Depot. Test each permitted direction in §5.1 and deny each forbidden one. Exercise both manual saves with marked and unmarked changes. Verify failed saves and autosave send nothing. Check unlinking, revocation, conflict resolution, restoration and removal of cached previews and credentials. |
 | Before M9 and at M9 · R-COL-13 | I5 | Complete the interface before M9. Repeat M2 and M6 checks with release candidates at M9 and publish the results for the tested versions. A missing or failing result on either build blocks Spurwerk 1.0. |

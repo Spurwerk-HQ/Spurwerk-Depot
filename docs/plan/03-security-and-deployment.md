@@ -1,6 +1,6 @@
 # Spurwerk Depot | Security and deployment
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-20.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-21.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -88,7 +88,7 @@ References include [WebAuthn Level 3, 25 August 2026](https://www.w3.org/TR/weba
 | Channel | Required release profile | Evidence required |
 |---|---|---|
 | Browser to inventory | Prefer hybrid `X25519MLKEM768` with TLS 1.3. For browsers without hybrid support, allow a documented classical TLS 1.3 group such as P-384 in the compatibility profile. Offer a hybrid-only site policy. Use a trusted certificate for the configured DNS name. | Verify actual negotiated groups on supported phones and browsers, including a reverse proxy when used. The admin view reports a classical exchange accurately. No fallback to HTTP. |
-| Spurwerk desktop or headless adapter to service | Require hybrid `X25519MLKEM768` and verified server identity. Reject classic-only negotiation. Bind the installation and user separately. | Test successful hybrid negotiation and refusal with missing support, incorrect name, expired trust and after revocation. Connect directly to the confirmed origin. Reject proxies and redirects. Require system trust or a certificate pinned after comparing the SHA-256 fingerprint with Depot. Check validity and name in either case. The browser proxy option is independent. |
+| Spurwerk desktop or headless adapter to service | Require hybrid `X25519MLKEM768` and verified server identity. Reject classic-only negotiation. Bind the installation and user separately. | Test successful hybrid negotiation and refusal with missing support, incorrect name, expired trust and after grant revocation. Check certificate status separately under the [Spurwerk trust decisions](02-spurwerk-interface.md#spurwerk-transport-and-trust). Connect directly to the confirmed origin. Reject proxies and redirects. Require system trust or a certificate pinned after comparing the SHA-256 fingerprint with Depot. Check validity and name in either case. The browser proxy option is independent. |
 | Database and optional identity providers | Verify the configured host name and chain over TLS 1.3, including network traffic within the deployment. | Reject incorrect destinations and untrusted or expired chains. Rehearse renewal. Document the negotiated group for each supported topology. |
 | Signatures and updates | Use browser-trusted conventional certificate chains. Keep the Spurwerk release signature on every artefact. From the first stable Depot release require an additional ML-DSA signature on the complete manifest (§8). | Verify both signatures against independently trusted keys and check every payload against the manifest. Rehearse offline verification, rotation, missing files and changed image digests. |
 

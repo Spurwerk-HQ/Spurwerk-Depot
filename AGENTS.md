@@ -68,8 +68,9 @@ boundary. Never relax a hard rule to make a check pass.
 - The [shared inventory interface](docs/plan/02-spurwerk-interface.md) belongs to Spurwerk.
   Consume released schemas and validators. Never import Spurwerk Rust source, publish Depot
   crates or duplicate the shared contract. Pairing starts disabled. A finance or warranty grant
-  only permits reading in Spurwerk. Resolve O-87 before implementing the connection and O-14
-  and O-54 before Spurwerk's first TLS connection.
+  only permits reading in Spurwerk. Follow the [accepted Spurwerk decisions](docs/plan/02-spurwerk-interface.md#spurwerk-transport-and-trust)
+  on D7, O-87, O-14 and O-54. D9 covers only Spurwerk's operating-system verifier.
+  The separate approval gate for any Depot connection still applies.
 - Both Spurwerk builds must pass the bidirectional checks before Spurwerk 1.0. Depot never
   commands the railway, programs a decoder, changes CVs or touches real hardware. Test the
   integration with the virtual layout only. Spurwerk's hardware opt-in does not apply here.

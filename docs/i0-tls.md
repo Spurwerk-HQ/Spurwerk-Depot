@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 TLS negotiation and identity checks
 
-> **Doc type:** Living reference — isolated CLI trial verified. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — isolated CLI trial verified. Last reviewed: 2026-12-21.
 
 [I0 evidence](i0.md) · [Transport policy](plan/03-security-and-deployment.md#62-post-quantum-migration-and-compatibility) · [T10](plan/04-roadmap.md)
 
@@ -155,13 +155,15 @@ configuration, automated renewal and trusted client-address headers remain untes
 
 ## Remaining evidence
 
-Product provider selection and tests on supported devices remain open. Check real
+Depot provider selection and tests on supported devices remain open. Check real
 browsers, both deployed proxy legs, database and identity-provider connections, renewal,
 revocation and displayed groups in their approved topologies. Verify the strict
 adapter on both Spurwerk builds, including operation during outages. Corrected
 2026-12-20. [O-87](plan/02-spurwerk-interface.md) requires direct connections from
-both builds. Browser proxy evidence cannot qualify the adapter. T10, O-14 and O-54
-remain separate gates.
+both builds. Browser proxy evidence cannot qualify the adapter. Corrected 2026-12-21.
+Spurwerk accepted ADR-0029 and decided O-14 and O-54 on 21 December 2026.
+T10 must distinguish [system trust and pinning](plan/02-spurwerk-interface.md#spurwerk-transport-and-trust).
+These CLI trials exercise neither the Spurwerk provider nor operating-system fetches.
 
 ## Primary references checked on 2026-12-17
 
