@@ -8,7 +8,7 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [units](units/src/lib.rs) | 0 · kernel | Exact byte counts for storage, upload and worker limits |
 | [equipment](equipment/src/lib.rs) | 1 · domain | Minimal wagon articles, individual equipment, vehicle measurements, operating clearances and compartment fit without I/O |
 | [identity-policy](identity-policy/src/lib.rs) | 1 · domain | Confirming additional sign-in methods against a synthetic local account |
-| [inventory-policy](inventory-policy/src/lib.rs) | 1 · domain | Synthetic availability, assigned slots, field delegation, device approval, pairing activity, sender binding and rotation, exchange permissions, receipt retries and page progress |
+| [inventory-policy](inventory-policy/src/lib.rs) | 1 · domain | Synthetic availability, assigned slots, field delegation, device approval, pairing activity, sender binding and rotation, exchange permissions, description conflicts, receipt retries and page progress |
 | [purchase](purchase/src/lib.rs) | 1 · domain | Purchase date precision, warranty periods and exact shares by weight and stable position ID |
 | [preview-policy](preview-policy/src/lib.rs) | 1 · domain | Per-file limits, cumulative decode budgets, worker admission and exclusive job reservations |
 | [media-study](media-study/src/lib.rs) | 2 · engine | Reversible JPEG accounting, per-inventory totals, verified original retrieval and resumable file exchange trials |

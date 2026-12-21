@@ -119,7 +119,10 @@ pending sends, and preserves both records.
 For example, the desktop proposes moving a wagon from its box to the H0 layout while offline.
 A phone has already moved it to the workshop. Show both destinations and the original box.
 Keep the workshop placement until a user reviews and commits the correct move. An independent
-note edit can merge automatically.
+note edit can merge automatically. The [isolated description review](../i0-conflict.md#independent-description-review)
+checks which fields still differ after refresh. A changed revision requires
+the current precondition. Never replace the payload of a pending operation
+whose outcome is unknown. Reconcile it before proposing a different change.
 
 #### Sensitive data and disconnection
 

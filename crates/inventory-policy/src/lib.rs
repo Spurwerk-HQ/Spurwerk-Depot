@@ -11,6 +11,7 @@ pub mod api;
 mod authority;
 mod checkpoint;
 mod code_attempts;
+mod description_edit;
 mod device_attempt;
 mod device_grant;
 mod field_policy;

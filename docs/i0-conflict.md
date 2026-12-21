@@ -9,6 +9,42 @@ to exercise UI-01 and UI-03–05. A desktop user marked wagon H0-003 for the H0 
 while offline. A phone user recorded the workshop. The last shared location was box H0-017.
 Both destinations are visible to the fictional reviewer.
 
+## Independent description review
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test description_edit`.
+The [isolated policy](../crates/inventory-policy/src/description_edit.rs)
+exercises SYNC-07 and SYNC-08 on synthetic records after decoding. The gallery
+and the policy are separate trials. The gallery presents a movement choice.
+The policy considers only the name and notes of the same wagon. A workshop
+move alone can change the revision while leaving both fields intact.
+
+1. Compare a local edit with its complete saved base. If nothing changed,
+   there is no proposal. Otherwise check the original binding and generation,
+   read access to both fields and edit rights for each local change. Check
+   both the member and the installation before looking up current values.
+2. Use the same trusted snapshot for lookup and validation. An explicit
+   clear is a visible absent note. A missing field or object makes this
+   comparison unavailable. Treat different values under the same opaque
+   revision as inconsistent. An archive requires review.
+3. Preserve remote edits and drop converged changes from the proposal. If
+   either field has competing values, review the whole edit. Keep the
+   original three views for authorised review. Do not apply a partial edit.
+4. Validate the combined description against the record constraints. Return
+   only the affected fields and current revision for a valid proposal.
+   A proposal cannot acknowledge an operation or authorise a send. Preserve
+   pending movements and their review independently.
+
+The [tests](../crates/inventory-policy/tests/description_edit.rs) exercise
+a phone rename alongside a local note removal, including a member who cannot
+rename the wagon. An independent expectation checks the three possible names
+and three possible notes (including a clear) in each of the base, local and
+remote views. All 729 combinations passed on Windows x86-64 on 21 December
+2026. Other cases cover grant withdrawal, mismatched identities, archive,
+incomplete data and rejection of the combined values. Ten temporary variants failed
+the tests when they changed permission checks, field selection, conflict
+handling, revision checks or validation. The original passed again.
+Movements, finances, warranties and links stay outside this comparison.
+
 ## Enter from the wagon
 
 The [placement trial](i0-web-design.md#placement-and-conflict-trial)
