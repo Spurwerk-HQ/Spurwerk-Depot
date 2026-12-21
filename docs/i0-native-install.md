@@ -15,6 +15,11 @@ only as a networkless test tool for the two archives. No database runs in
 the signing containers. Review any change of tool, platform, input, version
 or scope first. These approvals end with I0.
 
+On 21 December 2026 @greluc extended this approval to include both native
+CycloneDX build inventories in the internal signature trial. The same
+[package and image checks](i0.md#postgresql-test-tools) apply. The test
+keeps both files on their own runner. It exports neither SBOM nor key.
+
 The [native workflow](../.github/workflows/check.yml) checks the two musl
 [build inventories and seed digests](i0-sbom.md#native-archive-comparison)
 and prepares the local tool image before running
@@ -117,6 +122,29 @@ different valid encodings. This check covers private CI output only.
 References checked on 21 December 2026 against OCI Image Specification 1.1.1
 and the exporter's bundled types.
 
+## Build inventory binding
+
+For each archive select its gallery or preview [build inventory](i0-sbom.md#native-archive-comparison)
+using the role and native platform. Read the corresponding
+`<role>-<architecture>.cdx.json` in the runner temporary directory. Require
+a regular file of 1 to 65,536 bytes. Hash the bytes with the isolated digest
+tool and require exactly one matching name and SHA-256 in the
+[reviewed list](../crates/xtask/probe-inventories.sha256). A missing or
+misplaced file, digest failure or different inventory stops the trial.
+
+The [binding checks](../crates/xtask/src/offline/images/bill.rs) put the name,
+byte length and SHA-256 on the line following the corresponding archive.
+Check the entire listing before either engine may load an image.
+Omit just the gallery line in one negative control and just the preview
+line in another. The original signature must fail for each. Re-read all
+four inputs before each load, including the second load on each engine.
+
+On 21 December 2026 the Windows x86-64 tests checked all sixteen combinations
+of four roles and targets with the four pinned digests. Only the four
+matching pairs passed. Empty and oversized inputs failed before hashing.
+The tests also checked both omissions and duplicate entries. The native
+signature and installation checks require the separate Linux jobs.
+
 ## Signing and verification
 
 The [isolated tools](../crates/xtask/src/offline/tool.rs) run with no network,
@@ -129,7 +157,8 @@ Use [SHA-256](https://docs.openssl.org/3.5/man1/openssl-dgst/) on each archive
 of at most 256 MiB and its configuration of at most 64 KiB.
 
 The synthetic listing binds the native platform, tool image reference, both
-archive names, lengths, SHA-256 values and image configuration digests.
+archive names, lengths, SHA-256 values, image configuration digests and
+[build inventories](#build-inventory-binding).
 Use a [disposable ML-DSA-44 key](https://github.com/openssl/openssl/blob/openssl-3.5.10/apps/genpkey.c#L285-L290)
 for this one listing. Only its public key and signature may leave the signer.
 Check the [public key encoding and lengths](https://www.rfc-editor.org/rfc/rfc9881.html#section-4).
@@ -137,7 +166,8 @@ The public files pass through [OpenSSL's byte copy mode](https://docs.openssl.or
 using a fixed list of names. Stop the signer before starting a fresh verifier.
 Require [successful verification](https://docs.openssl.org/3.5/man1/openssl-pkeyutl/)
 of the original, the exact [signature refusal](https://github.com/openssl/openssl/blob/openssl-3.5.10/apps/pkeyutl.c#L557-L570)
-for a changed listing and a changed signature separately, then success again.
+for a changed listing, each omitted build inventory and a changed
+signature separately, then success again.
 The [proof checks](../crates/xtask/src/offline/proof.rs) reject tool errors.
 A rejection requires exit code 1, the refusal on standard output and one
 [OpenSSL provider diagnostic](https://github.com/openssl/openssl/blob/openssl-3.5.10/crypto/evp/m_sigver.c#L767-L785)
@@ -148,7 +178,7 @@ requires exit code 0, the success line and empty standard error.
 ## Offline installation
 
 Before each individual load, reconstruct the listing from the two
-local archives and require equality with the authenticated bytes. Use
+local archives and both build inventories. Require equality with the authenticated bytes. Use
 [Docker load](https://docs.docker.com/reference/cli/docker/image/load/) and
 [rootless Podman load](https://docs.podman.io/en/v4.9.3/markdown/podman-load.1.html)
 without any fallback import. Require the original Docker ID or the saved

@@ -220,7 +220,9 @@ Check the tar digest again before the [offline trial](i0-native-install.md#archi
 That trial compares the single file with the built executable and checks the
 saved image layer. This links each package observation to a tested payload
 within one job. The tar digest can vary across jobs. The inventory stays
-outside the image and the test signature covers only the archive manifest.
+outside the image. Its file name, byte length and SHA-256 are part of
+the [signed test listing](i0-native-install.md#build-inventory-binding).
+Recheck both roles before each archive load.
 
 ## Remaining release evidence
 

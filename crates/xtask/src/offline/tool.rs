@@ -192,7 +192,7 @@ impl Tool {
 
     pub(super) fn hash_bytes(&self, data: &[u8]) -> CheckResult<String> {
         if !(1..=MAX_MEMBER_BYTES).contains(&u64::try_from(data.len())?) {
-            return Err("expected a bounded image configuration".into());
+            return Err("expected bounded image metadata".into());
         }
         digest(&self.pipe(&["dgst", "-sha256", "-binary"], data)?)
     }

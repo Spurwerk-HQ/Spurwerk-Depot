@@ -3,6 +3,7 @@
 
 //! Round-trip individual native scratch images through a signed archive trial.
 
+mod bill;
 mod identity;
 mod layout;
 mod run;

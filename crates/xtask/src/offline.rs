@@ -170,7 +170,8 @@ pub(super) fn run() -> CheckResult {
         builder
     };
     directory.create(&root)?;
-    let result = stage(&source, &root).and_then(|()| isolated(|tool| install(&root, tool)));
+    let result =
+        stage(&source, &root).and_then(|()| isolated(|tool| install(&root, &source, tool)));
     finish(result, cleanup(&root))
 }
 
@@ -198,23 +199,27 @@ fn cleanup(root: &Path) -> CheckResult {
     Ok(fs::remove_dir(root)?)
 }
 
-fn install(root: &Path, digests: &Tool) -> CheckResult {
+fn install(root: &Path, source: &Path, digests: &Tool) -> CheckResult {
     let archives = [
         images::save(root, Role::Gallery, digests)?,
         images::save(root, Role::Preview, digests)?,
     ];
-    let signed = inventory(&archives, digests)?;
+    let signed = inventory(&archives, source, digests)?;
     proof::prove(&signed)?;
     let mut report = io::stdout().lock();
     writeln!(
         report,
         "Verified the offline ML-DSA inventory and rejected both modified inputs."
     )?;
+    writeln!(
+        report,
+        "Verified both native CycloneDX build inventories and rejected each omission."
+    )?;
     for engine in [Engine::Docker, Engine::Podman] {
         install_pair(
             &archives,
             &signed,
-            || inventory(&archives, digests),
+            || inventory(&archives, source, digests),
             |archive| archive.exercise(engine),
         )?;
         writeln!(
@@ -239,8 +244,9 @@ fn install_pair<T>(
     Ok(())
 }
 
-fn inventory(archives: &[Archive; 2], digests: &Tool) -> CheckResult<Vec<u8>> {
-    let mut listing = format!("Depot I0\t{}\t{}\n", platform()?, tool::IMAGE.trim());
+fn inventory(archives: &[Archive; 2], source: &Path, digests: &Tool) -> CheckResult<Vec<u8>> {
+    let platform = platform()?;
+    let mut listing = format!("Depot I0\t{platform}\t{}\n", tool::IMAGE.trim());
     for archive in archives {
         let file = archive.path();
         let name = file
@@ -250,6 +256,7 @@ fn inventory(archives: &[Archive; 2], digests: &Tool) -> CheckResult<Vec<u8>> {
         let length = file.metadata()?.len();
         let hash = digests.sha256(file)?;
         writeln!(listing, "{name}\t{length}\t{hash}\t{}", archive.config())?;
+        archive.append_bill(&mut listing, source, platform, digests)?;
     }
     Ok(listing.into_bytes())
 }

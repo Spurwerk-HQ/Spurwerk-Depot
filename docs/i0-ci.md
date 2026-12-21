@@ -164,7 +164,9 @@ On 17 December 2026 @greluc extended the I0 engine approvals to the
 [native offline installation trial](i0-native-install.md). Run it on both
 architectures after the database tests. Require Docker and rootless Podman
 on both hosts. Reuse the pinned local image as a separate signing tool under
-the [additional approval](i0.md#postgresql-test-tools). No database runs in
+the [additional approval](i0.md#postgresql-test-tools). Include both native
+[build inventories](i0-native-install.md#build-inventory-binding) and require
+a verification failure for each omission. No database runs in
 the signing containers and the archive trial cannot pull images.
 
 The [JPEG reconstruction workflow](../.github/workflows/jpeg-study.yml) uses

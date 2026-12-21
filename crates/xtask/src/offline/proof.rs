@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! A disposable ML-DSA-44 proof over both native image hashes.
+//! A disposable ML-DSA-44 proof over the native archives and their build inventories.
 
 use std::process::Stdio;
 
-use super::{Tool, isolated};
+use super::images::Role;
+use super::{Tool, isolated, platform};
 use crate::CheckResult;
 
 const MAX_MANIFEST_BYTES: usize = 4096;
@@ -22,7 +23,7 @@ const SPKI_HEADER: &[u8] =
 const PUBLIC_KEY_BYTES: usize = 1312;
 const SIGNATURE_BYTES: usize = 2420;
 
-/// Signs a bounded manifest and checks it and both tamper controls in a fresh container.
+/// Signs a bounded manifest and checks its tamper controls in a fresh container.
 ///
 /// # Errors
 /// Returns an error on unexpected material, verdicts or container failures.
@@ -107,6 +108,11 @@ impl PublicProof {
         Verdict::Verified.require(tool, MESSAGE, SIGNATURE)?;
         tool.write(CHANGED_MESSAGE, &changed(manifest)?)?;
         Verdict::Rejected.require(tool, CHANGED_MESSAGE, SIGNATURE)?;
+        let platform = platform()?;
+        for role in [Role::Gallery, Role::Preview] {
+            tool.write(CHANGED_MESSAGE, &role.without_bill(manifest, platform)?)?;
+            Verdict::Rejected.require(tool, CHANGED_MESSAGE, SIGNATURE)?;
+        }
         tool.write(CHANGED_SIGNATURE, &changed(&self.signature)?)?;
         Verdict::Rejected.require(tool, MESSAGE, CHANGED_SIGNATURE)?;
         Verdict::Verified.require(tool, MESSAGE, SIGNATURE)
