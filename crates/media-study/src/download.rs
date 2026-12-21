@@ -67,6 +67,8 @@ pub enum DownloadDecision<'a> {
     },
     /// A valid range of the requested version.
     Partial {
+        /// Strong validator for the selected representation.
+        tag: StrongTag,
         /// First byte returned.
         first: Bytes,
         /// Last byte returned, inclusive.
@@ -132,6 +134,7 @@ pub fn download<'a>(
         return DownloadDecision::RangeRejected;
     };
     DownloadDecision::Partial {
+        tag: source.tag,
         first: interval.first,
         last,
         total: source.file.size,

@@ -163,7 +163,8 @@ retention rules. Check actual content and server-side classification, including 
   scripts. Reject a general attachment link to a receipt or warranty file.
 - Test interrupted uploads against the [pinned draft](https://github.com/Spurwerk-HQ/Spurwerk/blob/c17060c0005c9428f9d8f528b34a0f3cb7f27d78bf57b17e4ac411b3483d6758/docs/spec/depot/0.1.0-draft.2/README.md#file-transfer).
   Check the [offset before resuming, a 1 MiB append limit and 24-hour expiry](../i0-trust.md#resuming-a-paired-upload). Resume
-  [downloads with one byte range and a strong validator](../i0-trust.md#resuming-a-paired-download). Reject incomplete or mismatched
+  [downloads with one byte range and a strong validator](../i0-trust.md#resuming-a-paired-download).
+  Check the strong tag on both whole and partial replies. Reject incomplete or mismatched
   data before storage. Verify the SHA-256 `Repr-Digest` over the complete file.
 
 At M2 measure the proposed 1 MiB JSON limit, depth 16, 100 records per page, 120-character

@@ -53,30 +53,73 @@ fn read(request: Option<ResumeRange>) -> DownloadDecision<'static> {
     })
 }
 
+fn checked_interval(first: u64, last: Option<u64>) -> &'static [u8] {
+    let DownloadDecision::Partial {
+        tag,
+        first: start,
+        last: end,
+        total,
+        digest,
+        bytes,
+    } = read(Some(range(first, last)))
+    else {
+        panic!("expected a partial response");
+    };
+    let final_byte = SOURCE.file.size.0 - 1;
+    let upper = last.unwrap_or(final_byte).min(final_byte);
+    assert_eq!(
+        (start, end, total),
+        (Bytes(first), Bytes(upper), SOURCE.file.size)
+    );
+    assert_eq!((tag, digest), (SOURCE.tag, SOURCE.digest));
+    let from = usize::try_from(first).expect("fixture start");
+    let through = usize::try_from(upper).expect("fixture end");
+    assert_eq!(bytes, &SOURCE.bytes[from..=through]);
+    bytes
+}
+
+fn checked_whole(request: Option<ResumeRange>) -> &'static [u8] {
+    let DownloadDecision::Whole { tag, digest, bytes } = read(request) else {
+        panic!("expected complete file");
+    };
+    assert_eq!(
+        (tag, digest, bytes),
+        (SOURCE.tag, SOURCE.digest, SOURCE.bytes)
+    );
+    bytes
+}
+
+fn stale_range(offset: u64) -> ResumeRange {
+    ResumeRange {
+        tag: StrongTag(1),
+        ..range(offset, None)
+    }
+}
+
+#[test]
+fn receipt_responses() -> std::io::Result<()> {
+    use std::io::Write as _;
+
+    let mut bodies = Vec::new();
+    for offset in 0..SOURCE.file.size.0 {
+        bodies.extend_from_slice(checked_interval(offset, None));
+    }
+    for offset in 1..=SOURCE.file.size.0 + 1 {
+        bodies.extend_from_slice(checked_whole(Some(stale_range(offset))));
+    }
+    let mut output = std::io::stdout().lock();
+    output.write_all(b"receipt-v1 ")?;
+    output.write_all(&bodies)?;
+    writeln!(output)
+}
+
 #[test]
 fn exact_tag_returns_inclusive_bytes_and_the_digest_of_the_whole_file() {
-    for first in 0..6 {
+    for first in 0..SOURCE.file.size.0 {
         for last in [None, Some(first), Some(5), Some(6), Some(99_999_999)] {
-            let DownloadDecision::Partial {
-                first: start,
-                last: end,
-                total,
-                digest,
-                bytes,
-            } = read(Some(range(first, last)))
-            else {
-                panic!("expected a partial response")
-            };
-            let upper = last.unwrap_or(5).min(5);
-            assert_eq!(
-                (start, end, total),
-                (Bytes(first), Bytes(upper), SOURCE.file.size)
-            );
-            assert_eq!(digest, SOURCE.digest);
-            let from = usize::try_from(first).unwrap();
-            let through = usize::try_from(upper).unwrap();
-            assert_eq!(bytes, &SOURCE.bytes[from..=through]);
+            let bytes = checked_interval(first, last);
             if last.is_none() {
+                let from = usize::try_from(first).expect("fixture start");
                 let whole = [&SOURCE.bytes[..from], bytes].concat();
                 assert_eq!(whole, SOURCE.bytes);
             }
@@ -86,19 +129,7 @@ fn exact_tag_returns_inclusive_bytes_and_the_digest_of_the_whole_file() {
 
 #[test]
 fn changed_tag_ignores_the_range_even_past_the_new_end() {
-    let stale = ResumeRange {
-        tag: StrongTag(1),
-        ..range(9, None)
-    };
-    for request in [None, Some(stale)] {
-        let DownloadDecision::Whole { tag, digest, bytes } = read(request) else {
-            panic!("expected complete file")
-        };
-        assert_eq!(
-            (tag, digest, bytes),
-            (SOURCE.tag, SOURCE.digest, SOURCE.bytes)
-        );
-    }
+    assert_eq!(checked_whole(Some(stale_range(9))), checked_whole(None));
 }
 
 #[test]
@@ -207,6 +238,7 @@ fn the_approved_upload_can_resume_in_reverse_only_with_a_separate_read_grant() {
         })
     });
     let DownloadDecision::Partial {
+        tag,
         first,
         bytes: suffix,
         digest,
@@ -216,7 +248,7 @@ fn the_approved_upload_can_resume_in_reverse_only_with_a_separate_read_grant() {
         panic!("resumed read")
     };
     assert_eq!(first, Bytes(4));
-    assert_eq!(digest, SOURCE.digest);
+    assert_eq!((tag, digest), (SOURCE.tag, SOURCE.digest));
     assert_eq!([&source[..4], suffix].concat(), source);
 }
 

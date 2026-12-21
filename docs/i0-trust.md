@@ -566,7 +566,7 @@ shared contract version.
 ## Resuming a paired download
 
 Run `cargo test --locked --offline -p spwk-depot-media-study --test download`.
-The [six cases](../crates/media-study/tests/download.rs) passed on Windows
+The [seven cases](../crates/media-study/tests/download.rs) passed on Windows
 x86-64 on 21 December 2026. A synthetic read of a receipt requires the
 specific member and installation grants. An unmatched grant prevents
 the storage lookup even for an impossible range. The result withholds
@@ -589,6 +589,21 @@ checked on 21 December 2026. The test uses an immutable snapshot with
 a trusted digest and opaque tag identity. Check actual header parsing,
 rejection of weak validators, metadata handling and client-side digest
 verification separately before enabling the connection.
+
+Corrected 2026-12-21. The [download response](https://github.com/Spurwerk-HQ/Spurwerk/blob/89d311c4894edaa4c52385b8aec0503d52c77c714e7ae24d528592ac7c418996/docs/spec/depot/0.1.0-draft.2/openapi.json)
+requires a strong `ETag` on a partial response too. The trial checked
+the incoming tag but omitted it from the partial result. Whole and partial
+results now carry the current tag. Check it together with the whole-file
+digest and the inclusive bounds.
+
+For the [independent Spurwerk trial](https://github.com/Spurwerk-HQ/Spurwerk/pull/210),
+run `cargo test --locked --offline -p spwk-depot-media-study --test download -- receipt_responses --exact --quiet`.
+This one test writes only synthetic bodies after the `receipt-v1 ` marker.
+The fixture is the six ASCII bytes `abcdef`. Read each suffix starting at
+positions zero through five, then request seven replacements with a stale
+tag and starts one through seven. Check all response metadata before
+emitting the 63 bytes. The joint trial passes the bodies to the independent
+reader. It does not exchange raw HTTP headers or access a real receipt.
 
 ## Identity trial
 
