@@ -44,7 +44,7 @@ fn main() -> CheckResult {
             verify_applications(&metadata()?)
         }
         (Some(command), None) if command == OsStr::new("offline-images") => offline::run(),
-        _ => Err("usage: cargo xtask check | check-apps | sbom | deployment-sbom | offline-images | watch-preview <image> <program> [case]".into()),
+        _ => Err("usage: cargo xtask check | check-apps | sbom | deployment-sbom | offline-images | watch-preview <docker|podman> <image> <program> [case]".into()),
     }
 }
 

@@ -250,7 +250,7 @@ On 17 December 2026 @greluc approved the nine-format extension of the isolated
 [hosted container trial](#hosted-container-approval). The [JPEG workflow](../.github/workflows/jpeg-study.yml)
 builds one locked musl executable per trial on each native host. Check the
 [registry version and digest rules](i0-updates.md#preview-trial-workspaces) on change.
-The compiler, operating system and Docker guards also apply to these builds.
+The compiler, operating system and [engine checks](#two-engine-preview-checks) also apply to these builds.
 
 Run each programme as UID and GID 65532 in a fresh read-only image, with a private cgroup
 namespace, no added mounts, no network, no proxy settings, no capabilities, no new
@@ -269,12 +269,42 @@ resource settings. Only the two JPEG XL images contain a separate input file. Th
 their fixtures in memory. Treat the results as format and resource evidence for
 these inputs. Browser delivery, device coverage and production approval are separate.
 
+### Two-engine preview checks
+
+On 21 December 2026 the [hosted compatibility trial](#hosted-container-approval)
+was extended to run each supervised case with Docker 28.0.4 and rootless
+Podman 4.9.3 on **each** native architecture. The reversible storage study
+and thumbnail reconstruction remain separate Docker checks. Run the
+resource probe on each engine before its previews. Keep the two sets of
+outputs separate. Check the same RGB digests, refusal counts, timings,
+peak memory and stall behaviour independently.
+
+The host passes the engine, full image ID, programme and optional case to
+`watch-preview`. Only Docker accepts the `sha256:` prefix. Podman uses the
+bare 64-digit ID from its [local import](https://docs.podman.io/en/v4.9.3/markdown/podman-import.1.html).
+Require rootless mode and `--remote=false`. Verify the engine version and
+native platform, apply the [stopped container checks](i0-native-install.md#stopped-container-checks),
+[start attached](https://docs.podman.io/en/v4.9.3/markdown/podman-start.1.html)
+and, if necessary, [stop the exact ID](https://docs.podman.io/en/v4.9.3/markdown/podman-kill.1.html).
+Check the [exit state](https://docs.podman.io/en/v4.9.3/markdown/podman-container-inspect.1.html)
+and remove the trial container and its [image without pruning parents](https://docs.podman.io/en/v4.9.3/markdown/podman-rmi.1.html).
+These command references were checked on 21 December 2026.
+
+Only the limits probe deliberately exhausts memory in a child.
+[Docker's event handler](https://github.com/moby/moby/blob/v28.0.4/daemon/monitor.go)
+can set the container's OOM flag for a memory event. For this probe require
+a timely parent exit with code zero, a boolean OOM field and the exact
+[enforcement report](../crates/preview-probe/limits-trial.txt).
+The [probe](../crates/preview-probe/src/memory.rs) must observe one new
+local memory kill and the corresponding child signal. No decoder or stall
+control may pass with an OOM flag. No test approves production admission.
+
 ### Host deadline check
 
 The [native preview workflow](../.github/workflows/jpeg-study.yml) builds an
 [external supervisor](../crates/xtask/src/offline/watch.rs) for the approved
 Linux hosts. It accepts a full local image ID and a fixed list of synthetic
-programs and arguments. Only the supervisor can contact the Docker socket.
+programs and arguments. Only the host controls the selected engine.
 Use the same [isolation flags](../crates/xtask/src/offline.rs) as the installation
 trial with the registered CPU and memory settings for each decoder. The
 worker has no mounts, network access, extra capabilities or writable root.
@@ -318,7 +348,7 @@ Corrected 2026-12-17. The first hosted runs used separate runners for the
 [enforcement experiment](i0-containers.md#task-and-scratch-enforcement) and
 the preview checks. Their results below cannot confirm enforcement on the
 decoding host. Require the combined test in a disposable container on the
-same Docker host before running any codec. At 0.1 CPU, 64 MiB with no swap,
+same host and engine before running its preview cases. At 0.1 CPU, 64 MiB with no swap,
 16 tasks and 1 MiB scratch space, require the expected memory kill and
 refusal at the unverified privilege check. This verifies the host at the
 probe settings. It cannot grant worker admission or measure enforcement at

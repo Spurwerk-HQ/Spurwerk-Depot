@@ -133,7 +133,7 @@ fn approved_host(actions: &str, environment: &str) -> bool {
     actions == "true" && environment == "github-hosted"
 }
 
-fn require_host() -> CheckResult {
+fn require_host(engine: Engine) -> CheckResult {
     if !cfg!(target_os = "linux")
         || !approved_host(
             &env::var("GITHUB_ACTIONS")?,
@@ -142,11 +142,11 @@ fn require_host() -> CheckResult {
     {
         return Err("isolated containers require the approved Linux CI hosts".into());
     }
-    Engine::Docker.verify()
+    engine.verify()
 }
 
 pub(super) fn run() -> CheckResult {
-    require_host()?;
+    require_host(Engine::Docker)?;
     let source = runner_temp()?;
     Engine::Podman.verify()?;
     let actual = checked(docker().args([

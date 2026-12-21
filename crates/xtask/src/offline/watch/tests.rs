@@ -5,7 +5,7 @@
 
 use std::time::Duration;
 
-use super::{HeifInput, Job, Outcome, classify, validate_id};
+use super::{Engine, HeifInput, Job, Outcome, classify, validate_id};
 
 #[test]
 fn the_deadline_is_exclusive_even_when_the_child_exits() {
@@ -87,6 +87,7 @@ fn heif_requires_one_fixed_input_with_a_single_job_deadline() {
 #[test]
 fn all_workers_keep_their_approved_resource_and_isolation_flags() {
     for (job, cpu, memory, seconds) in [
+        (Job::Limits, "0.1", "64m", 120),
         (Job::Raster, "0.1", "64m", 120),
         (Job::Memory, "0.1", "64m", 120),
         (Job::Detail, "0.1", "64m", 120),
@@ -96,33 +97,96 @@ fn all_workers_keep_their_approved_resource_and_isolation_flags() {
         (Job::Heif(HeifInput::Grid250), "1", "512m", 120),
     ] {
         assert_eq!(job.budget().as_secs(), seconds);
-        let command = job.create("image");
-        let args = command
-            .get_args()
-            .map(|value| value.to_str().unwrap())
-            .collect::<Vec<_>>();
-        for flag in [
-            "create",
-            "--network=none",
-            "--pull=never",
-            "--read-only",
-            "--cap-drop=ALL",
-            "--security-opt=no-new-privileges",
-            "--user=65532:65532",
-            "--cgroupns=private",
-            "--pids-limit=16",
-            &format!("--cpus={cpu}"),
-            &format!("--memory={memory}"),
-            &format!("--memory-swap={memory}"),
-        ] {
-            assert!(args.contains(&flag), "{flag}");
-        }
-        assert!(
-            !args
-                .iter()
-                .any(|arg| arg.starts_with("--mount") || arg.starts_with("--publish"))
-        );
         let (program, option) = job.command();
         assert_eq!(Job::parse(program, option).unwrap(), job);
+        for engine in [Engine::Docker, Engine::Podman] {
+            let command = job.create(engine, "image");
+            let args = command
+                .get_args()
+                .map(|value| value.to_str().unwrap())
+                .collect::<Vec<_>>();
+            for flag in [
+                "create",
+                "--network=none",
+                "--pull=never",
+                "--read-only",
+                "--cap-drop=ALL",
+                "--security-opt=no-new-privileges",
+                "--user=65532:65532",
+                "--cgroupns=private",
+                "--pids-limit=16",
+                &format!("--cpus={cpu}"),
+                &format!("--memory={memory}"),
+                &format!("--memory-swap={memory}"),
+            ] {
+                assert!(args.contains(&flag), "{flag}");
+            }
+            assert!(
+                !args
+                    .iter()
+                    .any(|arg| arg.starts_with("--mount") || arg.starts_with("--publish"))
+            );
+            match engine {
+                Engine::Docker => {
+                    assert_eq!(command.get_program(), "docker");
+                    assert_eq!(args[0], "--host=unix:///var/run/docker.sock");
+                }
+                Engine::Podman => {
+                    assert_eq!(command.get_program(), "podman");
+                    assert_eq!(args[0], "--remote=false");
+                    assert!(args.contains(&"--http-proxy=false"));
+                    assert!(args.contains(&"--read-only-tmpfs=false"));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn preview_ids_are_bound_to_the_selected_engine() {
+    let digest = "a".repeat(64);
+    let qualified = format!("sha256:{digest}");
+    for (name, id, engine) in [
+        ("docker", qualified.as_str(), Engine::Docker),
+        ("podman", digest.as_str(), Engine::Podman),
+    ] {
+        assert_eq!(super::preview_engine(name, id).unwrap(), engine);
+        for other in ["tag", "--all", "a", "", &digest.to_uppercase()] {
+            assert!(super::preview_engine(name, other).is_err());
+        }
+    }
+    assert!(super::preview_engine("podman", &qualified).is_err());
+    assert!(super::preview_engine("docker", &digest).is_err());
+    assert!(super::preview_engine("remote", &digest).is_err());
+}
+
+#[test]
+fn enforcement_requires_the_exact_limits_command() {
+    let program = "spwk-depot-preview-probe";
+    assert_eq!(
+        Job::parse(program, Some("--limits-trial")).unwrap(),
+        Job::Limits
+    );
+    assert!(Job::parse(program, None).is_err());
+    assert!(Job::parse(program, Some("--stall-trial")).is_err());
+    assert!(Job::parse("spwk-depot-raster", Some("--limits-trial")).is_err());
+}
+
+#[test]
+fn only_the_limits_probe_expects_a_child_memory_kill() {
+    for state in ["exited:0:false", "exited:0:true"] {
+        assert!(Job::Limits.verify(Outcome::Complete, state).is_ok());
+    }
+    for state in ["exited:137:true", "running:0:true", "exited:0:unknown"] {
+        assert!(Job::Limits.verify(Outcome::Complete, state).is_err());
+    }
+    assert!(Job::Limits.verify(Outcome::Late, "exited:0:true").is_err());
+    for decoder in [
+        Job::Raster,
+        Job::Jxl,
+        Job::Oxide,
+        Job::Heif(HeifInput::Heic),
+    ] {
+        assert!(decoder.verify(Outcome::Complete, "exited:0:true").is_err());
     }
 }

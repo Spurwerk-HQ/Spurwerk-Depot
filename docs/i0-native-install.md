@@ -136,7 +136,8 @@ key custody under [T12](plan/04-roadmap.md#9-verification-plan).
 
 The [preflight](../crates/xtask/src/offline/container.rs) checks the engine's
 configuration for the full container ID before either offline trial starts.
-The same check precedes the [supervised preview trials](../crates/xtask/src/offline/watch.rs).
+The same check precedes the [supervised preview trials](../crates/xtask/src/offline/watch.rs)
+[on both engines](i0-ci.md#two-engine-preview-checks).
 Use a narrow [Docker](https://docs.docker.com/reference/cli/docker/container/inspect/)
 or [Podman](https://docs.podman.io/en/v4.9.3/markdown/podman-container-inspect.1.html)
 projection. Keep environment values and host paths out of the report.
