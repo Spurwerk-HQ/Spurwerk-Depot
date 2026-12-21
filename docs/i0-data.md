@@ -161,6 +161,21 @@ and its four-digit samples. Check month ends and leap days against
 Both references were checked on 21 December 2026. The test spans all 4,800 months
 of the 2000–2399 cycle. Persistence and exchange adapters remain separate checks.
 
+### Calendar projection
+
+Run `cargo test --locked --offline -p spwk-depot-purchase --test calendar -- private_record_dates --exact`.
+The single `calendar-v1` line lets the independent Spurwerk trial check six
+synthetic purchase dates and sixteen periods without sharing code. A dash in
+this test output means to omit the date entirely. It is never a date value
+or a clear in the exchange. Unknown, year-only and month-only inputs all
+give that result. The remaining cases preserve the first civil day, leap
+day in 2000 and last civil day in full.
+
+Try each pair of absent and the same three known bounds in that order,
+varying the end first. Only the three reversed pairs fail (`R`). All
+thirteen accepted periods (`A`) preserve the supplied bounds. This test
+assumes a permitted read. Check grants, encoding and storage separately.
+
 ### Decoded record comparison
 
 On 21 December 2026 two isolated Rust 1.100.1 builds on Windows x86-64
