@@ -246,6 +246,10 @@ jobs:
             $cameraDigest = 'FA953423454AFD0E69E96A57CD71B58D079106890FEECCF52006548D113ABEF0'
             $cameraPackages = @('spwk-depot-camera-check', 'spwk-depot-label-check')
             Test-LockedPackages $cameraLock $cameraPackages $cameraDigest @{}
+            $keyboardLock = 'crates/gallery/keyboard/Cargo.lock'
+            $keyboardDigest = '2D49514F679832A6B15C1ABEDC7CE5DFC3546D484DC07ACCF8B2EEA13402B5E7'
+            $keyboardPackages = @('spwk-depot-keyboard-check', 'spwk-depot-equipment')
+            Test-LockedPackages $keyboardLock $keyboardPackages $keyboardDigest @{}
             $fuzzLock = 'fuzz/Cargo.lock'
             $fuzzDigest = '9EC9352162F63318A39FDED0F4065991FAB570026F1C2EF1EFE369411C183514'
             $fuzzPackages = @('spwk-depot-fuzz', 'spwk-depot-label-check', 'spwk-depot-equipment', 'spwk-depot-fuzz-entry', 'spwk-depot-fuzz-fields')

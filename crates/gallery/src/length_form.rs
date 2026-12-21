@@ -5,23 +5,14 @@
 
 use std::fmt::Write;
 
-use spwk_depot_equipment::api::{EntryError, Length, LengthError};
+use spwk_depot_equipment::api::{EntryError, Length};
 
 use crate::GalleryResult;
 use crate::banner;
 use crate::catalogue::{Catalogue, Language, Message, escape_html};
 
-const FINE_UM: u32 = 100;
-const COARSE_UM: u32 = 1_000;
-
-#[derive(Clone, Copy)]
-pub(super) enum Action {
-    Check,
-    Less,
-    More,
-    PageDown,
-    PageUp,
-}
+pub(super) use crate::length_edit::Action;
+use crate::length_edit::Correction;
 
 impl Action {
     const CONTROLS: [(Self, &'static str, Message); 5] = [
@@ -40,31 +31,24 @@ impl Action {
     }
 
     pub(super) fn evaluate(self, language: Language, input: &str) -> Result<Length, EntryError> {
-        let value = Length::parse_entry(input, language.mark())?;
-        let range = EntryError::Length(LengthError::OutOfRange);
-        let step = |amount| Length::from_micrometres(amount).ok_or(range);
-        match self {
-            Self::Check => Some(value),
-            Self::Less => value.checked_sub(step(FINE_UM)?),
-            Self::More => value.checked_add(step(FINE_UM)?),
-            Self::PageDown => value.checked_sub(step(COARSE_UM)?),
-            Self::PageUp => value.checked_add(step(COARSE_UM)?),
-        }
-        .ok_or(range)
+        self.apply(language.mark(), input)
     }
 }
 
 pub(super) fn correction(error: EntryError) -> Message {
-    match error {
-        EntryError::Length(reason) => match reason {
-            LengthError::Inexact => Message::LENGTH_INEXACT,
-            LengthError::ZeroDenominator => Message::LENGTH_DIVISOR,
-            LengthError::OutOfRange => Message::LENGTH_RANGE,
-            _ => Message::LENGTH_HINT,
-        },
-        EntryError::TooLong | EntryError::RatioLimit => Message::LENGTH_LIMIT,
-        EntryError::Syntax => Message::LENGTH_SYNTAX,
-        _ => Message::LENGTH_HINT,
+    Correction::for_error(error).message()
+}
+
+impl Correction {
+    const fn message(self) -> Message {
+        match self {
+            Self::Inexact => Message::LENGTH_INEXACT,
+            Self::Divisor => Message::LENGTH_DIVISOR,
+            Self::Range => Message::LENGTH_RANGE,
+            Self::Limit => Message::LENGTH_LIMIT,
+            Self::Syntax => Message::LENGTH_SYNTAX,
+            Self::Hint => Message::LENGTH_HINT,
+        }
     }
 }
 
@@ -169,6 +153,22 @@ pub(super) fn controls(
             text(message)?,
         )?;
     }
-    html.push_str("</div>");
+    html.push_str(r#"</div><p id="step-error" class="feedback error" role="status" hidden"#);
+    for reason in [
+        Correction::Inexact,
+        Correction::Divisor,
+        Correction::Range,
+        Correction::Limit,
+        Correction::Syntax,
+        Correction::Hint,
+    ] {
+        write!(
+            html,
+            r#" {}="{}""#,
+            reason.attribute(),
+            text(reason.message())?
+        )?;
+    }
+    html.push_str("></p>");
     Ok(())
 }

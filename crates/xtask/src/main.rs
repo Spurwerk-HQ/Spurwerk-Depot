@@ -49,14 +49,16 @@ fn main() -> CheckResult {
 }
 
 const CAMERA_TRIAL: &str = "crates/label-check/browser/Cargo.toml";
+const KEYBOARD_TRIAL: &str = "crates/gallery/keyboard/Cargo.toml";
 const WASM_TARGET: &str = "wasm32-unknown-unknown";
 
 const TLS_TRIAL: &str = "crates/postgres-check/tls-driver/Cargo.toml";
 
 const LABEL_TRIAL: &str = "fuzz/Cargo.toml";
 
-const ISOLATED_MANIFESTS: [(&str, &str); 8] = [
+const ISOLATED_MANIFESTS: [(&str, &str); 9] = [
     (CAMERA_TRIAL, "deny.toml"),
+    (KEYBOARD_TRIAL, "deny.toml"),
     ("crates/postgres-check/driver/Cargo.toml", "deny.toml"),
     (TLS_TRIAL, "crates/postgres-check/tls-driver/deny.toml"),
     ("crates/jxl-check/independent/Cargo.toml", "deny.toml"),
@@ -80,7 +82,7 @@ fn check(root: &Path) -> CheckResult {
     sbom::check_repeatability()?;
     for (manifest, config) in ISOLATED_MANIFESTS {
         if manifest == LABEL_TRIAL {
-            run(cargo().args(["fmt", "--manifest-path", manifest, "--check"]))?;
+            run(cargo().args(["fmt", "--manifest-path", manifest, "--all", "--check"]))?;
         } else {
             verify_workspace(manifest)?;
         }
@@ -116,7 +118,7 @@ fn verify_isolated_dependencies(manifest: &str, config: &str) -> CheckResult {
     if manifest == LABEL_TRIAL {
         return run(cargo().args(policy).arg("check"));
     }
-    if manifest == CAMERA_TRIAL {
+    if matches!(manifest, CAMERA_TRIAL | KEYBOARD_TRIAL) {
         run(cargo()
             .args(policy)
             .args(["--target", WASM_TARGET, "check"]))?;
@@ -129,7 +131,11 @@ fn verify_isolated_dependencies(manifest: &str, config: &str) -> CheckResult {
                 "--target",
                 WASM_TARGET,
             ];
-            for (features, profile) in [(&["--features", "phone"][..], "phone"), (&[][..], "dev")] {
+            let mut profiles = vec![(&[][..], "dev")];
+            if manifest == CAMERA_TRIAL {
+                profiles.push((&["--features", "phone"][..], "phone"));
+            }
+            for (features, profile) in profiles {
                 run(cargo()
                     .arg("clippy")
                     .args(target)

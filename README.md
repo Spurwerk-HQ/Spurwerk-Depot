@@ -69,7 +69,9 @@ each wagon. Only H0-003 has a known overlength.
 The [length form trial](docs/i0-web-design.md#script-free-length-trial)
 uses a separate Rust response adapter. It checks exact millimetres and
 inches and allows steps of 0.1 and 1 mm without page scripts. It has no
-listener and does not change the exported vehicles.
+listener and does not change the exported vehicles. The separate
+[keyboard trial](docs/i0-web-design.md#isolated-keyboard-trial) adds exact
+arrow and page steps to the test form with the reviewed browser module.
 
 The separate [offline wagon session](docs/i0-web-design.md#offline-form-session)
 takes H0-005 from name and category through a length check, box lookup,

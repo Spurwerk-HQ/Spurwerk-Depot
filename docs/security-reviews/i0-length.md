@@ -1,6 +1,6 @@
 # I0 review of exact length entry
 
-> **Doc type:** Living reference — static review complete, native and owner checks pending. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — static review and native trials recorded, owner checks pending. Last reviewed: 2026-12-21.
 
 [Length entry](../i0-data.md#length-entry) · [Input checks](../development.md#per-change) ·
 [Owner checklist](../i0-trust.md#asvs-level-2-checklist-and-limits)
@@ -93,7 +93,13 @@ Only the synthetic target inputs enter the approved CI checks.
   through a millimetre decimal and an inch ratio. On 21 December 2026 @greluc extended the
   [native exceptions](../i0-label-input.md#wagon-inputs) to both targets.
   CI checks each against its own seeds and the common verified lock.
-  A successful PR run does not exercise the scheduled upload path.
+  [The first CI run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50735840514)
+  passed 16,412,844 length inputs and 6,791,972 field inputs in 61 seconds
+  each, including startup. It did not exercise the scheduled upload path.
+- The hashes above identify the independently reviewed form at `0f16524`.
+  [Shared edits](../../crates/gallery/src/length_edit.rs) and the
+  [keyboard trial](../i0-bindings.md#keyboard-build) use the same bounded
+  parser. The earlier review does not cover the generated bindings.
 - For the owner review, check the accepted units, decimal convention, size
   and precision limits. Check the adapter separately for bounded input,
   escaped feedback, retention of invalid edits and source precision, and

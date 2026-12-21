@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 Cargo software bill of materials
 
-> **Doc type:** Living reference — pre-build inventory verified. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — pre-build inventory verified. Last reviewed: 2026-12-21.
 
 [I0 evidence](i0.md) · [BUILD-03](plan/03-security-and-deployment.md) · [T12](plan/04-roadmap.md)
 
@@ -13,10 +13,11 @@ runs in the existing verification binary with its reviewed Serde dependencies.
 Use a trusted checkout and a populated Cargo cache.
 The [driver test](i0-driver.md#repeatable-driver-check), [TLS driver](i0-driver-tls.md),
 [second JPEG decoder](i0-independent-jxl.md), [three preview experiments](i0-ci.md#native-preview-checks)
-[simulated scanner](i0-camera.md) and [label frame target](i0-label-input.md)
+[simulated scanner](i0-camera.md), [input trials](i0-label-input.md) and
+[keyboard trial](i0-web-design.md#isolated-keyboard-trial)
 have separate lock files and licence reviews.
 This inventory covers only the root workspace resolution. The
-[version review](i0-updates.md) covers all nine locks. After the workspace checks,
+[version review](i0-updates.md) covers all ten locks. After the workspace checks,
 `cargo xtask check` runs the generator twice against the local cache and rejects
 empty or differing output. The offline schema check remains a separate step.
 

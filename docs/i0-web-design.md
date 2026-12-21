@@ -335,6 +335,28 @@ These are acceptance criteria. Record implementation and observed results separa
   Page Down by 1 mm. Keep focus in the field. Expose bounds and the current
   valid value with its unit. Preserve ordinary text editing and composition.
 
+### Isolated keyboard trial
+
+Use the same [exact edit operations](../crates/gallery/src/length_edit.rs)
+for the browser and the form. A valid entry exposes the exact millimetre
+value, unit and limits. Leave empty and invalid entries as ordinary text
+fields. A failed step preserves the input and links a translated correction.
+Do not act on composition, modified editing keys or a cancelled event.
+Ordinary input and successful steps clear superseded results. Never submit
+a form or move stock on a step. Keep the script-free response as the fallback.
+
+On 21 December 2026 Chrome and Edge passed both languages in Dark at 320
+and 1,280 CSS pixels and in forced colours at 320. In all twelve combinations
+Up took 208.125 mm to 208.225 mm. Page Down, Down and Page Up restored
+the initial value. Increasing 3/4 in gave 19.15 mm. Focus stayed in the
+field. Invalid fractions, zero divisors, overflow, underflow, overlong
+text and markup preserved the edit with a correction. Composition and
+modifier keys left the value unchanged. Blocking WebAssembly retained
+the HTML button path. Repeating the [wagon session](#offline-form-session)
+with the first increase on the keyboard used 30 submissions per run,
+360 in total. See the [isolated build](i0-bindings.md#keyboard-build).
+Screen reader output remains unverified.
+
 ### Script-free length trial
 
 The [local response adapter](../crates/gallery/src/length_form.rs) accepts
@@ -363,7 +385,7 @@ the original field, exact results, four steps, invalid fractions, zero,
 overlong text, markup, correction and focus. All 192 passed with no
 horizontal overflow or field value in the URL. This covers the isolated
 control. The [connected trial](#offline-form-session) also exercises wagon creation.
-Enhanced keys remain separate.
+The [enhanced controls](#isolated-keyboard-trial) use a separate test profile.
 See the [review record](security-reviews/i0-length.md) for native test limits.
 
 ### Inventory results

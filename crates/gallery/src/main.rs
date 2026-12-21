@@ -10,6 +10,7 @@ mod fields;
 #[cfg(test)]
 mod filtering;
 mod inventory;
+mod length_edit;
 mod length_form;
 #[cfg(test)]
 mod length_tests;

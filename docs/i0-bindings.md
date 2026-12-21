@@ -45,6 +45,32 @@ On 20 December 2026 @greluc extended both entries to the separate
 [owner-only phone trial](i0-phone.md), including the approved local decoder
 worker and its optimised development build. The default build still rejects a real source.
 
+## Keyboard build
+
+On 21 December 2026 the CLI archive, executable and both licences matched
+the verified inputs above. Build [the isolated trial](../crates/gallery/keyboard/Cargo.toml)
+with the Windows host, Rust 1.100.1, the development profile, warnings denied
+and remapped repository, home and temporary paths. Run the same CLI as below
+with output name `keys` on `spwk_depot_keyboard_check.wasm`.
+Only the offline adapter inserts an external module script for `keys.js`
+in the synthetic response. Block all destinations except the intercepted
+test origin and deny media permissions. Use the same CSP restrictions as
+the readback. The ordinary HTML export has no script.
+
+The [length control](../crates/gallery/keyboard/src/spin.rs) uses a length
+guard on the JavaScript string before copying it into WebAssembly. Check
+the UTF-8 byte limit again with the same parser as the form. It updates
+text and accessibility attributes and never submits a request.
+Inspection of the complete generated binding for this length-only trial
+found the expected DOM and event methods, value lookup, closure handling,
+string and reference conversions and one sibling WebAssembly fetch.
+No dynamic code evaluation, storage, camera, telemetry or external URL.
+SHA-256 of the 12,765-byte script was
+`4f22fc5ca36fecb1d933a092928108f6408dc0d18c67dec523a635ed5a6c70ef`.
+The 344,913-byte WebAssembly file was
+`e5837d88908e80d6f7dee6ec25c5859b270f0918f30606b3e031eda8ebd4a528`.
+Reinspect the pair after any change. Never package it for deployment.
+
 ## Locked inputs
 
 On 17 December 2026 each of the 16 registry archives matched its lock checksum

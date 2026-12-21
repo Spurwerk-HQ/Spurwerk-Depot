@@ -1,6 +1,6 @@
 # I0 daily version review
 
-> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-21.
 
 [BUILD-01 and BUILD-04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [CI](i0-ci.md) · [Dependency review](i0.md#dependency-review)
@@ -167,6 +167,15 @@ latest stable non-yanked sparse index entries. Offline fixtures accepted the
 two local packages and the HEIF trial's single name. Seven negative controls
 covered a wrong digest, either missing local allowance, a pattern in place of
 a name, a changed registry checksum, a missing release and a newer stable release.
+
+### Keyboard controls
+
+The [tenth lock](../crates/gallery/keyboard/Cargo.lock) contains the local
+keyboard adapter and equipment package. On 21 December 2026 the 13 registry
+archives matched the approved scanner dependency checksums and current
+stable non-yanked index entries, including the direct use of js-sys.
+No additional licence or version exceptions. Check the digest in the
+[version workflow](../.github/workflows/versions.yml) on every review.
 
 ### PostgreSQL TLS driver
 

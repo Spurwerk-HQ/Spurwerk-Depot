@@ -40,14 +40,7 @@ impl Language {
     }
 
     pub(super) fn millimetres(self, length: Length) -> String {
-        let (whole, remaining) = length.millimetre_parts();
-        if remaining == 0 {
-            return whole.to_string();
-        }
-        let separator = self.mark().separator();
-        let mut decimal = format!("{whole}{separator}{remaining:03}");
-        decimal.truncate(decimal.trim_end_matches('0').len());
-        decimal
+        crate::length_edit::millimetres(self.mark(), length)
     }
 
     const fn resource(self) -> &'static str {

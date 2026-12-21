@@ -7,6 +7,28 @@ use crate::catalogue::Language;
 use crate::length_form::{self, Action};
 
 #[test]
+fn keyboard_corrections_match_the_script_free_response_in_both_languages() {
+    for language in Language::ALL {
+        let form = length_form::render(language, None).unwrap();
+        assert!(form.contains(r#"id="step-error" class="feedback error" role="status" hidden"#));
+        for (field, input) in [
+            ("syntax", "bad"),
+            ("range", "0"),
+            ("zero", "1/0"),
+            ("inexact", "1/3 in"),
+            ("limit", "18446744073709551616"),
+        ] {
+            let response = length_form::render(language, Some((Action::Check, input))).unwrap();
+            let prefix = format!(r#"data-{field}=""#);
+            let (_, rest) = form.split_once(&prefix).unwrap();
+            let (message, _) = rest.split_once('"').unwrap();
+            assert_ne!(message, "");
+            assert!(response.contains(&format!("</svg> {message}</p>")));
+        }
+    }
+}
+
+#[test]
 fn transport_refuses_truncation_and_keeps_correctable_overlength_edits() {
     let check = |bytes: &[u8]| length_form::response(Language::English, "check", bytes);
     for size in [65, 256] {
