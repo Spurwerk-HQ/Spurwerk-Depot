@@ -9,6 +9,7 @@ use crate::authority::{Authority, Binding, Generation, InstallationId, InstanceI
 use crate::device_grant::{AccessLifetime, DeviceClient, DeviceGrant, GrantIssue};
 use crate::scope::{Decision, InventoryId};
 
+const POLL_STEP: Duration = Duration::from_secs(5);
 const LIFETIME: Duration = Duration::from_mins(10);
 
 #[derive(Debug)]
@@ -25,6 +26,8 @@ enum Approval {
 pub enum PairingPoll {
     /// Still waiting for the user.
     Pending,
+    /// Wait an additional five seconds between this and all later polls.
+    SlowDown,
     /// The request cannot collect a grant.
     Refused,
     /// Approval was consumed once and the grant clock starts at zero.
@@ -45,6 +48,8 @@ pub struct DeviceAttempt {
     installation: InstallationId,
     generation: Generation,
     approval: Approval,
+    last_poll: Duration,
+    interval: Duration,
 }
 
 impl DeviceAttempt {
@@ -64,6 +69,8 @@ impl DeviceAttempt {
             installation,
             generation,
             approval: Approval::Waiting,
+            last_poll: Duration::ZERO,
+            interval: POLL_STEP,
         }
     }
 
@@ -105,12 +112,20 @@ impl DeviceAttempt {
         if client != self.client || !self.still_open(elapsed) {
             return PairingPoll::Refused;
         }
-        let Approval::Confirmed { binding, at } = self.approval else {
-            return PairingPoll::Pending;
-        };
-        if elapsed < at {
+        if matches!(self.approval, Approval::Confirmed { at, .. } if elapsed < at) {
             return PairingPoll::Refused;
         }
+        let Some(wait) = elapsed.checked_sub(self.last_poll) else {
+            return PairingPoll::Refused;
+        };
+        self.last_poll = elapsed;
+        if wait < self.interval {
+            self.interval = self.interval.saturating_add(POLL_STEP);
+            return PairingPoll::SlowDown;
+        }
+        let Approval::Confirmed { binding, .. } = self.approval else {
+            return PairingPoll::Pending;
+        };
         self.approval = Approval::Closed;
         if !self.authorised(lookup(binding), binding) {
             return PairingPoll::Refused;

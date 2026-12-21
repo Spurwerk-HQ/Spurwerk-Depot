@@ -131,6 +131,38 @@ assumes serial calls, matched codes and a trusted clock. Verify real code
 binding, attempt limits, concurrent polls, storage and late replies with
 both products before enabling a connection.
 
+### Pairing limits
+
+On 21 December 2026 the owner chose ten display symbols and five failed
+entries per signed-in account in a rolling ten-minute window. Present the
+symbols as two groups of five. The separator is not a symbol. Keep the
+private polling credential separate. The [Spurwerk draft](https://github.com/Spurwerk-HQ/Spurwerk/pull/210)
+owns the decoded challenge shape.
+
+Use one [verification history](../crates/inventory-policy/src/code_attempts.rs)
+across browsers, sessions, inventories and new codes for each account.
+Check the budget before matching a code. Store only failure times.
+A successful match neither consumes nor clears the budget. A blocked request
+does not extend it. Each failure leaves the window exactly ten minutes later.
+Do not affect existing device grants. The [synthetic cases](../crates/inventory-policy/tests/code_attempts.rs)
+include concurrent timestamps, separate accounts and a regressing clock.
+A match still requires the separate approval and permission checks above.
+
+For each matched attempt allow the first poll at five seconds. A premature
+poll returns `slow_down` and permanently adds five seconds to the interval
+from that request. A timely poll retains the interval. Never extend the
+challenge deadline. Apply [RFC 8628 §§3.5 and 5.1](https://www.rfc-editor.org/rfc/rfc8628.html#section-3.5)
+(checked 21 December 2026). The [poll tests](../crates/inventory-policy/tests/attempt.rs)
+cover both clients, repeated early polls, withdrawal while waiting and
+independent attempts.
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test code_attempts --test attempt`.
+The trial uses serial calls and a trusted elapsed time per account and per
+attempt respectively. It does not generate codes or read browser input.
+Review service-wide limits separately. Before deployment verify atomic
+updates across sessions, restart behaviour, expiry, generation of unique
+codes and protection of the confirmation page.
+
 ## Pairing activity trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test activity` for

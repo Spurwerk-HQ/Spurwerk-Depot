@@ -269,7 +269,9 @@ on the verification page. The client keeps the polling code private.
   The 26 form cases, both polling traces and both grant traces passed locally
   with PowerShell 7.7.1. Seven modified descriptions failed, including an
   inventory route with no installation security. The [Depot approval cases](../i0-trust.md#device-approval-trial)
-  check the binding at confirmation and collection. Test actual duplicate fields,
+  check the binding at confirmation and collection. Apply the [account and
+  polling limits](../i0-trust.md#pairing-limits) decided on 21 December 2026.
+  Test actual duplicate fields,
   size limits, the verification origin, late replies and storage separately.
 - **T08 and T09.** On 21 December 2026 the owner fixed the [first contract limits](https://github.com/Spurwerk-HQ/Spurwerk/blob/1a3a02c864ab6911e1b10d851891d7919527c2286fe21981e6500cc71f323ef4/docs/spec/depot/0.1.0-draft.2/authorisation.md#rotation-and-revocation)
   at ten minutes for pairing, at most five minutes for each access issue and
