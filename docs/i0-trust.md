@@ -174,7 +174,7 @@ An approved attempt occupies its slot until collection, refusal or expiry.
 A new request refused for lack of capacity consumes no start.
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test pairing_pool`.
-The [eight synthetic tests](../crates/inventory-policy/tests/pairing_pool.rs)
+The [ten synthetic tests](../crates/inventory-policy/tests/pairing_pool.rs)
 include five minute-spaced waves of ten desktop and ten headless attempts.
 Each pending attempt receives 119 timely polls, then expires at ten minutes.
 The simulation checks 11,900 pending results and 100 refusals at expiry.
@@ -186,6 +186,35 @@ or proof of identity. Before deployment measure actual load, contention and
 fairness, including repeated unauthenticated starts and excessive polling.
 Confirm production limits, atomic storage and restart behaviour separately.
 These figures are test inputs, not service performance measurements.
+
+### Admission under contention
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test admission --test pairing_pool`.
+The [contention cases](../crates/inventory-policy/tests/admission.rs) use a synthetic
+clock and serial requests. All three checks passed on Windows x86-64 on 21 December 2026.
+
+- **Arrival order.** Five waves start one minute apart. One participant asks for
+  ten pairs of desktop and headless starts per wave. Each of the other nine
+  asks for one pair. Every request has a distinct installation marker. No
+  attempt finishes. Repeat with the busy participant at each position in a
+  fresh pool, keeping the order fixed across waves. For each participant
+  ahead of the busy one, the other nine gain ten starts in total. They receive
+  between zero and all 90 requested starts. All ten runs fill the 100 slots.
+- **Sustained demand.** Send one request every 100 ms for a simulated hour
+  without collection. Compare each decision with a separate list of admitted
+  timestamps. Of 36,000 requests, 600 start, 17,400 hit the rolling limit and
+  18,000 find all slots occupied. Check the rolling limit first.
+- **Existing access.** In the [pool tests](../crates/inventory-policy/tests/pairing_pool.rs),
+  interleave 2,000 rejected starts with inventory reads at capacity. For each
+  public client, 500 reads succeed and the next 500 fail after revocation.
+  No denied read reaches the inventory operation.
+
+A server limit bounds the number of open attempts but cannot guarantee a
+place for each participant. The synthetic identities serve only to count
+results. No participant identity is established before pairing. Pending
+attempts expire in start order even when other attempts close early. Stop
+checking expiry at the first unexpired entry. Measure parallel requests,
+storage costs and fairness on a reference system before choosing service limits.
 
 ## Pairing activity trial
 

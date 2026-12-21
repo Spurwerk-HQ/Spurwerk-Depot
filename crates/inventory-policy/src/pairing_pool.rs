@@ -163,8 +163,14 @@ impl PairingPool {
             return false;
         }
         self.latest = now;
-        self.pending
-            .retain(|_, entry| now.saturating_sub(entry.started) < LIFETIME);
+        // One instance assigns sequences in start order, so expired attempts form a prefix.
+        while self
+            .pending
+            .first_key_value()
+            .is_some_and(|(_, entry)| now.saturating_sub(entry.started) >= LIFETIME)
+        {
+            self.pending.pop_first();
+        }
         true
     }
 }

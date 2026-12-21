@@ -11,8 +11,9 @@ use core::time::Duration;
 
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
-    Admission, AttemptId, Authority, Decision, DeviceClient, InstallationId, InstanceId,
-    InventoryId, PairingPoll, PairingPool,
+    AccessLifetime, Admission, AttemptId, Authority, Decision, DeviceClient, DeviceGrant,
+    InstallationId, InstanceId, Intent, InventoryId, PairingError, PairingPoll, PairingPool,
+    RecordId,
 };
 
 const CLIENTS: [DeviceClient; 2] = [DeviceClient::Desktop, DeviceClient::Headless];
@@ -262,4 +263,54 @@ fn timely_polls_continue_for_every_pending_attempt_until_its_own_deadline() {
     assert_eq!(probes.len(), 100);
     assert_eq!(pending, 11_900);
     assert_eq!(expired, 100);
+}
+
+#[test]
+fn a_full_pool_does_not_interfere_with_active_grants_or_revocation() {
+    const READS_PER_PHASE: u32 = 500;
+    const TICK: Duration = Duration::from_millis(1);
+    let mut pool = PairingPool::new(LINK.instance);
+    for wave in 0..WAVES {
+        burst(&mut pool, wave);
+    }
+    let mut now = MINUTE * WAVES;
+    for client in CLIENTS {
+        let (mut grant, issue) =
+            DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
+        let issued_at = now;
+        let read = Intent::Read(RecordId(1));
+        for turn in 0..READS_PER_PHASE * 2 {
+            assert_eq!(initiate(&mut pool, now), Admission::Full);
+            if turn == READS_PER_PHASE {
+                grant.revoke(client, issue);
+            }
+            let elapsed = now.checked_sub(issued_at).expect("monotonic clock");
+            let result = grant.inventory(issue, ACCESS, elapsed, read, || {
+                assert!(turn < READS_PER_PHASE);
+                Ok::<_, ()>(())
+            });
+            if turn < READS_PER_PHASE {
+                assert_eq!(result, Ok(()));
+            } else {
+                assert_eq!(result, Err(PairingError::Denied));
+            }
+            now += TICK;
+        }
+    }
+}
+
+#[test]
+fn expiry_skips_removed_slots_and_preserves_a_later_attempt() {
+    let mut pool = PairingPool::new(LINK.instance);
+    let initial = Duration::ZERO;
+    let first = begin(&mut pool, initial);
+    let closed = begin(&mut pool, initial);
+    let third = begin(&mut pool, initial);
+    assert_eq!(pool.deny(initial, closed), Decision::Allow);
+    let later = begin(&mut pool, NANOSECOND);
+    let deadline = MINUTE * 10;
+    for expired in [third, first] {
+        assert_eq!(pool.deny(deadline, expired), Decision::Deny);
+    }
+    assert_eq!(pool.deny(deadline, later), Decision::Allow);
 }
