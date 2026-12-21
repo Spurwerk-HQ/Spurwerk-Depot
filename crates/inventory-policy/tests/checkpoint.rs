@@ -261,3 +261,121 @@ fn a_single_page_budget_still_allows_snapshot_handover_and_idle_reads() {
         );
     }
 }
+
+const FORWARD: Cursor = Cursor(33);
+const UPDATED: Cursor = Cursor(34);
+
+#[derive(Clone, Copy)]
+enum Batch {
+    Snapshot,
+    Changes,
+}
+
+fn third_page(batch: Batch, filter: FilterId, limit: usize) -> (Traversal, Checkpoint) {
+    let budget = NonZeroUsize::new(limit).expect("positive trial budget");
+    let mut traversal = Traversal::start(LINK, ACCESS.generation, filter, SNAPSHOT, budget);
+    if matches!(batch, Batch::Changes) {
+        advance(&mut traversal, saved(None, BASE));
+    }
+    let previous = advance(&mut traversal, saved(Some(NEXT), BASE));
+    advance(&mut traversal, saved(Some(LATEST), BASE));
+    (traversal, previous)
+}
+
+fn page_marker(
+    traversal: &mut Traversal,
+    authority: Authority,
+    request: Checkpoint,
+    page: Page,
+) -> char {
+    let before = traversal.checkpoint();
+    let result = traversal.review(authority, request, page);
+    if !matches!(result, Progress::Advance(_)) {
+        assert_eq!(traversal.checkpoint(), before);
+    }
+    match result {
+        Progress::Advance(after) => {
+            assert_eq!(traversal.checkpoint(), after);
+            assert_ne!(before, after);
+            match after.position() {
+                Position::Changes(BASE) => 'B',
+                Position::Changes(UPDATED) => 'Z',
+                Position::Changes(FORWARD) => 'C',
+                Position::Snapshot {
+                    next: FORWARD,
+                    watermark: BASE,
+                } => 'N',
+                Position::Start | Position::Changes(_) | Position::Snapshot { .. } => {
+                    panic!("unexpected handover {after:?}")
+                }
+                _ => panic!("unknown position"),
+            }
+        }
+        Progress::Restart => 'X',
+        Progress::Denied => 'D',
+        Progress::Reconcile => 'G',
+        Progress::Hold => 'H',
+        Progress::Limit => 'L',
+        Progress::Reject => 'R',
+        _ => panic!("unknown progress"),
+    }
+}
+
+#[test]
+fn page_matrix() -> std::io::Result<()> {
+    use std::io::Write as _;
+
+    let replies = [
+        Page::Expired,
+        Page::Received {
+            next: None,
+            changes_after: BASE,
+            durability: Durability::Pending,
+        },
+        saved(None, BASE),
+        Page::Received {
+            next: None,
+            changes_after: UPDATED,
+            durability: Durability::ConflictRecorded,
+        },
+        saved(Some(FORWARD), BASE),
+        saved(Some(FORWARD), UPDATED),
+        saved(Some(LATEST), BASE),
+        saved(Some(NEXT), BASE),
+    ];
+    let withdrawn = Authority {
+        installation: Decision::Deny,
+        ..ACCESS
+    };
+    let restored = Authority {
+        generation: Generation(7),
+        ..ACCESS
+    };
+    let mut markers = String::new();
+    for (batch, budget, expected) in [
+        (Batch::Snapshot, THREE_PAGES + 1, "XHBRNRRR"),
+        (Batch::Snapshot, THREE_PAGES, "XHBRLRRR"),
+        (Batch::Changes, THREE_PAGES + 1, "XHBZCCRR"),
+        (Batch::Changes, THREE_PAGES, "XHBZLLRR"),
+    ] {
+        let (baseline, late) = third_page(batch, FILTER, budget);
+        let current = baseline.checkpoint();
+        let other = third_page(batch, FilterId(2), budget).0.checkpoint();
+        for (access, request, want) in [
+            (ACCESS, current, expected),
+            (withdrawn, current, "DDDDDDDD"),
+            (restored, current, "GGGGGGGG"),
+            (ACCESS, late, "RRRRRRRR"),
+            (ACCESS, other, "RRRRRRRR"),
+        ] {
+            for (page, target) in replies.into_iter().zip(want.chars()) {
+                let (mut traversal, _) = third_page(batch, FILTER, budget);
+                let actual = page_marker(&mut traversal, access, request, page);
+                assert_eq!(actual, target, "case {}", markers.len() + 1);
+                markers.push(actual);
+            }
+        }
+    }
+    assert_eq!(markers.len(), 160);
+    writeln!(std::io::stdout().lock(), "pages-v1 {markers}")
+}

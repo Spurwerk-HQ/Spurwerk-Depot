@@ -395,7 +395,7 @@ For a matching operation key, a different request remains a conflict even
 after the automatic retry window closes.
 
 The test reports only a fixed sequence of decision markers. Check individual
-positions against the [Spurwerk review procedure](https://github.com/Spurwerk-HQ/Spurwerk/pull/210)
+positions against the [Spurwerk review procedure](https://github.com/Spurwerk-HQ/Spurwerk/blob/6bef9fbe53df6ad7219ce88f8508c60f5619e5795bd255df410e8ed44bf61417/docs/spec/depot/0.1.0-draft.2/comparison-checks.md#replay)
 with two trusted checkouts, separate build directories and no network.
 On 21 December 2026 both trials agreed on three original receipts, 50 denials,
 20 changed requests and 27 reconciliations in the same order. No schema or
@@ -405,7 +405,7 @@ and platform evidence required at M2, M6 and M9.
 ## Page progress trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test checkpoint`
-for the [nine offline cases](../crates/inventory-policy/tests/checkpoint.rs).
+for the [ten offline cases](../crates/inventory-policy/tests/checkpoint.rs).
 On 21 December 2026 the trial used the [draft.2 recovery rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/README.md)
 and synthetic markers. A [checkpoint](../crates/inventory-policy/src/checkpoint.rs)
 identifies the next read after the last durable page. A late reply cannot
@@ -436,6 +436,32 @@ It performs no parsing, storage, network traffic or client integration.
 Persist the traversal history and sequence atomically with progress before
 testing real restarts. Measure the operational budget and verify suppression
 of echoed edits with both products at [T09](plan/04-roadmap.md#9-verification-plan).
+
+### Comparing page decisions
+
+Use a prepared Cargo cache and run the [joint procedure](https://github.com/Spurwerk-HQ/Spurwerk/blob/6bef9fbe53df6ad7219ce88f8508c60f5619e5795bd255df410e8ed44bf61417/docs/spec/depot/0.1.0-draft.2/comparison-checks.md#pages)
+with separate build directories. Run the Depot half alone with
+
+```text
+cargo test --locked --offline -p spwk-depot-inventory-policy --test checkpoint -- page_matrix --exact --quiet
+```
+
+On 21 December 2026 both implementations agreed on 160 ordered decisions
+for the third page of a snapshot or a batch of changes. Start from two
+durable pages in each case. Allow either one or two further pages, including
+the one being reviewed. Exercise eight replies under five conditions with
+fresh state each time. Only decision markers leave the test process.
+
+- A final page with a durably recorded conflict can advance an authorised
+  reader. A changed snapshot watermark still invalidates that page.
+- A continuation cannot return to the same or a previous page. When the
+  page budget is exhausted the final page must complete the batch.
+- Check every reply again after withdrawal, restore, a late dispatch and
+  a filter change. None of these can alter the last durable checkpoint.
+  After restore the client must pair again. Losing access stops the read.
+
+A separate case checks late expiry after an idle refresh with an unchanged
+marker. Real persistence and restart testing remain part of T09.
 
 ## Inventory role trial
 
