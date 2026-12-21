@@ -6,6 +6,7 @@
 use core::fmt::{self, Debug, Formatter};
 
 use crate::authority::{Authority, Binding, Generation};
+use crate::custom_field::CustomField;
 use crate::scope::{Decision, RecordId, SlotId};
 
 /// One complete part of an article or individual vehicle's measurement group.
@@ -183,28 +184,23 @@ pub enum Intent {
 }
 
 impl Field {
-    fn complete_or_absent(
-        fields: &[Self],
-        required: &[Self],
-        belongs: impl Fn(Self) -> bool,
-    ) -> bool {
-        let count = fields.iter().filter(|&&field| belongs(field)).count();
-        count == 0
-            || (count == required.len() && required.iter().all(|field| fields.contains(field)))
+    fn groups(intent: Intent) -> &'static [&'static [Self]] {
+        match intent {
+            Intent::Create | Intent::Read(_) => &[&Dimension::FIELDS],
+            Intent::Edit(_) => &[&Dimension::FIELDS, &Technical::FIELDS],
+        }
     }
 
     fn complete_groups(fields: &[Self], intent: Intent) -> bool {
-        if !Self::complete_or_absent(fields, &Dimension::FIELDS, |field| {
-            matches!(field, Self::Dimension(_))
-        }) {
-            return false;
+        for group in Self::groups(intent) {
+            let count = fields.iter().filter(|field| group.contains(field)).count();
+            if count > 0
+                && (count != group.len() || !group.iter().all(|field| fields.contains(field)))
+            {
+                return false;
+            }
         }
-        match intent {
-            Intent::Create | Intent::Read(_) => true,
-            Intent::Edit(_) => Self::complete_or_absent(fields, &Technical::FIELDS, |field| {
-                matches!(field, Self::Technical(_))
-            }),
-        }
+        true
     }
 
     fn supports(self, intent: Intent) -> bool {
@@ -237,16 +233,31 @@ impl Field {
 
 /// One exact permission within a current pairing.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct FieldGrant {
-    intent: Intent,
-    field: Field,
+#[non_exhaustive]
+pub enum FieldGrant {
+    /// Standard field on the named record or at creation.
+    Standard {
+        /// Operation and target.
+        intent: Intent,
+        /// Classified field.
+        field: Field,
+    },
+    /// Read the definition with its current version and type.
+    Definition(CustomField),
+    /// Value permission that also requires a separate definition grant.
+    Custom {
+        /// Operation and target.
+        intent: Intent,
+        /// Versioned field.
+        field: CustomField,
+    },
 }
 
 impl FieldGrant {
     /// Names one field and operation without implying access to its siblings.
     #[must_use]
     pub fn new(intent: Intent, field: Field) -> Self {
-        Self { intent, field }
+        Self::Standard { intent, field }
     }
 }
 
@@ -292,6 +303,27 @@ impl<'a> FieldPolicy<'a> {
         }
     }
 
+    pub(crate) fn permits(&self, binding: Binding, generation: Generation) -> bool {
+        self.current.permits(binding) && self.current.generation == generation
+    }
+
+    pub(crate) fn granted(&self, grant: FieldGrant) -> bool {
+        self.member.contains(&grant) && self.installation.contains(&grant)
+    }
+
+    pub(crate) fn permits_inherited(&self, intent: Intent, field: Field) -> bool {
+        for group in Field::groups(intent) {
+            if group.contains(&field) {
+                return group.iter().all(|&child| self.permits_field(intent, child));
+            }
+        }
+        self.permits_field(intent, field)
+    }
+
+    fn permits_field(&self, intent: Intent, field: Field) -> bool {
+        field.supports(intent) && self.granted(FieldGrant::new(intent, field))
+    }
+
     pub(crate) fn dimension_reader(
         &self,
         binding: Binding,
@@ -333,19 +365,14 @@ impl<'a> FieldPolicy<'a> {
         intent: Intent,
         fields: &[Field],
     ) -> Decision {
-        if !self.current.permits(binding)
-            || self.current.generation != generation
+        if !self.permits(binding, generation)
             || fields.is_empty()
             || !Field::complete_groups(fields, intent)
         {
             return Decision::Deny;
         }
         for &field in fields {
-            let grant = FieldGrant::new(intent, field);
-            if !field.supports(intent)
-                || !self.member.contains(&grant)
-                || !self.installation.contains(&grant)
-            {
+            if !self.permits_field(intent, field) {
                 return Decision::Deny;
             }
         }

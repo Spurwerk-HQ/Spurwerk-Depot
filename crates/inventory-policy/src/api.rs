@@ -8,6 +8,8 @@ pub use crate::checkpoint::{
     Checkpoint, Cursor, Durability, FilterId, Page, Position, Progress, SnapshotId, Traversal,
 };
 pub use crate::code_attempts::CodeAttempts;
+pub use crate::custom_field::{CustomField, DefinitionVersion, ValueType};
+pub use crate::custom_policy::{CustomChange, CustomDefinition, CustomPolicy};
 pub use crate::description_edit::{
     Description, DescriptionEdit, DescriptionFields, DescriptionHead, DescriptionReview,
 };

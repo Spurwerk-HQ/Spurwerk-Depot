@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 security register
 
-> **Doc type:** Living reference — initial review, verification pending. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — initial review, verification pending. Last reviewed: 2026-12-22.
 
 [Decisions](adr/README.md) · [Security and deployment](plan/03-security-and-deployment.md) · [Exchange](plan/02-spurwerk-interface.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -187,6 +187,44 @@ Explicit `null` passed on read and edit only. These 75 shape checks
 do not establish permission. The [policy](../crates/inventory-policy/src/field_policy.rs)
 assumes trusted classification. Validate actual replacements, partial
 visibility and the handling of unknown fields separately before deployment.
+
+### Custom field permissions
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test custom`.
+For SYNC-01 and T08, the [isolated policy](../crates/inventory-policy/src/custom_policy.rs)
+uses the [field directions](https://github.com/Spurwerk-HQ/Spurwerk/blob/cee3ba91ca0da86c1c3ea8a178486d01df321a53dff9333d63bc715df8967107/docs/spec/depot/0.1.0-draft.2/fields.md)
+and [presence rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/cee3ba91ca0da86c1c3ea8a178486d01df321a53dff9333d63bc715df8967107/docs/spec/depot/0.1.0-draft.2/fields.md#presence-and-units).
+For example, a fan diameter belongs to a specific definition and version.
+A permission to read the fan diameter cannot reveal the inscription on the same wagon.
+
+- Use the inventory's current applicable definitions. The synthetic IDs and
+  versions stand for opaque references. Match one definition by ID, version
+  and validated type. Refuse missing, conflicting and stale definitions.
+- Both the member and the installation need definition access and the exact
+  value permission for the operation. Only one of the sixteen combinations
+  of these four read grants reaches the value lookup. Match the pairing,
+  restore generation and target. Keep read, create and edit separate.
+- A custom value also needs the permissions of its underlying field. A price
+  remains read-only. A restriction inherited from a vehicle measurement
+  requires rights to the complete measurement group.
+- Omission leaves the group alone. Check proposed values and the complete
+  stored set on replacement, including fields absent from the proposal.
+  Check all stored values on an explicit clear. Obtain the previous set
+  from the same trusted record snapshot as the permissions. An empty array
+  cannot substitute for a clear.
+
+On 22 December 2026 the [seven tests](../crates/inventory-policy/tests/custom.rs)
+caught all eight isolated changes to the permission and count checks.
+A separate PowerShell 7.7.1 comparison passed 48 structural cases against
+[Spurwerk draft.2](https://github.com/Spurwerk-HQ/Spurwerk/blob/cee3ba91ca0da86c1c3ea8a178486d01df321a53dff9333d63bc715df8967107/docs/spec/depot/0.1.0-draft.2/exchange.json).
+For each of `fields`, `patch` and `view`, try 0, 1, 32 and 33 values,
+a null group, each of three missing keys, four definition types and
+text lengths of 0, 1, 512 and 513. Only the view accepts definition
+metadata with types `text`, `decimal` or `date`.
+
+The Rust trial consumes already classified fields. It validates no raw
+values and changes no definitions. Check classification, type conversion,
+atomic storage and both client implementations against the published contract.
 
 ### Snapshot note disclosure
 
