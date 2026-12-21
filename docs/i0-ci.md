@@ -92,6 +92,13 @@ Expect one gallery and one preview probe run in addition to the complete suite.
 Count these repeated tests separately when reporting coverage. The per-role
 musl image builds and container checks still run independently.
 
+Corrected 2026-12-21. The [first combined keyboard run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50737929260)
+reported 449 executions on amd64 and 447 on arm64. The explicit arm64
+list omitted the two [row tests](../crates/gallery/keyboard/tests/rows.rs).
+Run the locked keyboard manifest there too. Check both row test names
+in each log. This exercises the pure Rust controller without compiling
+browser bindings or installing a browser on the Linux runners.
+
 For the [Rust driver](i0-driver.md#repeatable-driver-check), check the approved
 lock digest, lint the musl test target and build it with the matching native
 architecture. Select exactly one test executable from [Cargo JSON output](https://doc.rust-lang.org/cargo/reference/external-tools.html#compiler-messages).
