@@ -140,6 +140,42 @@ Do not count a static example as a completed interaction.
   UI-04 and UI-05. Include current and previous supported Chrome, Edge, Firefox and Safari,
   Android Chrome, iOS Safari, NVDA, VoiceOver and TalkBack in the release matrix.
 
+### Browser zoom and keyboard focus
+
+On 21 December 2026 the [isolated browser harness](i0-phone.md#isolated-browser-results)
+checked the 62 static pages in the [gallery](i0.md#offline-control-gallery)
+at `550860d`. Use the 31 English and 31 German pages with their local
+stylesheet. Disable page scripts, permissions, service workers and network
+access. Use fresh temporary profiles on Windows x86-64.
+
+1. At 100% zoom, measure an inner width of 1,280 CSS pixels and a device
+   pixel ratio of 1. Repeat with the same window and 400% browser zoom.
+   Expect 320 CSS pixels and a ratio of 4. Check that the visual viewport
+   scale stays at 1. The profiles used Chromium's [default zoom preference](https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/ui/zoom/chrome_zoom_level_prefs.cc)
+   and [zoom level conversion](https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/common/page/page_zoom.cc).
+2. Check for horizontal overflow on the document, sections, navigation,
+   tables, forms and fieldsets. Check every visible enabled control and
+   link against the available width. Check button text for clipping.
+3. At 400% repeat in Dark, Light and emulated forced colours with dark
+   and light device preferences. To use Light, Tab to the scheme group,
+   press Right and use Shift+Tab twice to return to the first language
+   link. Going back once more takes focus outside the document.
+4. Follow Tab order through each page. Count the checked radio as the
+   tab stop for its group. Verify the focused element, visible outline,
+   vertical bounds and centre hit point of each control or wrapping label.
+
+| Browser | Visible controls per pass | Tab stops per zoomed pass | Zoomed passes |
+|---|---:|---:|---:|
+| Chrome 159.0.8154.59 | 570 | 434 | 4 |
+| Edge 159.0.4402.72 | 570 | 434 | 4 |
+
+All 3,472 zoomed focus checks passed. The baseline and zoomed pages
+passed the width checks. These are selected [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)
+and [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html)
+checks. Actual platform high contrast, screen reader output, physical
+devices, form responses outside the export and the other UI-05 browser
+versions need separate testing. Sources checked on 21 December 2026.
+
 ## Colour scheme
 
 Start in Dark even when the device requests light colours. Use the same labelled

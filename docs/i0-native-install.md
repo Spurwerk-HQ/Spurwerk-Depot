@@ -229,3 +229,20 @@ trials also passed with all three resource budgets.
 
 The independent [scanner trial](i0-label-input.md#scanner-throughput)
 timed out on that revision. These results cover the container jobs only.
+
+### Namespace results
+
+On 21 December 2026 the signed installation and preview workflows at
+`550860d` passed the [namespace checks](#namespace-checks) on both hosts.
+Docker 28.0.4 and rootless Podman 4.9.3 each inspected the stopped gallery
+and worker before the installation trial started them. The separate
+supervised preview jobs exercised Docker only.
+
+| Host | Signed installation | Supervised previews |
+|---|---|---|
+| Linux amd64 | [Both engines](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50697480530/job/156438524569) | [Nine formats](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50697480770/job/156438524845) |
+| Linux arm64 | [Both engines](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50697480530/job/156438524721) | [Nine formats](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50697480770/job/156438525010) |
+
+The host, shared and absent namespace cases used synthetic reports only.
+No trial started a deliberately shared container or established the
+isolation of a production installation.
