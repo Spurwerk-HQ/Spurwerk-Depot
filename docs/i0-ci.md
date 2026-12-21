@@ -284,7 +284,10 @@ On 21 December 2026 the [hosted compatibility trial](#hosted-container-approval)
 was extended to run each supervised case with Docker 28.0.4 and rootless
 Podman 4.9.3 on **each** native architecture. The reversible storage study
 and thumbnail reconstruction remain separate Docker checks. Run the
-resource probe on each engine before its previews. Keep the two sets of
+resource probe on each engine before its previews. Request `--ipc=none`
+in the direct image and JPEG trials as well as the supervised cases.
+The [running probe](i0-worker-identity.md#shared-memory-check) checks
+the absence of a shared memory mount twice. Keep the two sets of
 outputs separate. Check the same RGB digests, refusal counts, timings,
 peak memory and stall behaviour independently.
 

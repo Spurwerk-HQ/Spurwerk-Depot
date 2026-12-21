@@ -279,7 +279,7 @@ jobs:
             }
             try {
               $limits = @('--rm', '--network=none', '--pull=never', '--read-only', '--cap-drop=ALL',
-                '--security-opt=no-new-privileges', '--user=65532:65532', '--cgroupns=private',
+                '--security-opt=no-new-privileges', '--user=65532:65532', '--cgroupns=private', '--ipc=none',
                 '--cpus=0.1', '--memory=64m', '--memory-swap=64m', '--pids-limit=16')
               if ($Engine -ceq 'podman') {
                 $limits += '--read-only-tmpfs=false', '--http-proxy=false'

@@ -1,6 +1,6 @@
 # I0 container evidence
 
-> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-21.
 
 [Service boundaries](adr/0001-service-and-storage.md) · [OPS-01, OPS-03 and BUILD-01–04](plan/03-security-and-deployment.md) · [T06, T11 and T12](plan/04-roadmap.md)
 
@@ -114,7 +114,8 @@ No media files or database were involved.
 
    ```text
    --network=none --pull=never --read-only --cap-drop=ALL --security-opt=no-new-privileges
-   --user=65532:65532 --cgroupns=private --cpus=0.1 --memory=64m --memory-swap=64m --pids-limit=16
+   --user=65532:65532 --cgroupns=private --ipc=none --cpus=0.1 --memory=64m --memory-swap=64m
+   --pids-limit=16
    ```
 3. Pass `10000 100000 67108864 16` after the image ID. The first pair specifies
    microseconds of CPU budget and period, followed by bytes and the task ceiling.
@@ -194,7 +195,8 @@ one disposable cgroup. Never combine observations from separate runs.
   refusal identifying process enforcement.
 - The [combined trial](#task-and-scratch-enforcement) supplies all four measured limits.
   It also checks [local identity and isolation evidence](i0-worker-identity.md). The root
-  mount must be read-only. Require a refusal identifying `Unprivileged`, the first
+  mount must be read-only. [Reject mounts at or below `/dev/shm`](i0-worker-identity.md#shared-memory-check).
+  Require a refusal identifying `Unprivileged`, the first
   outstanding control. [Policy tests](../crates/preview-policy/tests/worker.rs) also verify
   that an isolated worker without a confirmed exclusive slot refuses the job.
   A separate [reservation trial](i0-worker-slots.md) covers competing claims,

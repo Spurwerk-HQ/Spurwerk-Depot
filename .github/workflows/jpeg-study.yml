@@ -262,7 +262,8 @@ jobs:
             $platform = docker --host $socket image inspect --format '{{.Os}}/{{.Architecture}}' $id
             if ($LASTEXITCODE -ne 0 -or $platform -cne "linux/$env:PLATFORM") { throw 'Unexpected worker platform.' }
             $common = @('--rm', '--network=none', '--pull=never', '--read-only', '--cap-drop=ALL',
-              '--security-opt=no-new-privileges', '--user=65532:65532', '--cgroupns=private', '--pids-limit=16')
+              '--security-opt=no-new-privileges', '--user=65532:65532', '--cgroupns=private',
+              '--ipc=none', '--pids-limit=16')
             foreach ($proxy in 'HTTP_PROXY','HTTPS_PROXY','FTP_PROXY','ALL_PROXY','NO_PROXY') {
               $common += "--env=$proxy=", "--env=$($proxy.ToLowerInvariant())="
             }

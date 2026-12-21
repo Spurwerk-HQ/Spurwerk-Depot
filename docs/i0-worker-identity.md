@@ -1,6 +1,6 @@
 # I0 preview worker identity and isolation
 
-> **Doc type:** Living reference — local Linux amd64 trial. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — local Linux amd64 trial. Last reviewed: 2026-12-21.
 
 [Worker limits](i0-containers.md#task-and-scratch-enforcement) ·
 [Admission](i0-containers.md#worker-admission) ·
@@ -43,6 +43,24 @@ connection or accepts a host path. Sources below were checked on 17 December 202
   [`IFF_UP` and `IFF_LOOPBACK`](https://github.com/torvalds/linux/blob/master/include/uapi/linux/if.h).
   Refuse any additional enabled interface or disabled loopback. Inactive
   non-loopback devices are permitted. Interface names alone never establish type.
+
+## Shared memory check
+
+Corrected 2026-12-21. The root check accepted a separate mount at
+`/dev/shm`. The [combined probe](../crates/preview-probe/src/identity.rs)
+now also checks field five of each record in both bounded snapshots.
+Reject a missing mount point or any mount at or below `/dev/shm`, even
+a read-only one. A source name or a sibling such as `/dev/shm-other`
+cannot establish such a mount. See [Linux man-pages 6.20](https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html)
+and the [engine settings](i0-native-install.md#ipc-and-hostname-checks)
+checked on 21 December 2026. Other child mounts need separate review.
+
+Two fresh Docker 29.10.2 Linux amd64 containers ran the same musl probe
+with the 1 MiB scratch mount and account 65532 on 21 December 2026.
+The control with `--ipc=private` exited 1 at the unexpected shared memory
+mount. With `--ipc=none` the probe exited 0 with the exact reference
+report, including one local memory kill, one task limit event, scratch
+exhaustion and refusal of preview admission. Neither trial used host IPC.
 
 ## Repeat the check
 

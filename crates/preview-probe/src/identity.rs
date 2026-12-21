@@ -32,7 +32,7 @@ pub(super) fn observe(
     mut read: impl FnMut(&str) -> ProbeResult<String>,
 ) -> ProbeResult<Snapshot> {
     let mountinfo = scratch::mount(mounts)?;
-    root_mount(&mountinfo)?;
+    check_mounts(&mountinfo)?;
     process(&read("/proc/self/status")?)?;
     links::verify(&read("/proc/self/net/dev")?, read)?;
     Ok(Snapshot {
@@ -82,19 +82,25 @@ fn process(status: &str) -> ProbeResult<()> {
     Ok(())
 }
 
-fn root_mount(mountinfo: &str) -> ProbeResult<()> {
-    let mut roots = mountinfo.lines().filter_map(|line| {
+fn check_mounts(mountinfo: &str) -> ProbeResult<()> {
+    let mut root = None;
+    for line in mountinfo.lines() {
         let mut fields = line.split_ascii_whitespace();
-        (fields.nth(4) == Some("/")).then_some(fields)
-    });
-    let mut fields = roots.next().ok_or("missing worker root mount")?;
+        let point = fields.nth(4).ok_or("missing worker mount point")?;
+        if point == "/dev/shm" || point.starts_with("/dev/shm/") {
+            return Err("unexpected worker shared memory mount".into());
+        }
+        if point == "/" && root.replace(fields).is_some() {
+            return Err("duplicate worker root mount".into());
+        }
+    }
+    let mut fields = root.ok_or("missing worker root mount")?;
     // The per-mount mode can differ from the backing filesystem's superblock mode.
     let mut options = fields
         .next()
         .ok_or("missing worker root options")?
         .split(',');
-    if roots.next().is_some()
-        || options.next() != Some("ro")
+    if options.next() != Some("ro")
         || options.any(|flag| matches!(flag, "" | "rw" | "ro"))
         || !fields.any(|field| field == "-")
         || fields.count() != 3
@@ -226,6 +232,7 @@ pub(super) mod tests {
         for root in [
             String::new(),
             format!("{ROOT}{ROOT}"),
+            format!("{ROOT}82 72 0:28 /\n"),
             ROOT.replace("ro,", "rw,"),
             ROOT.replace("ro,", "ro,rw,"),
             ROOT.replace("ro,", "ro,ro,"),
@@ -234,6 +241,20 @@ pub(super) mod tests {
         ] {
             assert!(trial(STATUS, &root, DEVICE, "0x9\n").is_err(), "{root}");
         }
+    }
+
+    #[test]
+    fn refuses_shared_memory_mounts_regardless_of_order_or_access_mode() {
+        for path in ["/dev/shm", "/dev/shm/nested"] {
+            for mode in ["ro", "rw"] {
+                let mount = format!("82 72 0:28 / {path} {mode} - tmpfs shm rw\n");
+                for layout in [format!("{ROOT}{mount}"), format!("{mount}{ROOT}")] {
+                    assert!(trial(STATUS, &layout, DEVICE, "0x9\n").is_err(), "{layout}");
+                }
+            }
+        }
+        let other = format!("{ROOT}82 72 0:28 /dev/shm /dev/shm-other ro - tmpfs shm rw\n");
+        trial(STATUS, &other, DEVICE, "0x9\n").unwrap();
     }
 
     #[test]
