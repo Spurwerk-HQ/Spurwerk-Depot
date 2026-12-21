@@ -3,6 +3,7 @@
 
 //! Serial admission of synthetic device authorisation attempts on one Depot instance.
 
+use core::num::NonZeroU64;
 use core::time::Duration;
 use std::collections::{BTreeMap, VecDeque};
 
@@ -29,10 +30,10 @@ pub struct AttemptId {
 pub enum Admission {
     /// The new attempt occupies one slot.
     Started(AttemptId),
-    /// The rolling minute has no free starts.
-    RateLimited,
-    /// All pending slots are occupied.
-    Full,
+    /// Whole seconds until the rolling minute can admit another start.
+    RateLimited(NonZeroU64),
+    /// Whole seconds until the oldest pending slot expires without collection.
+    Full(NonZeroU64),
     /// The clock regressed or the sequence is exhausted.
     Refused,
 }
@@ -87,10 +88,18 @@ impl PairingPool {
             self.starts.pop_front();
         }
         if self.starts.len() >= MAX_STARTS {
-            return Admission::RateLimited;
+            return self
+                .starts
+                .front()
+                .and_then(|&at| wait_seconds(at, now, START_WINDOW))
+                .map_or(Admission::Refused, Admission::RateLimited);
         }
         if self.pending.len() >= MAX_PENDING {
-            return Admission::Full;
+            return self
+                .pending
+                .first_key_value()
+                .and_then(|(_, entry)| wait_seconds(entry.started, now, LIFETIME))
+                .map_or(Admission::Refused, Admission::Full);
         }
         let Some(sequence) = self.sequence.checked_add(1) else {
             return Admission::Refused;
@@ -173,4 +182,10 @@ impl PairingPool {
         }
         true
     }
+}
+
+fn wait_seconds(start: Duration, now: Duration, lifetime: Duration) -> Option<NonZeroU64> {
+    let remaining = lifetime.checked_sub(now.checked_sub(start)?)?;
+    let round_up = u64::from(remaining.subsec_nanos() != 0);
+    NonZeroU64::new(remaining.as_secs().checked_add(round_up)?)
 }

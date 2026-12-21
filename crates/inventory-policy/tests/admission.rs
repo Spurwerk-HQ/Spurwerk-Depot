@@ -45,7 +45,7 @@ fn simulate(busy: u32) -> Starts {
                     match decision {
                         Admission::Started(_) if participant == busy => starts.repeated += 1,
                         Admission::Started(_) => starts.others += 1,
-                        Admission::RateLimited | Admission::Full => {}
+                        Admission::RateLimited(_) | Admission::Full(_) => {}
                         Admission::Refused => panic!("monotonic starts must be valid"),
                         _ => panic!("unexpected admission {decision:?}"),
                     }
@@ -93,11 +93,29 @@ fn an_hour_of_continuous_requests_respects_both_windows_at_every_tick() {
             InstallationId(1),
             Generation(1),
         );
+        let check_wait = |oldest: &Duration, duration: Duration, seconds: u64| {
+            let remaining = (*oldest + duration)
+                .checked_sub(now)
+                .expect("live entry")
+                .as_millis();
+            let expected = remaining.div_ceil(Duration::from_secs(1).as_millis());
+            assert_eq!(u128::from(seconds), expected, "{now:?}");
+        };
         if admitted.iter().filter(recent).count() >= window {
-            assert_eq!(decision, Admission::RateLimited, "{now:?}");
+            let Admission::RateLimited(wait) = decision else {
+                panic!("expected rate limit at {now:?}");
+            };
+            check_wait(
+                admitted.iter().find(recent).expect("full minute"),
+                MINUTE,
+                wait.get(),
+            );
             limited += 1;
         } else if admitted.len() >= CAPACITY {
-            assert_eq!(decision, Admission::Full, "{now:?}");
+            let Admission::Full(wait) = decision else {
+                panic!("expected capacity limit at {now:?}");
+            };
+            check_wait(admitted.first().expect("full pool"), LIFETIME, wait.get());
             full += 1;
         } else {
             assert!(matches!(decision, Admission::Started(_)), "{now:?}");

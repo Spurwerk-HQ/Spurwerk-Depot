@@ -174,7 +174,7 @@ An approved attempt occupies its slot until collection, refusal or expiry.
 A new request refused for lack of capacity consumes no start.
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test pairing_pool`.
-The [ten synthetic tests](../crates/inventory-policy/tests/pairing_pool.rs)
+The [eleven synthetic tests](../crates/inventory-policy/tests/pairing_pool.rs)
 include five minute-spaced waves of ten desktop and ten headless attempts.
 Each pending attempt receives 119 timely polls, then expires at ten minutes.
 The simulation checks 11,900 pending results and 100 refusals at expiry.
@@ -186,6 +186,27 @@ or proof of identity. Before deployment measure actual load, contention and
 fairness, including repeated unauthenticated starts and excessive polling.
 Confirm production limits, atomic storage and restart behaviour separately.
 These figures are test inputs, not service performance measurements.
+
+### Waiting after a refusal
+
+On 21 December 2026 the owner chose the [Spurwerk admission responses](https://github.com/Spurwerk-HQ/Spurwerk/blob/29ab935d27ce026cc9ce1e33ccae0f285609f107bd8b23313ee4cb8585466991/docs/spec/depot/0.1.0-draft.2/authorisation.md#refusing-new-attempts).
+The isolated pool returns the reason and a positive delay in whole seconds.
+For the rolling minute (429), use the oldest start still in the window. For
+capacity (503), use the earliest pending expiry. Check the minute first.
+Round any fractional second up. Compute elapsed time before subtracting it
+from the lifetime to avoid forming absolute deadlines near the clock limit.
+
+The HTTP adapter must send the delay as `Retry-After` on an empty response.
+Neither case starts polling or issues a code. A client must wait and receive
+a fresh user action before trying again. A refusal does not reserve a place
+or delay collection or revocation. An earlier collection can release a slot
+for a different client. The in-memory test opens no endpoint.
+
+After the fifth simultaneous wave, expect 60 seconds under the rolling limit,
+then 300 seconds under the pending limit. One nanosecond before the last
+second begins, expect two seconds. At the start of the final second expect
+one. The [continuous trial](../crates/inventory-policy/tests/admission.rs)
+checks each of 35,400 waits independently using whole millisecond timestamps.
 
 ### Admission under contention
 

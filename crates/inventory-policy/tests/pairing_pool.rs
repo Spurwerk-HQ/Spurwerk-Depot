@@ -7,6 +7,7 @@
 
 mod common;
 
+use core::num::NonZeroU64;
 use core::time::Duration;
 
 use common::{ACCESS, LINK};
@@ -21,6 +22,10 @@ const USERS: u32 = 10;
 const WAVES: u32 = 5;
 const MINUTE: Duration = Duration::from_mins(1);
 const NANOSECOND: Duration = Duration::from_nanos(1);
+
+fn seconds(value: u64) -> NonZeroU64 {
+    NonZeroU64::new(value).expect("positive wait")
+}
 
 fn just_before(time: Duration) -> Duration {
     time.checked_sub(NANOSECOND).expect("positive timestamp")
@@ -92,7 +97,7 @@ fn closing_attempts_or_changing_client_cannot_reset_the_rolling_minute() {
             InstallationId(99),
             ACCESS.generation
         ),
-        Admission::RateLimited
+        Admission::RateLimited(seconds(1))
     );
     begin(&mut pool, initial + MINUTE);
     let mut other = PairingPool::new(InstanceId(2));
@@ -108,11 +113,14 @@ fn each_start_leaves_the_window_individually() {
         begin(&mut pool, later);
     }
     begin(&mut pool, MINUTE);
-    assert_eq!(initiate(&mut pool, MINUTE), Admission::RateLimited);
+    assert_eq!(
+        initiate(&mut pool, MINUTE),
+        Admission::RateLimited(seconds(later.as_secs()))
+    );
     assert_eq!(pool.deny(MINUTE, first), Decision::Allow);
     assert_eq!(
         initiate(&mut pool, just_before(MINUTE + later)),
-        Admission::RateLimited
+        Admission::RateLimited(seconds(1))
     );
     begin(&mut pool, MINUTE + later);
 }
@@ -123,10 +131,13 @@ fn a_full_instance_releases_only_expired_or_finished_slots() {
     for minute in 0..WAVES {
         burst(&mut pool, minute);
     }
-    assert_eq!(initiate(&mut pool, MINUTE * WAVES), Admission::Full);
+    assert_eq!(
+        initiate(&mut pool, MINUTE * WAVES),
+        Admission::Full(seconds(300))
+    );
     assert_eq!(
         initiate(&mut pool, just_before(MINUTE * 10)),
-        Admission::Full
+        Admission::Full(seconds(1))
     );
     let fresh = burst(&mut pool, 10);
     for Probe { id, .. } in fresh {
@@ -146,16 +157,16 @@ fn pending_confirmation_survives_saturation_and_releases_one_slot_on_collection(
         burst(&mut pool, minute);
     }
     let now = MINUTE * WAVES;
-    assert_eq!(initiate(&mut pool, now), Admission::Full);
+    assert_eq!(initiate(&mut pool, now), Admission::Full(seconds(300)));
     assert_eq!(pool.approve(now, original, ACCESS), Decision::Allow);
-    assert_eq!(initiate(&mut pool, now), Admission::Full);
+    assert_eq!(initiate(&mut pool, now), Admission::Full(seconds(300)));
     assert!(matches!(
         pool.poll(now, original, DeviceClient::Headless, |_| panic!(
             "different client"
         )),
         PairingPoll::Refused
     ));
-    assert_eq!(initiate(&mut pool, now), Admission::Full);
+    assert_eq!(initiate(&mut pool, now), Admission::Full(seconds(300)));
     assert!(matches!(
         pool.poll(now, original, DeviceClient::Desktop, |_| ACCESS),
         PairingPoll::Issued { .. }
@@ -163,7 +174,7 @@ fn pending_confirmation_survives_saturation_and_releases_one_slot_on_collection(
     let replacement = begin(&mut pool, now);
     assert_ne!(replacement, original);
     assert_eq!(pool.deny(now, original), Decision::Deny);
-    assert_eq!(initiate(&mut pool, now), Admission::Full);
+    assert_eq!(initiate(&mut pool, now), Admission::Full(seconds(300)));
     assert_eq!(pool.deny(now, replacement), Decision::Allow);
     begin(&mut pool, now);
 }
@@ -280,7 +291,7 @@ fn a_full_pool_does_not_interfere_with_active_grants_or_revocation() {
         let issued_at = now;
         let read = Intent::Read(RecordId(1));
         for turn in 0..READS_PER_PHASE * 2 {
-            assert_eq!(initiate(&mut pool, now), Admission::Full);
+            assert!(matches!(initiate(&mut pool, now), Admission::Full(_)));
             if turn == READS_PER_PHASE {
                 grant.revoke(client, issue);
             }
@@ -313,4 +324,36 @@ fn expiry_skips_removed_slots_and_preserves_a_later_attempt() {
         assert_eq!(pool.deny(deadline, expired), Decision::Deny);
     }
     assert_eq!(pool.deny(deadline, later), Decision::Allow);
+}
+
+#[test]
+fn the_rolling_limit_precedes_capacity_and_refusals_do_not_extend_either_wait() {
+    let mut pool = PairingPool::new(LINK.instance);
+    for minute in 0..WAVES {
+        burst(&mut pool, minute);
+    }
+    let last = MINUTE * (WAVES - 1);
+    let next = last + MINUTE;
+    assert_eq!(
+        initiate(&mut pool, last),
+        Admission::RateLimited(seconds(60))
+    );
+    assert_eq!(
+        initiate(&mut pool, just_before(next)),
+        Admission::RateLimited(seconds(1))
+    );
+    assert_eq!(initiate(&mut pool, next), Admission::Full(seconds(300)));
+    let expires = MINUTE * 10;
+    let final_second = expires
+        .checked_sub(Duration::from_secs(1))
+        .expect("ten minutes");
+    assert_eq!(
+        initiate(&mut pool, just_before(final_second)),
+        Admission::Full(seconds(2))
+    );
+    assert_eq!(
+        initiate(&mut pool, final_second),
+        Admission::Full(seconds(1))
+    );
+    begin(&mut pool, expires);
 }

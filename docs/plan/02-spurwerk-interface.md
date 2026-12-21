@@ -283,6 +283,9 @@ on the verification page. The client keeps the polling code private.
   under load separately from approval and revocation. The [arrival order trial](../i0-trust.md#admission-under-contention)
   shows that a single participant can occupy all pending slots. Keep the
   capacity profile provisional until the service has been measured.
+  Check the [delay after a refusal](../i0-trust.md#waiting-after-a-refusal)
+  against the [Spurwerk client cases](https://github.com/Spurwerk-HQ/Spurwerk/blob/29ab935d27ce026cc9ce1e33ccae0f285609f107bd8b23313ee4cb8585466991/docs/spec/depot/0.1.0-draft.2/admission-checks.md).
+  A refused start leaves existing attempts and their polling rules intact.
   Test actual duplicate fields,
   size limits, the verification origin, late replies and storage separately.
 - **T08 and T09.** On 21 December 2026 the owner fixed the [first contract limits](https://github.com/Spurwerk-HQ/Spurwerk/blob/1a3a02c864ab6911e1b10d851891d7919527c2286fe21981e6500cc71f323ef4/docs/spec/depot/0.1.0-draft.2/authorisation.md#rotation-and-revocation)
