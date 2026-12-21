@@ -12,5 +12,6 @@ mod authority;
 mod checkpoint;
 mod field_policy;
 mod inventory;
+mod pairing_activity;
 mod replay;
 mod scope;

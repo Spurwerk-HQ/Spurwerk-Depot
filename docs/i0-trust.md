@@ -105,6 +105,27 @@ by replacement. Check actual classification, custom fields, omitted values,
 search results and changes against the published contract on both builds.
 Use the separate [file checks](#file-transfer-trial) for attachment bytes.
 
+## Pairing activity trial
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test activity` for
+[the T07 cases](../crates/inventory-policy/tests/activity.rs). The
+[trial](../crates/inventory-policy/src/pairing_activity.rs) evaluates one
+synthetic transaction at a time. A trusted fixture clock supplies monotonic
+time since issue. Current rights include any field restrictions. Pairing,
+generation and expiry are checked before the operation runs.
+
+- Empty reads every five minutes for 60 days keep one grant active while
+  another expires after 30 days. Both use the same [activity rule](plan/02-spurwerk-interface.md#review-of-the-device-profile).
+- A success one second before expiry starts a fresh period. At the exact
+  deadline access is denied. A failed operation preserves its error and the
+  previous deadline. Checking eligibility for renewal leaves activity unchanged.
+- Withdrawn rights, another grant, a changed generation and a time before
+  the last success are refused.
+
+The trial assumes a current authority snapshot and serialised operations.
+It handles no credentials. Check concurrent revocation and durable activity
+updates with storage before using the rule in the service.
+
 ## Lost reply trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test replay` for

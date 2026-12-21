@@ -9,6 +9,7 @@ pub use crate::checkpoint::{
 };
 pub use crate::field_policy::{Disclosure, Field, FieldGrant, FieldPolicy, Intent};
 pub use crate::inventory::Inventory;
+pub use crate::pairing_activity::{PairingActivity, PairingError};
 pub use crate::replay::{
     Committed, Mutation, OperationId, OperationKey, ReceiptId, Replay, Revision, Write, replay,
 };

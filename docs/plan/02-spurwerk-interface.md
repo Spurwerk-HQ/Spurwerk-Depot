@@ -246,14 +246,14 @@ check. Keep mismatched names and expired certificates as separate negative cases
 ### Review of the device profile
 
 On 21 December 2026 [Spurwerk #206](https://github.com/Spurwerk-HQ/Spurwerk/pull/206)
-proposed a [device profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/f7f7f879ef570ddac32e23e1cbf8bf934955d5e689bc7cfc06c6b9c531bc6d05/docs/spec/depot/0.1.0-draft.2/authorisation.md)
+proposed a [device profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/e84c8b7a19a9eda6b4e95b10404adc28e7c0fd74a492e3abbdccc87a0319a725/docs/spec/depot/0.1.0-draft.2/authorisation.md)
 for both builds. The owner selected one public client name per build and fixed
 paths on the confirmed Depot origin. No per-installation registration or shared
 password is required. The name gives no rights. Depot must associate approval
 with the actual user, pairing and inventory. Only the displayed user code belongs
 on the verification page. The client keeps the polling code private.
 
-- **T07.** Compare both clients with the [offline cases](https://github.com/Spurwerk-HQ/Spurwerk/blob/f7f7f879ef570ddac32e23e1cbf8bf934955d5e689bc7cfc06c6b9c531bc6d05/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md).
+- **T07.** Compare both clients with the [offline cases](https://github.com/Spurwerk-HQ/Spurwerk/blob/e84c8b7a19a9eda6b4e95b10404adc28e7c0fd74a492e3abbdccc87a0319a725/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md).
   The 26 form cases, both polling traces and both grant traces passed locally
   with PowerShell 7.7.1. Seven modified descriptions failed, including an
   inventory route with no installation security. Test actual duplicate fields,
@@ -262,9 +262,17 @@ on the verification page. The client keeps the polling code private.
   for access and 30 days of inactivity before fresh pairing. Check the instant
   before each boundary and the boundary itself. Revoke immediately. Reject reuse
   of an old renewal credential and invalidate its latest replacement. Keep a second
-  installation independent. Confirm the inactivity definition before implementation.
-- **Before implementation.** Review [O-93](https://github.com/Spurwerk-HQ/Spurwerk/blob/f7f7f879ef570ddac32e23e1cbf8bf934955d5e689bc7cfc06c6b9c531bc6d05/docs/open-points.md)
-  and the separate [DPoP proposal](https://github.com/Spurwerk-HQ/Spurwerk/blob/f7f7f879ef570ddac32e23e1cbf8bf934955d5e689bc7cfc06c6b9c531bc6d05/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).
+  installation independent. Check expiry before allowing an operation.
+- **Activity per pairing.** On 21 December 2026 the owner confirmed that the
+  clock starts at issue. Each successful authorised inventory operation at Depot
+  restarts the period for that pairing. Manual reads and automatic five-minute
+  refreshes count equally, even when there are no changes. A server can therefore
+  stay paired indefinitely without user interaction. No activity flag is needed.
+  Failed requests, polling for approval and token renewal alone do not count.
+  At the deadline the client must pair again. Activity cannot undo revocation
+  or extend the lifetime of an access token.
+- **Before implementation.** Review [O-93](https://github.com/Spurwerk-HQ/Spurwerk/blob/e84c8b7a19a9eda6b4e95b10404adc28e7c0fd74a492e3abbdccc87a0319a725/docs/open-points.md)
+  and the separate [DPoP proposal](https://github.com/Spurwerk-HQ/Spurwerk/blob/e84c8b7a19a9eda6b4e95b10404adc28e7c0fd74a492e3abbdccc87a0319a725/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).
   The proposal includes additional device and revocation proofs. Neither project
   may treat them as authorised D7 data. Retain the current approved scope until
   both data-flow registers and the versioned profile have been reviewed.
