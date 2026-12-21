@@ -5,7 +5,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
 use serde::Deserialize;
@@ -46,6 +46,7 @@ enum Message {
 pub(super) struct Build {
     probe: Probe,
     root: String,
+    executable: PathBuf,
     packages: BTreeSet<String>,
 }
 
@@ -95,7 +96,6 @@ impl Probe {
         let mut scripts = BTreeSet::new();
         let mut root = None;
         let mut finished = false;
-        let binary = PathBuf::from(self.target).join("debug").join(self.package);
         for message in serde_json::Deserializer::from_slice(input).into_iter::<Message>() {
             if finished {
                 return Err("extra message after Cargo completion".into());
@@ -107,14 +107,10 @@ impl Probe {
                     executable,
                 } => {
                     if let Some(path) = executable {
-                        if root.is_some()
-                            || !path.ends_with(&binary)
-                            || target.kind != ["bin"]
-                            || target.name != self.package
-                        {
+                        if root.is_some() || target.kind != ["bin"] || target.name != self.package {
                             return Err("unexpected probe executable".into());
                         }
-                        root = Some(package_id.clone());
+                        root = Some((package_id.clone(), path));
                     }
                     packages.insert(package_id);
                 }
@@ -130,9 +126,11 @@ impl Probe {
         if !finished || !scripts.is_subset(&packages) {
             return Err("incomplete probe build".into());
         }
+        let (root, executable) = root.ok_or("missing probe binary")?;
         Ok(Build {
             probe: self,
-            root: root.ok_or("missing probe binary")?,
+            root,
+            executable,
             packages,
         })
     }
@@ -142,9 +140,17 @@ impl Build {
     pub(super) fn write(
         &self,
         writer: &mut impl Write,
+        target_directory: &Path,
         components: &BTreeMap<String, (&str, Value)>,
         graph: &BTreeMap<&str, BTreeSet<&str>>,
     ) -> CheckResult {
+        let expected = target_directory
+            .join(self.probe.target)
+            .join("debug")
+            .join(self.probe.package);
+        if self.executable != expected {
+            return Err("unexpected probe executable path".into());
+        }
         let (root, (_, app)) = components
             .iter()
             .find(|(_, (id, _))| *id == self.root)

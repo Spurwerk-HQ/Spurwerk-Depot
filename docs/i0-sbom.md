@@ -191,12 +191,9 @@ specific build. See [Cargo build messages](https://doc.rust-lang.org/cargo/refer
 and the [CycloneDX lifecycle](https://cyclonedx.org/docs/1.7/json/), checked
 on 21 December 2026.
 
-| Role | Linux musl target | Packages | Inventory SHA-256 |
-|---|---|---|---|
-| Gallery | `x86_64-unknown-linux-musl` | 26 | `8b5bd662be242e025435865974ac2eeb34b24617ac0e119e8c0abca5e7b9bde6` |
-| Gallery | `aarch64-unknown-linux-musl` | 26 | `0311d153aa76bec3ab34a6ccf2df6b26a7bb2415b90d3261e08b8375f318db7b` |
-| Preview probe | `x86_64-unknown-linux-musl` | 3 | `6765047495a887db572c9df168da5cd708336d20d7bcae80b9b0e4a39416e616` |
-| Preview probe | `aarch64-unknown-linux-musl` | 3 | `7fbe4798c71a9b8181fde4b7af6ab6e318783a994eb0a02de04d4571992add63` |
+The [four SHA-256 values](../crates/xtask/probe-inventories.sha256) identify
+the exact files by role and architecture. Both gallery inventories contain
+26 packages and both preview inventories contain three.
 
 The gallery built three workspace and 23 registry packages. Following the
 workspace resolution from the gallery also reached `serde`, `serde_core`,
@@ -205,6 +202,23 @@ the gallery builds. The preview probe used only three workspace packages.
 All 31 cached registry archives matched their pre-build SHA-256 digests in
 a separate check. Both the original workspace and synthetic deployment
 inventories retained their recorded digests.
+
+## Native archive comparison
+
+The [native jobs](../.github/workflows/check.yml) use the same command to
+produce both the inventory and the binary staged for each scratch image.
+Match Cargo's reported executable against its full metadata target directory,
+musl triple, debug profile and binary name. A matching suffix in a different
+directory fails. Compare the inventory bytes by SHA-256 with the corresponding
+Windows cross-build above. Review the package set, lock changes and schema
+results before replacing any reference digest.
+
+Record the inventory and file system tar digests together in the job log.
+Check the tar digest again before the [offline trial](i0-native-install.md#archive-preparation).
+That trial compares the single file with the built executable and checks the
+saved image layer. This links each package observation to a tested payload
+within one job. The tar digest can vary across jobs. The inventory stays
+outside the image and the test signature covers only the archive manifest.
 
 ## Remaining release evidence
 

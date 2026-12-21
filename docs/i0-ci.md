@@ -90,7 +90,8 @@ Windows and the Linux amd64 job use `cargo xtask check`. The native arm64 job us
 the same package selection via `cargo xtask check-apps` before the full workspace tests.
 Expect one gallery and one preview probe run in addition to the complete suite.
 Count these repeated tests separately when reporting coverage. The per-role
-musl image builds and container checks still run independently.
+musl builds check their [inventories](i0-sbom.md#native-archive-comparison)
+before staging the executables for the separate container checks.
 
 Corrected 2026-12-21. The [first combined keyboard run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50737929260)
 reported 449 executions on amd64 and 447 on arm64. The explicit arm64

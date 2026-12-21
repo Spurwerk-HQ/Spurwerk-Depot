@@ -190,7 +190,8 @@ jobs:
           "digests=$($digests -join ',')" >> $env:GITHUB_OUTPUT
 
       - &prepare-scratch
-        name: Check Docker and build the native scratch executables
+        name: Check Docker and inventory the native scratch executables
+        id: staged
         run: |
           $version = docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}'
           if ($LASTEXITCODE -ne 0) { throw 'Local Docker engine unavailable.' }
@@ -204,12 +205,24 @@ jobs:
             throw 'Expected a native Linux target.'
           }
           $target = "$machine-unknown-linux-musl"
+          $arch = @{ X64 = 'amd64'; ARM64 = 'arm64' }[$env:RUNNER_ARCH]
+          $env:CARGO_TARGET_DIR = Join-Path $PWD 'target'
+          $pins = @(Get-Content -LiteralPath 'crates/xtask/probe-inventories.sha256')
+          if ($pins.Count -ne 4) { throw 'Expected two probe inventories per architecture.' }
           foreach ($part in 'gallery', 'preview-probe') {
             $binary = "spwk-depot-$part"
-            cargo build --locked --offline --target $target -p $binary
-            if ($LASTEXITCODE -ne 0) { throw "Cannot build $binary." }
-            tar -cf "$env:RUNNER_TEMP/$part.tar" --format=ustar --blocking-factor=1 --mode=0555 --owner=0 --group=0 -C "target/$target/debug" $binary
+            $name = "$part-$arch.cdx.json"
+            $inventory = Join-Path $env:RUNNER_TEMP $name
+            cargo run --locked --offline -p spwk-depot-xtask -- probe-sbom $part $arch > $inventory
+            if ($LASTEXITCODE -ne 0) { throw "Cannot inventory $binary." }
+            $digest = (Get-FileHash -LiteralPath $inventory -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($pins -cnotcontains "$digest  $name") { throw "Review the changed inventory for $name." }
+            $archive = Join-Path $env:RUNNER_TEMP "$part.tar"
+            tar -cf $archive --format=ustar --blocking-factor=1 --mode=0555 --owner=0 --group=0 -C "target/$target/debug" $binary
             if ($LASTEXITCODE -ne 0) { throw "Cannot stage $binary." }
+            $seed = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+            "$part=$seed" >> $env:GITHUB_OUTPUT
+            Write-Output "Verified probe inventory $name $digest with seed $seed"
           }
 
       - &check-scratch
@@ -415,7 +428,18 @@ jobs:
 
       - &offline-images
         name: Verify the signed native archives and install them on both local engines
-        run: cargo run --locked --offline -p spwk-depot-xtask -- offline-images
+        env:
+          GALLERY_SEED: ${{ steps.staged.outputs.gallery }}
+          PREVIEW_SEED: ${{ steps.staged.outputs['preview-probe'] }}
+        run: |
+          $expected = @{ gallery = $env:GALLERY_SEED; 'preview-probe' = $env:PREVIEW_SEED }
+          foreach ($part in $expected.Keys) {
+            $archive = Join-Path $env:RUNNER_TEMP "$part.tar"
+            $seed = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+            if (!$seed -or $seed -cne $expected[$part]) { throw "Changed $part seed archive." }
+          }
+          cargo run --locked --offline -p spwk-depot-xtask -- offline-images
+          if ($LASTEXITCODE -ne 0) { throw 'Offline image verification failed.' }
 
   arm64:
     outputs: *probe-digests

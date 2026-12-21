@@ -32,6 +32,7 @@ checksum = "{DIGEST}"
 fn metadata() -> Value {
     json!({
         "version": 1,
+        "target_directory": "/private",
         "packages": [
             {
                 "id": LOCAL, "name": "inventory", "version": "0.1.0",
@@ -178,6 +179,13 @@ fn build_observations_exclude_dormant_packages_and_private_paths() {
     assert!(bill.to_string().contains("x86_64-unknown-linux-musl"));
     assert!(!bill.to_string().contains("private"));
     assert!(bill.get("dependencies").is_none());
+}
+
+#[test]
+fn probe_must_come_from_the_reported_target_directory() {
+    let mut other = binary();
+    other["executable"] = json!("/other/x86_64-unknown-linux-musl/debug/spwk-depot-preview-probe");
+    assert!(probe_bill(&[other, finished()]).is_err());
 }
 
 #[test]

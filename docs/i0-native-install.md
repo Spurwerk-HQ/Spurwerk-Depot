@@ -15,8 +15,9 @@ only as a networkless test tool for the two archives. No database runs in
 the signing containers. Review any change of tool, platform, input, version
 or scope first. These approvals end with I0.
 
-The [native workflow](../.github/workflows/check.yml) builds the two musl
-executables and prepares the local tool image before running
+The [native workflow](../.github/workflows/check.yml) checks the two musl
+[build inventories and seed digests](i0-sbom.md#native-archive-comparison)
+and prepares the local tool image before running
 `cargo run --locked --offline -p spwk-depot-xtask -- offline-images`.
 The [trial](../crates/xtask/src/offline.rs) requires the native Linux runner
 and a local Docker socket and checks rootless mode independently. Require

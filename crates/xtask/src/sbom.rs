@@ -11,6 +11,7 @@ mod tests;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::Write;
+use std::path::PathBuf;
 use std::process::Stdio;
 
 use serde::Deserialize;
@@ -23,6 +24,7 @@ const REGISTRY: &str = "registry+https://github.com/rust-lang/crates.io-index";
 #[derive(Deserialize)]
 struct Metadata {
     version: u32,
+    target_directory: PathBuf,
     packages: Vec<Package>,
     workspace_members: BTreeSet<String>,
     resolve: Resolution,
@@ -122,7 +124,7 @@ fn generate(
     }
     let graph = metadata.resolve.dependencies(&references)?;
     if let Some(observed) = build {
-        return observed.write(writer, &components, &graph);
+        return observed.write(writer, &metadata.target_directory, &components, &graph);
     }
     let entries: Vec<_> = components
         .values()
