@@ -252,6 +252,32 @@ with three authenticated runtime sessions in the bundled profile.
 The server still needs atomic commit, concurrency, grant revalidation, bounded retries and durable recovery
 tests against the published contract. See the [joint acceptance cases](plan/02-spurwerk-interface.md#53-joint-acceptance-with-spurwerk).
 
+### Ordered replay comparison
+
+Run the following command at the Depot root. Use the I0 toolchain in the
+[toolchain decision](adr/0004-i0-toolchain.md) and a prepared Cargo cache.
+
+```text
+cargo test --locked --offline -p spwk-depot-inventory-policy --test replay -- committed_edit_matrix --exact --quiet
+```
+
+The [test](../crates/inventory-policy/tests/replay.rs) compares 100 retries of
+a synthetic edit. For each retry check whether the store was consulted and,
+if a receipt was confirmed, whether it belongs to the original operation.
+Exercise unchanged requests and changes to operation kind, record, revision
+and bytes across both membership states, two generations and five elapsed
+times. A permission failure takes precedence over a restore. Both stop lookup.
+For a matching operation key, a different request remains a conflict even
+after the automatic retry window closes.
+
+The test reports only a fixed sequence of decision markers. Check individual
+positions against the [Spurwerk review procedure](https://github.com/Spurwerk-HQ/Spurwerk/pull/210)
+with two trusted checkouts, separate build directories and no network.
+On 21 December 2026 both trials agreed on three original receipts, 50 denials,
+20 changed requests and 27 reconciliations in the same order. No schema or
+source crosses between projects. This result is independent of the product
+and platform evidence required at M2, M6 and M9.
+
 ## Page progress trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test checkpoint`

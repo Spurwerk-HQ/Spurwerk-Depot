@@ -8,6 +8,7 @@
 mod common;
 
 use core::time::Duration;
+use std::io::{self, Write as _};
 
 use common::{ACCESS, LINK};
 
@@ -174,4 +175,93 @@ fn reaching_the_window_boundary_requires_reconciliation() {
         let saved = Committed { age, ..SAVED };
         assert_eq!(api::replay(ACCESS, CHANGE, |_| Some(saved)), expected);
     }
+}
+
+const EDIT: Mutation<'static> = Mutation {
+    write: Write::Edit(RECORD, BASE),
+    body: b"edit",
+    ..CHANGE
+};
+
+fn edit_variants() -> [Mutation<'static>; 5] {
+    [
+        EDIT,
+        Mutation {
+            write: Write::Stock(RECORD, BASE),
+            ..EDIT
+        },
+        Mutation {
+            write: Write::Edit(RecordId(12), BASE),
+            ..EDIT
+        },
+        Mutation {
+            write: Write::Edit(RECORD, Revision(11)),
+            ..EDIT
+        },
+        Mutation {
+            body: b"edit ",
+            ..EDIT
+        },
+    ]
+}
+
+fn observe_edit(authority: Authority, request: Mutation<'_>, age: Duration) -> char {
+    let mut consulted = false;
+    let result = api::replay(authority, request, |key| {
+        assert_eq!(key, KEY);
+        consulted = true;
+        Some(Committed {
+            original: EDIT,
+            age,
+            ..SAVED
+        })
+    });
+    let authorised = authority.member == Decision::Allow && authority.generation == KEY.generation;
+    assert_eq!(consulted, authorised, "{authority:?}");
+    match result {
+        Replay::Confirmed(receipt) => {
+            assert_eq!(receipt, SAVED.receipt);
+            'C'
+        }
+        Replay::Denied => 'D',
+        Replay::KeyReuse => 'K',
+        Replay::Reconcile => 'R',
+        _ => panic!("unexpected replay outcome {result:?}"),
+    }
+}
+
+#[test]
+fn committed_edit_matrix() -> io::Result<()> {
+    let day = Duration::from_hours(24);
+    let ages = [
+        Duration::ZERO,
+        Duration::from_secs(60),
+        day.checked_sub(Duration::from_nanos(1))
+            .expect("positive window"),
+        day,
+        Duration::from_hours(25),
+    ];
+    let mut trace = String::new();
+    for member in [Decision::Allow, Decision::Deny] {
+        for generation in [ACCESS.generation, Generation(7)] {
+            let authority = Authority {
+                member,
+                generation,
+                ..ACCESS
+            };
+            for request in edit_variants() {
+                for age in ages {
+                    trace.push(observe_edit(authority, request, age));
+                }
+            }
+        }
+    }
+    let expected = format!(
+        "CCCRR{}{}{}",
+        "K".repeat(20),
+        "R".repeat(25),
+        "D".repeat(50)
+    );
+    assert_eq!(trace, expected);
+    writeln!(io::stdout().lock(), "replay-v1 {trace}")
 }

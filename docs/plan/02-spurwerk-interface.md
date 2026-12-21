@@ -211,7 +211,9 @@ Apply the following to the joint checks.
   [lost-reply exercise](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/delivery-checks.md#a-lost-reply)
   and [version-pair procedure](#evidence-for-a-version-pair) on 21 December 2026.
   The Depot [retry trial](../i0-trust.md#lost-reply-trial) exercises the same
-  24-hour boundary. No draft schema is imported into Depot.
+  24-hour boundary. Compare the [100 ordered results](../i0-trust.md#ordered-replay-comparison)
+  with the independent Spurwerk trial before reviewing a lost reply.
+  No draft schema is imported into Depot.
 - **Dependency decisions.** [Spurwerk #194](https://github.com/Spurwerk-HQ/Spurwerk/pull/194)
   and [#196](https://github.com/Spurwerk-HQ/Spurwerk/pull/196) cover M0 and M1.
   At [72fada2](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/open-points.md) the contract tree still matches #193.
