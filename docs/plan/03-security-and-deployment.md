@@ -72,8 +72,9 @@ authorisation (RFC 8628) without registration, a redirect into Spurwerk or a loc
 listener. Confirm the service, device, inventory, requested operations and expiry in Depot.
 Start read-only. Honour cancellation, polling intervals and expiry. Use short-lived access
 credentials only in the authorisation header. Rotate renewal credentials on every use
-and revoke the grant on reuse. Review endpoints, sender constraints and lifetimes before
-implementation. OpenID Connect sign-in retains its own PKCE flow.
+and revoke the grant on reuse. On 21 December 2026 the owner selected the two
+public clients, same-origin paths and provisional lifetimes in the [device profile](02-spurwerk-interface.md#review-of-the-device-profile).
+Review sender binding and final limits before implementation. OpenID Connect sign-in retains its own PKCE flow.
 
 Keep Spurwerk credentials under `store-secrets` in the user's data root, outside settings,
 exports, logs, the Collection and backups. Test DPAPI, Keychain, Secret Service and the

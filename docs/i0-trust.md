@@ -256,6 +256,11 @@ Corrected 2026-12-21. Spurwerk accepted ADR-0029 and decided O-14 and O-54 on 21
 Check both installations
 against the versioned Spurwerk contract. The pre-1.0 deadline remains binding.
 
+The [device profile and DPoP review](plan/02-spurwerk-interface.md#review-of-the-device-profile)
+adds no permitted data flows. Before implementing sender binding, review the
+proposed public key, thumbprint, proofs, replay identifiers and nonces separately.
+Keep private keys on the client and exclude proofs from logs and reports.
+
 ## Retention and deletion
 
 | Data | Lifecycle and verification |

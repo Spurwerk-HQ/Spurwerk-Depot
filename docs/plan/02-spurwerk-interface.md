@@ -176,7 +176,10 @@ Apply the following to the joint checks.
   Test refusal of a second process owning the same data root. For simultaneous
   saves use distinct roots and grants against the same synthetic inventory.
   The later server web interface and the camera sources of ADR-0044 add no Depot
-  permissions or endpoints.
+  permissions or endpoints. [Spurwerk #203](https://github.com/Spurwerk-HQ/Spurwerk/pull/203)
+  keeps layout camera snapshots and recordings local under R-HW-28. Check this
+  at the source before exchange. The separate [phone photography workflow](04-roadmap.md#phone-photography)
+  starts in Depot on the selected article.
 - **Pairing (T07, T10).** Compare the SHA-256 fingerprint shown by Depot for the
   direct adapter endpoint with that presented to each client. Test a mismatch
   and a replacement certificate without silently replacing the pin. The browser
@@ -240,6 +243,37 @@ how the pinned path checks both locally in the shared conformance cases before
 publication. A successful fingerprint comparison alone does not demonstrate either
 check. Keep mismatched names and expired certificates as separate negative cases.
 
+### Review of the device profile
+
+On 21 December 2026 [Spurwerk #206](https://github.com/Spurwerk-HQ/Spurwerk/pull/206)
+proposed a [device profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/f7f7f879ef570ddac32e23e1cbf8bf934955d5e689bc7cfc06c6b9c531bc6d05/docs/spec/depot/0.1.0-draft.2/authorisation.md)
+for both builds. The owner selected one public client name per build and fixed
+paths on the confirmed Depot origin. No per-installation registration or shared
+password is required. The name gives no rights. Depot must associate approval
+with the actual user, pairing and inventory. Only the displayed user code belongs
+on the verification page. The client keeps the polling code private.
+
+- **T07.** Compare both clients with the [offline cases](https://github.com/Spurwerk-HQ/Spurwerk/blob/f7f7f879ef570ddac32e23e1cbf8bf934955d5e689bc7cfc06c6b9c531bc6d05/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md).
+  The 26 form cases, both polling traces and both grant traces passed locally
+  with PowerShell 7.7.1. Seven modified descriptions failed, including an
+  inventory route with no installation security. Test actual duplicate fields,
+  size limits, the verification origin, late replies and storage separately.
+- **T08 and T09.** Test the draft limits of ten minutes for pairing, five minutes
+  for access and 30 days of inactivity before fresh pairing. Check the instant
+  before each boundary and the boundary itself. Revoke immediately. Reject reuse
+  of an old renewal credential and invalidate its latest replacement. Keep a second
+  installation independent. Confirm the inactivity definition before implementation.
+- **Before implementation.** Review [O-93](https://github.com/Spurwerk-HQ/Spurwerk/blob/f7f7f879ef570ddac32e23e1cbf8bf934955d5e689bc7cfc06c6b9c531bc6d05/docs/open-points.md)
+  and the separate [DPoP proposal](https://github.com/Spurwerk-HQ/Spurwerk/blob/f7f7f879ef570ddac32e23e1cbf8bf934955d5e689bc7cfc06c6b9c531bc6d05/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).
+  The proposal includes additional device and revocation proofs. Neither project
+  may treat them as authorised D7 data. Retain the current approved scope until
+  both data-flow registers and the versioned profile have been reviewed.
+
+The schema is an unreleased proposal in Spurwerk. Its checks exercise synthetic
+messages and clocks. Depot imports no draft and opens no endpoint. Include the
+authorisation schema and updated OpenAPI description in the version-pair digests
+when a contract is published.
+
 ### 5.3 Joint acceptance with Spurwerk
 
 On 17 December 2026 [Spurwerk PR #122](https://github.com/Spurwerk-HQ/Spurwerk/pull/122)
@@ -256,7 +290,7 @@ each pair and separate data roots and grants for the two installations (O-70).
 
 | Spurwerk | Depot | Evidence required |
 |---|---|---|
-| Before M2 | I0 · SYNC-01 | Publish the versioned contract and checks in Spurwerk. O-87 and D7 are decided. Complete the authorisation details, independent validators and executable state tests. Apply the [version-pair procedure](#evidence-for-a-version-pair) to each candidate. Verify the [accepted trust paths](#spurwerk-transport-and-trust) before connecting. |
+| Before M2 | I0 · SYNC-01 | Publish the versioned contract and checks in Spurwerk. O-87 and D7 are decided. Review the [device profile](#review-of-the-device-profile) and sender binding. Complete independent validators and executable cross-product state tests. Apply the [version-pair procedure](#evidence-for-a-version-pair) to each candidate. Verify the [accepted trust paths](#spurwerk-transport-and-trust) before connecting. |
 | M2 · R-COL-11 | I2 · SYNC-02 | With the adapter off, verify that no adapter thread starts, no connection opens and no Depot controls appear. With the initial read grant, both builds search and preview permitted records, link one of two identical vehicles and reopen the saved link. Verify that linking sends no local Collection ID, no stock changes when linking a lot, no write succeeds and private purchase data stays hidden. |
 | M6 · R-COL-12 and R-COL-13 | I4 · SYNC-03 to SYNC-10 | Complete [T08–T10](04-roadmap.md) on both builds against the same running Depot. Test each permitted direction in §5.1 and deny each forbidden one. Exercise both manual saves with marked and unmarked changes. Verify failed saves and autosave send nothing. Check unlinking, revocation, conflict resolution, restoration and removal of cached previews and credentials. |
 | Before M9 and at M9 · R-COL-13 | I5 | Complete the interface before M9. Repeat M2 and M6 checks with release candidates at M9 and publish the results for the tested versions. A missing or failing result on either build blocks Spurwerk 1.0. |
