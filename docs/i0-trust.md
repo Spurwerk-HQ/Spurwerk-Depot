@@ -321,12 +321,14 @@ reclaim expired entries only. Refuse requests on clock regression and
 when no slot can be reserved. The numbers and times in the fixtures set
 no production limit. See [RFC 9449 §11.1](https://www.rfc-editor.org/rfc/rfc9449.html#section-11.1),
 checked on 21 December 2026, and the [separate database test](i0-postgres.md#concurrent-proof-reservations).
+After simulated expiry, [two signers contend for one slot](i0-postgres.md#reusing-one-expired-slot)
+and a second restart checks the three surviving pairs and the winner.
 
 Five isolated faults failed as expected. They ignored a key mismatch,
 accepted the deadline, allowed time reversal, cleared live entries or
 dispatched a duplicate. The intact copy passed again. These tests use no
 keys or network. They leave proof verification, clock and nonce policy,
-protected storage, recovery across windows and D7 approval open under
+protected storage, recovery across clock changes and D7 approval open under
 [O-94](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/open-points.md).
 
 ## Operation visibility

@@ -355,7 +355,7 @@ For T07 and O-94, reproduce one [sender binding case](https://github.com/Spurwer
 with two actual PostgreSQL sessions. Use the normal socket command above.
 The [test](../crates/postgres-check/src/proofs.rs) runs after the stock snapshot
 in each disposable database. It creates a separate [four-slot table](../crates/postgres-check/sql/proof-window.sql)
-under the migration login for one simulated acceptance window. No proof data
+under the migration login for overlapping simulated acceptance windows. No proof data
 enters the backup, product schema or TLS exercises.
 
 The runtime login may select and insert only. Two workers request different
@@ -376,9 +376,8 @@ as provisional until the transaction commits.
 Only a committed insertion could permit a later operation. A slot collision
 can also return zero, so this result must never by itself revoke a grant.
 No live entry can be evicted to make room. Four slots are a fixture limit.
-The trial covers a normal database restart and a single window. It does not
-exercise crash recovery, verification, key storage, windows across clock
-changes or production throughput. Test those separately before adoption.
+The trial uses normal restarts. Crash recovery, proof verification, key
+storage, clock changes and production throughput need separate tests.
 
 On 21 December 2026 both profiles passed on local Docker 29.10.2 with
 the pinned PostgreSQL 19.0 image. In a separate copy a primary key that
@@ -386,6 +385,29 @@ also included the slot allowed the two workers to bypass contention.
 The test failed at the lock observation as expected. Require the explicit
 `Proof contention and restart passed on both profiles.` result on each
 native host and engine.
+
+### Reusing one expired slot
+
+The fixture declares only the first proof of signer 11 expired. The
+[history check](../crates/inventory-policy/src/proof_history.rs) tests
+the time boundary separately. No clock or expiry metadata enters SQL.
+
+1. Require the runtime login to receive a permission error when attempting
+   to delete that pair. Use the migration login to simulate expiry with
+   [DELETE RETURNING](https://www.postgresql.org/docs/19/sql-delete.html)
+   (PostgreSQL 19, checked 21 December 2026).
+2. Keep the deletion uncommitted. A separate runtime session must still
+   see a full table. Roll back, then delete and commit the same pair.
+   Check the returned signer and proof both times.
+3. Two different signers request the last slot with proof number 3.
+   Observe the second waiting on the first. Only the first may commit
+   a reservation. The still-live first proof of signer 12 stays reserved.
+4. Restart the database again. Refuse the losing request and check all
+   three surviving pairs and the new reservation exactly.
+
+Require `Slot reclamation and second restart passed on both profiles.`
+on both engines and architectures. With expiry omitted the first writer
+failed to reserve the slot in the local Docker trial.
 
 ## Evidence and limits
 

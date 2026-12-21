@@ -22,6 +22,8 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
     super::proofs::before_restart(cluster)?;
     cluster.control(ServerAction::Restart)?;
     super::proofs::after_restart(cluster)?;
+    cluster.control(ServerAction::Restart)?;
+    super::proofs::check_survivors(cluster)?;
     profiles::verify_recovery(cluster, Profile::Bundled)?;
     claims::check_replays(cluster)?;
     cluster.expect(
