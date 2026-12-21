@@ -254,6 +254,21 @@ positions and independent evidence. The following rows define the grouping for r
 | Compatibility | Pair of specific components or ends and applicable configuration. Assess fit, geometry, electrics and digital capability separately. Each result is direct, conditional with a named adapter or change, incompatible, or unknown with reason and evidence. |
 | Spares and drawings | List version, supplier, part number, applicable revisions, quantity, alternatives, stock references, notes and source. Link a position to a drawing version, page and call-out. A drawing can cover several variants. Keep defect, replacement and installation history against the affected object. |
 
+### Turnout drive supplied without a servo
+
+Use the existing drive, compatibility and fitment records for
+[Spurwerk R-LIB-11 and R-HW-22](https://github.com/Spurwerk-HQ/Spurwerk/blob/e766a824050764b24e3033e888283363f9c8a214ea7a488b482068c6f293c3ec/docs/plan/03-requirements.md),
+reviewed on 21 December 2026. A synthetic turnout drive can have a stated
+travel and accept two alternative servos while containing neither. Record
+the travel with its unit and source. Keep a compatible servo distinct from
+an included part, an owned spare and a fitted component.
+
+Test one owned drive and one separately purchased servo. Fitting the servo
+links the two objects and removes the servo from available spares. Removing
+it restores one spare without changing the list of compatible parts.
+An accessory module with a servo output is a separate article. Its presence
+does not establish that a servo is installed. See the [exchange limits](plan/02-spurwerk-interface.md#review-of-spurwerk-changes-on-21-december-2026).
+
 ## Locations and stock
 
 [LOC-01–07](plan/01-product-and-inventory.md#33-storage-and-labels) keep placement,

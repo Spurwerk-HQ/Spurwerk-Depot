@@ -230,6 +230,19 @@ Apply the following to the joint checks.
   24-hour boundary. Compare the [100 ordered results](../i0-trust.md#ordered-replay-comparison)
   with the independent Spurwerk trial before reviewing a lost reply.
   No draft schema is imported into Depot.
+- **Servo drives (T03, T08).** [Spurwerk #211](https://github.com/Spurwerk-HQ/Spurwerk/pull/211)
+  covers compatible servos, travel and accessory outputs. Keep the
+  [inventory facts](../i0-data.md#turnout-drive-supplied-without-a-servo)
+  separate from operational end positions and speed in Spurwerk. The
+  [draft field list](https://github.com/Spurwerk-HQ/Spurwerk/blob/e766a824050764b24e3033e888283363f9c8a214ea7a488b482068c6f293c3ec/docs/spec/depot/0.1.0-draft.2/fields.md)
+  reserves `technical.drive` for pantographs. Never infer a fitted servo
+  from that field. Show unsupported details before confirmation and preserve
+  them in Depot. No additional D7 field or hardware access follows from #211.
+  On 21 December 2026 PowerShell 7.6.9 checked synthetic edits against
+  [the schema](https://github.com/Spurwerk-HQ/Spurwerk/blob/e766a824050764b24e3033e888283363f9c8a214ea7a488b482068c6f293c3ec/docs/spec/depot/0.1.0-draft.2/exchange.json).
+  A turnout category and a prepared pantograph drive passed separately.
+  The value `servo` for `drive` and extra technical properties for servo
+  travel, outputs, speed and end positions failed individually.
 - **Dependency decisions.** [Spurwerk #194](https://github.com/Spurwerk-HQ/Spurwerk/pull/194)
   and [#196](https://github.com/Spurwerk-HQ/Spurwerk/pull/196) cover M0 and M1.
   At [72fada2](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/open-points.md) the contract tree still matches #193.
