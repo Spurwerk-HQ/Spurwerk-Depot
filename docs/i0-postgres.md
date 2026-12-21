@@ -1,6 +1,6 @@
 # I0 PostgreSQL transaction and recovery checks
 
-> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-22.
 
 [Deployment decision](adr/0001-service-and-storage.md) · [Test tool register](i0.md#postgresql-test-tools) · [Transaction rules](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment)
 
@@ -79,6 +79,16 @@ raw inspection output on failure. Sources checked 20 December 2026.
   The combined memory and swap ceiling is also 512 MiB. Check the
   [Docker capability drop](https://github.com/moby/moby/blob/v28.0.4/api/types/container/hostconfig.go)
   or empty [Podman bounding and effective sets](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go).
+- Corrected 2026-12-22. The shared memory size check did not establish
+  who could share it. Request private IPC and cgroup namespaces. PostgreSQL
+  uses 64 MiB of private shared memory on both
+  [Docker](https://docs.docker.com/reference/cli/docker/container/run/#ipc-settings---ipc)
+  and [rootless Podman](https://docs.podman.io/en/v4.9.3/markdown/podman-run.1.html).
+  Check IPC, PID, UTS and cgroup isolation before `initdb`. Apply the
+  [engine-specific defaults](i0-native-install.md#namespace-checks) for PID and
+  UTS (empty on Docker, `private` on [Podman 4.9.3](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect_linux.go)).
+  Require `private` for both IPC and cgroup. Emit only four booleans for these
+  checks. A missing or false value stops the trial. Sources checked 22 December 2026.
 - Require only the two private tmpfs mounts with UID and GID 999, mode 0700,
   `noexec`, `nosuid`, `nodev` and their exact sizes. Check 64 MiB of shared
   memory via Docker's size field or Podman's additional `/dev/shm` tmpfs.

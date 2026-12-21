@@ -75,6 +75,8 @@ impl Engine {
             "--detach",
             "--rm",
             "--network=none",
+            "--ipc=private",
+            "--cgroupns=private",
             "--user=postgres",
             "--read-only",
             "--cap-drop=ALL",
@@ -107,7 +109,10 @@ impl Engine {
             command.arg("--mount").arg(executable.mount());
         }
         let image = match self {
-            Self::Docker => IMAGE.trim(),
+            Self::Docker => {
+                command.arg("--shm-size=64m");
+                IMAGE.trim()
+            }
             Self::RootlessPodman => {
                 command.args([
                     "--read-only-tmpfs=false",
@@ -182,6 +187,8 @@ mod tests {
             for flag in [
                 "--pull=never",
                 "--network=none",
+                "--ipc=private",
+                "--cgroupns=private",
                 "--read-only",
                 "--cap-drop=ALL",
                 "--user=postgres",
@@ -197,7 +204,10 @@ mod tests {
                 || arg.starts_with("--volume")
                 || arg.starts_with("--mount")));
             match engine {
-                Engine::Docker => assert!(arguments.contains(&super::IMAGE.trim())),
+                Engine::Docker => {
+                    assert!(arguments.contains(&super::IMAGE.trim()));
+                    assert!(arguments.contains(&"--shm-size=64m"));
+                }
                 Engine::RootlessPodman => {
                     for flag in [
                         "--remote=false",

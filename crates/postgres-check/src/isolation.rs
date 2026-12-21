@@ -23,6 +23,7 @@ const ONE_CPU_IN_NANO_CPUS: &str = "1000000000";
 const SHARED_MEMORY_BYTES: &str = "67108864";
 
 const IDENTITY: &str = "{{.ID}}|{{.Image}}|";
+const IPC: &str = r#"|{{eq .HostConfig.IpcMode "private"}}|"#;
 const SETTINGS: &str = concat!(
     "|{{.Config.User}}|{{.State.Running}}|{{.HostConfig.NetworkMode}}|",
     "{{.HostConfig.Privileged}}|{{.HostConfig.ReadonlyRootfs}}|{{.HostConfig.PublishAllPorts}}|",
@@ -36,9 +37,13 @@ const MOUNTS: &str = concat!(
 );
 
 fn projection(engine: Engine) -> String {
-    let (manifest, cpu, limits) = match engine {
+    let (manifest, namespaces, cpu, limits) = match engine {
         Engine::Docker => (
             "{{with .ImageManifestDescriptor}}{{.Digest}}{{end}}",
+            concat!(
+                r#"{{eq .HostConfig.PidMode ""}}|{{eq .HostConfig.UTSMode ""}}|"#,
+                r#"{{eq .HostConfig.CgroupnsMode "private"}}"#,
+            ),
             "{{.HostConfig.NanoCPUs}}",
             concat!(
                 "{{.HostConfig.ShmSize}}|{{range .HostConfig.CapDrop}}{{.}},{{end}}|",
@@ -47,11 +52,15 @@ fn projection(engine: Engine) -> String {
         ),
         Engine::RootlessPodman => (
             "",
+            concat!(
+                r#"{{eq .HostConfig.PidMode "private"}}|{{eq .HostConfig.UTSMode "private"}}|"#,
+                r#"{{eq .HostConfig.CgroupMode "private"}}"#,
+            ),
             "{{.HostConfig.NanoCpus}}",
             "{{if or .BoundingCaps .EffectiveCaps}}extra{{end}}",
         ),
     };
-    format!("{IDENTITY}{manifest}{SETTINGS}{cpu}{MOUNTS}{limits}")
+    format!("{IDENTITY}{manifest}{IPC}{namespaces}{SETTINGS}{cpu}{MOUNTS}{limits}")
 }
 
 pub(super) fn check(engine: Engine, id: &str, driver: DriverMount) -> Trial {
@@ -77,6 +86,10 @@ fn verify(engine: Engine, id: &str, driver: DriverMount, report: &str) -> Trial 
     let manifest = fields.next().ok_or("missing database manifest field")?;
     verify_image(engine, image, manifest)?;
     for (expected, name) in [
+        ("true", "private IPC namespace"),
+        ("true", "private PID namespace"),
+        ("true", "private UTS namespace"),
+        ("true", "private cgroup namespace"),
         ("postgres", "user"),
         ("true", "running state"),
         ("none", "network mode"),

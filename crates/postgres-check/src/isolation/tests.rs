@@ -35,7 +35,8 @@ fn report(engine: Engine) -> String {
         Engine::RootlessPodman => "",
     };
     format!(
-        "{CONTAINER}|{identity}|postgres|true|none|false|true|false|no-new-privileges,||\
+        "{CONTAINER}|{identity}|true|true|true|true|postgres|true|none|false|true|false|\
+         no-new-privileges,||\
          536870912|536870912|64|1000000000||{storage}|{controls}\n"
     )
 }
@@ -116,6 +117,38 @@ fn refuse_an_unconfined_or_incomplete_projection() {
             ("mode=0700", "mode=0700;/extra:rw"),
         ] {
             rejected(engine, DriverMount::Absent, &valid, from, to);
+        }
+    }
+}
+
+#[test]
+fn require_private_database_namespaces() {
+    for engine in [Engine::Docker, Engine::RootlessPodman] {
+        let valid = report(engine);
+        super::verify(engine, CONTAINER, DriverMount::Absent, &valid).unwrap();
+        let template = super::projection(engine);
+        let cgroup = match engine {
+            Engine::Docker => "CgroupnsMode",
+            Engine::RootlessPodman => "CgroupMode",
+        };
+        let names = ["IpcMode", "PidMode", "UTSMode", cgroup];
+        for name in names {
+            assert_eq!(template.matches(&format!(".HostConfig.{name}")).count(), 1);
+        }
+        let private = names.map(|_| "true");
+        let expected = private.join("|");
+        for index in 0..private.len() {
+            for value in ["false", ""] {
+                let mut flags = private;
+                flags[index] = value;
+                rejected(
+                    engine,
+                    DriverMount::Absent,
+                    &valid,
+                    &expected,
+                    &flags.join("|"),
+                );
+            }
         }
     }
 }
