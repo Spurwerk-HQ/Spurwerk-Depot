@@ -306,6 +306,23 @@ it restores one spare without changing the list of compatible parts.
 An accessory module with a servo output is a separate article. Its presence
 does not establish that a servo is installed. See the [exchange limits](plan/02-spurwerk-interface.md#review-of-spurwerk-changes-on-21-december-2026).
 
+Run `cargo test --locked --offline -p spwk-depot-fitment --test turnout`.
+The [T03 and T08 cases](../crates/fitment/tests/turnout.rs) use a quoted
+4.25 mm travel. One test follows a separate purchase through fitting,
+an authorised rename and removal. A second distinguishes the original
+contents from the installed model. With two drives and two identical
+servos, try every four-step sequence of fitting or removing each pair.
+After each of the 16,384 steps, compare both installed identities against
+an independent pair of positions and check that installed units plus
+spares still total two.
+
+The [local stock](../crates/fitment/src/turnout_stock.rs) holds one inventory
+and restore generation in memory. An installation or removal advances
+the drive revision. A description confirmed against an older revision
+needs fresh review. The trial assumes a trusted local stock operator
+and a confirmed synthetic edit. It exercises neither storage permissions
+for physical changes nor a persistent booking.
+
 ## Locations and stock
 
 [LOC-01–07](plan/01-product-and-inventory.md#33-storage-and-labels) keep placement,

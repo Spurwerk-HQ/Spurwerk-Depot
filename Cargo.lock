@@ -181,6 +181,14 @@ name = "spwk-depot-equipment"
 version = "0.1.0"
 
 [[package]]
+name = "spwk-depot-fitment"
+version = "0.1.0"
+dependencies = [
+ "spwk-depot-equipment",
+ "spwk-depot-inventory-policy",
+]
+
+[[package]]
 name = "spwk-depot-gallery"
 version = "0.1.0"
 dependencies = [

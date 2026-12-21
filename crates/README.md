@@ -11,6 +11,7 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [inventory-policy](inventory-policy/src/lib.rs) | 1 · domain | Synthetic availability, exact lot splits, assigned slots, field delegation, device approval, pairing activity, sender binding and rotation, exchange permissions, description conflicts, receipt retries and page progress |
 | [purchase](purchase/src/lib.rs) | 1 · domain | Purchase date precision, warranty periods and exact shares by weight and stable position ID |
 | [preview-policy](preview-policy/src/lib.rs) | 1 · domain | Per-file limits, cumulative decode budgets, worker admission and exclusive job reservations |
+| [fitment](fitment/src/lib.rs) | 2 · engine | Turnout drive contents, compatible servo models, individual installations, available spares and offline description edits |
 | [media-study](media-study/src/lib.rs) | 2 · engine | Reversible JPEG accounting, per-inventory totals, verified original retrieval and resumable file exchange trials |
 | [gallery](gallery/src/main.rs) | 4 · app | Localised offline vehicle inspection, placement, movement review and synthetic box lookup |
 | [postgres-check](postgres-check/src/main.rs) | 4 · support | Socket-only migration, concurrency and recovery plus separate in-container PostgreSQL TLS checks |

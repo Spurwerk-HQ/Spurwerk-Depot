@@ -1,0 +1,19 @@
+[package]
+name = "spwk-depot-fitment"
+description = "Synthetic turnout drive stock and installation trials"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 2
+kind = "engine"
+
+[lints]
+workspace = true
+
+[dependencies]
+spwk-depot-equipment = { path = "../equipment", version = "0.1.0" }
+spwk-depot-inventory-policy = { path = "../inventory-policy", version = "0.1.0" }

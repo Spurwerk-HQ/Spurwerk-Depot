@@ -113,6 +113,17 @@ PowerShell 7.6.9 accepted both files against the [four verified schemas](#repeat
 and rejected a copy with an invalid component type. All four
 [generator tests](../crates/xtask/src/sbom/tests.rs) passed.
 
+### Turnout fitment on 21 December 2026
+
+Adding the [fitment engine](../crates/fitment/src/lib.rs) and its two local
+dependencies produced identical 19,894-byte inventories on two runs.
+SHA-256 was `6e96b0b508260a4e08e463a64a952bae61f6c030d393e7626c292563e13d3b1d`.
+Both matched locked Cargo metadata for 16 workspace packages, 31 registry
+packages, their declared licences and 61 directed edges. All 31 archive
+checksums matched the lock file. PowerShell 7.6.9 accepted both inventories
+against the [four verified schemas](#repeat-the-schema-check) and rejected
+an invalid component type in each.
+
 ## Repeat the schema check
 
 The [current specification](https://cyclonedx.org/specification/overview/) uses

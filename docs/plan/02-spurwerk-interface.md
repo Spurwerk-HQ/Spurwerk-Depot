@@ -243,6 +243,16 @@ Apply the following to the joint checks.
   A turnout category and a prepared pantograph drive passed separately.
   The value `servo` for `drive` and extra technical properties for servo
   travel, outputs, speed and end positions failed individually.
+  The [offline fitment trial](../../crates/fitment/tests/turnout.rs) applies
+  a confirmed rename only after checking both grants, the inventory,
+  restore generation, current revision and base description. A rename
+  retains the installation, travel and source, compatible models and
+  original contents. On 21 December 2026 PowerShell 7.7.1 checked
+  [the draft in #212](https://github.com/Spurwerk-HQ/Spurwerk/blob/cee3ba91ca0da86c1c3ea8a178486d01df321a53dff9333d63bc715df8967107/docs/spec/depot/0.1.0-draft.2/exchange.json).
+  It accepted the rename alone and with an explicit note clear. It rejected
+  each of seven servo properties at both patch levels, including
+  `technical.drive` set to `servo`. The client display and live round trip
+  remain open.
 - **Dependency decisions.** [Spurwerk #194](https://github.com/Spurwerk-HQ/Spurwerk/pull/194)
   and [#196](https://github.com/Spurwerk-HQ/Spurwerk/pull/196) cover M0 and M1.
   At [72fada2](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/open-points.md) the contract tree still matches #193.
