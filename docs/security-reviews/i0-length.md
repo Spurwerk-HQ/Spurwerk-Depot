@@ -99,7 +99,8 @@ Only the synthetic target inputs enter the approved CI checks.
 - The hashes above identify the independently reviewed form at `0f16524`.
   [Shared edits](../../crates/gallery/src/length_edit.rs) and the
   [keyboard trial](../i0-bindings.md#keyboard-build) use the same bounded
-  parser. The earlier review does not cover the generated bindings.
+  parser. The earlier review does not cover the generated bindings or the
+  subsequent [form spacing check](../i0-web-design.md#connected-wagon-rehearsal).
 - For the owner review, check the accepted units, decimal convention, size
   and precision limits. Check the adapter separately for bounded input,
   escaped feedback, retention of invalid edits and source precision, and

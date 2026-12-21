@@ -78,7 +78,8 @@ module supports row movement, selection and lookup by vehicle number.
 The separate [offline wagon session](docs/i0-web-design.md#offline-form-session)
 takes H0-005 from name and category through a length check, box lookup,
 confirmation, undo and a simulated conflict. The test adapter keeps the
-draft in memory for one session. It opens no port.
+draft in memory for one session. It opens no port. The form stacks stage
+actions on narrow screens and separates them from the language switch.
 
 From either wagon follow **Find a box**. Enter `H0-017` or use the printed
 [trial label](docs/i0-labels.md) with a keyboard reader. Press Enter to

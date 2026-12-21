@@ -44,7 +44,7 @@ impl Trial {
         }
         write!(
             html,
-            r#"<form method="post" action="wagon.html#stage" autocomplete="off">"#
+            r#"<form method="post" action="wagon.html#stage" autocomplete="off" class="movement">"#
         )?;
         match self.stage() {
             Stage::Create => self.create_fields(&mut html, &c)?,

@@ -480,6 +480,11 @@ links at every stage for H0-004.
 
 ### Connected wagon rehearsal
 
+Use the movement grid for the entire form. Keep consecutive action groups
+apart by `space.4`, including the language switch following the stage
+actions. Align wide groups at the start. On narrow screens stack controls
+using the existing single-column rule and preserve their keyboard order.
+
 Use fictional entries only. Start from a name and category, locate the wagon,
 check its length against compartment 04 in H0-017 and confirm its placement.
 Require explicit acceptance for a short space and refuse double occupancy.
@@ -537,6 +542,16 @@ and choice labels at least 24 CSS pixels. For the overlength case, focus
 the acknowledgement checkbox and press Space. The next Tab reaches
 Cancel. Tab again to confirm the placement. All 12 sessions preserved
 this order.
+
+A visual check on 21 December 2026 found a zero gap between consecutive
+groups. The [movement grid](#connected-wagon-rehearsal) restored the
+spacing without changing the stylesheet or phone export. The twelve
+script-free sessions passed again with at least 16 CSS pixels between
+each visible stage group and the directly preceding form item. The
+twelve keyboard-enhanced sessions also retained their spacing, action
+order and viewport fit. Inspect the error, overlength warning and
+conflict stages in particular.
+
 The [Rust tests](../crates/gallery/src/rehearsal_tests.rs) also exercise
 invalid action sequences, missing dimensions, the exact 130 mm boundary,
 repeated confirmations and malformed input. The rehearsal starts with

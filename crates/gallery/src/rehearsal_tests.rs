@@ -241,7 +241,10 @@ fn rehearsal_actions_stay_in_responsive_groups_and_keep_their_descriptions() {
         ),
     ] {
         let html = trial.html().expect("trial stage");
-        let (before, _) = html.split_once(expected).expect("named action");
+        let (_, form) = html.split_once("<form ").expect("trial form");
+        let (attributes, _) = form.split_once('>').expect("form attributes");
+        assert!(attributes.contains(r#"class="movement""#));
+        let (before, _) = form.split_once(expected).expect("named action");
         let (_, row) = before
             .rsplit_once(r#"<div class="tools">"#)
             .expect("action group");
