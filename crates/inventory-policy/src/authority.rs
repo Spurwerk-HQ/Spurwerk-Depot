@@ -6,7 +6,7 @@
 use crate::scope::{AccountId, Decision, InventoryId};
 
 /// Depot instance in the synthetic trial.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct InstanceId(pub u32);
 
 /// Client installation in the synthetic trial.

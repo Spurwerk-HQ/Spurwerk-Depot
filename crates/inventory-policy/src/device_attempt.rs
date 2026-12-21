@@ -10,7 +10,7 @@ use crate::device_grant::{AccessLifetime, DeviceClient, DeviceGrant, GrantIssue}
 use crate::scope::{Decision, InventoryId};
 
 const POLL_STEP: Duration = Duration::from_secs(5);
-const LIFETIME: Duration = Duration::from_mins(10);
+pub(crate) const LIFETIME: Duration = Duration::from_mins(10);
 
 #[derive(Debug)]
 enum Approval {
@@ -139,10 +139,14 @@ impl DeviceAttempt {
         current.generation == self.generation && current.permits(binding)
     }
 
+    pub(crate) fn is_closed(&self) -> bool {
+        matches!(self.approval, Approval::Closed)
+    }
+
     fn still_open(&mut self, elapsed: Duration) -> bool {
         if elapsed >= LIFETIME {
             self.approval = Approval::Closed;
         }
-        !matches!(self.approval, Approval::Closed)
+        !self.is_closed()
     }
 }

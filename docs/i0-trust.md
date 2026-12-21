@@ -159,9 +159,33 @@ independent attempts.
 Run `cargo test --locked -p spwk-depot-inventory-policy --test code_attempts --test attempt`.
 The trial uses serial calls and a trusted elapsed time per account and per
 attempt respectively. It does not generate codes or read browser input.
-Review service-wide limits separately. Before deployment verify atomic
+Before deployment verify atomic
 updates across sessions, restart behaviour, expiry, generation of unique
 codes and protection of the confirmation page.
+
+### Instance admission trial
+
+On 21 December 2026 the owner approved an isolated [admission trial](../crates/inventory-policy/src/pairing_pool.rs)
+for O-94. Share 20 successful starts per rolling minute and 100 pending attempts
+across inventories and both public clients per server. Use the same monotonic
+origin throughout the trial. A start leaves the window exactly one minute
+later. Refusing an attempt frees its pending slot without refunding the start.
+An approved attempt occupies its slot until collection, refusal or expiry.
+A new request refused for lack of capacity consumes no start.
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test pairing_pool`.
+The [eight synthetic tests](../crates/inventory-policy/tests/pairing_pool.rs)
+include five minute-spaced waves of ten desktop and ten headless attempts.
+Each pending attempt receives 119 timely polls, then expires at ten minutes.
+The simulation checks 11,900 pending results and 100 refusals at expiry.
+Another case approves and collects a grant at capacity. The budget guards
+new attempts only. Keep existing grants and revocation off this path.
+
+Internal handles are local to the lifetime of the pool. They are never codes
+or proof of identity. Before deployment measure actual load, contention and
+fairness, including repeated unauthenticated starts and excessive polling.
+Confirm production limits, atomic storage and restart behaviour separately.
+These figures are test inputs, not service performance measurements.
 
 ## Pairing activity trial
 

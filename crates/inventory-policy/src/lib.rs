@@ -16,6 +16,7 @@ mod device_grant;
 mod field_policy;
 mod inventory;
 mod pairing_activity;
+mod pairing_pool;
 mod proof_history;
 mod replay;
 mod scope;

@@ -13,6 +13,7 @@ pub use crate::device_grant::{AccessLifetime, DeviceClient, DeviceGrant, GrantIs
 pub use crate::field_policy::{Disclosure, Field, FieldGrant, FieldPolicy, Intent};
 pub use crate::inventory::Inventory;
 pub use crate::pairing_activity::{PairingActivity, PairingError};
+pub use crate::pairing_pool::{Admission, AttemptId, PairingPool};
 pub use crate::proof_history::{
     ProofHistory, ProofId, ProofRefusal, Sender, SignerId, VerifiedProof,
 };
