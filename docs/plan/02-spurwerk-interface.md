@@ -263,8 +263,10 @@ on the verification page. The client keeps the polling code private.
   inventory route with no installation security. The [Depot approval cases](../i0-trust.md#device-approval-trial)
   check the binding at confirmation and collection. Test actual duplicate fields,
   size limits, the verification origin, late replies and storage separately.
-- **T08 and T09.** Test the draft limits of ten minutes for pairing, five minutes
-  for access and 30 days of inactivity before fresh pairing. Check the instant
+- **T08 and T09.** On 21 December 2026 the owner fixed the [first contract limits](https://github.com/Spurwerk-HQ/Spurwerk/blob/1a3a02c864ab6911e1b10d851891d7919527c2286fe21981e6500cc71f323ef4/docs/spec/depot/0.1.0-draft.2/authorisation.md#rotation-and-revocation)
+  at ten minutes for pairing, at most five minutes for each access issue and
+  30 days of inactivity before fresh pairing. The [updated checks](https://github.com/Spurwerk-HQ/Spurwerk/blob/1a3a02c864ab6911e1b10d851891d7919527c2286fe21981e6500cc71f323ef4/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md)
+  passed all 31 form cases and both client traces in PowerShell 7.7.1. Check the instant
   before each boundary and the boundary itself. Revoke immediately. Reject reuse
   of an old renewal credential and invalidate its latest replacement. Keep a second
   installation independent. Check expiry before allowing an operation.
@@ -280,6 +282,11 @@ on the verification page. The client keeps the polling code private.
   or extend the lifetime of an access token.
 - **Before implementation.** Review [O-94](https://github.com/Spurwerk-HQ/Spurwerk/blob/5870c4ec823e87934b34c9cfc4e6b9ff521f4843d92df0e7b9cbe677dde33e82/docs/open-points.md)
   and the separate [DPoP proposal](https://github.com/Spurwerk-HQ/Spurwerk/blob/5870c4ec823e87934b34c9cfc4e6b9ff521f4843d92df0e7b9cbe677dde33e82/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).
+  On 21 December 2026 the owner selected DPoP as the target for both builds
+  after the [platform comparison](https://github.com/Spurwerk-HQ/Spurwerk/pull/209).
+  Prefer a hardware signing handle and assess protected software keys too.
+  Without suitable protection refuse persistent pairing. A device trial and
+  the choice of key provider still need separate approval.
   The proposal includes additional device and revocation proofs. Neither project
   may treat them as authorised D7 data. Retain the current approved scope until
   both data-flow registers and the versioned profile have been reviewed.

@@ -6,7 +6,7 @@
 use core::time::Duration;
 
 use crate::authority::{Authority, Binding, Generation, InstallationId, InstanceId};
-use crate::device_grant::{DeviceClient, DeviceGrant, GrantIssue};
+use crate::device_grant::{AccessLifetime, DeviceClient, DeviceGrant, GrantIssue};
 use crate::scope::{Decision, InventoryId};
 
 const LIFETIME: Duration = Duration::from_mins(10);
@@ -115,7 +115,8 @@ impl DeviceAttempt {
         if !self.authorised(lookup(binding), binding) {
             return PairingPoll::Refused;
         }
-        let (grant, issue) = DeviceGrant::issue(client, binding, self.generation);
+        let (grant, issue) =
+            DeviceGrant::issue(client, binding, self.generation, AccessLifetime::MAX);
         PairingPoll::Issued { grant, issue }
     }
 

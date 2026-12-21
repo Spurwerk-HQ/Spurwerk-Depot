@@ -11,7 +11,23 @@ use crate::field_policy::Intent;
 use crate::pairing_activity::{PairingActivity, PairingError};
 use crate::scope::Decision;
 
-const ACCESS_LIMIT: Duration = Duration::from_mins(5);
+/// Positive whole-second validity for one access issue.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct AccessLifetime(Duration);
+
+impl AccessLifetime {
+    /// Longest permitted access period.
+    pub const MAX: Self = Self(Duration::from_mins(5));
+
+    /// Rejects zero or excessive durations without clamping them.
+    #[must_use]
+    pub const fn from_seconds(seconds: u64) -> Option<Self> {
+        if seconds == 0 || seconds > Self::MAX.0.as_secs() {
+            return None;
+        }
+        Some(Self(Duration::from_secs(seconds)))
+    }
+}
 
 /// The public build name carries no authority.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -60,6 +76,7 @@ pub struct DeviceGrant {
     activity: PairingActivity,
     latest: GrantIssue,
     issued_at: Option<Duration>,
+    lifetime: AccessLifetime,
 }
 
 impl DeviceGrant {
@@ -69,6 +86,7 @@ impl DeviceGrant {
         client: DeviceClient,
         binding: Binding,
         generation: Generation,
+        lifetime: AccessLifetime,
     ) -> (Self, GrantIssue) {
         let latest = GrantIssue {
             client,
@@ -80,6 +98,7 @@ impl DeviceGrant {
             activity: PairingActivity::new(binding, generation),
             latest,
             issued_at: Some(Duration::ZERO),
+            lifetime,
         };
         (grant, latest)
     }
@@ -98,6 +117,7 @@ impl DeviceGrant {
         issue: GrantIssue,
         current: Authority,
         elapsed: Duration,
+        lifetime: AccessLifetime,
     ) -> Rotation {
         if client != self.latest.client || !issue.belongs_to(self.latest) {
             return Rotation::Denied;
@@ -116,6 +136,7 @@ impl DeviceGrant {
         };
         self.latest.number = number;
         self.issued_at = Some(elapsed);
+        self.lifetime = lifetime;
         Rotation::Issued(self.latest)
     }
 
@@ -150,7 +171,7 @@ impl DeviceGrant {
         let age = self
             .active_since(elapsed)
             .and_then(|start| elapsed.checked_sub(start));
-        if age.is_none_or(|age| age >= ACCESS_LIMIT) {
+        if age.is_none_or(|age| age >= self.lifetime.0) {
             return Err(PairingError::Denied);
         }
         self.activity.inventory(current, elapsed, read)

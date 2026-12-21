@@ -162,8 +162,8 @@ has a unique binding and restore generation. The fixture supplies the
 authenticated match, current rights and monotonic elapsed time since pairing.
 
 - The initial grant permits reads only. An edit or a stale issue must fail
-  before lookup. Access expires at five minutes. Renewal starts a new access
-  period without extending the [inactivity deadline](#pairing-activity-trial).
+  before lookup. Each issue has its own exclusive deadline after one to 300
+  whole seconds. Renewal never extends the [inactivity deadline](#pairing-activity-trial).
 - Renew once per issue. If a response is lost, a second use of the same
   renewal retires the grant and all replacements. Refuse an unissued number
   without affecting the current issue. Keep other pairings independent.
@@ -177,6 +177,12 @@ access boundaries, successful and failed reads, renewal and revocation.
 All eight passed locally. In a separate copy the tests rejected access at the
 deadline, a second renewal of a spent issue and acceptance of a future issue.
 The original copy passed afterwards.
+
+The [shorter access cases](https://github.com/Spurwerk-HQ/Spurwerk/blob/1a3a02c864ab6911e1b10d851891d7919527c2286fe21981e6500cc71f323ef4/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md#expiry-renewal-and-revocation)
+also passed in PowerShell 7.7.1. All ten Rust grant tests passed on Windows,
+including one second at issue and 17 seconds at renewal on each client.
+The tests rejected three isolated faults. They allowed neither a read at
+expiry, a renewal extended to the maximum nor a 301-second lifetime.
 
 Check [device approval](https://www.rfc-editor.org/rfc/rfc8628.html#section-3),
 [renewal](https://www.rfc-editor.org/rfc/rfc6749.html#section-6),
