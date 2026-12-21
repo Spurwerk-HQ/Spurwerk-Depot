@@ -194,6 +194,35 @@ This checks the serial order only. Test concurrent renewal, durable retirement,
 actual credential matching and live withdrawal in the service. No credential
 storage, DPoP implementation, connection or published validator is part of this trial.
 
+## Sender binding trial
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test sender`.
+On 21 December 2026 the [Spurwerk decision cases](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md#sender-binding-decision-cases)
+passed for both clients in PowerShell 7.7.1. Six independent
+[Rust tests](../crates/inventory-policy/tests/sender.rs) passed on Windows.
+
+The [history](../crates/inventory-policy/src/proof_history.rs) starts after
+simulated verification. Use a single service clock and retain the signer
+from the confirmed attempt for that grant. Require a matching client and
+signer before invoking a poll, read, renewal or revocation. Reserve each
+signer and proof number once across callers, including when the operation
+fails. A repeat cannot reach renewal. A different proof carrying the spent
+renewal reaches the grant check and revokes that pairing.
+
+Use the whole acceptance window supplied by the verifier, including any
+allowed clock tolerance. Treat its end as exclusive. A full history can
+reclaim expired entries only. Refuse requests on clock regression and
+when no slot can be reserved. The numbers and times in the fixtures set
+no production limit. See [RFC 9449 §11.1](https://www.rfc-editor.org/rfc/rfc9449.html#section-11.1),
+checked on 21 December 2026, and the [separate database test](i0-postgres.md#concurrent-proof-reservations).
+
+Five isolated faults failed as expected. They ignored a key mismatch,
+accepted the deadline, allowed time reversal, cleared live entries or
+dispatched a duplicate. The intact copy passed again. These tests use no
+keys or network. They leave proof verification, clock and nonce policy,
+protected storage, recovery across windows and D7 approval open under
+[O-94](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/open-points.md).
+
 ## Lost reply trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test replay` for

@@ -280,13 +280,15 @@ on the verification page. The client keeps the polling code private.
   Failed requests, polling for approval and token renewal alone do not count.
   At the deadline the client must pair again. Activity cannot undo revocation
   or extend the lifetime of an access token.
-- **Before implementation.** Review [O-94](https://github.com/Spurwerk-HQ/Spurwerk/blob/5870c4ec823e87934b34c9cfc4e6b9ff521f4843d92df0e7b9cbe677dde33e82/docs/open-points.md)
-  and the separate [DPoP proposal](https://github.com/Spurwerk-HQ/Spurwerk/blob/5870c4ec823e87934b34c9cfc4e6b9ff521f4843d92df0e7b9cbe677dde33e82/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).
+- **Before implementation.** Review [O-94](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/open-points.md)
+  and the separate [DPoP proposal](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).
   On 21 December 2026 the owner selected DPoP as the target for both builds
   after the [platform comparison](https://github.com/Spurwerk-HQ/Spurwerk/pull/209).
   Prefer a hardware signing handle and assess protected software keys too.
   Without suitable protection refuse persistent pairing. A device trial and
   the choice of key provider still need separate approval.
+  Compare the [sender decisions](../i0-trust.md#sender-binding-trial) with the
+  [database contention cases](../i0-postgres.md#concurrent-proof-reservations).
   The proposal includes additional device and revocation proofs. Neither project
   may treat them as authorised D7 data. Retain the current approved scope until
   both data-flow registers and the versioned profile have been reviewed.
