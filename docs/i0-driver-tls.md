@@ -1,9 +1,9 @@
 # I0 PostgreSQL TLS client in Rust
 
-> **Doc type:** Living reference — updated lock awaiting native checks. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — isolated certificate and stock trials. Last reviewed: 2026-12-21.
 
 [Transport reference](i0-postgres-tls.md) · [Socket driver](i0-driver.md) ·
-[Data flow](i0-trust.md#data-flows-and-approvals) · [T11](plan/04-roadmap.md#9-verification-plan)
+[Data flow](i0-trust.md#data-flows-and-approvals) · [T09 and T11](plan/04-roadmap.md#9-verification-plan)
 
 ## Scope and preconditions
 
@@ -56,7 +56,35 @@ before creating an I/O runtime. Bound each phase to 30 seconds.
   Across all three phases expect eight successful logins, four identity
   refusals and five handshake refusals per engine and host.
 
+## Lost commit reply
+
+On 21 December 2026 @greluc extended the [registered flow](i0-trust.md#data-flows-and-approvals)
+to one synthetic reservation in the bundled profile. The host requires
+`trial::tls_lost_reply` by exact name after the initial certificate checks
+and before expiry. The eight successful login checks above remain separate.
+
+1. Seed the migrated stock tables over the Unix socket. Use three additional
+   independent TLS connections to `inventory`, each with the initial server
+   trust and the runtime certificate. Never expose a port on the host.
+2. Run the [same transaction and witness checks](i0-driver.md#disconnect-at-commit)
+   as the peer trial. Pause reads above the authenticated TLS stream, send
+   the commit and require the second connection to see four reserved pieces
+   at revision one before cancelling the first connection task.
+3. Require a closed connection error while the commit reply is unread.
+   Retry the same operation on the third TLS connection. Require the original
+   revision and an explicit replay result. Independently check the balance,
+   one movement and one event with psql over the Unix socket.
+
+The reference-only `--tls` run omits this case. This tests a lost database
+reply within one network namespace. The two Spurwerk builds still need their
+own end-to-end interruption tests.
+
 ## BUILD-01 and BUILD-02 register
+
+The stock trial declares Tokio's existing `sync` feature directly. On
+21 December 2026 the locked offline Cargo trees for each GNU target had
+the same 71 distinct package and feature entries before and after the
+declaration. The lock, native packages and runner restrictions are unchanged.
 
 On 17 December 2026 the [crates.io index](https://index.crates.io/)
 and verified Cargo archives resolved 105 registry packages with SHA-256

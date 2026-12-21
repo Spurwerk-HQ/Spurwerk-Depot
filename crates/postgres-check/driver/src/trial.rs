@@ -9,11 +9,11 @@ mod receipt_gate;
 use std::env;
 use std::error::Error;
 
+use commit_loss::Driver;
 use receipt_gate::ReceiptGate;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::UnixStream;
 use tokio::runtime::Builder;
-use tokio::task::JoinHandle;
 use tokio_postgres::config::SslMode;
 use tokio_postgres::error::SqlState;
 use tokio_postgres::{Client, Config, GenericClient, IsolationLevel, NoTls, Transaction};
@@ -21,7 +21,6 @@ use tokio_postgres::{Client, Config, GenericClient, IsolationLevel, NoTls, Trans
 use super::isolation;
 
 type Trial<T> = Result<T, Box<dyn Error>>;
-type Driver = JoinHandle<Result<(), tokio_postgres::Error>>;
 
 const SOCKET: &str = "/var/run/postgresql/.s.PGSQL.5432";
 const SERVER_VERSION: i32 = 190_000;
@@ -110,16 +109,7 @@ fn lost_reply() -> Trial<()> {
         .block_on(async {
             let (socket, stop) = ReceiptGate::new(UnixStream::connect(SOCKET).await?);
             let (writer, driver) = open(socket, Database::Inventory).await?;
-            let (witness, observer) = inventory().await?;
-            commit_loss::disconnect(writer, driver, stop, &witness).await?;
-            drop(witness);
-            observer.await??;
-
-            let (retry, fresh) = inventory().await?;
-            commit_loss::retry(&retry).await?;
-            drop(retry);
-            fresh.await??;
-            Ok(())
+            commit_loss::run(writer, driver, stop, inventory).await
         })
 }
 

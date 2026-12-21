@@ -82,7 +82,7 @@ pub(super) fn peer_transactions(cluster: &Cluster) -> Trial {
     check_committed_stock(cluster)
 }
 
-fn check_committed_stock(cluster: &Cluster) -> Trial {
+pub(super) fn check_committed_stock(cluster: &Cluster) -> Trial {
     cluster.expect(
         "inventory",
         "SELECT reserved, revision, (SELECT count(*) FROM depot.movement),
@@ -128,6 +128,7 @@ pub(super) enum Case {
     PeerTransactions,
     LostReply,
     Initial,
+    TlsLostReply,
     Expired,
     Renewed,
 }
@@ -138,6 +139,7 @@ impl Case {
             Self::PeerTransactions => "trial::peer_transactions",
             Self::LostReply => "trial::lost_reply",
             Self::Initial => "trial::initial",
+            Self::TlsLostReply => "trial::tls_lost_reply",
             Self::Expired => "trial::expired",
             Self::Renewed => "trial::renewed",
         }

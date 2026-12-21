@@ -94,21 +94,24 @@ fn only_the_driver_file_is_exposed_and_only_for_reading() {
 }
 
 #[test]
-fn each_certificate_requires_its_own_successful_test() {
+fn each_tls_phase_requires_its_own_successful_test() {
     for (case, expected) in [
         (Case::Initial, "trial::initial"),
+        (Case::TlsLostReply, "trial::tls_lost_reply"),
         (Case::Expired, "trial::expired"),
         (Case::Renewed, "trial::renewed"),
     ] {
         for name in [
             "trial::peer_transactions",
             "trial::initial",
+            "trial::lost_reply",
+            "trial::tls_lost_reply",
             "trial::expired",
             "trial::renewed",
         ] {
             let output = format!(
                 "running 1 test\ntest {name} ... ok\n\n\
-                 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out\n"
+                 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out\n"
             );
             assert_eq!(case.check_output(&output).is_ok(), name == expected);
         }

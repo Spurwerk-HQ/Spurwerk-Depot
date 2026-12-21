@@ -340,7 +340,8 @@ The two profile rehearsals and the signed offline installation also passed
 on all four combinations.
 
 The peer trial used role switching within socket sessions. Separate tests
-covered login identities and TLS. The [socket disconnect](#disconnect-at-commit) exercises one stock retry.
+covered login identities and TLS. The [socket disconnect](#disconnect-at-commit)
+and the [TLS trial](i0-driver-tls.md#lost-commit-reply) share the same stock retry checks.
 The production retry policy, application migrations, connection pooling and the
 final installation profiles remain open. No production driver is selected. The test workspace remains
 separate. The containers are disposable.

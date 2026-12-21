@@ -67,9 +67,29 @@ fn check_balance(row: &Row, pieces: i32, revision: i32) -> Trial<()> {
     Ok(())
 }
 
-pub(super) async fn disconnect(
+pub(super) type Driver = JoinHandle<Result<(), tokio_postgres::Error>>;
+
+pub(super) async fn run(
     writer: Client,
-    driver: JoinHandle<Result<(), tokio_postgres::Error>>,
+    driver: Driver,
+    stop: oneshot::Sender<()>,
+    inventory: impl AsyncFn() -> Trial<(Client, Driver)>,
+) -> Trial<()> {
+    let (witness, observer) = inventory().await?;
+    disconnect(writer, driver, stop, &witness).await?;
+    drop(witness);
+    observer.await??;
+
+    let (retry, fresh) = inventory().await?;
+    verify_replay(&retry).await?;
+    drop(retry);
+    fresh.await??;
+    Ok(())
+}
+
+async fn disconnect(
+    writer: Client,
+    driver: Driver,
     stop: oneshot::Sender<()>,
     witness: &Client,
 ) -> Trial<()> {
@@ -94,7 +114,7 @@ pub(super) async fn disconnect(
     Ok(())
 }
 
-pub(super) async fn retry(client: &Client) -> Trial<()> {
+async fn verify_replay(client: &Client) -> Trial<()> {
     assert_eq!(reserve(client).await?, Reservation::Replay);
     check_balance(&observe(client, OBSERVE).await?, PIECES, REVISION)
 }

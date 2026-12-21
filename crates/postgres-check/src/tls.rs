@@ -52,6 +52,11 @@ pub(super) fn run(cluster: &Cluster, driver: Option<&Driver>) -> Trial {
         Refusal::Certificate.check(cluster, database, Identity::Renewed)?;
     }
     check_driver(Case::Initial)?;
+    if driver.is_some() {
+        cluster.expect("inventory", include_str!("../sql/seed.sql"), "")?;
+        Case::TlsLostReply.run(cluster)?;
+        crate::driver::check_committed_stock(cluster)?;
+    }
     reload(cluster, Identity::Expired)?;
     for database in DATABASES {
         Refusal::Certificate.check(cluster, database, Identity::Initial)?;

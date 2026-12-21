@@ -150,8 +150,9 @@ This checks the decision after validation. The [PostgreSQL trial](i0-postgres.md
 checks the original revision after discarding the reply to a reservation and
 restarting the database. The [socket trial](i0-driver.md#disconnect-at-commit)
 checks a real database connection loss before commit acknowledgement.
-The server still needs atomic
-commit, concurrency, grant revalidation, bounded retries and durable recovery
+The [TLS trial](i0-driver-tls.md#lost-commit-reply) repeats the same case
+with three authenticated runtime sessions in the bundled profile.
+The server still needs atomic commit, concurrency, grant revalidation, bounded retries and durable recovery
 tests against the published contract. See the [joint acceptance cases](plan/02-spurwerk-interface.md#53-joint-acceptance-with-spurwerk).
 
 ## Page progress trial
@@ -263,7 +264,7 @@ storage positions and originals. Treat authentication and recovery material as s
 | Browser print dialogue | The user selects a printer and confirms the test or label output. Use a user-chosen profile name for calibration. No printer discovery, network address, automatic job or direct printer connection from Depot. | Planned · LOC-05, UI-01 |
 | Browser to web service, directly or through configured proxy | User actions send authentication evidence, forms, uploads or an opaque label identifier. Return authorised pages, counts, files and exports. Keep scanner frames local. Only a confirmed article photo enters the upload flow (MED-05). Trust forwarded headers only from the configured proxy. | Planned · SEC-01–04 |
 | Browser and Depot to each configured OIDC issuer | Optional sign-in, code exchange and key refresh. Record issuer, client ID, exact return URI, permitted HTTPS endpoints, minimum claims and renewal rules per provider. Keep inventory data and local roles in Depot. | Planned · SEC-03 |
-| Isolated Rust client to PostgreSQL 19.0 | Fixed `127.0.0.1:5432` inside the same disposable networkless cluster. Both profiles, ephemeral authorities, synthetic role certificates, login and session metadata, rotation and refusals only. No DNS, external connections, host ports or private key export. | Approved 2026-12-17 by @greluc only for the [isolated Rust TLS trial](i0-driver-tls.md) on both hosted Linux architectures and both reviewed CI engines until the end of I0. |
+| Isolated Rust client to PostgreSQL 19.0 | Fixed `127.0.0.1:5432` inside the same disposable networkless cluster. Both profiles, ephemeral authorities, synthetic role certificates, login and session metadata, rotation and refusals. The bundled profile also permits one synthetic reservation, observation of the committed stock and replay after a lost reply using the runtime role. No DNS, external connections, host ports or private key export. | Approved 2026-12-17 by @greluc only for the [isolated Rust TLS trial](i0-driver-tls.md) on both hosted Linux architectures and both reviewed CI engines until the end of I0. @greluc approved the T09 reservation on 21 December 2026 within the same boundary. |
 | Isolated I0 psql and OpenSSL clients to PostgreSQL 19.0 | Both profiles on `127.0.0.1:5432` inside the same disposable container with networking disabled. Synthetic role certificates, login and privilege checks, transport diagnostics, renewal and refusal controls only. No published ports, external resolver, existing database or access to actual inventory. Keep private keys in the container's temporary memory file system. | Approved 2026-12-17 by @greluc on local Docker and both [native CI hosts](i0-postgres-tls.md). No Rust TLS implementation selected. |
 | Web service to private or existing PostgreSQL | Authentication, inventory, history, permissions, session and synchronisation state. Record database, service and migration roles, backup access and secret mounts separately. No public database port. | Planned · OPS-01 |
 | Web service to local originals and job staging, then worker and back | Immutable uploads, bounded job input and candidate preview. Validate output before publication. No worker network, account, database, signing key, engine socket or library access. | Planned · MED-01–05 |

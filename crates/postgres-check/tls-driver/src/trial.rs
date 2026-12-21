@@ -3,22 +3,28 @@
 
 //! Positive and negative sessions over an already authenticated TLS stream.
 
+#[path = "../../driver/src/trial/commit_loss.rs"]
+mod commit_loss;
 #[path = "../../driver/src/isolation.rs"]
 mod isolation;
 #[path = "../../src/session/login.rs"]
 mod login;
+#[path = "../../driver/src/trial/receipt_gate.rs"]
+mod receipt_gate;
 mod transport;
 
 use std::env;
 use std::error::Error;
 use std::time::Duration;
 
+use commit_loss::Driver;
 use login::Login;
+use receipt_gate::ReceiptGate;
 use tokio::net::TcpStream;
 use tokio::runtime::Builder;
 use tokio_postgres::config::SslMode;
 use tokio_postgres::error::SqlState;
-use tokio_postgres::{Config, NoTls, SimpleQueryMessage};
+use tokio_postgres::{Client, Config, NoTls, SimpleQueryMessage};
 use tokio_rustls::client::TlsStream;
 use transport::{Refusal, Trust};
 
@@ -29,6 +35,7 @@ const OBSERVATION: &str = include_str!("../../sql/tls-session.sql");
 #[derive(Clone, Copy)]
 enum Stage {
     Initial,
+    LostReply,
     Expired,
     Renewed,
 }
@@ -51,6 +58,29 @@ fn renewed() -> Trial {
     exercise(Stage::Renewed)
 }
 
+#[test]
+#[ignore = "Requires the migrated stock fixture and the initial certificate."]
+fn tls_lost_reply() -> Trial {
+    exercise(Stage::LostReply)
+}
+
+async fn inventory() -> Trial<(Client, Driver)> {
+    let stream = Trust::Original.connect(Login::Runtime).await?;
+    let (client, connection) = stock_config().connect_raw(stream, NoTls).await?;
+    Ok((client, tokio::spawn(connection)))
+}
+
+fn stock_config() -> Config {
+    config("inventory", Login::Runtime)
+}
+
+async fn lose_reply() -> Trial {
+    let stream = Trust::Original.connect(Login::Runtime).await?;
+    let (gated, stop) = ReceiptGate::new(stream);
+    let (writer, connection) = stock_config().connect_raw(gated, NoTls).await?;
+    commit_loss::run(writer, tokio::spawn(connection), stop, inventory).await
+}
+
 fn exercise(stage: Stage) -> Trial {
     isolation::require_namespace(env::var_os("SPWK_I0_DISPOSABLE_DRIVER").as_deref())?;
     Builder::new_current_thread()
@@ -64,6 +94,7 @@ async fn check(stage: Stage) -> Trial {
     let (active, other) = match stage {
         Stage::Initial => (Trust::Original, Trust::Replacement),
         Stage::Renewed => (Trust::Replacement, Trust::Original),
+        Stage::LostReply => return lose_reply().await,
         Stage::Expired => return Trust::Original.require_refusal(Refusal::Expired).await,
     };
     active.require_refusal(Refusal::WrongName).await?;

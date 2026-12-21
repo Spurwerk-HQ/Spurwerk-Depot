@@ -75,9 +75,10 @@ impl Check {
                 profiles::run(cluster)?;
                 tls::run(cluster, driver.as_ref())?;
                 match driver {
-                    Some(_) => {
-                        Ok("Rust TLS 1.3, X25519, ALPN and PostgreSQL certificate checks passed.")
-                    }
+                    Some(_) => Ok(
+                        "Rust TLS 1.3, X25519, ALPN and PostgreSQL certificate checks passed. \
+                        TLS commit disconnect and replay passed.",
+                    ),
                     None => Ok("PostgreSQL TLS 1.3 and X25519 passed for both profiles, \
                          logins and rotation."),
                 }
