@@ -9,6 +9,7 @@ mod clearance;
 mod entry;
 mod lateral_profile;
 mod length;
+mod opening_section;
 mod storage;
 mod vehicle_dimensions;
 mod vehicle_equipment;

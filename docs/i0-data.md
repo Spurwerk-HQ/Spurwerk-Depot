@@ -103,6 +103,20 @@ Distinguish syntax, input size, ratio overflow and conversion errors.
 Preserve the source text, unit and precision separately in the adapter.
 See the [independent review and pending checks](security-reviews/i0-length.md).
 
+### Opening sections
+
+The [in-memory check](../crates/equipment/tests/opening.rs) examines one
+complete opening at a time. Check one to 64 cross-sections in the supplied
+order. Heights must increase strictly within that opening. Two configurations
+can share the same height. A point on the rail head or centre line has a
+known zero offset. This leaves the positive vehicle length rule unchanged.
+
+Use whole micrometres. At each height the two lateral offsets already
+include allowances. Their exact sum must match the stated width. Reject
+inconsistencies without sorting the sections or replacing the reported
+value. The trial checks arithmetic after structural validation. It does
+not accept wire input or determine the opening available on a layout.
+
 ### Purchase date precision
 
 For INV-05, keep a purchase recorded as May 2024 at month precision when the

@@ -249,6 +249,11 @@ check. Keep mismatched names and expired certificates as separate negative cases
 
 ### Review of the device profile
 
+On 21 December 2026 the [merged reference checks](https://github.com/Spurwerk-HQ/Spurwerk/blob/bc7e32f46ca4637f81c18c7eaa23a4674fe3c2b189c4b92b6916c4e1c36a5800/docs/spec/depot/0.1.0-draft.2/record-checks.md)
+passed for all 35 exchange documents and twelve semantic cases. Depot checks
+[opening sections](../i0-data.md#opening-sections) independently in memory.
+These results do not establish an interoperable version pair.
+
 On 21 December 2026 [Spurwerk #206](https://github.com/Spurwerk-HQ/Spurwerk/pull/206)
 merged a draft [device profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/5870c4ec823e87934b34c9cfc4e6b9ff521f4843d92df0e7b9cbe677dde33e82/docs/spec/depot/0.1.0-draft.2/authorisation.md)
 for both builds. The owner selected one public client name per build and fixed
@@ -284,6 +289,8 @@ on the verification page. The client keeps the polling code private.
   and the separate [DPoP proposal](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).
   On 21 December 2026 the owner selected DPoP as the target for both builds
   after the [platform comparison](https://github.com/Spurwerk-HQ/Spurwerk/pull/209).
+  The [merged O-94 entry](https://github.com/Spurwerk-HQ/Spurwerk/blob/bc7e32f46ca4637f81c18c7eaa23a4674fe3c2b189c4b92b6916c4e1c36a5800/docs/open-points.md)
+  keeps the additional proof fields outside the approved D7 flow.
   Prefer a hardware signing handle and assess protected software keys too.
   Without suitable protection refuse persistent pairing. A device trial and
   the choice of key provider still need separate approval.

@@ -33,7 +33,8 @@ down, 63 mm at the working wire and 70 mm fully extended. Reopen the record and 
 six measurements separately. With an explicit 2 mm upper margin, the required heights are
 50, 65 and 72 mm. Record a required width of 40 mm on straight track (20 mm on each side)
 and 46 mm on a 500 mm radius left curve (24 mm left, 22 mm right, including the curve
-allowances). Verify the stored profile and margins survive exchange unchanged.
+allowances). Check [section order and width](../i0-data.md#opening-sections) for each opening.
+Verify the stored profile and margins survive exchange unchanged.
 Replace the couplings on one of two identical locomotives and confirm only its length over
 couplings changes. A wagon without a pantograph has no applicable raised height.
 
