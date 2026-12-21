@@ -260,7 +260,8 @@ on the verification page. The client keeps the polling code private.
 - **T07.** Compare both clients with the [offline cases](https://github.com/Spurwerk-HQ/Spurwerk/blob/5870c4ec823e87934b34c9cfc4e6b9ff521f4843d92df0e7b9cbe677dde33e82/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md).
   The 26 form cases, both polling traces and both grant traces passed locally
   with PowerShell 7.7.1. Seven modified descriptions failed, including an
-  inventory route with no installation security. Test actual duplicate fields,
+  inventory route with no installation security. The [Depot approval cases](../i0-trust.md#device-approval-trial)
+  check the binding at confirmation and collection. Test actual duplicate fields,
   size limits, the verification origin, late replies and storage separately.
 - **T08 and T09.** Test the draft limits of ten minutes for pairing, five minutes
   for access and 30 days of inactivity before fresh pairing. Check the instant

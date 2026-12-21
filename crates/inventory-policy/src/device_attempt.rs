@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! One matched synthetic attempt on the Depot side of device authorisation.
+
+use core::time::Duration;
+
+use crate::authority::{Authority, Binding, Generation, InstallationId, InstanceId};
+use crate::device_grant::{DeviceClient, DeviceGrant, GrantIssue};
+use crate::scope::{Decision, InventoryId};
+
+const LIFETIME: Duration = Duration::from_mins(10);
+
+#[derive(Debug)]
+enum Approval {
+    Waiting,
+    Confirmed { binding: Binding, at: Duration },
+    Closed,
+}
+
+/// Internal outcome of a poll after matching the synthetic device code.
+#[derive(Debug)]
+#[must_use]
+#[non_exhaustive]
+pub enum PairingPoll {
+    /// Still waiting for the user.
+    Pending,
+    /// The request cannot collect a grant.
+    Refused,
+    /// Approval was consumed once and the grant clock starts at zero.
+    Issued {
+        /// Initial read-only grant.
+        grant: DeviceGrant,
+        /// Synthetic marker for its first issue.
+        issue: GrantIssue,
+    },
+}
+
+/// A Depot-assigned installation awaiting approval for one inventory.
+#[derive(Debug)]
+pub struct DeviceAttempt {
+    client: DeviceClient,
+    instance: InstanceId,
+    inventory: InventoryId,
+    installation: InstallationId,
+    generation: Generation,
+    approval: Approval,
+}
+
+impl DeviceAttempt {
+    /// Starts a pending attempt before the approving account is known.
+    #[must_use]
+    pub fn new(
+        client: DeviceClient,
+        instance: InstanceId,
+        inventory: InventoryId,
+        installation: InstallationId,
+        generation: Generation,
+    ) -> Self {
+        Self {
+            client,
+            instance,
+            inventory,
+            installation,
+            generation,
+            approval: Approval::Waiting,
+        }
+    }
+
+    /// Records explicit approval on the authenticated page after matching the user code.
+    /// Authority covers device pairing and initial read access for this installation.
+    pub fn approve(&mut self, current: Authority, elapsed: Duration) -> Decision {
+        let binding = Binding {
+            instance: self.instance,
+            inventory: self.inventory,
+            installation: self.installation,
+            ..current.binding
+        };
+        if !self.still_open(elapsed)
+            || !matches!(self.approval, Approval::Waiting)
+            || !self.authorised(current, binding)
+        {
+            return Decision::Deny;
+        }
+        self.approval = Approval::Confirmed {
+            binding,
+            at: elapsed,
+        };
+        Decision::Allow
+    }
+
+    /// Ends the attempt after refusal on the Depot confirmation page.
+    pub fn deny(&mut self) {
+        self.approval = Approval::Closed;
+    }
+
+    /// Rechecks the confirming account's current rights before issuing a grant once.
+    /// Elapsed time is measured from the start of this attempt.
+    pub fn poll(
+        &mut self,
+        client: DeviceClient,
+        elapsed: Duration,
+        lookup: impl FnOnce(Binding) -> Authority,
+    ) -> PairingPoll {
+        if client != self.client || !self.still_open(elapsed) {
+            return PairingPoll::Refused;
+        }
+        let Approval::Confirmed { binding, at } = self.approval else {
+            return PairingPoll::Pending;
+        };
+        if elapsed < at {
+            return PairingPoll::Refused;
+        }
+        self.approval = Approval::Closed;
+        if !self.authorised(lookup(binding), binding) {
+            return PairingPoll::Refused;
+        }
+        let (grant, issue) = DeviceGrant::issue(client, binding, self.generation);
+        PairingPoll::Issued { grant, issue }
+    }
+
+    fn authorised(&self, current: Authority, binding: Binding) -> bool {
+        current.generation == self.generation && current.permits(binding)
+    }
+
+    fn still_open(&mut self, elapsed: Duration) -> bool {
+        if elapsed >= LIFETIME {
+            self.approval = Approval::Closed;
+        }
+        !matches!(self.approval, Approval::Closed)
+    }
+}

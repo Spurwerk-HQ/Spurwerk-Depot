@@ -105,6 +105,32 @@ by replacement. Check actual classification, custom fields, omitted values,
 search results and changes against the published contract on both builds.
 Use the separate [file checks](#file-transfer-trial) for attachment bytes.
 
+## Device approval trial
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test attempt` for the
+[Depot approval cases](../crates/inventory-policy/tests/attempt.rs). The
+[attempt](../crates/inventory-policy/src/device_attempt.rs) represents one
+synthetic match after code verification. Depot assigns the installation.
+The authenticated page supplies the confirming account. The permission
+snapshot covers device pairing and initial read access.
+
+On 21 December 2026 six Rust tests exercised desktop and headless requests.
+The attempt stays pending until approval. Refuse a different service, inventory,
+installation or restore generation. A different public client cannot collect
+the approval. Recheck the exact binding and permissions immediately before
+issuance. A refusal on the page, expiry or withdrawal at collection closes
+the attempt. A later poll must never reissue the grant.
+
+The ten-minute deadline runs from the challenge. Collection at 599 seconds
+can start a fresh read-only grant. Both approval and collection at 600 seconds
+fail. Start the [grant clock](#renewal-and-revocation-trial) only at issuance.
+
+The [reference checks](https://github.com/Spurwerk-HQ/Spurwerk/blob/99dd0ffb6d2cca09dd73e7ad5e303a24b1e7f928f62881d11db2f27e0d0761d4/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md#polling-and-cancellation)
+exercise client polling delays and local cancellation separately. This trial
+assumes serial calls, matched codes and a trusted clock. Verify real code
+binding, attempt limits, concurrent polls, storage and late replies with
+both products before enabling a connection.
+
 ## Pairing activity trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test activity` for
