@@ -280,8 +280,15 @@ outputs separate. Check the same RGB digests, refusal counts, timings,
 peak memory and stall behaviour independently.
 
 The host passes the engine, full image ID, programme and optional case to
-`watch-preview`. Only Docker accepts the `sha256:` prefix. Podman uses the
-bare 64-digit ID from its [local import](https://docs.podman.io/en/v4.9.3/markdown/podman-import.1.html).
+`watch-preview`. Corrected 2026-12-21. The first
+[combined run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50753788282)
+stopped at the Podman import on both hosts. Both engines print `sha256:`
+followed by 64 lower-case hexadecimal digits. Check this complete line
+before using the ID. For Podman remove the prefix to match the
+[container inspection field](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go).
+The [import command](https://docs.podman.io/en/v4.9.3/markdown/podman-import.1.html)
+prints the [qualified ID](https://github.com/podman-container-tools/podman/blob/v4.9.3/vendor/github.com/containers/common/libimage/import.go).
+The Rust supervisor checks the engine-specific ID independently.
 Require rootless mode and `--remote=false`. Verify the engine version and
 native platform, apply the [stopped container checks](i0-native-install.md#stopped-container-checks),
 [start attached](https://docs.podman.io/en/v4.9.3/markdown/podman-start.1.html)

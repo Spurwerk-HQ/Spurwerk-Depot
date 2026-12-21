@@ -203,17 +203,17 @@ jobs:
             if ($Engine -ceq 'podman') {
               if ($Flags.Count) { throw 'Podman runs only supervised jobs.' }
               $decoder = podman --remote=false import --quiet --change 'USER 65532:65532' $archive
-              if ($LASTEXITCODE -ne 0 -or @($decoder).Count -ne 1 -or $decoder -cnotmatch '^[0-9a-f]{64}$') {
-                throw "Cannot import the $Program image into rootless Podman."
-              }
+              if ($LASTEXITCODE) { throw "Cannot import the $Program image into rootless Podman." }
             } elseif ($Engine -ceq 'docker') {
               $decoder = docker --host $socket import --change 'USER 65532:65532' $archive
-              if ($LASTEXITCODE -ne 0 -or @($decoder).Count -ne 1 -or $decoder -cnotmatch '^sha256:[0-9a-f]{64}$') {
-                throw "Cannot import the $Program image into Docker."
-              }
+              if ($LASTEXITCODE) { throw "Cannot import the $Program image into Docker." }
             } else {
               throw 'Unsupported worker engine.'
             }
+            if (@($decoder).Count -ne 1 -or $decoder -cnotmatch '^sha256:[0-9a-f]{64}\z') {
+              throw "Unexpected $Program import ID from $Engine."
+            }
+            if ($Engine -ceq 'podman') { $decoder = $decoder.Substring('sha256:'.Length) }
             try {
               if ($Flags.Count) {
                 $target = docker --host $socket image inspect --format '{{.Os}}/{{.Architecture}}' $decoder
