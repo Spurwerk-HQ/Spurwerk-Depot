@@ -192,9 +192,17 @@ are still proposals. Apply the following to the joint checks.
   for exchange. Keep originals unchanged when Spurwerk strips metadata in its own
   copy. Treat an uninspectable office document as unsupported for exchange.
 - **Evidence (SYNC-01).** [Spurwerk #178](https://github.com/Spurwerk-HQ/Spurwerk/pull/178)
-  checks the OpenAPI description. [Draft PR #193](https://github.com/Spurwerk-HQ/Spurwerk/pull/193)
-  adds record and retry exercises and proposes how to report exact version pairs.
-  These provide review evidence only. No draft schema is imported into Depot.
+  checks the OpenAPI description. [Spurwerk #193](https://github.com/Spurwerk-HQ/Spurwerk/pull/193)
+  merged the [record checks](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/record-checks.md),
+  [lost-reply exercise](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/delivery-checks.md#a-lost-reply)
+  and [version-pair procedure](#evidence-for-a-version-pair) on 21 December 2026.
+  The Depot [retry trial](../i0-trust.md#lost-reply-trial) exercises the same
+  24-hour boundary. No draft schema is imported into Depot.
+- **Dependency decisions.** [Spurwerk #194](https://github.com/Spurwerk-HQ/Spurwerk/pull/194)
+  and [#196](https://github.com/Spurwerk-HQ/Spurwerk/pull/196) cover M0 and M1.
+  At [72fada2](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/open-points.md) the contract tree still matches #193.
+  The choice of a JSON Schema test library in Spurwerk does not select
+  a validator for Depot or settle O-14 and O-54.
 
 ### 5.3 Joint acceptance with Spurwerk
 
@@ -212,7 +220,7 @@ each pair and separate data roots and grants for the two installations (O-70).
 
 | Spurwerk | Depot | Evidence required |
 |---|---|---|
-| Before M2 | I0 · SYNC-01 | Publish the versioned contract and checks in Spurwerk. O-87 and D7 are decided. Complete the authorisation details, independent validators, state tests and version-pair publication process. Require acceptance of ADR-0029 and decisions on O-14 and O-54 before connecting. |
+| Before M2 | I0 · SYNC-01 | Publish the versioned contract and checks in Spurwerk. O-87 and D7 are decided. Complete the authorisation details, independent validators and executable state tests. Apply the [version-pair procedure](#evidence-for-a-version-pair) to each candidate. Require acceptance of ADR-0029 and decisions on O-14 and O-54 before connecting. |
 | M2 · R-COL-11 | I2 · SYNC-02 | With the adapter off, verify that no adapter thread starts, no connection opens and no Depot controls appear. With the initial read grant, both builds search and preview permitted records, link one of two identical vehicles and reopen the saved link. Verify that linking sends no local Collection ID, no stock changes when linking a lot, no write succeeds and private purchase data stays hidden. |
 | M6 · R-COL-12 and R-COL-13 | I4 · SYNC-03 to SYNC-10 | Complete [T08–T10](04-roadmap.md) on both builds against the same running Depot. Test each permitted direction in §5.1 and deny each forbidden one. Exercise both manual saves with marked and unmarked changes. Verify failed saves and autosave send nothing. Check unlinking, revocation, conflict resolution, restoration and removal of cached previews and credentials. |
 | Before M9 and at M9 · R-COL-13 | I5 | Complete the interface before M9. Repeat M2 and M6 checks with release candidates at M9 and publish the results for the tested versions. A missing or failing result on either build blocks Spurwerk 1.0. |
@@ -220,3 +228,24 @@ each pair and separate data roots and grants for the two installations (O-70).
 I3 technical records and media can progress alongside I2. Begin I4 integration as soon as
 the relevant records and permissions are available, without waiting for the last image codec.
 The full exchange still has to pass at M6. All required media formats must pass by I5.
+
+#### Evidence for a version pair
+
+Use the [shared procedure](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/delivery-checks.md#publishing-evidence-for-a-tested-pair)
+for T08–T10. Before testing, agree which cases apply to each milestone,
+platform and build. Depot supplies its exact version and commit, the fixture
+revision, results, run references and reviewer for each case. Use the same
+Spurwerk revision and immutable contract inputs for both builds. Compare
+the SHA-256 digests of the schema, OpenAPI document, validators and examples
+by relative path. A changed input starts a separate report.
+
+The Spurwerk reviewer checks both sets against the expected cases. Reject
+missing, skipped, duplicate, inconsistent or failed results. Exclude local
+paths, personal details, identifiers from test installations and credentials.
+After independent review and release approval, link both sets of release
+notes to the same report in Spurwerk. Retain the last passing pair until a
+replacement passes. Repeat the checks at M9.
+
+On 21 December 2026 the [offline matrix example](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/delivery-checks.md#offline-completeness-check)
+accepted one complete sample and rejected 17 faulty variants. It covers two
+cases on a single synthetic platform. No product pair has passed T08–T10.
