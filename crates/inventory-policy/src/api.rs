@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Synthetic inventory rights, page progress and retry decisions.
+//! Synthetic inventory rights, lot arithmetic, page progress and retry decisions.
 
 pub use crate::authority::{Authority, Binding, Generation, GrantId, InstallationId, InstanceId};
 pub use crate::checkpoint::{
@@ -15,6 +15,7 @@ pub use crate::device_attempt::{DeviceAttempt, PairingPoll};
 pub use crate::device_grant::{AccessLifetime, DeviceClient, DeviceGrant, GrantIssue, Rotation};
 pub use crate::field_policy::{Disclosure, Field, FieldGrant, FieldPolicy, Intent};
 pub use crate::inventory::Inventory;
+pub use crate::lot_quantity::{LotQuantity, LotUnit, QuantityError};
 pub use crate::pairing_activity::{PairingActivity, PairingError};
 pub use crate::pairing_pool::{Admission, AttemptId, PairingPool};
 pub use crate::proof_history::{

@@ -52,6 +52,28 @@ The decimal separator belongs to the selected locale. Showing 208.125 mm in en-G
 and 208,125 mm in de-DE keeps the same model value. The number of stored digits
 alone says nothing about measurement accuracy.
 
+### Exact lot remainders
+
+The [I0 calculation](../crates/inventory-policy/src/lot_quantity.rs) takes
+decoded synthetic balances and movements. It retains the coefficient, decimal
+places and unit. For the comparison use up to nine whole digits and up to three
+fractional digits for lengths. Pieces have no fractional digits. These limits
+apply to the trial. The local storage limits remain open.
+
+Subtract positive movements in whole pieces or whole micrometres. Express the
+remainder in the requested unit and precision only if exact and in range.
+For example, 1 m less 999.999 mm leaves 0.001 mm. Three places in metres
+cannot express that remainder. An exact depletion can leave zero but cannot
+change a length to a count.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test quantities`.
+For [lot_remainders](../crates/inventory-policy/tests/quantities.rs) take each
+of thirteen balances and movements in fixture order. Request whole pieces,
+millimetres with three decimal places, then metres with three and two.
+The `quantities-v1` line carries twelve digits per resulting coefficient or
+twelve dashes for refusal. Expect 79 exact results in 676 cases. This trace
+stays outside the interface. It exercises no parser or database write.
+
 ### Unidentified wagon
 
 The [article trial](../crates/equipment/src/wagon_article.rs) accepts a

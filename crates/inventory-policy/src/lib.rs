@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! I0 trials of inventory access, page progress and operation retries with synthetic records.
+//! I0 trials of inventory access, lot arithmetic, page progress and operation retries with synthetic records.
 //!
 //! Each inventory models a snapshot of current memberships and grants. The trial never
 //! authenticates an account, reads stock or changes stored rights.
@@ -16,6 +16,7 @@ mod device_attempt;
 mod device_grant;
 mod field_policy;
 mod inventory;
+mod lot_quantity;
 mod pairing_activity;
 mod pairing_pool;
 mod proof_history;
