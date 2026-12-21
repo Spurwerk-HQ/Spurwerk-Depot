@@ -108,3 +108,31 @@ fn omitted_warranty_dates_supply_no_boundary() {
         assert_eq!((cover.start(), cover.end()), (start, end));
     }
 }
+
+#[test]
+fn each_civil_year_preserves_day_precision_for_one_sided_cover() {
+    const CIVIL_DAYS: u32 = 3_652_059;
+    let mut accepted = 0_u32;
+    for year in 1..=9999 {
+        for month in 1..=12 {
+            for day in 0..=32 {
+                let result = date(year, month, day);
+                let Ok(known) = result else {
+                    assert_eq!(result, Err(DateError::Day));
+                    assert!(day == 0 || day > 28);
+                    continue;
+                };
+                let period = WarrantyPeriod::new(Some(known), None).expect("start only");
+                let start = period.start().expect("retained boundary");
+                let recorded = start.month();
+                assert_eq!(
+                    (recorded.year().number(), recorded.number(), start.number()),
+                    (year, month, day)
+                );
+                assert_eq!(period.end(), None);
+                accepted += 1;
+            }
+        }
+    }
+    assert_eq!(accepted, CIVIL_DAYS);
+}

@@ -262,7 +262,7 @@ check. Keep mismatched names and expired certificates as separate negative cases
 On 21 December 2026 the [merged reference checks](https://github.com/Spurwerk-HQ/Spurwerk/blob/bc7e32f46ca4637f81c18c7eaa23a4674fe3c2b189c4b92b6916c4e1c36a5800/docs/spec/depot/0.1.0-draft.2/record-checks.md)
 passed for all 35 exchange documents and twelve semantic cases. Depot checks
 [opening sections](../i0-data.md#opening-sections) and [calendar dates and cover](../i0-data.md#purchase-date-precision)
-independently in memory.
+independently in memory. Both implementations agreed on the [decoded record cases](../i0-data.md#decoded-record-comparison).
 These results do not establish an interoperable version pair.
 
 On 21 December 2026 [Spurwerk #206](https://github.com/Spurwerk-HQ/Spurwerk/pull/206)

@@ -139,6 +139,43 @@ and its four-digit samples. Check month ends and leap days against
 Both references were checked on 21 December 2026. The test spans all 4,800 months
 of the 2000–2399 cycle. Persistence and exchange adapters remain separate checks.
 
+### Decoded record comparison
+
+On 21 December 2026 two isolated Rust 1.100.1 builds on Windows x86-64
+compared the [Spurwerk record trial](https://github.com/Spurwerk-HQ/Spurwerk/blob/eef37c1ff86b16ac29d9d7a82488e8794cd935e231d270ec99ba6c107a4df7e4/docs/spec/depot/0.1.0-draft.2/record-trial.md)
+with Depot's [opening](../crates/equipment/src/opening_section.rs) and
+[warranty](../crates/purchase/src/warranty_period.rs) checks at `4bf1373`.
+Both implementations received the same synthetic numeric inputs. Each produced
+one byte per decision in order, 1 for acceptance and 0 for refusal. Compare
+the lengths and every byte. Keep the two implementations separate.
+
+| Input sequence | Decisions | Accepted | Differences |
+|---|---:|---:|---:|
+| Calendar and warranty | 3,959,704 | 3,652,078 | 0 |
+| Opening sections | 7,013 | 219 | 0 |
+
+1. Try a start without an end for years 1 through 9999, months 1 through 12
+   and day numbers 0 through 32 in ascending order. Then take every ordered
+   pair of the following boundaries, varying the end first. Use absent,
+   `0000-01-01`, `0001-01-01`, `1900-02-29`, `2000-02-29`, `2000-03-01`,
+   `9999-12-31`, `10000-01-01`, `2026-00-01` and `2026-13-01`.
+2. At height zero try all combinations of left offset, right offset and width,
+   varying width fastest. For each value use 0 through 5, then the two largest
+   unsigned 64-bit integers. These last values test arithmetic outside the
+   wire range.
+3. For each count from 0 through 65, check an opening with consecutive heights
+   starting at zero, offsets of 1 µm and widths of 2 µm. In ascending order
+   vary each section alone. First set width to 3 µm, then lower the original
+   height by 1 µm with a floor at zero, then raise the original height by 1 µm.
+   Restore the original section between changes.
+
+For each stream the comparison detected a flipped first decision, a flipped
+last decision and a missing final decision in separate runs. Run the Depot
+regression tests with `cargo test --locked -p spwk-depot-equipment --test opening`
+and `cargo test --locked -p spwk-depot-purchase --test calendar`. They cover each
+position in a full profile and preservation of all 3,652,059 valid civil days.
+Wire parsing, permission checks and the published version pair remain separate.
+
 ### Presence and provenance
 
 | Situation | Interpretation |

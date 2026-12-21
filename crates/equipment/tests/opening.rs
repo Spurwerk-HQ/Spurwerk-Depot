@@ -69,3 +69,23 @@ fn widths_cannot_wrap_to_match_a_small_value() {
     let overflow = section(1, u64::MAX, 2, 1);
     assert_eq!(api::check_opening(&[overflow]), Err(OpeningError::Width));
 }
+
+#[test]
+fn a_single_bad_section_rejects_the_whole_opening_at_every_position() {
+    const LIMIT: usize = 64;
+    let mut profile: Vec<_> = (0..LIMIT)
+        .map(|index| section(u64::try_from(index).expect("height"), 1, 1, 2))
+        .collect();
+    for index in 0..LIMIT {
+        let original = profile[index];
+        let height = original.above_rail.as_micrometres();
+        profile[index] = section(height, 1, 1, 3);
+        assert_eq!(api::check_opening(&profile), Err(OpeningError::Width));
+        if index > 0 {
+            profile[index] = section(height - 1, 1, 1, 2);
+            assert_eq!(api::check_opening(&profile), Err(OpeningError::HeightOrder));
+        }
+        profile[index] = original;
+    }
+    assert_eq!(api::check_opening(&profile), Ok(()));
+}
