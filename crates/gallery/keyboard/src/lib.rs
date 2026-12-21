@@ -7,6 +7,8 @@
 
 #[path = "../../src/length_edit.rs"]
 mod length_edit;
+mod navigation;
+mod rows;
 mod spin;
 
 use wasm_bindgen::prelude::{Closure, JsCast, JsValue, wasm_bindgen};
@@ -25,6 +27,9 @@ pub fn start() -> Trial<()> {
         .ok_or("missing gallery document")?;
     if let Some(field) = document.get_element_by_id("length") {
         spin::attach(&document, field.dyn_into()?)?;
+    }
+    if let Some(table) = document.query_selector("table.results")? {
+        rows::attach(&table)?;
     }
     Ok(())
 }

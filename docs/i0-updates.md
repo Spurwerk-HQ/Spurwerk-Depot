@@ -177,6 +177,12 @@ stable non-yanked index entries, including the direct use of js-sys.
 No additional licence or version exceptions. Check the digest in the
 [version workflow](../.github/workflows/versions.yml) on every review.
 
+On 21 December 2026 the workflow's Rust channel and registry functions
+ran locally on the keyboard trial and the other nine locks. All 321
+registry entries across 169 package names passed under the documented
+exceptions. The stable channel still reported Rust 1.100.1. This run
+did not dispatch or change the schedule on GitHub.
+
 ### PostgreSQL TLS driver
 
 The [TLS trial lock](../crates/postgres-check/tls-driver/Cargo.lock) has SHA-256

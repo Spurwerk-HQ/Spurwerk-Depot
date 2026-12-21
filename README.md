@@ -72,6 +72,8 @@ inches and allows steps of 0.1 and 1 mm without page scripts. It has no
 listener and does not change the exported vehicles. The separate
 [keyboard trial](docs/i0-web-design.md#isolated-keyboard-trial) adds exact
 arrow and page steps to the test form with the reviewed browser module.
+On [vehicle links](docs/i0-web-design.md#keyboard-on-result-links) the same
+module supports row movement, selection and lookup by vehicle number.
 
 The separate [offline wagon session](docs/i0-web-design.md#offline-form-session)
 takes H0-005 from name and category through a length check, box lookup,

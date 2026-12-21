@@ -402,6 +402,32 @@ Shift extends and the platform selection modifier toggles membership. Typing
 finds a match. Enter opens the focused record. Leave keys in editing controls
 alone. Never turn a read-only table into a keyboard trap.
 
+### Keyboard on result links
+
+Only intercept keys on a focused vehicle link. Page size follows the visible
+height in whole rows, with at least one row per page. Stop at either end.
+Space selects the current vehicle. Control or Command with Space toggles
+only that row. Shift and movement extend or shorten a contiguous range.
+Use the visible sort order. Match typed vehicle numbers or their numeric
+suffixes within one second between keys. Do not retain the search on
+navigation away from the table. Preserve native Enter, Tab, checkbox and
+sort button behaviour. If the module fails, leave the original links and
+controls available.
+
+On 21 December 2026 Chrome and Edge passed the twelve combinations of
+the [length trial](#isolated-keyboard-trial) with the combined [module](i0-bindings.md#keyboard-build).
+Both browsers also moved two rows at a time with a viewport two rows high.
+After Space on H0-001, press Shift+Down, release Shift and press Shift+End.
+All four boxes must be checked. Shift+Up leaves the first three checked.
+The initial trial lost the first row when Shift was pressed again. Ignore
+standalone modifier events and retain the anchor. Verify Control+Space
+and simulated Meta+Space, typing `4` and `h0-003`, Tab to the next checkbox,
+Enter to open the record and correct link order after sorting by length.
+Composition and Alt+Down did not move focus. The table, four row headers
+and checked controls remained available by role. Blocking the WebAssembly
+response preserved checkbox operation. A synthetic Meta key on Windows
+does not establish macOS compatibility.
+
 ### Script-free vehicle list
 
 Open the [gallery](i0.md#offline-control-gallery) and follow **Vehicle list**.
@@ -429,7 +455,7 @@ on computed sRGB colours, the lowest measured text contrast across caption,
 selection heading, buttons, number links and lengths was 6.12 to 1 in Light
 and 7.79 to 1 in Dark. The selection bar against the selected row measured
 10.25 to 1 in Light and 3.13 to 1 in Dark, rounded down to two decimals.
-Enhanced row navigation and screen reader checks remain separate.
+See [enhanced row navigation](#keyboard-on-result-links) for the module test. Screen reader checks remain separate.
 
 ### Two wagons of one article
 

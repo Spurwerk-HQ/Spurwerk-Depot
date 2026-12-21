@@ -71,6 +71,17 @@ The 344,913-byte WebAssembly file was
 `e5837d88908e80d6f7dee6ec25c5859b270f0918f30606b3e031eda8ebd4a528`.
 Reinspect the pair after any change. Never package it for deployment.
 
+For [result links](i0-web-design.md#keyboard-on-result-links), the same
+build added DOM lookups, focus, row sizing, key timing, identity, repeat
+and checkbox state. Rechecking the generated changes found no new resource
+or destination. The combined 15,434-byte script had SHA-256
+`0baf47f3c844b84488b1677f43c2d995660b30ceea17a7ce1a07ae77ce59133d`.
+The 389,957-byte module had SHA-256
+`e14a7815655b0656bfa7a1f219c7095d265b6831091c5ab66c425b9863acf32b`.
+The same twelve length trials and twelve wagon sessions passed again with
+these files. Test the [row selection rules](../crates/gallery/keyboard/tests/rows.rs)
+on the host independently of browser support.
+
 ## Locked inputs
 
 On 17 December 2026 each of the 16 registry archives matched its lock checksum
