@@ -1,6 +1,6 @@
 # I0 PostgreSQL driver trial
 
-> **Doc type:** Living reference — updated lock awaiting native checks. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — isolated socket trials. Last reviewed: 2026-12-21.
 
 [PostgreSQL test tools](i0.md#postgresql-test-tools) · [Database trials](i0-postgres.md) ·
 [BUILD-01–04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
@@ -198,12 +198,54 @@ harness. A separate policy copy without MIT and Apache-2.0 rejected the driver.
 The unfiltered duplicate report then identified the two inactive wasi versions.
 
 The [host launcher](../crates/postgres-check/src/driver.rs) passes one Cargo-built
-test file through a read-only mount. It creates a separate cluster and requires one
-successful named test before checking the balance with psql. The trial passed on
+test file through a read-only mount. It creates a separate cluster and checks the named
+transaction and disconnection tests independently, each with a psql balance check. The trial passed on
 Docker Desktop Engine 29.10.2 on amd64. With networking disabled this kernel exposes
 disabled tunnel devices and a bonding control alongside loopback. Before opening
 the socket, verify [interface flags](../crates/postgres-check/driver/src/isolation.rs)
 and require exactly one enabled loopback, no other enabled device and complete data.
+
+## Disconnect at commit
+
+The [second socket case](../crates/postgres-check/driver/src/trial/commit_loss.rs)
+uses a separate `inventory` database in the disposable driver cluster. The
+operator creates the schema, loads both migrations and seeds the same synthetic
+stock as the [profile trial](i0-postgres.md#stock-receipts-per-pairing).
+Each Rust session checks the server, data directory, identity and absence of
+a network listener, then switches to the restricted runtime role. The profile
+tests cover migration privileges separately.
+
+1. Reserve four of twelve pieces inside a serialisable transaction. Both psql
+   and Rust run [the same statement](../crates/postgres-check/sql/move.sql)
+   with integer parameters. The writer sees provisional revision 1. A separate
+   session must still read zero reserved at revision 0.
+2. Block reads at the [driver stream](../crates/postgres-check/driver/src/trial/receipt_gate.rs)
+   before submitting `COMMIT`. Writes and flushes continue. Do not rely on a
+   delay to choose when to close the connection.
+3. In the other session read the same row with `FOR UPDATE` and a five-second
+   statement timeout. Require four reserved at revision 1 while the writer
+   is still waiting for confirmation. Cancel and join the connection task,
+   dropping the actual Unix socket. Require a closed connection error from
+   the commit request. A successful response or any other error fails the trial.
+4. Open a fresh socket and retry the identical reservation. Require a replay
+   of revision 1 and an unchanged balance. The host checks independently via
+   psql for four reserved, revision 1, one movement and one event.
+
+On 21 December 2026 the host rejected a binary missing the named case.
+A temporary build that replaced the commit with a rollback failed the new
+case after passing the first one. Docker 29.10.2 on Linux amd64 passed the
+intact trial. Local Clippy and test builds passed for both musl targets.
+Declaring Tokio's `sync` feature directly left all 58 resolved package and
+feature entries per target unchanged. The lock and native exceptions are
+unchanged.
+
+Checked the locked sources of Tokio 1.55.0 and tokio-postgres 0.7.19 and
+the PostgreSQL 19 references for [prepared statements](https://www.postgresql.org/docs/19/sql-prepare.html),
+[execution](https://www.postgresql.org/docs/19/sql-execute.html),
+[read committed visibility](https://www.postgresql.org/docs/19/transaction-iso.html)
+and [commit](https://www.postgresql.org/docs/19/sql-commit.html) on 21 December
+2026. This is a database client disconnect. It gives no evidence about a
+network failure between the two products.
 
 ## Original disposable build
 
@@ -298,7 +340,7 @@ The two profile rehearsals and the signed offline installation also passed
 on all four combinations.
 
 The peer trial used role switching within socket sessions. Separate tests
-covered login identities and TLS. The socket trial leaves the retry and replay
-algorithm, application migrations, connection pooling and the final installation
-profiles open. No production driver is selected. The test workspace remains
+covered login identities and TLS. The [socket disconnect](#disconnect-at-commit) exercises one stock retry.
+The production retry policy, application migrations, connection pooling and the
+final installation profiles remain open. No production driver is selected. The test workspace remains
 separate. The containers are disposable.

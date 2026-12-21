@@ -1,8 +1,8 @@
 WITH request AS (
-    SELECT :inventory AS inventory, :member AS member, :generation AS generation,
-           :pairing AS pairing, :operation AS operation,
-           :article AS article, :revision AS revision, :slot::integer AS slot,
-           :reserved AS reserved_delta, :installed AS installed_delta
+    SELECT $1::integer AS inventory, $2::integer AS member, $3::integer AS generation,
+           $4::integer AS pairing, $5::integer AS operation, $6::integer AS article,
+           $7::integer AS revision, $8::integer AS slot, $9::integer AS reserved_delta,
+           $10::integer AS installed_delta
 ), authorised AS (
     SELECT r.* FROM request r
     JOIN depot.permission USING (inventory, member)
@@ -47,4 +47,3 @@ END, COALESCE(
     (SELECT revision + 1 FROM previous WHERE identical),
     (SELECT revision + 1 FROM recorded)
 );
-COMMIT;

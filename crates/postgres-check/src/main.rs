@@ -68,7 +68,8 @@ impl Check {
             }
             Self::Driver(_) => {
                 driver::peer_transactions(cluster)?;
-                Ok("Rust driver and independent psql balance passed.")
+                Ok("Rust driver and independent psql balance passed. \
+                    Commit disconnect and replay passed.")
             }
             Self::Tls(driver) => {
                 profiles::run(cluster)?;

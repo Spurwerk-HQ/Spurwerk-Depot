@@ -116,6 +116,18 @@ fn each_certificate_requires_its_own_successful_test() {
 }
 
 #[test]
+fn the_socket_trial_requires_the_commit_loss_case_separately() {
+    let report = "running 1 test\ntest trial::lost_reply ... ok\n";
+    assert!(Case::LostReply.check_output(report).is_ok());
+    assert!(Case::PeerTransactions.check_output(report).is_err());
+    assert!(
+        Case::LostReply
+            .check_output("running 1 test\ntest trial::peer_transactions ... ok\n")
+            .is_err()
+    );
+}
+
+#[test]
 fn a_successful_exit_without_the_expected_test_does_not_count() {
     let pass = "test trial::peer_transactions ... ok";
     assert!(

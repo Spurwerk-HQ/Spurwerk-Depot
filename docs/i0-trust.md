@@ -148,7 +148,9 @@ from a trusted clock. No wall clock, token, storage or network is consulted.
 
 This checks the decision after validation. The [PostgreSQL trial](i0-postgres.md#stock-receipts-per-pairing)
 checks the original revision after discarding the reply to a reservation and
-restarting the database. The server still needs atomic
+restarting the database. The [socket trial](i0-driver.md#disconnect-at-commit)
+checks a real database connection loss before commit acknowledgement.
+The server still needs atomic
 commit, concurrency, grant revalidation, bounded retries and durable recovery
 tests against the published contract. See the [joint acceptance cases](plan/02-spurwerk-interface.md#53-joint-acceptance-with-spurwerk).
 

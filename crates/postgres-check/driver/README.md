@@ -37,11 +37,12 @@ cargo run --locked --offline -p spwk-depot-postgres-check -- podman --driver <ab
 
 The launcher uses the [documented isolation and peer setup](../../../docs/i0-postgres.md#run-the-experiment)
 and mounts only the binary, read-only at `/depot-driver`. It sets
-`SPWK_I0_DISPOSABLE_DRIVER=1` for one in-container invocation of the
-[ignored test](src/trial.rs).
+`SPWK_I0_DISPOSABLE_DRIVER=1` for each separate invocation of the
+[ignored tests](src/trial.rs).
 
 ```text
 /depot-driver --ignored --exact trial::peer_transactions --test-threads=1 --no-capture
+/depot-driver --ignored --exact trial::lost_reply --test-threads=1 --no-capture
 ```
 
 Before connecting, the test requires explicit opt-in and exactly one enabled
@@ -52,13 +53,17 @@ Disabled non-loopback devices are permitted. The only ignored regular file is th
 Unreadable or invalid entries abort the test. The launcher must still disable
 networking and publish no ports.
 
-Both sessions use the postgres user and database over the fixed Unix socket
+The first test uses two sessions as postgres in the postgres database over the Unix socket
 `/var/run/postgresql/.s.PGSQL.5432`. They check server 19.0, data directory
 `/var/lib/postgresql/depot`, identity, socket transport and an empty listener list.
 An existing `depot` schema or `depot_runtime` role stops the trial.
 
-The launcher requires exactly one passing transaction test. It independently checks
+The launcher requires exactly one passing test per invocation. It independently checks
 the result with psql in the same container. After rollback, a serialisation conflict,
 a retry, a rejected duplicate and a refused schema change, article 1 must have five
-left. Exactly two movements with operation IDs 1 and 2 must total seven. This trial
-provides no TLS or external database coverage.
+left. Exactly two movements with operation IDs 1 and 2 must total seven.
+
+The second test runs [the disconnect and replay case](../../../docs/i0-driver.md#disconnect-at-commit)
+on the same socket in a separate, migrated database. It requires the synthetic
+schema and runtime role. The launcher checks one committed reservation and one
+event with psql. Neither test connects to an external database or uses TLS.

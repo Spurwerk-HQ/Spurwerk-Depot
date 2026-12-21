@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Local peer-authenticated stock transaction trial for a disposable database.
+//! Local peer-authenticated stock and reconnection trials in a disposable database.
+
+mod commit_loss;
+mod receipt_gate;
 
 use std::env;
 use std::error::Error;
 
+use receipt_gate::ReceiptGate;
+use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::UnixStream;
 use tokio::runtime::Builder;
 use tokio::task::JoinHandle;
@@ -95,11 +100,53 @@ fn assert_database_error(result: &Result<(), tokio_postgres::Error>, expected: &
     );
 }
 
+#[test]
+#[ignore = "Requires the isolated migrated stock fixture."]
+fn lost_reply() -> Trial<()> {
+    isolation::require_namespace(env::var_os("SPWK_I0_DISPOSABLE_DRIVER").as_deref())?;
+    Builder::new_current_thread()
+        .enable_io()
+        .build()?
+        .block_on(async {
+            let (socket, stop) = ReceiptGate::new(UnixStream::connect(SOCKET).await?);
+            let (writer, driver) = open(socket, Database::Inventory).await?;
+            let (witness, observer) = inventory().await?;
+            commit_loss::disconnect(writer, driver, stop, &witness).await?;
+            drop(witness);
+            observer.await??;
+
+            let (retry, fresh) = inventory().await?;
+            commit_loss::retry(&retry).await?;
+            drop(retry);
+            fresh.await??;
+            Ok(())
+        })
+}
+
+enum Database {
+    Empty,
+    Inventory,
+}
+
+async fn inventory() -> Trial<(Client, Driver)> {
+    open(UnixStream::connect(SOCKET).await?, Database::Inventory).await
+}
+
 async fn connect() -> Trial<(Client, Driver)> {
-    let socket = UnixStream::connect(SOCKET).await?;
+    open(UnixStream::connect(SOCKET).await?, Database::Empty).await
+}
+
+async fn open(
+    socket: impl AsyncRead + AsyncWrite + Unpin + Send + 'static,
+    database: Database,
+) -> Trial<(Client, Driver)> {
+    let name = match database {
+        Database::Empty => "postgres",
+        Database::Inventory => "inventory",
+    };
     let (client, connection) = Config::new()
         .user("postgres")
-        .dbname("postgres")
+        .dbname(name)
         .ssl_mode(SslMode::Disable)
         .connect_raw(socket, NoTls)
         .await?;
@@ -118,10 +165,16 @@ async fn connect() -> Trial<(Client, Driver)> {
     assert_eq!(row.try_get::<_, &str>(1)?, "");
     assert!(row.try_get::<_, bool>(2)?);
     assert_eq!(row.try_get::<_, &str>(3)?, "postgres");
-    assert_eq!(row.try_get::<_, &str>(4)?, "postgres");
+    assert_eq!(row.try_get::<_, &str>(4)?, name);
     assert_eq!(row.try_get::<_, &str>(5)?, "/var/lib/postgresql/depot");
-    assert!(row.try_get::<_, bool>(6)?, "test schema already exists");
-    assert!(row.try_get::<_, bool>(7)?, "test role already exists");
+    let empty = matches!(database, Database::Empty);
+    assert_eq!(row.try_get::<_, bool>(6)?, empty);
+    assert_eq!(row.try_get::<_, bool>(7)?, empty);
+    if let Database::Inventory = database {
+        client.batch_execute("SET ROLE depot_runtime").await?;
+        let role = client.query_one("SELECT current_user::text", &[]).await?;
+        assert_eq!(role.try_get::<_, &str>(0)?, "depot_runtime");
+    }
     Ok((client, driver))
 }
 

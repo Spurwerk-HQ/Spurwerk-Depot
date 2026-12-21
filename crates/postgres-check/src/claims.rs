@@ -70,10 +70,10 @@ enum Outcome {
 
 impl Claim {
     fn submit(self, session: &mut Session) -> Trial {
+        session.write("PREPARE movement AS")?;
+        session.write(include_str!("../sql/move.sql"))?;
         session.write(&format!(
-            "\\set inventory 1\n\\set member {}\n\\set generation {}\n\\set pairing {}\n\
-             \\set operation {}\n\\set article {}\n\\set revision {}\n\\set slot {}\n\
-             \\set reserved {}\n\\set installed {}",
+            "EXECUTE movement(1, {}, {}, {}, {}, {}, {}, {}, {}, {});",
             self.member.0,
             self.generation.0,
             self.pairing.0,
@@ -85,7 +85,7 @@ impl Claim {
             self.reserved,
             self.installed,
         ))?;
-        session.write(include_str!("../sql/move.sql"))
+        session.write("COMMIT;")
     }
 
     fn without_reply(self, cluster: &Cluster) -> Trial {

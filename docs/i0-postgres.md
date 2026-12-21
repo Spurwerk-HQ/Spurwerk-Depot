@@ -337,8 +337,9 @@ current membership and a matching grant with permission to move stock.
 
 The second negative control failed on a missing receipt column. The completed
 trial passed locally with PostgreSQL 19.0 and Docker 29.10.2 on Linux amd64.
-This is application-level reply loss with synthetic revisions. No connection
-was interrupted. Check the [24-hour decision](i0-trust.md#lost-reply-trial)
+This is application-level reply loss with synthetic revisions. The separate
+[Rust driver test](i0-driver.md#disconnect-at-commit) closes a real Unix
+socket after a second session has observed the commit. Check the [24-hour decision](i0-trust.md#lost-reply-trial)
 separately. The trial uses two fixed generations. Production recovery must
 choose a fresh generation even when restoring the same archive twice.
 
@@ -368,7 +369,7 @@ The initial test rejected the missing schema. The following cases passed after m
 The SQL is a disposable fixture. Stock claims and indexed lookups use the runtime login.
 The [isolated Rust client trial](i0-driver.md) checks two transactions and their
 failure outcomes on [both native Linux targets](i0-driver.md#native-linux-execution). The stock trial covers
-one revision per movement. Replaying a full protocol response, actual disconnection,
+one revision per movement. Replaying a full protocol response, an interrupted Spurwerk connection,
 independent client credentials, production driver selection, deployed TLS, external
 PostgreSQL, realistic original sizes, encryption and clean-host recovery remain open. The retry ceiling of two is specific to these tests. No deployed schema
 or compatibility promise is created here.

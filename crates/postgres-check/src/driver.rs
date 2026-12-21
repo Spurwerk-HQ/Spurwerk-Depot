@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! One read-only Cargo test executable for the selected database trial.
+//! Select the read-only Cargo test executable and verify independent database results.
 
 #[cfg(test)]
 mod tests;
@@ -70,7 +70,26 @@ impl Driver {
 
 pub(super) fn peer_transactions(cluster: &Cluster) -> Trial {
     Case::PeerTransactions.run(cluster)?;
-    cluster.expect("postgres", BALANCE, "5|2|7|1,2")
+    cluster.expect("postgres", BALANCE, "5|2|7|1,2")?;
+    cluster.expect("postgres", "CREATE DATABASE inventory;", "")?;
+    let mut setup = cluster.session("inventory")?;
+    setup.write("CREATE SCHEMA depot;")?;
+    setup.write(include_str!("../sql/001-stock.sql"))?;
+    setup.write(include_str!("../sql/002-pairing.sql"))?;
+    setup.write(include_str!("../sql/seed.sql"))?;
+    setup.finish()?;
+    Case::LostReply.run(cluster)?;
+    check_committed_stock(cluster)
+}
+
+fn check_committed_stock(cluster: &Cluster) -> Trial {
+    cluster.expect(
+        "inventory",
+        "SELECT reserved, revision, (SELECT count(*) FROM depot.movement),
+                (SELECT count(*) FROM depot.event)
+         FROM depot.lot WHERE inventory = 1 AND article = 2;",
+        "4|1|1|1",
+    )
 }
 
 fn require_tls_runner() -> Trial {
@@ -107,6 +126,7 @@ fn approved_runner(
 #[derive(Clone, Copy)]
 pub(super) enum Case {
     PeerTransactions,
+    LostReply,
     Initial,
     Expired,
     Renewed,
@@ -116,6 +136,7 @@ impl Case {
     fn name(self) -> &'static str {
         match self {
             Self::PeerTransactions => "trial::peer_transactions",
+            Self::LostReply => "trial::lost_reply",
             Self::Initial => "trial::initial",
             Self::Expired => "trial::expired",
             Self::Renewed => "trial::renewed",
