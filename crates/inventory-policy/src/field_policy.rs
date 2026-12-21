@@ -8,6 +8,52 @@ use core::fmt::{self, Debug, Formatter};
 use crate::authority::{Authority, Binding, Generation};
 use crate::scope::{Decision, RecordId, SlotId};
 
+/// One complete part of an article or individual vehicle's measurement group.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum Dimension {
+    /// Fitting and measuring point at the first end.
+    EndA,
+    /// Fitting and measuring point at the second end.
+    EndB,
+    /// Length over buffers.
+    OverBuffers,
+    /// Length over couplings.
+    OverCouplings,
+    /// Maximum width.
+    MaximumWidth,
+    /// Height with pantographs down.
+    Lowered,
+    /// Contact wire, working and extended heights for every configuration.
+    Raised,
+    /// Required clearances, margins and sections for every configuration.
+    Openings,
+}
+
+impl Dimension {
+    /// Fields required together for a complete measurement read, clear or replacement.
+    pub const FIELDS: [Field; 8] = [
+        Field::Dimension(Self::EndA),
+        Field::Dimension(Self::EndB),
+        Field::Dimension(Self::OverBuffers),
+        Field::Dimension(Self::OverCouplings),
+        Field::Dimension(Self::MaximumWidth),
+        Field::Dimension(Self::Lowered),
+        Field::Dimension(Self::Raised),
+        Field::Dimension(Self::Openings),
+    ];
+
+    fn complete_or_absent(fields: &[Field]) -> bool {
+        let count = fields
+            .iter()
+            .filter(|field| matches!(field, Field::Dimension(_)))
+            .count();
+        count == 0
+            || (count == Self::FIELDS.len()
+                && Self::FIELDS.iter().all(|field| fields.contains(field)))
+    }
+}
+
 /// Selected values classified by Depot before authorisation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -16,6 +62,8 @@ pub enum Field {
     Name,
     /// Descriptive notes.
     Notes,
+    /// Exact measurement permission within a complete group.
+    Dimension(Dimension),
     /// Work recorded in a manual service entry.
     MaintenanceWork,
     /// Cost of a service entry.
@@ -67,7 +115,7 @@ pub enum Intent {
 impl Field {
     fn supports(self, intent: Intent) -> bool {
         match self {
-            Self::Name | Self::Notes | Self::MaintenanceWork => true,
+            Self::Name | Self::Notes | Self::Dimension(_) | Self::MaintenanceWork => true,
             Self::ServiceCost
             | Self::Price
             | Self::Dealer
@@ -146,6 +194,23 @@ impl<'a> FieldPolicy<'a> {
         }
     }
 
+    pub(crate) fn dimension_reader(
+        &self,
+        binding: Binding,
+        generation: Generation,
+        record: RecordId,
+    ) -> Option<Authority> {
+        match self.check(
+            binding,
+            generation,
+            Intent::Read(record),
+            &Dimension::FIELDS,
+        ) {
+            Decision::Allow => Some(self.current),
+            Decision::Deny => None,
+        }
+    }
+
     /// Reads a permitted value once from the same trusted snapshot as the grants.
     pub fn read<T>(
         &self,
@@ -161,7 +226,7 @@ impl<'a> FieldPolicy<'a> {
         }
     }
 
-    /// Checks one field for disclosure or all affected fields together for a change.
+    /// Checks affected fields together, including all dimensions for a read, clear or replacement.
     /// The caller resolves the complete affected set, including cleared and replaced children.
     pub fn check(
         &self,
@@ -173,6 +238,7 @@ impl<'a> FieldPolicy<'a> {
         if !self.current.permits(binding)
             || self.current.generation != generation
             || fields.is_empty()
+            || !Dimension::complete_or_absent(fields)
         {
             return Decision::Deny;
         }

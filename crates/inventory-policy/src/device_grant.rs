@@ -7,9 +7,9 @@ use core::num::NonZeroU64;
 use core::time::Duration;
 
 use crate::authority::{Authority, Binding, Generation};
-use crate::field_policy::Intent;
+use crate::field_policy::{FieldPolicy, Intent};
 use crate::pairing_activity::{PairingActivity, PairingError};
-use crate::scope::Decision;
+use crate::scope::{Decision, RecordId};
 
 /// Positive whole-second validity for one access issue.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -161,6 +161,28 @@ impl DeviceGrant {
     fn retire(&mut self) -> Rotation {
         self.issued_at = None;
         Rotation::Revoked
+    }
+
+    /// Reads the entire measurement group of an article or individual vehicle.
+    /// The caller identifies the record kind from the same trusted snapshot as the grants.
+    ///
+    /// # Errors
+    ///
+    /// Denies incomplete or expired access before lookup. Preserves lookup failures.
+    pub fn read_dimensions<T, E>(
+        &mut self,
+        issue: GrantIssue,
+        policy: &FieldPolicy<'_>,
+        elapsed: Duration,
+        record: RecordId,
+        lookup: impl FnOnce(RecordId) -> Result<T, E>,
+    ) -> Result<T, PairingError<E>> {
+        let current = policy
+            .dimension_reader(issue.binding, issue.generation, record)
+            .ok_or(PairingError::Denied)?;
+        self.inventory(issue, current, elapsed, Intent::Read(record), || {
+            lookup(record)
+        })
     }
 
     /// Runs an authorised read at the synthetic transaction time since pairing.

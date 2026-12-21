@@ -105,6 +105,58 @@ by replacement. Check actual classification, custom fields, omitted values,
 search results and changes against the published contract on both builds.
 Use the separate [file checks](#file-transfer-trial) for attachment bytes.
 
+### Vehicle dimension permissions
+
+For RAIL-01, SYNC-01 and T08, run
+`cargo test --locked -p spwk-depot-inventory-policy --test dimensions`.
+The [Depot trial](../crates/inventory-policy/tests/dimensions.rs) checks
+a complete group on an article or individual vehicle. Classify the record
+and its affected fields on the server. Keep both coupling ends, length
+over buffers, length over couplings, maximum width, lowered height,
+raised configurations and required openings together. Each part covers
+its entire contents, including sources and individual overrides.
+
+A separate name change may omit dimensions. Replacing or explicitly
+clearing the group requires all eight parts in the affected set. Missing
+or repeated parts fail. The scalar reader cannot return one part. Check
+the member and installation independently for the requested operation.
+Equipment grants confer no financial access.
+
+The [paired reader](../crates/inventory-policy/src/device_grant.rs) takes
+current authority and field rights from the same snapshot. Refuse an
+incomplete direct read before lookup. For a wider projection, withhold
+the group when access is incomplete. Never translate a refusal into an
+explicit clear. A successful lookup may return the saved group or an
+authorised absence. A denial or lookup error leaves the inactivity
+deadline unchanged. Test both synthetic clients, a different pairing,
+a restored inventory, revoked rights and the access deadline.
+
+On 21 December 2026 the following independent Windows x86-64 checks passed.
+
+- For each of read, create and edit, vary the 256 subsets of the eight
+  rights on one side while keeping the other side complete. Of 1,536
+  decisions only the six with both sides complete allowed the group.
+- Compare the name and all 256 selections of measurement parts for each
+  operation with the [Spurwerk draft](https://github.com/Spurwerk-HQ/Spurwerk/blob/cee3ba91ca0da86c1c3ea8a178486d01df321a53dff9333d63bc715df8967107/docs/spec/depot/0.1.0-draft.2/fields.md#equipment).
+  In a separate PowerShell 7.7.1 trial use `Test-Json` with that revision's
+  `exchange.json` and the synthetic dimensions from `examples/record.json`.
+  Use an object record, object creation without an initial lot quantity
+  and an object edit. Keep a name on each. Omit the group for the empty
+  selection. Otherwise include only the selected parts. Both checks
+  allowed six cases and refused 762 partial groups.
+- In the schema alone, an empty object failed all three operations.
+  Explicit `null` passed on read and edit and failed on creation.
+- A temporary copy of the permission tests detected six separate faults.
+  They skipped group completeness, accepted an extra repeated part,
+  dropped either side of the rights check, replaced openings with a
+  duplicate raised part or ignored the restore generation. The original
+  passed before and after the exercise.
+
+This compares group shape after classification. It does not validate
+wire input in Depot or prove that either client applied a real edit.
+Test record classification, nested values, conflicts and persistence
+against the released contract before product use.
+
 ### Snapshot note disclosure
 
 For SYNC-01, T08 and T09, run the field test with
