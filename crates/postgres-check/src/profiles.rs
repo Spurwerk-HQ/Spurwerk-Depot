@@ -15,7 +15,10 @@ const SENTINEL: &str = "SELECT marker FROM neighbour.sentinel;";
 const PROVIDED_LOT: &str = "\\set inventory 9\n\\set article 1";
 const RESERVE: &str = "UPDATE depot.lot SET reserved = reserved + 1, revision = revision + 1
     WHERE inventory = :inventory AND article = :article RETURNING owned, reserved, revision;";
-const BALANCE: &str = "SELECT owned, reserved, revision FROM depot.lot;";
+const BALANCE: &str = "SELECT owned, reserved, revision FROM depot.lot WHERE inventory = 9;";
+const HISTORY: &str = "SELECT m.generation, m.pairing, m.member, m.article, m.reserved_delta
+    FROM depot.movement m JOIN depot.event USING (inventory, generation, pairing, operation)
+    WHERE m.inventory = 8 AND m.operation = 1;";
 
 pub(super) fn run(cluster: &Cluster) -> Trial {
     cluster.expect("postgres", include_str!("../sql/peer-logins.sql"), "")?;
@@ -41,6 +44,17 @@ fn provision(cluster: &Cluster, database: &str) -> Trial {
 fn migrate(cluster: &Cluster, database: &str) -> Trial {
     let mut migration = cluster.login(database, Login::Migration)?;
     migration.write(include_str!("../sql/001-stock.sql"))?;
+    if database == PROVIDED {
+        migration.write(
+            "INSERT INTO depot.lot (inventory, article, owned, reserved, revision)
+                VALUES (8, 1, 1, 1, 1);
+             INSERT INTO depot.movement
+                (inventory, operation, member, article, revision, reserved_delta, installed_delta)
+                VALUES (8, 1, 1, 1, 0, 1, 0);
+             INSERT INTO depot.event (inventory, operation) VALUES (8, 1);",
+        )?;
+    }
+    migration.write(include_str!("../sql/002-pairing.sql"))?;
     verify_schema(cluster, database, migration)
 }
 
@@ -52,10 +66,16 @@ fn verify_schema(cluster: &Cluster, database: &str, mut owner: Session) -> Trial
          JOIN pg_namespace ON pg_namespace.oid = relnamespace
          WHERE pg_class.oid = 'depot.lot'::regclass;",
     )?;
-    if owner.finish()? != "depot_owner|depot_owner|peer:postgres|1|depot_owner|depot_owner" {
+    if owner.finish()? != "depot_owner|depot_owner|peer:postgres|2|depot_owner|depot_owner" {
         return Err("unexpected migration login, schema version or ownership".into());
     }
     require_denial(cluster, database, Login::Runtime, "SET ROLE depot_owner;")?;
+    require_denial(
+        cluster,
+        database,
+        Login::Runtime,
+        "UPDATE depot.pairing SET can_move = true;",
+    )?;
     require_denial(
         cluster,
         database,
@@ -107,6 +127,7 @@ fn existing_database(cluster: &Cluster) -> Trial {
     const SOURCE_MARKER: u32 = 17;
     let observer = observe_neighbour(cluster, PROVIDED, SOURCE_MARKER)?;
     migrate(cluster, PROVIDED)?;
+    cluster.expect(PROVIDED, HISTORY, "0|0|1|1|1")?;
     let mut migration = cluster.login(PROVIDED, Login::Migration)?;
     migration.write("INSERT INTO depot.lot (inventory, article, owned) VALUES (9, 1, 2);")?;
     migration.finish()?;
@@ -169,16 +190,28 @@ fn restore_provided(cluster: &Cluster) -> Trial {
     cluster.expect(RECOVERY, SENTINEL, &TARGET_MARKER.to_string())?;
     super::verified(cluster.restore(Profile::Provided, ARCHIVE)?)?;
     verify_recovery(cluster, Profile::Provided)?;
+    cluster.expect(RECOVERY, HISTORY, "0|0|1|1|1")?;
     cluster.expect(RECOVERY, BALANCE, "2|0|0")?;
     verify_neighbour(cluster, RECOVERY, observer, TARGET_MARKER)
 }
 
-/// Checks schema ownership and a reversible reservation through the restored role grants.
+/// Replaces restored grants and checks ownership and a reversible reservation.
 ///
 /// # Errors
-/// Returns an error if either login, its privileges or the recovered balance differs.
+/// Returns an error on unexpected pairings, login privileges or recovered stock.
 pub(super) fn verify_recovery(cluster: &Cluster, profile: Profile) -> Trial {
     let database = profile.recovery_target();
+    let mut migration = cluster.login(database, Login::Migration)?;
+    migration.write(
+        "BEGIN;
+         DELETE FROM depot.sync_state WHERE generation = 1 RETURNING generation;
+         INSERT INTO depot.sync_state (generation) VALUES (2);
+         SELECT count(*) FROM depot.pairing;
+         COMMIT;",
+    )?;
+    if migration.finish()? != "1\n0" {
+        return Err("recovery retained an old pairing or lacked the original generation".into());
+    }
     let (lot, expected) = match profile {
         Profile::Provided => (PROVIDED_LOT, "2|1|1\n2|0|0"),
         Profile::Bundled => ("\\set inventory 1\n\\set article 2", "12|1|1\n12|0|0"),

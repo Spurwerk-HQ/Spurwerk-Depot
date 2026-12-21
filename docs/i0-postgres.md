@@ -1,6 +1,6 @@
 # I0 PostgreSQL transaction and recovery checks
 
-> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-21.
 
 [Deployment decision](adr/0001-service-and-storage.md) · [Test tool register](i0.md#postgresql-test-tools) · [Transaction rules](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment)
 
@@ -187,7 +187,8 @@ to the migration login. Each [restricted session](../crates/postgres-check/src/s
 must report the requested login as both `session_user` and `current_user` after
 [RESET ROLE](https://www.postgresql.org/docs/19/sql-set-role.html), with
 [system_user](https://www.postgresql.org/docs/19/functions-info.html) equal to
-`peer:postgres` and superuser status off. Each migration must report version 1.
+`peer:postgres` and superuser status off. After both migrations the schema must report
+version 2. See [stock receipts per pairing](#stock-receipts-per-pairing).
 Both creating a table and assuming the migration role must fail with SQLSTATE
 42501 for the runtime login in each database.
 
@@ -255,7 +256,7 @@ and target share the two pre-existing roles and the private socket.
 2. Seed `provided_recovery` with its own `neighbour.sentinel` holding 29. Confirm
    there is no `depot` schema. Run the [failed and successful attempts](#restricted-restore)
    as the migration login. A duplicate `neighbour` schema would cause the restore to fail.
-3. Check version 1 and the migration role's ownership of the schema and lot table.
+3. Check version 2 and the migration role's ownership of the schema and lot table.
    The runtime can reserve one item and roll back. After rollback, the reserved
    quantity and revision must both be zero. The live source must still show one
    reservation and revision one.
@@ -295,6 +296,58 @@ Linux amd64 with Docker 29.10.2. The same run completed all 200 metadata
 lookups across the two populations. It did not recreate missing server roles
 or exercise an external operator's recovery procedure.
 
+## Stock receipts per pairing
+
+Corrected 2026-12-21. The first stock trial treated an operation number as unique
+across a whole inventory. With the same number on two grants the second valid
+movement returned `conflict`. The [second migration](../crates/postgres-check/sql/002-pairing.sql)
+scopes both the movement and its event to inventory, restore generation, pairing
+and operation. The database represents one Depot instance. Each synthetic
+pairing belongs to one member and represents one installation. It cannot
+authorise a different member. The original slot and lot revision constraints
+still apply across pairings.
+
+The [profile checks](../crates/postgres-check/src/profiles.rs) migrate from
+version 1 with empty tables in the bundled profile and a movement and event
+in inventory 8 in the provided profile. Both historical rows retain their link
+under generation and pairing zero. No grant can match those values. Check the
+same rows after recovery. Deny the runtime login permission to grant itself
+stock access. On each restore replace the generation and remove all restored
+pairings in one transaction before exercising runtime access.
+
+Run the [stock checks](../crates/postgres-check/src/claims.rs) over the
+private socket. The [statement](../crates/postgres-check/sql/move.sql) requires
+current membership and a matching grant with permission to move stock.
+
+1. Reserve four straights on pairing 1 with operation 4. Discard the result
+   in `psql` while checking process success. The harness sees no receipt.
+2. On pairing 3 use operation 4 to install three of the reserved pieces.
+   Check the returned revision and repeat. Restart the database.
+3. Retry both operations. The first must return revision 1 even though the
+   lot is at revision 2. The second must return revision 2. Withdraw only
+   pairing 3's stock permission. The second retry must now be denied without
+   a revision. The first must still return revision 1.
+4. Match all three movement and event keys including the turnout. A different
+   member cannot claim the turnout receipt. A different authorised pairing
+   presenting the same stale request must review the stock.
+5. On the restored snapshot try the turnout again before and after issuing
+   the same pairing number under generation 2. Both old requests must fail.
+   A request in the new generation sees stale stock and requires review.
+   Only the original turnout event remains.
+
+The second negative control failed on a missing receipt column. The completed
+trial passed locally with PostgreSQL 19.0 and Docker 29.10.2 on Linux amd64.
+This is application-level reply loss with synthetic revisions. No connection
+was interrupted. Check the [24-hour decision](i0-trust.md#lost-reply-trial)
+separately. The trial uses two fixed generations. Production recovery must
+choose a fresh generation even when restoring the same archive twice.
+
+PostgreSQL 19 references checked on 21 December 2026 include
+[table changes](https://www.postgresql.org/docs/19/sql-altertable.html),
+[composite keys](https://www.postgresql.org/docs/19/ddl-constraints.html),
+[returning rows from modifying statements](https://www.postgresql.org/docs/19/queries-with.html#QUERIES-WITH-MODIFYING)
+and [psql output control](https://www.postgresql.org/docs/19/app-psql.html).
+
 ## Evidence and limits
 
 On 17 December 2026 the Windows x86-64 harness used Rust 1.100.1, Docker Desktop 4.103.0,
@@ -305,19 +358,19 @@ The initial test rejected the missing schema. The following cases passed after m
 
 | Case | Expected and observed result |
 |---|---|
-| Migration | [Schema 1](../crates/postgres-check/sql/001-stock.sql) uses pre-provisioned owner and runtime roles. Runtime DDL is refused with SQLSTATE 42501. A second inventory keeps the same article number with unchanged quantity and revision. |
+| Migration | [Schema 1](../crates/postgres-check/sql/001-stock.sql) uses pre-provisioned owner and runtime roles. [Schema 2](#stock-receipts-per-pairing) separates the keys of different pairings. Runtime DDL is refused with SQLSTATE 42501. A second inventory keeps the same article number with unchanged quantity and revision. |
 | T02 last turnout | After both sessions start from the same state, one claim succeeds. The other sees [40001](https://www.postgresql.org/docs/19/mvcc-serialization-failure-handling.html), repeats the complete transaction and returns a stock or revision conflict. The history and event share one operation ID. |
 | T02 cancellation | A concurrent update after each snapshot forces two consecutive serialisation failures. The trial stops after two attempts. With a revoked grant on the second attempt it stops with access denied. An occupied slot gives a uniqueness conflict both on the first attempt and after a forced retry. No rejected claim changes the balance. |
 | T02 and T09 replay | The [claim](../crates/postgres-check/sql/move.sql) changes a lot, records history and emits an event in one transaction. An identical retry recognises the committed movement and writes nothing. A different payload under the same ID conflicts. |
 | T02 restart | Four of twelve straights are reserved, then three installed. After restart the live data has twelve owned, nine in storage, three installed, one reserved and eight free. There are exactly three movements and three events including the turnout. |
-| T11 snapshot | While an [exported snapshot](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION) remains open, another session changes stock and an attachment reference. [pg_dump](https://www.postgresql.org/docs/19/app-pgdump.html) imports that snapshot. A [single-transaction restore](https://www.postgresql.org/docs/19/app-pgrestore.html) to another database has version 1, all twelve straights free, one event and the original reference. The live database has the updated reference. |
+| T11 snapshot | While an [exported snapshot](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION) remains open, another session changes stock and an attachment reference. [pg_dump](https://www.postgresql.org/docs/19/app-pgdump.html) imports that snapshot. A [single-transaction restore](https://www.postgresql.org/docs/19/app-pgrestore.html) to another database has version 2, all twelve straights free, one event and the original reference. The live database has the updated reference. |
 
 The SQL is a disposable fixture. Stock claims and indexed lookups use the runtime login.
 The [isolated Rust client trial](i0-driver.md) checks two transactions and their
-failure outcomes on [both native Linux targets](i0-driver.md#native-linux-execution). Replaying a full saved response, acknowledgement loss,
-membership enforcement, independent client credentials, production driver selection,
-TLS, external PostgreSQL, realistic original sizes, encryption and clean-host recovery
-remain open. The retry ceiling of two is specific to these tests. No deployed schema
+failure outcomes on [both native Linux targets](i0-driver.md#native-linux-execution). The stock trial covers
+one revision per movement. Replaying a full protocol response, actual disconnection,
+independent client credentials, production driver selection, deployed TLS, external
+PostgreSQL, realistic original sizes, encryption and clean-host recovery remain open. The retry ceiling of two is specific to these tests. No deployed schema
 or compatibility promise is created here.
 
 ## Binary snapshot check

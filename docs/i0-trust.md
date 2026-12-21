@@ -146,7 +146,9 @@ from a trusted clock. No wall clock, token, storage or network is consulted.
   The boundary itself and a missing outcome both require reconciliation.
   Keep durable identity after expiry. Never substitute a new operation ID.
 
-This checks the decision after validation. The server still needs atomic
+This checks the decision after validation. The [PostgreSQL trial](i0-postgres.md#stock-receipts-per-pairing)
+checks the original revision after discarding the reply to a reservation and
+restarting the database. The server still needs atomic
 commit, concurrency, grant revalidation, bounded retries and durable recovery
 tests against the published contract. See the [joint acceptance cases](plan/02-spurwerk-interface.md#53-joint-acceptance-with-spurwerk).
 

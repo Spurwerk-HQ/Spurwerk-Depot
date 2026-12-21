@@ -21,6 +21,7 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
     backup(cluster)?;
     cluster.control(ServerAction::Restart)?;
     profiles::verify_recovery(cluster, Profile::Bundled)?;
+    claims::check_replays(cluster)?;
     cluster.expect(
         "inventory",
         "SELECT reserved,revision FROM depot.lot WHERE inventory=1 AND article=1;",
@@ -32,6 +33,13 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
         "0|0",
     )?;
     cluster.expect("inventory", BALANCE, "12|9|3|1|8|2")?;
+    cluster.expect(
+        "inventory",
+        "SELECT m.generation, m.pairing, m.operation, m.revision
+         FROM depot.movement m JOIN depot.event USING (inventory, generation, pairing, operation)
+         ORDER BY m.article, m.revision;",
+        "1|1|1|0\n1|1|4|0\n1|3|4|1",
+    )?;
     cluster.expect("inventory", "SELECT count(*) FROM depot.movement;", "3")?;
     cluster.expect("inventory", "SELECT count(*) FROM depot.event;", "3")?;
     cluster.expect(

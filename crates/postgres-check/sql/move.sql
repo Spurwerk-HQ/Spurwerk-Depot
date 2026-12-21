@@ -1,14 +1,19 @@
 WITH request AS (
-    SELECT :inventory AS inventory, :member AS member, :operation AS operation,
+    SELECT :inventory AS inventory, :member AS member, :generation AS generation,
+           :pairing AS pairing, :operation AS operation,
            :article AS article, :revision AS revision, :slot::integer AS slot,
            :reserved AS reserved_delta, :installed AS installed_delta
 ), authorised AS (
-    SELECT r.* FROM request r JOIN depot.permission USING (inventory, member)
+    SELECT r.* FROM request r
+    JOIN depot.permission USING (inventory, member)
+    JOIN depot.pairing USING (inventory, member, generation, pairing)
+    WHERE can_move
 ), previous AS (
-    SELECT m.*, (m.member, m.article, m.revision, m.slot, m.reserved_delta, m.installed_delta)
+    SELECT m.revision, (m.member, m.article, m.revision, m.slot, m.reserved_delta, m.installed_delta)
         IS NOT DISTINCT FROM
         (r.member, r.article, r.revision, r.slot, r.reserved_delta, r.installed_delta) AS identical
-    FROM authorised r JOIN depot.movement m USING (inventory, operation)
+    FROM authorised r JOIN depot.movement m
+        USING (inventory, generation, pairing, operation)
 ), changed AS (
     UPDATE depot.lot l
     SET reserved = l.reserved + r.reserved_delta,
@@ -23,11 +28,13 @@ WITH request AS (
     RETURNING r.*
 ), recorded AS (
     INSERT INTO depot.movement
-        (inventory, member, operation, article, revision, slot, reserved_delta, installed_delta)
+        (inventory, member, generation, pairing, operation, article, revision, slot,
+         reserved_delta, installed_delta)
     SELECT * FROM changed
-    RETURNING inventory, operation
+    RETURNING inventory, generation, pairing, operation, revision
 ), emitted AS (
-    INSERT INTO depot.event SELECT * FROM recorded
+    INSERT INTO depot.event (inventory, generation, pairing, operation)
+    SELECT inventory, generation, pairing, operation FROM recorded
     RETURNING 1
 )
 SELECT CASE
@@ -36,5 +43,8 @@ SELECT CASE
     WHEN EXISTS (SELECT FROM previous) THEN 'conflict'
     WHEN EXISTS (SELECT FROM emitted) THEN 'applied'
     ELSE 'review'
-END;
+END, COALESCE(
+    (SELECT revision + 1 FROM previous WHERE identical),
+    (SELECT revision + 1 FROM recorded)
+);
 COMMIT;
