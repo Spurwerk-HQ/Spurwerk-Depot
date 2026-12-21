@@ -37,6 +37,12 @@ pub struct SessionLimits {
 }
 
 impl SessionLimits {
+    /// Browser sign-in expires after one idle hour or twelve hours in total.
+    pub const BROWSER: Self = Self {
+        idle: Duration::from_mins(60),
+        absolute: Duration::from_hours(12),
+    };
+
     /// Returns no policy if either window is empty.
     #[must_use]
     pub const fn new(idle: Duration, absolute: Duration) -> Option<Self> {

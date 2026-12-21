@@ -662,7 +662,7 @@ need their own checks. No external provider, real address or credential is used.
 ### Browser session trial
 
 Run `cargo test --locked --offline -p spwk-depot-identity-policy --test sessions`
-for the [nine serial cases](../crates/identity-policy/tests/sessions.rs).
+for the [browser cases](../crates/identity-policy/tests/sessions.rs).
 They start with independently verified methods. The [in-memory book](../crates/identity-policy/src/session_book.rs)
 uses opaque ordinals within one fixture. They carry no inventory rights and
 must never be used as credentials. The caller supplies one monotonic clock,
@@ -691,7 +691,15 @@ The original passed again. Reviewed [OIDC Core 1.0 §5.7](https://openid.net/spe
 and [OWASP session expiry](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#session-expiration)
 on the same date.
 
-The durations exercise the model only. The Spurwerk grant has its own
+On 21 December 2026 the owner chose the [browser limits](plan/03-security-and-deployment.md#61-access-model)
+of 60 minutes idle and twelve hours overall. Two additional cases use
+`SessionLimits::BROWSER`. A background refresh one nanosecond before the
+idle deadline cannot keep a session alive. A fresh sign-in succeeds at
+that deadline. Confirmed actions every 30 minutes and immediately before
+the absolute deadline cannot extend it. Keep the short synthetic windows
+for the other boundary cases.
+
+The Spurwerk grant has its own
 [activity rules](#pairing-activity-trial). Before deployment test real
 authentication, server-side activity classification, protected cookies,
 atomic access checks during revocation, secure identifiers, durable
@@ -757,7 +765,7 @@ Keep private keys on the client and exclude proofs from logs and reports.
 | Spurwerk copies | Unlinking stops pending sends and keeps both records. On logout, disconnection or detected revocation stop affected exchange and clear credentials and preview caches. Only deliberate import and explicit save retain sensitive values in a Collection. Offer deletion on disconnect. Warn that offline copies and existing backups cannot be recalled. |
 | Backups and removal | Default to seven daily, four weekly and six monthly encrypted restore points with editable retention. Verify the archive before expiring older points. Test uninstall with retention separately from explicit purge. Check restored permissions against changes since the snapshot. |
 
-**Open policy details.** Record the approved session, grant and recovery time limits,
+**Open policy details.** Record remaining grant and recovery time limits,
 audit and diagnostic retention, account closure and history treatment, staging and file
 reclamation intervals, and the retry, cursor and reconciliation windows before relying on
 them. No default duration for these items is inferred from backup retention.

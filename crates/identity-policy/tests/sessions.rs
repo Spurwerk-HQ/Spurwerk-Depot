@@ -245,6 +245,57 @@ fn session_ages_remain_exact_near_the_clock_limit() {
 }
 
 #[test]
+fn an_hour_without_user_activity_requires_a_fresh_sign_in() {
+    let mut policy = accounts();
+    let start = |policy: &mut IdentityPolicy, now| {
+        policy
+            .start_session(LOCAL, None, now, SessionLimits::BROWSER)
+            .expect("verified sign-in")
+    };
+    let id = start(&mut policy, START);
+    let deadline = START + Duration::from_mins(60);
+    assert_eq!(
+        policy.session_account(id, just_before(deadline), Activity::Background),
+        Ok(HOME.id)
+    );
+    assert_eq!(
+        policy.session_account(id, deadline, Activity::Confirmed),
+        Err(Refused)
+    );
+    let fresh = start(&mut policy, deadline);
+    assert_ne!(fresh, id);
+    assert_eq!(
+        policy.session_account(fresh, deadline, Activity::Background),
+        Ok(HOME.id)
+    );
+}
+
+#[test]
+fn an_active_browser_requires_a_fresh_sign_in_at_twelve_hours() {
+    let mut policy = accounts();
+    let id = policy
+        .start_session(LOCAL, None, START, SessionLimits::BROWSER)
+        .expect("verified sign-in");
+    let deadline = START + Duration::from_hours(12);
+    let mut now = START + Duration::from_mins(30);
+    while now < deadline {
+        assert_eq!(
+            policy.session_account(id, now, Activity::Confirmed),
+            Ok(HOME.id)
+        );
+        now += Duration::from_mins(30);
+    }
+    assert_eq!(
+        policy.session_account(id, just_before(deadline), Activity::Confirmed),
+        Ok(HOME.id)
+    );
+    assert_eq!(
+        policy.session_account(id, deadline, Activity::Confirmed),
+        Err(Refused)
+    );
+}
+
+#[test]
 fn invalid_limits_or_regressing_time_cannot_grant_access() {
     assert!(SessionLimits::new(Duration::ZERO, TOTAL).is_none());
     assert!(SessionLimits::new(IDLE, Duration::ZERO).is_none());

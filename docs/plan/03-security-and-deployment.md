@@ -36,6 +36,14 @@ A delegate cannot pass them on. Field values retain their own restrictions.
 within one inventory. A stocktake assignment grants no general location
 or movement history access.
 
+**Browser session limits (SEC-04).** On 21 December 2026 the owner chose
+60 minutes of inactivity and twelve hours from authentication. At either
+deadline require a fresh sign-in. Count confirmed user actions on that
+session. Background refreshes and privilege changes cannot extend the
+deadlines. Apply the same limits after local or federated sign-in.
+The [Spurwerk grant](02-spurwerk-interface.md#review-of-the-device-profile)
+has separate lifetimes and activity rules.
+
 **Local authority and external sign-in.** OpenID Connect (OIDC) is optional. Configure each
 trusted issuer independently, including its client registration, permitted HTTPS endpoints
 and exact return address. Use the authorisation code flow with PKCE. Bind each sign-in to
