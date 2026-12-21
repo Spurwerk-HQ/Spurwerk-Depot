@@ -7,9 +7,11 @@ pub use crate::authority::{Authority, Binding, Generation, GrantId, Installation
 pub use crate::checkpoint::{
     Checkpoint, Cursor, Durability, FilterId, Page, Position, Progress, SnapshotId,
 };
+pub use crate::field_policy::{Disclosure, Field, FieldGrant, FieldPolicy, Intent};
 pub use crate::inventory::Inventory;
 pub use crate::replay::{
-    Committed, Mutation, OperationId, OperationKey, ReceiptId, RecordId, Replay, Revision, Write,
-    replay,
+    Committed, Mutation, OperationId, OperationKey, ReceiptId, Replay, Revision, Write, replay,
 };
-pub use crate::scope::{AccountId, Action, ArticleId, Decision, InventoryId, Member, Role, SlotId};
+pub use crate::scope::{
+    AccountId, Action, ArticleId, Decision, InventoryId, Member, RecordId, Role, SlotId,
+};

@@ -7,16 +7,13 @@ use core::fmt;
 use core::time::Duration;
 
 use crate::authority::{Authority, Binding, Generation};
+use crate::scope::RecordId;
 
 const REPLAY_WINDOW: Duration = Duration::from_hours(24);
 
 /// Identity of a saved operation in the synthetic trial.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct OperationId(pub u32);
-
-/// Target inventory record in the synthetic trial.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct RecordId(pub u32);
 
 /// Expected version of a record in the synthetic trial.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

@@ -10,6 +10,7 @@ pub mod api;
 
 mod authority;
 mod checkpoint;
+mod field_policy;
 mod inventory;
 mod replay;
 mod scope;

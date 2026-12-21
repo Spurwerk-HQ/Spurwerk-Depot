@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Shared synthetic installation and membership for T09.
+//! Shared synthetic installation and membership for T07–T09.
 
 use spwk_depot_inventory_policy::api::{
     AccountId, Authority, Binding, Decision, Generation, GrantId, InstallationId, InstanceId,

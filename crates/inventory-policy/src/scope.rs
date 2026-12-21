@@ -11,6 +11,10 @@ pub struct AccountId(pub u32);
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct InventoryId(pub u32);
 
+/// Target inventory record in the synthetic trial.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RecordId(pub u32);
+
 /// An article within the requested inventory.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ArticleId(pub u32);

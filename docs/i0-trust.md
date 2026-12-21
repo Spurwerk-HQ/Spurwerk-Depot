@@ -77,6 +77,34 @@ Even an owner cannot write financial, warranty or related evidence fields throug
 A maintenance edit cannot change a cost. Revoke one grant during a pending send and check
 that its reads, writes and subscription stop while the second user continues.
 
+## Field direction trial
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test fields`.
+On 21 December 2026 the [nine synthetic cases](../crates/inventory-policy/tests/fields.rs)
+checked a subset of [field directions](https://github.com/Spurwerk-HQ/Spurwerk/blob/82030b48be101fea298c76db79413b80076ff56b81c6b327fb97c23ddadefa55/docs/spec/depot/0.1.0-draft.2/fields.md)
+for one inventory object. The [policy](../crates/inventory-policy/src/field_policy.rs)
+uses a trusted snapshot of the pairing, generation, current member rights
+and installation rights. It receives field classifications from Depot.
+
+- Check each field before reading it. Withhold an inaccessible value without
+  consulting the lookup function. An authorised clear remains visible. Do not
+  include the value in diagnostic output. Revoking one installation leaves a
+  second authorised reader able to read the same object.
+- Check every affected field before accepting a change. Reading, creating and
+  editing require distinct grants. Reject the entire request if either side
+  lacks permission for a single field or the target differs.
+- Allow a permitted change to maintenance work. Refuse an accompanying cost
+  in either order. Purchase details, warranties and their supporting references
+  stay read-only. Location, history and balances cannot be assigned directly.
+  Keep operating addresses, decoder snapshots and layout openings private to
+  Spurwerk.
+
+The trial evaluates permissions only. It accepts no wire input and stores no
+values. The caller must supply all affected fields, including children cleared
+by replacement. Check actual classification, custom fields, omitted values,
+search results and changes against the published contract on both builds.
+Use the separate [file checks](#file-transfer-trial) for attachment bytes.
+
 ## Lost reply trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test replay` for

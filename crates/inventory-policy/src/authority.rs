@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Shared pairing and current permissions for synthetic T09 decisions.
+//! Shared pairing and current permissions for synthetic T07–T09 decisions.
 
 use crate::scope::{AccountId, Decision, InventoryId};
 
