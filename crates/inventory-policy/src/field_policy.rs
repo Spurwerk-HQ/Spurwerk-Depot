@@ -6,7 +6,7 @@
 use core::fmt::{self, Debug, Formatter};
 
 use crate::authority::{Authority, Binding, Generation};
-use crate::scope::{Decision, RecordId};
+use crate::scope::{Decision, RecordId, SlotId};
 
 /// Selected values classified by Depot before authorisation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -38,8 +38,10 @@ pub enum Field {
     Balance,
     /// Available quantity calculated by Depot.
     Availability,
-    /// Exact storage position.
+    /// Exact storage position of an individual object.
     Location,
+    /// Position and quantity of a lot at one authorised slot.
+    Placement(SlotId),
     /// History of committed movements.
     MovementHistory,
     /// Address in use on the railway.
@@ -77,6 +79,7 @@ impl Field {
             | Self::Balance
             | Self::Availability
             | Self::Location
+            | Self::Placement(_)
             | Self::MovementHistory => match intent {
                 Intent::Read(_) => true,
                 Intent::Edit(_) | Intent::Create => false,

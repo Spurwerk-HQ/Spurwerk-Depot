@@ -123,6 +123,31 @@ changes before replacing local work. This synthetic projection checks
 the grant boundary before serialisation. It cannot prove the behaviour
 of a JSON encoder, persistent Collection or deployed adapter.
 
+### Distributed lot visibility
+
+The [placement trial](../crates/inventory-policy/tests/placements.rs)
+uses the [distributed lot](https://github.com/Spurwerk-HQ/Spurwerk/blob/86dd767a4b45d2c304f52427409695eb4dda074ebf02a7c2d159f935990f4781/docs/spec/depot/0.1.0-draft.2/examples/placements.json)
+for SYNC-01, T07 and T08. Twelve track pieces occupy two storage positions.
+Four are in a box and eight on a shelf. Treat a lot position and its quantity
+as one read under the exact location right for that slot and record. The
+location of an individual object, movement history and availability confer
+no placement rights. Read the total separately. A placement grant never
+permits a direct assignment. Use stock operations for changes.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test placements`.
+The caller supplies current grants for the member and installation from the
+same trusted snapshot. Require both before looking up a quantity. Refuse a
+different lot, pairing or restore generation. Verify the trusted classification
+and derivation of these grants in the service before deployment.
+
+The isolated `distributed_lot` comparison enumerates all eight subsets of
+balance, box and shelf for each party. Vary the installation first. Each of
+the 64 cases after `lot-v1 ` reports three pairs of characters in that order.
+Use `12`, `04` and `08` for the authorised amounts and `--` for each omission.
+This fixed layout is test evidence only. A real projection must omit concealed
+positions entirely, including their identifiers and counts. A partial list
+cannot establish the balance or justify clearing a locally saved value.
+
 ## Device approval trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test attempt` for the
