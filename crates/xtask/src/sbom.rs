@@ -4,6 +4,7 @@
 //! Locked Cargo graph and shared `CycloneDX` output.
 
 mod lockfile;
+pub(super) mod probe;
 #[cfg(test)]
 mod tests;
 
@@ -61,15 +62,15 @@ struct Edge {
 pub(super) fn check_repeatability() -> CheckResult {
     let mut first = Vec::new();
     let mut second = Vec::new();
-    write(&mut first)?;
-    write(&mut second)?;
+    write(&mut first, None)?;
+    write(&mut second, None)?;
     if first.is_empty() || first != second {
         return Err("expected two identical, non-empty Cargo inventories".into());
     }
     Ok(())
 }
 
-pub(super) fn write(writer: &mut impl Write) -> CheckResult {
+pub(super) fn write(writer: &mut impl Write, probe: Option<probe::Probe>) -> CheckResult {
     let locked = fs::read_to_string("Cargo.lock")?;
     let output = super::cargo()
         .args(["metadata", "--locked", "--offline", "--format-version", "1"])
@@ -78,13 +79,19 @@ pub(super) fn write(writer: &mut impl Write) -> CheckResult {
     if !output.status.success() {
         return Err("Cargo failed to resolve the locked package graph".into());
     }
+    let build = probe.map(probe::Probe::build).transpose()?;
     if fs::read_to_string("Cargo.lock")? != locked {
         return Err("Cargo.lock changed while resolving the graph".into());
     }
-    generate(&output.stdout, &locked, writer)
+    generate(&output.stdout, &locked, build.as_ref(), writer)
 }
 
-fn generate(input: &[u8], locked: &str, writer: &mut impl Write) -> CheckResult {
+fn generate(
+    input: &[u8],
+    locked: &str,
+    build: Option<&probe::Build>,
+    writer: &mut impl Write,
+) -> CheckResult {
     let metadata: Metadata = serde_json::from_slice(input)?;
     if metadata.version != 1 || metadata.workspace_members.is_empty() {
         return Err("expected Cargo metadata format 1 with workspace members".into());
@@ -114,6 +121,9 @@ fn generate(input: &[u8], locked: &str, writer: &mut impl Write) -> CheckResult 
         return Err("unknown workspace member".into());
     }
     let graph = metadata.resolve.dependencies(&references)?;
+    if let Some(observed) = build {
+        return observed.write(writer, &components, &graph);
+    }
     let entries: Vec<_> = components
         .values()
         .map(|(_, component)| component)
@@ -146,16 +156,20 @@ pub(super) fn write_inventory(
         .iter()
         .map(|(from, targets)| json!({"ref": from, "dependsOn": targets}))
         .collect();
-    let bill = json!({
-        "bomFormat": "CycloneDX",
-        "specVersion": "1.7",
-        "version": 1,
-        "metadata": {"lifecycles": [stage]},
-        "components": components,
-        "dependencies": dependencies
-    });
+    let mut bill = document(json!({"lifecycles": [stage]}), components);
+    bill.insert("dependencies".into(), Value::Array(dependencies));
     serde_json::to_writer(writer, &bill)?;
     Ok(())
+}
+
+fn document(metadata: Value, components: &[&Value]) -> serde_json::Map<String, Value> {
+    serde_json::Map::from_iter([
+        ("bomFormat".into(), json!("CycloneDX")),
+        ("specVersion".into(), json!("1.7")),
+        ("version".into(), json!(1)),
+        ("metadata".into(), metadata),
+        ("components".into(), json!(components)),
+    ])
 }
 
 impl Resolution {

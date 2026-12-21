@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 Cargo software bill of materials
 
-> **Doc type:** Living reference — pre-build inventory verified. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — pre-build and probe inventories verified. Last reviewed: 2026-12-21.
 
 [I0 evidence](i0.md) · [BUILD-03](plan/03-security-and-deployment.md) · [T12](plan/04-roadmap.md)
 
@@ -150,6 +150,61 @@ if (-not (Test-Json -Json $bill -SchemaFile $schema)) { throw 'Invalid CycloneDX
 
 The [synthetic deployment inventory](i0-deployment-sbom.md) uses the same writer
 to exercise non-Cargo components and architecture-specific dependencies separately.
+
+## Build inventories for each application
+
+Use `cargo xtask probe-sbom <role> <architecture>` in a trusted checkout.
+Choose `gallery` or `preview-probe` and `amd64` or `arm64`. Each invocation
+builds one debug executable with the locked offline toolchain. The Linux
+musl standard library for that target and the local Cargo cache must already
+be available. Use a fresh target directory outside the checkout for a cold
+run. Set `CARGO_NET_OFFLINE=true`. On the Windows host, set
+`CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER` and
+`CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER` to `rust-lld`.
+Capture standard output separately and discard it on failure.
+
+The [probe](../crates/xtask/src/sbom/probe.rs) reads the child Cargo process
+directly. It requires successful exit and completion, one matching binary,
+and a corresponding package for every build script. Repeated and cached
+compiler artefacts count once per package. Join their opaque IDs to the
+locked workspace and reject an unknown package or a package unreachable
+from the chosen application through the observed set. No paths or raw
+compiler messages enter the inventory.
+
+The CycloneDX 1.7 document records the build phase, package and target.
+It includes host build tools and procedural macros. Cargo's artefact messages
+identify packages without reporting the active edges. Omit the dependency
+graph from this document. Keep the full resolution in the separate pre-build
+inventory. The package list alone cannot establish what the linker retained,
+which native files entered a container or what a release ships.
+
+### Four local builds on 21 December 2026
+
+On Windows x86-64, Rust and Cargo 1.100.1 produced these inventories twice.
+Every pair matched byte for byte. All eight files passed the
+[four-file schema check](#repeat-the-schema-check). For each role and target,
+compare the distinct package names and versions with a separate cold build
+and with `cargo tree --locked --offline --target <triple> -p <package> --edges normal,build`.
+The tree matched in all four cases. Treat this as a cross-check for the
+specific build. See [Cargo build messages](https://doc.rust-lang.org/cargo/reference/external-tools.html#json-messages),
+[Cargo tree limits](https://doc.rust-lang.org/cargo/commands/cargo-tree.html)
+and the [CycloneDX lifecycle](https://cyclonedx.org/docs/1.7/json/), checked
+on 21 December 2026.
+
+| Role | Linux musl target | Packages | Inventory SHA-256 |
+|---|---|---|---|
+| Gallery | `x86_64-unknown-linux-musl` | 26 | `8b5bd662be242e025435865974ac2eeb34b24617ac0e119e8c0abca5e7b9bde6` |
+| Gallery | `aarch64-unknown-linux-musl` | 26 | `0311d153aa76bec3ab34a6ccf2df6b26a7bb2415b90d3261e08b8375f318db7b` |
+| Preview probe | `x86_64-unknown-linux-musl` | 3 | `6765047495a887db572c9df168da5cd708336d20d7bcae80b9b0e4a39416e616` |
+| Preview probe | `aarch64-unknown-linux-musl` | 3 | `7fbe4798c71a9b8181fde4b7af6ab6e318783a994eb0a02de04d4571992add63` |
+
+The gallery built three workspace and 23 registry packages. Following the
+workspace resolution from the gallery also reached `serde`, `serde_core`,
+`serde_derive`, `zerovec` and `zerofrom`. None of those five occurred in
+the gallery builds. The preview probe used only three workspace packages.
+All 31 cached registry archives matched their pre-build SHA-256 digests in
+a separate check. Both the original workspace and synthetic deployment
+inventories retained their recorded digests.
 
 ## Remaining release evidence
 

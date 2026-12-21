@@ -32,9 +32,22 @@ fn main() -> CheckResult {
     if first.as_deref() == Some(OsStr::new("watch-preview")) {
         return offline::watch::run(args);
     }
+    if first.as_deref() == Some(OsStr::new("probe-sbom")) {
+        let role = args.next();
+        let arch = args.next();
+        if let (Some(role), Some(arch), None) = (
+            role.as_deref().and_then(OsStr::to_str),
+            arch.as_deref().and_then(OsStr::to_str),
+            args.next(),
+        ) {
+            let probe = sbom::probe::Probe::select(role, arch)?;
+            return sbom::write(&mut std::io::stdout().lock(), Some(probe));
+        }
+        return Err("usage: cargo xtask probe-sbom <gallery|preview-probe> <amd64|arm64>".into());
+    }
     match (first.as_deref(), args.next()) {
         (Some(command), None) if command == OsStr::new("sbom") => {
-            sbom::write(&mut std::io::stdout().lock())
+            sbom::write(&mut std::io::stdout().lock(), None)
         }
         (Some(command), None) if command == OsStr::new("deployment-sbom") => {
             deployment::write(&mut std::io::stdout().lock())
@@ -44,7 +57,11 @@ fn main() -> CheckResult {
             verify_applications(&metadata()?)
         }
         (Some(command), None) if command == OsStr::new("offline-images") => offline::run(),
-        _ => Err("usage: cargo xtask check | check-apps | sbom | deployment-sbom | offline-images | watch-preview <docker|podman> <image> <program> [case]".into()),
+        _ => Err(concat!(
+            "usage: cargo xtask check | check-apps | sbom | probe-sbom | deployment-sbom | ",
+            "offline-images | watch-preview <docker|podman> <image> <program> [case]"
+        )
+        .into()),
     }
 }
 
