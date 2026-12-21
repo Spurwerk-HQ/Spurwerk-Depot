@@ -5,6 +5,8 @@
 
 #![cfg(test)]
 
+#[path = "sender/binding.rs"]
+mod binding;
 mod common;
 
 use core::time::Duration;

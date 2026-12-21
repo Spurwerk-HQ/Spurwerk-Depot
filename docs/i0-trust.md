@@ -345,6 +345,38 @@ keys or network. They leave proof verification, clock and nonce policy,
 protected storage, recovery across clock changes and D7 approval open under
 [O-94](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/open-points.md).
 
+### Grant decisions across two pairings
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test sender -- binding::grant_decisions --exact --quiet`.
+The [isolated comparison](../crates/inventory-policy/tests/sender/binding.rs)
+emits one `binding-v1` line. Only fixture decisions leave the test. The
+history, keys and issue numbers are synthetic. Each sequence starts with
+two distinct grants. The first rotates once using proof 1.
+
+Test desktop then headless, five slots then four, spent then current issue
+and read, renew then revoke. For each action try absent evidence, proof 2
+from the other signer, duplicate proof 1 and fresh proof 2. Each of the 96
+sequences records that decision followed by four read decisions.
+
+1. Read the latest issue with proof 2 from the first signer. Even a denied
+   operation consumes its matched proof. Missing or foreign evidence cannot
+   reserve it.
+2. Read the second grant with proof 2 from its own signer. This must succeed
+   independently of the first grant and any attempted signer substitution.
+3. Read the first replacement with proof 3. Rotation or retirement must
+   prevent access through the superseded issue.
+4. Read the latest issue with proof 4. With five slots this distinguishes
+   rotation from retirement. With four slots the full history must refuse
+   the proof before checking the issue.
+
+The 480 positions use **U** for unbound, **D** for duplicate, **F** for
+full, **N** for denied read, **V** for visible, **T** for rotated and **X**
+for retirement or a matched revocation request. Check the subsequent
+reads to establish the effect of revocation. These symbols describe
+internal decisions only. Revocation discloses no grant state to a caller.
+Compare with the independent Spurwerk reference under SYNC-01.
+Keep concurrency, real proof verification and D7 approval separate.
+
 ### Proof challenge limits
 
 On 21 December 2026 the owner limited the isolated client trial to two
