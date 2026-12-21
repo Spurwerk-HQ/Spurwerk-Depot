@@ -1,9 +1,9 @@
 # I0 HEIC and AVIF preview trial
 
-> **Doc type:** Living reference — isolated synthetic evidence. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — isolated synthetic evidence. Last reviewed: 2026-12-21.
 
 [MED-02 and MED-03](plan/01-product-and-inventory.md#34-media-documents-and-extensibility)
-require previews and bounded decoding. In this part of [T06](plan/04-roadmap.md), an
+require bounded processing and previews subject to [ADR-0005](adr/0005-heic-without-a-decoder.md). In this part of [T06](plan/04-roadmap.md), an
 isolated Rust decoder produced RGBA8 previews of two small still images and two large
 HEVC grids. It refused a grid one row above the configured 250 megapixel ceiling.
 This experiment adds no product dependency. It covers the HEVC subset of HEIF and

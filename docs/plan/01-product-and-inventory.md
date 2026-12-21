@@ -138,7 +138,7 @@ format decision.
 | ID | Priority · milestone | Requirement and acceptance example |
 |---|---|---|
 | MED-01 | M · I3 | Attach photographs, scans, manuals, receipts, warranty documents, spare parts lists and exploded drawings to the relevant article, object, component, purchase or service entry. Keep original bytes, verified type, hash, size, version, order, cover image, caption, alternative text, source, rights and visibility. Restrict invoices separately. |
-| MED-02 | M · I3 | Accept JPEG, PNG, GIF, BMP, TIFF, WebP, JPEG XL, AVIF and HEIF/HEIC photographs. Provide an in-app preview even if a browser lacks the original decoder. Handle orientation, transparency, colour profiles and HDR-to-SDR previews. State the tested codec profiles and limitations. Preserve sequences and multi-page originals and identify first-frame previews. Support PDF documents as private downloads with page references. |
+| MED-02 | M · I3 | Accept JPEG, PNG, GIF, BMP, TIFF, WebP, JPEG XL, AVIF and HEIF/HEIC photographs. Provide an in-app preview even if a browser lacks the original decoder. Only a build without HEVC decoding may show an [accessible HEIC placeholder](../adr/0005-heic-without-a-decoder.md) and retain the original without a preview. Handle orientation, transparency, colour profiles and HDR-to-SDR previews. State the tested codec profiles and limitations. Preserve sequences and multi-page originals and identify first-frame previews. Support PDF documents as private downloads with page references. |
 | MED-03 | M · I3 | Validate the actual format, pixel count, dimensions, frames, total decoded bytes, memory, processing time and concurrent jobs. Decode in an isolated worker container with no network, account or database access. Start with one job at a time per worker container. Reject invalid files with an actionable reason. No inline active documents or untrusted SVG. Check rights on every thumbnail and original. |
 | MED-04 | M · I3 | Make quotas configurable per inventory and optionally per object. Show space in use, projected import cost and remaining capacity. Deduplicate identical bytes only within one inventory. Generate metadata-free derivatives. Restrict originals containing location data, remove hidden metadata from shared exports and delete bytes only when all authorised references and retention periods permit it. |
 | MED-05 | M · I3 | From an open article on a phone, [take a photo](../i0-web-design.md#article-photos-on-a-phone), review it, retake or cancel, then explicitly attach it to that article. Show the inventory and article and confirm each photo separately before upload. Allow another shot without reopening the article. Keep a separate option to select an existing image. Apply MED-01–04 to both routes. |
@@ -194,8 +194,9 @@ comparison](../i0-jxl-alternatives.md#decision-boundary). Select a production
 decoder only after completing the I3 coverage, resource and rights checks. Check HEIF containers and HEVC decoding separately. [libheif](https://github.com/strukturag/libheif)
 is a native candidate requiring codec, licence and maintenance review and prior approval.
 Test decoding and preview generation before choosing the worker image. A successful upload
-alone cannot satisfy MED-02. Missing preview support for any listed photo format blocks
-the first stable release.
+alone cannot satisfy MED-02. On 21 December 2026 @greluc approved an HEIC
+placeholder when the build omits HEVC decoding. Missing any other required
+preview or the HEIC fallback in such a build blocks the first stable release.
 
 ## 4. Web application
 

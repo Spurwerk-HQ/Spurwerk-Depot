@@ -8,6 +8,7 @@ pub mod api;
 mod decoding;
 mod isolation;
 mod limit;
+mod photo_format;
 mod preview_refusal;
 mod units;
 mod upload_limits;

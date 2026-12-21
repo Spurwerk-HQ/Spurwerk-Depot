@@ -251,6 +251,12 @@ Confirm each photo separately before transmission. The I0 trials have no camera 
    cancellation or a missing camera, keep file selection and keyboard access.
    Show upload failures and let the user retry without attaching the photo twice.
 
+On 21 December 2026 @greluc approved the [HEIC placeholder](adr/0005-heic-without-a-decoder.md).
+After attachment in a build without HEVC decoding, show the format, the
+absence of a preview and the retained original in text. Keep the caption
+and authorisation checks. Never fetch the original to render the placeholder.
+Review on the phone before confirmation remains a separate step.
+
 Start with a native HTML file control using `accept="image/*"` and
 `capture="environment"` to prefer the rear camera. Leave capture off the separate
 file picker. The [W3C HTML Media Capture recommendation](https://www.w3.org/TR/2018/REC-html-media-capture-20180201/)

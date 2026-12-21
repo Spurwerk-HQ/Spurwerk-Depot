@@ -198,9 +198,13 @@ Apply the following to the joint checks.
   intact. Check a locally accepted JPEG XL and a 21 MiB JPEG. Neither qualifies
   for exchange. Keep originals unchanged when Spurwerk strips metadata in its own
   copy. Treat an uninspectable office document as unsupported for exchange.
-  ADR-0041 prioritises a pure Rust HEIC decoder proven with current phone photos
-  before M6. The synthetic Depot grids cannot prove that coverage. Native fallback
-  needs separate review. Neither product inherits the other's decoder approval.
+  Corrected 2026-12-21. [Spurwerk ADR-0051](https://github.com/Spurwerk-HQ/Spurwerk/blob/5e4045c7111c81db66d409c263955a3baf93cc1ca3c69dda595b947f2a029287/docs/adr/0051-heic-photos-kept-without-a-decoder-in-releases.md)
+  supersedes the HEIC decoder requirement of ADR-0041. All builds accept HEIC.
+  Test a transfer at 20 MiB and a refusal one byte above it in each direction.
+  A release of Spurwerk shows a placeholder. Before M6 verify that removing
+  metadata preserves valid HEIF and the coded image without decoding it.
+  [Depot ADR-0005](../adr/0005-heic-without-a-decoder.md) permits a placeholder
+  when Depot lacks HEVC decoding. Neither product inherits the other's decoder approval.
 - **Evidence (SYNC-01).** [Spurwerk #178](https://github.com/Spurwerk-HQ/Spurwerk/pull/178)
   checks the OpenAPI description. [Spurwerk #193](https://github.com/Spurwerk-HQ/Spurwerk/pull/193)
   merged the [record checks](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/record-checks.md),
@@ -246,14 +250,14 @@ check. Keep mismatched names and expired certificates as separate negative cases
 ### Review of the device profile
 
 On 21 December 2026 [Spurwerk #206](https://github.com/Spurwerk-HQ/Spurwerk/pull/206)
-proposed a [device profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/e84c8b7a19a9eda6b4e95b10404adc28e7c0fd74a492e3abbdccc87a0319a725/docs/spec/depot/0.1.0-draft.2/authorisation.md)
+proposed a [device profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/5870c4ec823e87934b34c9cfc4e6b9ff521f4843d92df0e7b9cbe677dde33e82/docs/spec/depot/0.1.0-draft.2/authorisation.md)
 for both builds. The owner selected one public client name per build and fixed
 paths on the confirmed Depot origin. No per-installation registration or shared
 password is required. The name gives no rights. Depot must associate approval
 with the actual user, pairing and inventory. Only the displayed user code belongs
 on the verification page. The client keeps the polling code private.
 
-- **T07.** Compare both clients with the [offline cases](https://github.com/Spurwerk-HQ/Spurwerk/blob/e84c8b7a19a9eda6b4e95b10404adc28e7c0fd74a492e3abbdccc87a0319a725/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md).
+- **T07.** Compare both clients with the [offline cases](https://github.com/Spurwerk-HQ/Spurwerk/blob/5870c4ec823e87934b34c9cfc4e6b9ff521f4843d92df0e7b9cbe677dde33e82/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md).
   The 26 form cases, both polling traces and both grant traces passed locally
   with PowerShell 7.7.1. Seven modified descriptions failed, including an
   inventory route with no installation security. Test actual duplicate fields,
@@ -271,8 +275,8 @@ on the verification page. The client keeps the polling code private.
   Failed requests, polling for approval and token renewal alone do not count.
   At the deadline the client must pair again. Activity cannot undo revocation
   or extend the lifetime of an access token.
-- **Before implementation.** Review [O-93](https://github.com/Spurwerk-HQ/Spurwerk/blob/e84c8b7a19a9eda6b4e95b10404adc28e7c0fd74a492e3abbdccc87a0319a725/docs/open-points.md)
-  and the separate [DPoP proposal](https://github.com/Spurwerk-HQ/Spurwerk/blob/e84c8b7a19a9eda6b4e95b10404adc28e7c0fd74a492e3abbdccc87a0319a725/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).
+- **Before implementation.** Review [O-94](https://github.com/Spurwerk-HQ/Spurwerk/blob/5870c4ec823e87934b34c9cfc4e6b9ff521f4843d92df0e7b9cbe677dde33e82/docs/open-points.md)
+  and the separate [DPoP proposal](https://github.com/Spurwerk-HQ/Spurwerk/blob/5870c4ec823e87934b34c9cfc4e6b9ff521f4843d92df0e7b9cbe677dde33e82/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).
   The proposal includes additional device and revocation proofs. Neither project
   may treat them as authorised D7 data. Retain the current approved scope until
   both data-flow registers and the versioned profile have been reviewed.

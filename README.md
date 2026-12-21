@@ -27,7 +27,7 @@ own verified tools and isolation settings.
 |---|---|
 | Concurrent stock claims, recovery and transport | [Private socket checks](docs/i0-postgres.md) and [PostgreSQL TLS on container loopback](docs/i0-postgres-tls.md) |
 | Preview isolation | [CPU and memory trials in disposable containers](docs/i0-containers.md#worker-limit-experiment) |
-| Photo previews | [Nine formats, synthetic inputs and limits](docs/i0.md#preview-admission) |
+| Photo previews | [Nine formats, synthetic inputs and limits](docs/i0.md#preview-admission) and the [HEIC placeholder policy](docs/adr/0005-heic-without-a-decoder.md) |
 | JPEG XL reconstruction | [Synthetic image pilot](docs/i0-jxl.md#reproducing-the-pilot) |
 | QR and Code 128 | [Print the same synthetic box identifier on A4, 60 mm or 62 mm roll stock](docs/i0-labels.md) |
 | TLS 1.3 | [Loopback negotiation and trust rotation](docs/i0-tls.md) |

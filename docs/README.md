@@ -41,7 +41,7 @@ lists technical work and approvals that remain before deployment.
 | [JPEG XL alternatives](i0-jxl-alternatives.md) | Compare nine RGB outputs with OxideAV and review jxl-oxide dependencies | MED-02–04, T06 |
 | [JPEG preview memory](i0-raster-memory.md) | Full 12 MP JPEG, checked PNG pixels and refusal before a 200 MP allocation | MED-02–04, T06 |
 | [Six raster formats](i0-raster.md) | PNG previews, orientation, transparency, first frame and metadata removal | MED-02–04, T06 |
-| [HEIC and AVIF previews](i0-heif.md) | Still images, alpha, tiled decoding, resource measurements and pixel ceiling | MED-02–03, T06 |
+| [HEIC and AVIF previews](i0-heif.md) | Still images, alpha, tiled decoding, resource measurements, pixel ceiling and [HEIC fallback](adr/0005-heic-without-a-decoder.md) | MED-02–03, T06 |
 | [Independent JPEG decoder](i0-independent-jxl.md) | Separate trial lock, source and licence checks, cross-decoder recovery | MED-01–04, T06, T11 |
 | [Standalone JPEG recovery](i0-jxl-restore.md) | Isolated decoder, backup integrity and damage controls | MED-01–04, T06, T11 |
 | [Reversible JPEG pilot](i0-jxl.md) | Native tool provenance, isolation, byte reconstruction and measured costs | MED-01–04, T06, T11 |
