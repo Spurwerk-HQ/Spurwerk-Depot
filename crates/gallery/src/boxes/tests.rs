@@ -8,10 +8,43 @@ use super::{Language, read_entry, render};
 const KEYBOARD: &str = "04270361589204617385";
 
 #[test]
+fn keyboard_pages_need_only_local_html_and_css() {
+    for language in Language::ALL {
+        let mode = super::Mode::Static(super::Sheets::Keyboard);
+        for entry in [None, Some(KEYBOARD)] {
+            let page = super::lookup(language, entry, mode).unwrap();
+            assert!(page.contains(&format!(r#"pattern="H0-017|{KEYBOARD}""#)));
+            assert!(page.contains("default-src 'none'"));
+            assert!(page.contains("form-action 'self'"));
+            assert!(page.contains(&format!(
+                r#"action="{}-review.html#result""#,
+                language.tag()
+            )));
+            for absent in [
+                "<script",
+                "scan-panel",
+                "viewfinder",
+                "worker-src",
+                "connect-src",
+                "wasm-unsafe-eval",
+                r#"name="box""#,
+            ] {
+                assert!(!page.contains(absent), "{absent}");
+            }
+            assert_eq!(page.contains(r#"id="result""#), entry.is_some());
+            if entry.is_some() {
+                assert!(page.contains(r#"<span class="number">H0-017</span>"#));
+            }
+        }
+    }
+}
+
+#[test]
 fn the_phone_form_keeps_the_camera_optional_and_manual_entries_local() {
     for language in Language::ALL {
-        let page = super::phone(language, None).unwrap();
-        assert!(page.contains(r#"pattern="H0-017|04270361589204617385""#));
+        let mode = super::Mode::Static(super::Sheets::Phone);
+        let page = super::lookup(language, None, mode).unwrap();
+        assert!(page.contains(&format!(r#"pattern="H0-017|{KEYBOARD}""#)));
         assert!(page.contains(r#"id="viewfinder""#));
         assert!(page.contains(r#"type="module" src="scan.js""#));
         assert!(page.contains("form-action 'self'"));
@@ -20,7 +53,7 @@ fn the_phone_form_keeps_the_camera_optional_and_manual_entries_local() {
         assert!(page.contains(r#"id="scan-panel" hidden"#));
         assert!(!page.contains(r#"name="box""#));
         assert!(!page.contains("https:"));
-        let confirmed = super::phone(language, Some("H0-017")).unwrap();
+        let confirmed = super::lookup(language, Some("H0-017"), mode).unwrap();
         assert!(confirmed.contains(r#"<span class="number">H0-017</span>"#));
         assert!(!confirmed.contains("<script"));
         assert!(!confirmed.contains("wasm-unsafe-eval"));

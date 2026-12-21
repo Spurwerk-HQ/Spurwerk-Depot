@@ -25,17 +25,23 @@ pub(super) fn read_entry(input: impl Read) -> GalleryResult<String> {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {
     Server,
+    Static(Sheets),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Sheets {
+    Keyboard,
     Phone,
 }
 
-pub(super) fn export_phone(directory: &Path) -> GalleryResult<()> {
+pub(super) fn export(directory: &Path, sheets: Sheets) -> GalleryResult<()> {
     std::fs::create_dir(directory)?;
     for language in Language::ALL {
         let tag = language.tag();
         for (page, entry) in [("box", None), ("review", Some(api::NUMBER))] {
             std::fs::write(
                 directory.join(format!("{tag}-{page}.html")),
-                phone(language, entry)?,
+                lookup(language, entry, Mode::Static(sheets))?,
             )?;
         }
     }
@@ -45,10 +51,6 @@ pub(super) fn export_phone(directory: &Path) -> GalleryResult<()> {
 
 pub(super) fn render(language: Language, entry: Option<&str>) -> GalleryResult<String> {
     lookup(language, entry, Mode::Server)
-}
-
-fn phone(language: Language, entry: Option<&str>) -> GalleryResult<String> {
-    lookup(language, entry, Mode::Phone)
 }
 
 const REVIEW_POLICY: &str = r#"
@@ -165,17 +167,17 @@ fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<
     let text = |id| catalogue.text(id);
     let (head, method, target, input, intro) = match mode {
         Mode::Server => ("", "post", "box", Input::Post, Message::BOX_INTRO),
-        Mode::Phone => (
-            if entry.is_some() {
-                REVIEW_POLICY
-            } else {
-                PHONE_POLICY
-            },
-            "get",
-            "review",
-            Input::Trial,
-            Message::PHONE_INTRO,
-        ),
+        Mode::Static(sheets) => {
+            let policy = match (sheets, entry) {
+                (Sheets::Phone, None) => PHONE_POLICY,
+                (Sheets::Phone, Some(_)) | (Sheets::Keyboard, _) => REVIEW_POLICY,
+            };
+            let intro = match sheets {
+                Sheets::Phone => Message::PHONE_INTRO,
+                Sheets::Keyboard => Message::BOX_INTRO,
+            };
+            (policy, "get", "review", Input::Trial, intro)
+        }
     };
     let mut page = banner::with_head(
         language,
@@ -227,15 +229,24 @@ fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<
     } else if matches!(entry, Entry::Invalid(_)) {
         banner::error(&mut page, &catalogue, Message::BOX_ERROR)?;
     }
-    if matches!(entry, Entry::Empty) {
-        scan_controls(&mut page, &catalogue, mode)?;
-    } else if mode == Mode::Phone {
-        write!(
-            page,
-            r#"<a href="{}-box.html">{}</a>"#,
-            language.tag(),
-            text(Message::SCAN_START)?
-        )?;
+    match (mode, entry) {
+        (Mode::Server | Mode::Static(Sheets::Phone), Entry::Empty) => {
+            scan_controls(&mut page, &catalogue, mode)?;
+        }
+        (Mode::Static(sheets), Entry::Review(_) | Entry::Invalid(_)) => {
+            let link = match sheets {
+                Sheets::Keyboard => Message::BOX_TITLE,
+                Sheets::Phone => Message::SCAN_START,
+            };
+            write!(
+                page,
+                r#"<a href="{}-box.html">{}</a>"#,
+                language.tag(),
+                text(link)?
+            )?;
+        }
+        (Mode::Static(Sheets::Keyboard), Entry::Empty)
+        | (Mode::Server, Entry::Review(_) | Entry::Invalid(_)) => {}
     }
     page.push_str("</section>\n</main>\n</body>\n</html>\n");
     Ok(page)
@@ -262,7 +273,7 @@ fn scan_controls(page: &mut String, catalogue: &Catalogue, mode: Mode) -> Galler
         text(Message::SCAN_CANCELLED)?,
         text(Message::BOX_FOUND)?,
     )?;
-    if mode == Mode::Phone {
+    if mode == Mode::Static(Sheets::Phone) {
         write!(
             page,
             r#"<p class="hint">{}</p>

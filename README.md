@@ -95,6 +95,12 @@ Open `out/en-GB-move.html` or `out/de-DE-move.html` to [review a conflicting
 wagon move](docs/i0-conflict.md). Compare the box, layout and workshop, then cancel
 or confirm the proposed outcome. The simulation changes no stock.
 
+To try a keyboard scanner without a server or camera, run
+`cargo run --locked -p spwk-depot-gallery -- --keyboard-pages reader`.
+Open `reader/en-GB-box.html` or `reader/de-DE-box.html`. Focus the number field
+and [scan each printed symbol separately](docs/i0-labels.md#offline-keyboard-reader).
+The result shows H0-017 without changing stock.
+
 Render the [camera-free box form](docs/i0-labels.md#camera-free-box-lookup) with
 `cargo run --locked -p spwk-depot-gallery -- --box-form en-GB`. This writes HTML
 to standard output. The browser trial uses an offline test adapter for submissions.

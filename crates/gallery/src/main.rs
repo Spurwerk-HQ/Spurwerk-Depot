@@ -42,7 +42,10 @@ fn main() -> GalleryResult<()> {
     let mut args = env::args_os().skip(1);
     let destination = match (args.next(), args.next(), args.next()) {
         (Some(mode), Some(path), None) if mode == "--phone-pages" => {
-            return boxes::export_phone(std::path::Path::new(&path));
+            return boxes::export(std::path::Path::new(&path), boxes::Sheets::Phone);
+        }
+        (Some(mode), Some(path), None) if mode == "--keyboard-pages" => {
+            return boxes::export(std::path::Path::new(&path), boxes::Sheets::Keyboard);
         }
         (Some(mode), Some(name), None) if mode == "--render" => {
             let page = name
@@ -84,6 +87,7 @@ fn main() -> GalleryResult<()> {
             return Err(concat!(
                 "usage: spwk-depot-gallery <new directory> | --render <page> | ",
                 "--box-form <language> | --check-box <language> | --phone-pages <new directory> | ",
+                "--keyboard-pages <new directory> | ",
                 "--length-{form,check,less,more,down,up} <language> | --wagon-trial <language>"
             )
             .into());

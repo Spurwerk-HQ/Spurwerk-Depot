@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 label trial
 
-> **Doc type:** Living reference — synthetic print and scan trial. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — synthetic print and scan trial. Last reviewed: 2026-12-21.
 
 [Web design mapping](i0-web-design.md#print-and-patterns-requiring-agreement) ·
 [Storage and labels](plan/01-product-and-inventory.md#33-storage-and-labels) ·
@@ -158,6 +158,36 @@ interruption still need evidence. The [phone trial](i0-phone.md) approved on 20 
 is limited to the owner's H0-017 test. Keep automated tests synthetic. The [synthetic frame target](i0-label-input.md) checks both printed symbols.
 Before physical use, bound resource use, fuzz the input path and complete independent
 review under the [development rules](development.md).
+
+### Offline keyboard reader
+
+Generate the two pages per language and their stylesheet in a new directory.
+
+```text
+cargo run --locked --offline -p spwk-depot-gallery -- --keyboard-pages reader
+```
+
+Open `reader/en-GB-box.html` or `reader/de-DE-box.html` as a local file.
+The [static form](../crates/gallery/src/boxes.rs) accepts only the trial number
+or its complete digit sequence. The field has no submission name. The browser
+validates it before navigating locally to a fixed review. There is no script,
+camera, scanner API, server, authentication or stock operation.
+
+1. Use a scanner already configured to type into a text field. Focus the empty
+   box number field. Use the existing A4 print and cover the other symbol.
+2. Scan QR. If the reader sends Enter, expect the review immediately.
+   Otherwise check all 20 digits, including the leading zero, and press Enter
+   or use the submit button. Expect H0-017 and unchanged stock.
+3. Follow the link back to the empty form, focus the field and repeat for
+   Code 128. Report the browser, result per symbol and whether Enter was
+   automatic. Repeat separately on roll stock when available.
+
+On 21 December 2026 the Inateck [Pro 8 specifications](https://www.inateckoffice.com/pages/pro-8-description)
+listed both symbols. That confirms supported formats only. Chrome 159.0.8154.59
+and Edge 159.0.4402.72 on Windows x86-64 each rejected a synthetic entry
+missing its leading zero and accepted both Enter and button submission
+without placing the scanned digits in the URL. The physical reader and
+paper results are separate evidence.
 
 ### Camera-free box lookup
 
