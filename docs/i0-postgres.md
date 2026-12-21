@@ -349,6 +349,44 @@ PostgreSQL 19 references checked on 21 December 2026 include
 [returning rows from modifying statements](https://www.postgresql.org/docs/19/queries-with.html#QUERIES-WITH-MODIFYING)
 and [psql output control](https://www.postgresql.org/docs/19/app-psql.html).
 
+## Concurrent proof reservations
+
+For T07 and O-94, reproduce one [sender binding case](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/spec/depot/0.1.0-draft.2/authorisation-checks.md#sender-binding-decision-cases)
+with two actual PostgreSQL sessions. Use the normal socket command above.
+The [test](../crates/postgres-check/src/proofs.rs) runs after the stock snapshot
+in each disposable database. It creates a separate [four-slot table](../crates/postgres-check/sql/proof-window.sql)
+under the migration login for one simulated acceptance window. No proof data
+enters the backup, product schema or TLS exercises.
+
+The runtime login may select and insert only. Two workers request different
+free slots for the same pair of synthetic signer and proof numbers. Require the
+second database process to wait for the first, as observed with
+[pg_blocking_pids](https://www.postgresql.org/docs/19/functions-info.html)
+within five seconds. A sequential run cannot pass. Treat the first insertion
+as provisional until the transaction commits.
+
+- Commit the first insertion. The [competing statement](../crates/postgres-check/sql/reserve-proof.sql)
+  must return zero under [ON CONFLICT DO NOTHING](https://www.postgresql.org/docs/19/sql-insert.html).
+- Use the same proof number with a second signer. Roll back the first insertion.
+  The waiting statement must insert once.
+- Restart PostgreSQL with the same temporary storage. Reject both repeats while
+  two slots remain free. Accept a fresh number for each signer. Refuse a fifth
+  reservation and verify the exact four surviving pairs.
+
+Only a committed insertion could permit a later operation. A slot collision
+can also return zero, so this result must never by itself revoke a grant.
+No live entry can be evicted to make room. Four slots are a fixture limit.
+The trial covers a normal database restart and a single window. It does not
+exercise crash recovery, verification, key storage, windows across clock
+changes or production throughput. Test those separately before adoption.
+
+On 21 December 2026 both profiles passed on local Docker 29.10.2 with
+the pinned PostgreSQL 19.0 image. In a separate copy a primary key that
+also included the slot allowed the two workers to bypass contention.
+The test failed at the lock observation as expected. Require the explicit
+`Proof contention and restart passed on both profiles.` result on each
+native host and engine.
+
 ## Evidence and limits
 
 On 17 December 2026 the Windows x86-64 harness used Rust 1.100.1, Docker Desktop 4.103.0,

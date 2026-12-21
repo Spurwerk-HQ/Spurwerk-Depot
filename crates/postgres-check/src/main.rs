@@ -9,6 +9,7 @@ mod driver;
 mod engine;
 mod isolation;
 mod profiles;
+mod proofs;
 mod scenarios;
 mod session;
 mod tls;
@@ -64,7 +65,8 @@ impl Check {
         match self {
             Self::Profiles => {
                 scenarios::run(cluster)?;
-                Ok("Disposable PostgreSQL checks passed.")
+                Ok("Disposable PostgreSQL checks passed. \
+                    Proof contention and restart passed on both profiles.")
             }
             Self::Driver(_) => {
                 driver::peer_transactions(cluster)?;

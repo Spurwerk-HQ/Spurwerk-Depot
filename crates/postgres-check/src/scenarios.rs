@@ -19,7 +19,9 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
     cluster.expect("postgres", include_str!("../sql/stage-originals.sql"), "")?;
     claims::competing_claims(cluster)?;
     backup(cluster)?;
+    super::proofs::before_restart(cluster)?;
     cluster.control(ServerAction::Restart)?;
+    super::proofs::after_restart(cluster)?;
     profiles::verify_recovery(cluster, Profile::Bundled)?;
     claims::check_replays(cluster)?;
     cluster.expect(
