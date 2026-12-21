@@ -7,10 +7,12 @@
 
 mod common;
 
+use core::num::NonZeroUsize;
+
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
     Authority, Checkpoint, Cursor, Decision, Durability, FilterId, Generation, Page, Position,
-    Progress, SnapshotId,
+    Progress, SnapshotId, Traversal,
 };
 
 const FILTER: FilterId = FilterId(1);
@@ -19,8 +21,16 @@ const BASE: Cursor = Cursor(30);
 const NEXT: Cursor = Cursor(31);
 const LATEST: Cursor = Cursor(32);
 
-fn start() -> Checkpoint {
-    Checkpoint::start(LINK, ACCESS.generation, FILTER, SNAPSHOT)
+const THREE_PAGES: usize = 3;
+
+fn start() -> Traversal {
+    Traversal::start(
+        LINK,
+        ACCESS.generation,
+        FILTER,
+        SNAPSHOT,
+        NonZeroUsize::new(THREE_PAGES).expect("positive page count"),
+    )
 }
 
 fn saved(next: Option<Cursor>, changes_after: Cursor) -> Page {
@@ -31,18 +41,19 @@ fn saved(next: Option<Cursor>, changes_after: Cursor) -> Page {
     }
 }
 
-fn advance(current: Checkpoint, page: Page) -> Checkpoint {
-    let Progress::Advance(next) = current.review(ACCESS, current, page) else {
+fn advance(current: &mut Traversal, page: Page) -> Checkpoint {
+    let Progress::Advance(next) = current.review(ACCESS, current.checkpoint(), page) else {
         panic!("expected progress from {current:?} for {page:?}");
     };
+    assert_eq!(current.checkpoint(), next);
     next
 }
 
 #[test]
 fn the_last_snapshot_page_unlocks_changes_from_the_original_watermark() {
-    let initial = start();
-    assert_eq!(initial.position(), Position::Start);
-    let second = advance(initial, saved(Some(NEXT), BASE));
+    let mut current = start();
+    assert_eq!(current.checkpoint().position(), Position::Start);
+    let second = advance(&mut current, saved(Some(NEXT), BASE));
     assert_eq!(
         second.position(),
         Position::Snapshot {
@@ -52,22 +63,23 @@ fn the_last_snapshot_page_unlocks_changes_from_the_original_watermark() {
     );
     for next in [None, Some(LATEST)] {
         assert_eq!(
-            second.review(ACCESS, second, saved(next, LATEST)),
+            current.review(ACCESS, second, saved(next, LATEST)),
             Progress::Reject
         );
     }
-    let third = advance(second, saved(Some(LATEST), BASE));
-    let changes = advance(third, saved(None, BASE));
+    advance(&mut current, saved(Some(LATEST), BASE));
+    let changes = advance(&mut current, saved(None, BASE));
     assert_eq!(changes.position(), Position::Changes(BASE));
-    let more = advance(changes, saved(Some(NEXT), LATEST));
+    let more = advance(&mut current, saved(Some(NEXT), LATEST));
     assert_eq!(more.position(), Position::Changes(NEXT));
-    let end = advance(more, saved(None, LATEST));
+    let end = advance(&mut current, saved(None, LATEST));
     assert_eq!(end.position(), Position::Changes(LATEST));
 }
 
 #[test]
 fn a_crash_only_replays_the_page_without_durable_progress() {
     let mut current = start();
+    let mut conflicts = start();
     for (next, changes_after) in [
         (Some(NEXT), BASE),
         (None, BASE),
@@ -79,46 +91,54 @@ fn a_crash_only_replays_the_page_without_durable_progress() {
             changes_after,
             durability,
         };
+        let request = current.checkpoint();
         assert_eq!(
-            current.review(ACCESS, current, page(Durability::Pending)),
+            current.review(ACCESS, request, page(Durability::Pending)),
             Progress::Hold
         );
-        let committed = advance(current, page(Durability::Saved));
+        assert_eq!(current.checkpoint(), request);
+        let committed = advance(&mut current, page(Durability::Saved));
         assert_eq!(
-            advance(current, page(Durability::ConflictRecorded)),
+            advance(&mut conflicts, page(Durability::ConflictRecorded)),
             committed
         );
         assert_eq!(
-            committed.review(ACCESS, current, page(Durability::Saved)),
+            current.review(ACCESS, request, page(Durability::Saved)),
             Progress::Reject,
-            "late response at {current:?}"
+            "late response at {request:?}"
         );
-        current = committed;
     }
 }
 
 #[test]
 fn a_page_cannot_migrate_to_another_subscription() {
+    let max = NonZeroUsize::MIN;
     let other_grant = common::other_grant();
     for request in [
-        Checkpoint::start(other_grant, ACCESS.generation, FILTER, SNAPSHOT),
-        Checkpoint::start(LINK, Generation(7), FILTER, SNAPSHOT),
-        Checkpoint::start(LINK, ACCESS.generation, FilterId(2), SNAPSHOT),
-        Checkpoint::start(LINK, ACCESS.generation, FILTER, SnapshotId(3)),
+        Traversal::start(other_grant, ACCESS.generation, FILTER, SNAPSHOT, max),
+        Traversal::start(LINK, Generation(7), FILTER, SNAPSHOT, max),
+        Traversal::start(LINK, ACCESS.generation, FilterId(2), SNAPSHOT, max),
+        Traversal::start(LINK, ACCESS.generation, FILTER, SnapshotId(3), max),
     ] {
         for page in [Page::Expired, saved(None, BASE)] {
-            assert_eq!(start().review(ACCESS, request, page), Progress::Reject);
+            assert_eq!(
+                start().review(ACCESS, request.checkpoint(), page),
+                Progress::Reject
+            );
         }
     }
 }
 
 #[test]
 fn expiry_restore_and_revocation_require_different_recovery() {
-    let snapshot = advance(start(), saved(Some(NEXT), BASE));
-    let changes = advance(snapshot, saved(None, BASE));
-    for current in [snapshot, changes] {
+    let mut snapshot = start();
+    advance(&mut snapshot, saved(Some(NEXT), BASE));
+    let mut changes = start();
+    advance(&mut changes, saved(None, BASE));
+    for mut current in [snapshot, changes] {
+        let request = current.checkpoint();
         assert_eq!(
-            current.review(ACCESS, current, Page::Expired),
+            current.review(ACCESS, request, Page::Expired),
             Progress::Restart
         );
         for page in [Page::Expired, saved(None, BASE)] {
@@ -126,7 +146,7 @@ fn expiry_restore_and_revocation_require_different_recovery() {
                 generation: Generation(7),
                 ..ACCESS
             };
-            assert_eq!(current.review(restored, current, page), Progress::Reconcile);
+            assert_eq!(current.review(restored, request, page), Progress::Reconcile);
             for denied in [
                 Authority {
                     member: Decision::Deny,
@@ -141,22 +161,103 @@ fn expiry_restore_and_revocation_require_different_recovery() {
                     ..ACCESS
                 },
             ] {
-                assert_eq!(current.review(denied, current, page), Progress::Denied);
+                assert_eq!(current.review(denied, request, page), Progress::Denied);
             }
         }
+        assert_eq!(request, current.checkpoint());
     }
 }
 
 #[test]
-fn a_continuation_cannot_request_the_same_page_again() {
-    let snapshot = advance(start(), saved(Some(NEXT), BASE));
-    let changes = advance(start(), saved(None, NEXT));
-    for current in [snapshot, changes] {
+fn a_continuation_cannot_cycle_through_an_intermediate_page() {
+    let snapshot = start();
+    let mut changes = start();
+    advance(&mut changes, saved(None, BASE));
+    for mut current in [snapshot, changes] {
+        let first = advance(&mut current, saved(Some(NEXT), BASE));
         assert_eq!(
-            current.review(ACCESS, current, saved(Some(NEXT), BASE)),
+            current.review(ACCESS, first, saved(Some(NEXT), BASE)),
             Progress::Reject,
-            "a self-referencing continuation would repeat {current:?}"
+            "immediate cycle"
+        );
+        let second = advance(&mut current, saved(Some(LATEST), BASE));
+        assert_eq!(
+            current.review(ACCESS, second, saved(Some(NEXT), BASE)),
+            Progress::Reject,
+            "cycle through an earlier page"
+        );
+        assert_eq!(current.checkpoint(), second);
+        advance(&mut current, saved(None, BASE));
+    }
+}
+
+#[test]
+fn a_late_reply_cannot_expire_a_new_read_after_an_idle_refresh() {
+    let mut current = start();
+    let initial = advance(&mut current, saved(None, BASE));
+    let refreshed = advance(&mut current, saved(None, BASE));
+    assert_eq!(refreshed.position(), initial.position());
+    for page in [
+        Page::Expired,
+        saved(Some(NEXT), LATEST),
+        saved(None, LATEST),
+    ] {
+        assert_eq!(current.review(ACCESS, initial, page), Progress::Reject);
+        assert_eq!(current.checkpoint(), refreshed);
+    }
+}
+
+#[test]
+fn the_budget_includes_the_final_page_and_resets_only_at_a_batch_boundary() {
+    let mut current = start();
+    for _ in 0..=THREE_PAGES {
+        let initial = current.checkpoint();
+        for _ in 0..=THREE_PAGES {
+            let pending = Page::Received {
+                next: Some(NEXT),
+                changes_after: BASE,
+                durability: Durability::Pending,
+            };
+            assert_eq!(current.review(ACCESS, initial, pending), Progress::Hold);
+        }
+        advance(&mut current, saved(Some(NEXT), BASE));
+        advance(&mut current, saved(Some(LATEST), BASE));
+        let last = current.checkpoint();
+        assert_eq!(
+            current.review(ACCESS, last, saved(Some(Cursor(33)), BASE)),
+            Progress::Limit
+        );
+        assert_eq!(current.checkpoint(), last);
+        advance(&mut current, saved(None, BASE));
+    }
+}
+
+#[test]
+fn the_first_change_cursor_counts_even_before_any_continuation() {
+    let mut current = start();
+    advance(&mut current, saved(None, BASE));
+    let second = advance(&mut current, saved(Some(NEXT), LATEST));
+    assert_eq!(
+        current.review(ACCESS, second, saved(Some(BASE), LATEST)),
+        Progress::Reject
+    );
+    assert_eq!(current.checkpoint(), second);
+}
+
+#[test]
+fn a_single_page_budget_still_allows_snapshot_handover_and_idle_reads() {
+    let mut current =
+        Traversal::start(LINK, ACCESS.generation, FILTER, SNAPSHOT, NonZeroUsize::MIN);
+    for _ in 0..=THREE_PAGES {
+        let request = current.checkpoint();
+        assert_eq!(
+            current.review(ACCESS, request, saved(Some(NEXT), BASE)),
+            Progress::Limit
+        );
+        assert_eq!(current.checkpoint(), request);
+        assert_eq!(
+            advance(&mut current, saved(None, BASE)).position(),
+            Position::Changes(BASE)
         );
     }
-    assert_eq!(advance(changes, saved(None, NEXT)), changes, "idle refresh");
 }

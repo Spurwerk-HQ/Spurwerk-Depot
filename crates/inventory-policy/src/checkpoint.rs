@@ -3,6 +3,9 @@
 
 //! Offline progress through one filtered inventory snapshot and its changes.
 
+use core::num::NonZeroUsize;
+use std::collections::BTreeSet;
+
 use crate::authority::{Authority, Binding, Generation};
 
 /// Identity of a filter in the synthetic inventory.
@@ -72,8 +75,10 @@ pub enum Progress {
     Advance(Checkpoint),
     /// Retain the current position until the entire page is durable.
     Hold,
-    /// Discard a mismatched reply or a self-referencing continuation.
+    /// Discard a mismatched reply or a cyclic continuation.
     Reject,
+    /// Stop before exceeding the page budget or exhausting the local sequence.
+    Limit,
     /// Stop this subscription because current rights are insufficient.
     Denied,
     /// Request a fresh authorised snapshot after expiry.
@@ -90,42 +95,85 @@ pub struct Checkpoint {
     filter: FilterId,
     snapshot: SnapshotId,
     position: Position,
+    sequence: u64,
 }
 
 impl Checkpoint {
-    /// Starts a snapshot. The caller must supply a fresh snapshot identity.
+    /// Returns the next read within this subscription.
+    #[must_use]
+    pub fn position(self) -> Position {
+        self.position
+    }
+}
+
+impl Position {
+    fn marker(self) -> Option<u32> {
+        match self {
+            Self::Start => None,
+            Self::Snapshot { next, .. } | Self::Changes(next) => Some(next.0),
+        }
+    }
+
+    fn successor(self, next: Option<Cursor>, changes_after: Cursor) -> Option<Self> {
+        match self {
+            Self::Start => Some(snapshot_position(next, changes_after)),
+            Self::Snapshot { watermark, .. } => {
+                (changes_after == watermark).then(|| snapshot_position(next, watermark))
+            }
+            Self::Changes(_) => Some(Self::Changes(next.unwrap_or(changes_after))),
+        }
+    }
+}
+
+/// Tracks one snapshot and subsequent batches of changes in memory.
+#[derive(Debug)]
+pub struct Traversal {
+    current: Checkpoint,
+    page_limit: NonZeroUsize,
+    visited: BTreeSet<Option<u32>>,
+}
+
+impl Traversal {
+    /// Starts a fresh snapshot with a page budget per snapshot or change batch.
+    /// The caller must supply a fresh snapshot identity and retain this state across retries.
     #[must_use]
     pub fn start(
         binding: Binding,
         generation: Generation,
         filter: FilterId,
         snapshot: SnapshotId,
+        page_limit: NonZeroUsize,
     ) -> Self {
         Self {
-            binding,
-            generation,
-            filter,
-            snapshot,
-            position: Position::Start,
+            current: Checkpoint {
+                binding,
+                generation,
+                filter,
+                snapshot,
+                position: Position::Start,
+                sequence: 0,
+            },
+            page_limit,
+            visited: BTreeSet::new(),
         }
     }
 
-    /// Returns the next read within this subscription.
+    /// Captures the current checkpoint for dispatch.
     #[must_use]
-    pub fn position(self) -> Position {
-        self.position
+    pub fn checkpoint(&self) -> Checkpoint {
+        self.current
     }
 
-    /// Compares the request captured at dispatch with the current durable checkpoint.
-    /// The caller supplies current rights and evidence for the same validated page.
-    pub fn review(self, authority: Authority, requested: Self, page: Page) -> Progress {
-        if !authority.permits(self.binding) {
+    /// Advances only for a matching, authorised and fully durable page.
+    /// Stop on a limit and start a new traversal after expiry or reconciliation.
+    pub fn review(&mut self, authority: Authority, requested: Checkpoint, page: Page) -> Progress {
+        if !authority.permits(self.current.binding) {
             return Progress::Denied;
         }
-        if authority.generation != self.generation {
+        if authority.generation != self.current.generation {
             return Progress::Reconcile;
         }
-        if requested != self {
+        if requested != self.current {
             return Progress::Reject;
         }
         let (next, changes_after, durability) = match page {
@@ -136,25 +184,38 @@ impl Checkpoint {
                 durability,
             } => (next, changes_after, durability),
         };
-        let position = match self.position {
-            Position::Start => snapshot_position(next, changes_after),
-            Position::Snapshot { watermark, .. } => {
-                if changes_after != watermark {
-                    return Progress::Reject;
-                }
-                snapshot_position(next, watermark)
-            }
-            Position::Changes(_) => Position::Changes(next.unwrap_or(changes_after)),
-        };
-        if next.is_some() && position == self.position {
+        let Some(position) = requested.position.successor(next, changes_after) else {
             return Progress::Reject;
+        };
+        if next.is_some() {
+            if position == requested.position || self.visited.contains(&position.marker()) {
+                return Progress::Reject;
+            }
+            if self.visited.len() >= self.page_limit.get() - 1 {
+                return Progress::Limit;
+            }
         }
         match durability {
             Durability::Pending => Progress::Hold,
-            Durability::Saved | Durability::ConflictRecorded => {
-                Progress::Advance(Self { position, ..self })
-            }
+            Durability::Saved | Durability::ConflictRecorded => self.advance(position, next),
         }
+    }
+
+    fn advance(&mut self, position: Position, next: Option<Cursor>) -> Progress {
+        let Some(sequence) = self.current.sequence.checked_add(1) else {
+            return Progress::Limit;
+        };
+        if next.is_some() {
+            self.visited.insert(self.current.position.marker());
+        } else {
+            self.visited.clear();
+        }
+        self.current = Checkpoint {
+            position,
+            sequence,
+            ..self.current
+        };
+        Progress::Advance(self.current)
     }
 }
 

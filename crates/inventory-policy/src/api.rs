@@ -5,7 +5,7 @@
 
 pub use crate::authority::{Authority, Binding, Generation, GrantId, InstallationId, InstanceId};
 pub use crate::checkpoint::{
-    Checkpoint, Cursor, Durability, FilterId, Page, Position, Progress, SnapshotId,
+    Checkpoint, Cursor, Durability, FilterId, Page, Position, Progress, SnapshotId, Traversal,
 };
 pub use crate::code_attempts::CodeAttempts;
 pub use crate::device_attempt::{DeviceAttempt, PairingPoll};

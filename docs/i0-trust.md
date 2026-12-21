@@ -313,16 +313,24 @@ and platform evidence required at M2, M6 and M9.
 ## Page progress trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test checkpoint`
-for the [five offline cases](../crates/inventory-policy/tests/checkpoint.rs).
+for the [nine offline cases](../crates/inventory-policy/tests/checkpoint.rs).
 On 21 December 2026 the trial used the [draft.2 recovery rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/README.md)
 and synthetic markers. A [checkpoint](../crates/inventory-policy/src/checkpoint.rs)
 identifies the next read after the last durable page. A late reply cannot
-advance another grant, generation, filter, snapshot or page.
+advance another grant, generation, filter, snapshot or page. A local sequence
+distinguishes successive committed reads even when their cursors are equal.
 
 - Start changes only after the final snapshot page. Keep the original
   watermark fixed throughout the snapshot. Follow a change continuation
-  before using the final change watermark. Reject a continuation pointing
-  straight back to the same page. An empty refresh can keep its watermark.
+  before using the final change watermark. An empty refresh can keep its watermark.
+- Reject any continuation back to the current or a previously visited page in
+  the same batch. This includes the first change cursor. Compare opaque markers
+  for equality without inferring their order. A completed snapshot or change
+  batch releases its history before the next batch.
+- Supply a non-zero page budget per batch. Count the final page. If the last
+  permitted page still has a continuation, stop without advancing or following
+  it. A retry of an unsaved page consumes no additional slot. The one-page and
+  three-page budgets exercise the boundary in the trial only.
 - Simulate interruption at each page boundary. An unsaved item keeps the
   previous checkpoint. A page may advance once all its changes are saved
   or any outstanding conflicts have been recorded durably.
@@ -333,8 +341,9 @@ advance another grant, generation, filter, snapshot or page.
 The trial compares typed values in memory. It trusts the caller to identify
 the dispatched request and supply current rights and whole-page durability.
 It performs no parsing, storage, network traffic or client integration.
-Verify atomic progress, actual process restarts, bounded page traversal and
-suppression of echoed edits with both products at [T09](plan/04-roadmap.md#9-verification-plan).
+Persist the traversal history and sequence atomically with progress before
+testing real restarts. Measure the operational budget and verify suppression
+of echoed edits with both products at [T09](plan/04-roadmap.md#9-verification-plan).
 
 ## Inventory role trial
 

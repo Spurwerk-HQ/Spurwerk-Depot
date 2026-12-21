@@ -144,6 +144,8 @@ or precondition with the same key. Require a strong `If-Match` on edits and stoc
 After three retries or expiry, reconcile by operation ID. A changed generation always
 requires fresh review. Finish the snapshot before advancing from its fixed watermark.
 Exercise [page progress](../i0-trust.md#page-progress-trial) separately from a lost write receipt.
+Test cyclic continuations, budget exhaustion and delayed replies when a refresh
+retains its cursor. Keep traversal bookkeeping local to the reader.
 
 Keep the following **exchange** limits separate from Depot's own upload and original
 retention rules. Check actual content and server-side classification, including on reuse.
