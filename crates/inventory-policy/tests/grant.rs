@@ -11,8 +11,8 @@ use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, Decision, DeviceClient, DeviceGrant, Generation, GrantIssue, Intent,
-    PairingError, ProofHistory, ProofId, ProofRefusal, RecordId, Rotation, Sender, SignerId,
-    VerifiedProof,
+    PairingError, ProofHistory, ProofId, ProofRefusal, RecordId, RevocationReply, Rotation, Sender,
+    SignerId, VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -37,13 +37,13 @@ fn withdraw(
     client: DeviceClient,
     issue: GrantIssue,
     id: u32,
-) -> Result<(), ProofRefusal> {
+) -> Result<RevocationReply, ProofRefusal> {
     let proof = VerifiedProof {
         sender: sender(client),
         id: ProofId(id),
         valid_until: ACCESS_LIMIT,
     };
-    grant.revoke_from_device(issue, history, Some(proof), SECOND)
+    DeviceGrant::revoke_from_device(history, Some(proof), SECOND, || Some((grant, issue)))
 }
 
 fn rotate(
@@ -137,7 +137,7 @@ fn an_unissued_marker_cannot_revoke_or_renew_a_grant() {
         );
         assert_eq!(
             withdraw(&mut current, &mut ProofHistory::new(1), client, unknown, 1),
-            Ok(())
+            Ok(RevocationReply::Empty)
         );
         denied(&mut current, unknown, ACCESS, SECOND);
         visible(&mut current, first, SECOND);
@@ -230,26 +230,23 @@ fn revocation_and_reuse_affect_only_the_matching_pairing() {
             AccessLifetime::MAX,
         );
         let second = rotate(&mut grant, first, client, SECOND);
-        let mut history = ProofHistory::new(3);
-        for (requester, issue, expected) in [
-            (other, first, Err(ProofRefusal::Unbound)),
-            (client, foreign, Ok(())),
-        ] {
+        let mut history = ProofHistory::new(4);
+        for (requester, issue, id) in [(other, first, 1), (client, foreign, 2)] {
             assert_eq!(
                 grant.renew(requester, issue, ACCESS, SECOND, AccessLifetime::MAX),
                 Rotation::Denied
             );
             assert_eq!(
-                withdraw(&mut grant, &mut history, requester, issue, 1),
-                expected
+                withdraw(&mut grant, &mut history, requester, issue, id),
+                Ok(RevocationReply::Empty)
             );
         }
         denied(&mut grant, foreign, ACCESS, SECOND);
         visible(&mut grant, second, SECOND);
-        for id in [2, 3] {
+        for id in [3, 4] {
             assert_eq!(
                 withdraw(&mut grant, &mut history, client, second, id),
-                Ok(())
+                Ok(RevocationReply::Empty)
             );
         }
         denied(&mut grant, second, ACCESS, SECOND);
@@ -301,7 +298,7 @@ fn current_authority_is_required_for_reads_and_renewals() {
         };
         assert_eq!(
             withdraw(&mut restored, &mut ProofHistory::new(1), client, issue, 1),
-            Ok(())
+            Ok(RevocationReply::Empty)
         );
         denied(&mut restored, issue, current, SECOND);
         assert_eq!(

@@ -676,8 +676,9 @@ sequences records that decision followed by four read decisions.
 1. Read the latest issue with proof 2 from the first signer. Even a denied
    operation consumes its matched proof. Missing or foreign evidence cannot
    reserve it.
-2. Read the second grant with proof 2 from its own signer. This must succeed
-   independently of the first grant and any attempted signer substitution.
+2. Read the second grant with proof 2 from its own signer. Only the
+   revocation attempt with that signer's valid proof has consumed it.
+   A repeat fails even though the second grant remains active.
 3. Read the first replacement with proof 3. Rotation or retirement must
    prevent access through the superseded issue.
 4. Read the latest issue with proof 4. With five slots this distinguishes
@@ -686,7 +687,8 @@ sequences records that decision followed by four read decisions.
 
 The 480 positions use **U** for unbound, **D** for duplicate, **F** for
 full, **N** for denied read, **V** for visible, **T** for rotated and **X**
-for retirement or a matched revocation request. Check the subsequent
+for retirement or an empty revocation reply. **B** denotes a refused
+revocation proof. Check the subsequent
 reads to establish the effect of revocation. These symbols describe
 internal decisions only. Revocation discloses no grant state to a caller.
 Compare with the independent Spurwerk reference under SYNC-01.
@@ -703,10 +705,18 @@ apply before this isolated trial. Both references were checked on 22 December 20
 Run the sender tests above and `cargo test --locked -p spwk-depot-inventory-policy --test grant`.
 The [grant](../crates/inventory-policy/src/device_grant.rs) retains the
 confirmed signer across rotation. The device path reserves the proof in
-the shared history before matching the issue. An unbound grant, wrong
-client, missing, expired, foreign or repeated proof or full history stops
-the request. A reserved proof stays spent even for an unknown issue.
-Internal refusal reasons and issue matches stay off the wire.
+the shared history before looking up the issue. The owner selected the
+following [reply decisions](../crates/inventory-policy/tests/sender/revocation.rs)
+on 22 December 2026.
+
+- Missing, invalid, expired or reused evidence yields HTTP 400 before lookup.
+  Retry only on an explicit [nonce challenge](#proof-challenge-limits).
+- With valid evidence return an empty HTTP 200 even for an unknown,
+  unbound, foreign or retired issue. Only withdraw a matching grant with
+  the original signer and client. Reserve the proof against its actual
+  signer even on a miss. A repeat must reveal nothing about the lookup.
+- Clock regression or exhausted history prevents a reply decision and
+  any lookup. Keep infrastructure failures distinct from invalid evidence.
 
 After key loss the authenticated owner can still revoke the selected
 pairing in Depot. Require the current member's revocation permission,

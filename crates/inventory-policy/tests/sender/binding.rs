@@ -7,7 +7,8 @@ use std::io::{self, Write as _};
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, DeviceClient, DeviceGrant, GrantIssue, Intent, PairingError,
-    ProofHistory, ProofRefusal, RecordId, Rotation, Sender, SignerId, VerifiedProof,
+    ProofHistory, ProofRefusal, RecordId, RevocationReply, Rotation, Sender, SignerId,
+    VerifiedProof,
 };
 
 use super::{ACCESS, CLIENTS, NOW, ONE, TWO, common, proof};
@@ -51,10 +52,14 @@ impl Pairing {
         issue: GrantIssue,
     ) -> char {
         let outcome = match action {
-            Action::Revoke => self
-                .grant
-                .revoke_from_device(issue, history, evidence, NOW)
-                .map(|()| 'X'),
+            Action::Revoke => DeviceGrant::revoke_from_device(history, evidence, NOW, || {
+                Some((&mut self.grant, issue))
+            })
+            .map(|reply| match reply {
+                RevocationReply::Empty => 'X',
+                RevocationReply::InvalidProof => 'B',
+                other => panic!("unexpected reply {other:?}"),
+            }),
             Action::Read => history.dispatch(self.sender, evidence, NOW, || self.lookup(issue)),
             Action::Renew => history.dispatch(self.sender, evidence, NOW, || self.rotate(issue)),
         };
@@ -177,18 +182,25 @@ fn grant_decisions() -> io::Result<()> {
     }
     let available = "UVVVVUVVVVDVVVV";
     let full = "UVVVFUVVVFDVVVF";
-    let expected = [
+    let mut reference = String::new();
+    for (prefix, read, renew, revoke) in [
         (
             available,
-            ["NDVVV", "XDVNN", "XDVNN", "VDVVV", "TDVNV", "XDVNN"],
+            ["NDVVV", "VDVVV"],
+            ["XDVNN", "TDVNV"],
+            "BVVVVXVDVVBVVVVXDVNN",
         ),
-        (full, ["NDVVF", "XDVNF", "XDVNF", "VDVVF", "TDVNF", "XDVNF"]),
-    ];
-    let mut reference = String::new();
-    for (refusals, accepted) in expected {
-        for row in accepted {
-            reference.push_str(refusals);
-            reference.push_str(row);
+        (
+            full,
+            ["NDVVF", "VDVVF"],
+            ["XDVNF", "TDVNF"],
+            "BVVVFXVDVFBVVVFXDVNF",
+        ),
+    ] {
+        for (access, rotation) in read.into_iter().zip(renew) {
+            for part in [prefix, access, prefix, rotation, revoke] {
+                reference.push_str(part);
+            }
         }
     }
     assert_eq!(trace, reference.repeat(CLIENTS.len()));

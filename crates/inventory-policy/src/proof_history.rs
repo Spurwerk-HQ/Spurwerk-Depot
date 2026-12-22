@@ -87,6 +87,15 @@ impl ProofHistory {
         let proof = evidence
             .filter(|p| p.sender == expected)
             .ok_or(ProofRefusal::Unbound)?;
+        self.reserve(proof, now)?;
+        Ok(operation())
+    }
+
+    pub(crate) fn reserve(
+        &mut self,
+        proof: VerifiedProof,
+        now: Duration,
+    ) -> Result<(), ProofRefusal> {
         if now < self.observed {
             return Err(ProofRefusal::ClockRegression);
         }
@@ -94,7 +103,7 @@ impl ProofHistory {
         if now >= proof.valid_until {
             return Err(ProofRefusal::Expired);
         }
-        let key = (expected.signer, proof.id);
+        let key = (proof.sender.signer, proof.id);
         if self.entries.get(&key).is_some_and(|&end| now < end) {
             return Err(ProofRefusal::Repeated);
         }
@@ -105,6 +114,6 @@ impl ProofHistory {
             }
         }
         self.entries.insert(key, proof.valid_until);
-        Ok(operation())
+        Ok(())
     }
 }

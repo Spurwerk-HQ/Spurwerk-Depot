@@ -382,7 +382,9 @@ on the verification page. The client keeps the polling code private.
   [lost stock reply cases](../i0-trust.md#retrying-a-stock-operation-with-fresh-evidence) with the
   [database contention cases](../i0-postgres.md#concurrent-proof-reservations).
   On 22 December 2026 the owner required a [fresh proof for revocation](../i0-trust.md#revocation-from-spurwerk-and-depot)
-  from either client using the original pairing key. After key loss the
+  from either client using the original pairing key. Return an empty 200
+  for valid proof regardless of the issue match. Refuse invalid proof
+  with 400 before lookup. Only a nonce challenge permits a retry. After key loss the
   authenticated owner can revoke the pairing in Depot. Initial device
   proofs remain under review. Neither project may treat these proofs as
   authorised D7 data. Retain the current approved scope until

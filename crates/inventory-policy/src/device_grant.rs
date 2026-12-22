@@ -70,6 +70,16 @@ pub enum Rotation {
     Revoked,
 }
 
+/// Synthetic reply for a revocation request after nonce handling.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum RevocationReply {
+    /// HTTP 200 without a body, independent of the issue match.
+    Empty,
+    /// HTTP 400 without a retry instruction.
+    InvalidProof,
+}
+
 /// Read-only approval for one synthetic binding with a unique grant ID.
 #[derive(Debug)]
 pub struct DeviceGrant {
@@ -131,28 +141,36 @@ impl DeviceGrant {
         (grant, latest)
     }
 
-    /// Reserves a fresh proof before matching the synthetic renewal issue.
-    /// The result is internal and never reports whether the issue matched.
+    /// Checks and consumes a proof before looking up the synthetic renewal issue.
+    /// The caller supplies only verified evidence and a lookup within the same transaction.
     ///
     /// # Errors
     ///
-    /// Refuses unbound grants and any proof refused by the shared history.
-    pub fn revoke_from_device(
-        &mut self,
-        issue: GrantIssue,
+    /// Stops without a reply decision on clock regression or history exhaustion.
+    pub fn revoke_from_device<'a>(
         history: &mut ProofHistory,
         evidence: Option<VerifiedProof>,
         now: Duration,
-    ) -> Result<(), ProofRefusal> {
-        let expected = Sender {
-            client: self.latest.client,
-            signer: self.latest.signer.ok_or(ProofRefusal::Unbound)?,
+        lookup: impl FnOnce() -> Option<(&'a mut Self, GrantIssue)>,
+    ) -> Result<RevocationReply, ProofRefusal> {
+        let Some(proof) = evidence else {
+            return Ok(RevocationReply::InvalidProof);
         };
-        history.dispatch(expected, evidence, now, || {
-            if issue.belongs_to(self.latest) {
-                self.issued_at = None;
+        match history.reserve(proof, now) {
+            Ok(()) => {}
+            Err(ProofRefusal::Unbound | ProofRefusal::Expired | ProofRefusal::Repeated) => {
+                return Ok(RevocationReply::InvalidProof);
             }
-        })
+            Err(error @ (ProofRefusal::ClockRegression | ProofRefusal::Full)) => return Err(error),
+        }
+        if let Some((grant, issue)) = lookup()
+            && proof.sender.client == grant.latest.client
+            && Some(proof.sender.signer) == grant.latest.signer
+            && issue.belongs_to(grant.latest)
+        {
+            grant.issued_at = None;
+        }
+        Ok(RevocationReply::Empty)
     }
 
     /// Withdraws one pairing from its owner's authenticated Depot session.
