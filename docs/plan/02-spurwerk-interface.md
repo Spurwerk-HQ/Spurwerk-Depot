@@ -170,6 +170,9 @@ retention rules. Check actual content and server-side classification, including 
 - Allow PDF, DOCX, XLSX, ODT and ODS up to 50 MiB, byte for byte. Refuse macros and
   scripts. Reject a general attachment link to a receipt or warranty file.
 - Test interrupted uploads against the [pinned draft](https://github.com/Spurwerk-HQ/Spurwerk/blob/c17060c0005c9428f9d8f528b34a0f3cb7f27d78bf57b17e4ac411b3483d6758/docs/spec/depot/0.1.0-draft.2/README.md#file-transfer).
+  Compare the [99 recovery decisions](../i0-trust.md#recovery-decisions-for-both-clients) with both
+  clients. Never expect a problem body on an offset query using `HEAD`. On an authorised
+  `PATCH` offset mismatch require the current offset and the incomplete flag.
   Check the [offset before resuming, a 1 MiB append limit and 24-hour expiry](../i0-trust.md#resuming-a-paired-upload). Resume
   [downloads with one byte range and a strong validator](../i0-trust.md#resuming-a-paired-download).
   Check the strong tag on both whole and partial replies. Reject incomplete or mismatched

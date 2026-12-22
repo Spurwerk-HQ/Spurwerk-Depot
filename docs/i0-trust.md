@@ -887,7 +887,7 @@ Test those boundaries again on both builds with the published validators at M6.
 
 ## Resuming a paired upload
 
-The [eight offline cases](../crates/media-study/tests/upload.rs) exercise
+The [nine offline cases](../crates/media-study/tests/upload.rs) exercise
 one empty creation followed by append, offset and cancellation requests
 under [SYNC-01](plan/02-spurwerk-interface.md#checks-against-the-approved-design).
 Run `cargo test --locked --offline -p spwk-depot-media-study --test upload`.
@@ -915,6 +915,29 @@ A temporary copy of the test saved the returned buffer to the task directory.
 | Access loss or another owner | Withhold progress and prevent completion or cancellation. |
 | Age reaches 24 hours | Expire unfinished data even after recent progress. |
 | Wrong digest, unsafe document or substituted format | Return no file and close the resource. |
+
+### Recovery decisions for both clients
+
+Run `cargo test --locked --offline -p spwk-depot-media-study --test upload upload_recovery_matrix -- --exact --nocapture`.
+For each contiguous prefix of an eight-byte document, including zero and
+eight bytes, the trial interrupts a piece. The `upload-recovery-v1` line
+contains eleven decisions per prefix. Only the test prints these markers.
+
+1. `P` and the current byte count permit offset retrieval.
+2. Two `M` markers carry the unchanged count after a mismatched non-final
+   and final append. Try offset one for the empty prefix and zero otherwise.
+3. Six `D` markers conceal progress on retrieval and on a mismatched final
+   append for a missing member right, missing pairing right and foreign owner.
+4. `P` and the count confirm that the original caller can still resume.
+   At 24 hours `E` ends the unfinished upload without disclosing an offset.
+
+The 99 decisions are inputs to the [Spurwerk comparison](https://github.com/Spurwerk-HQ/Spurwerk/pull/212).
+The transport must keep every `HEAD` response body empty. On an authorised
+offset mismatch, `PATCH` returns 409 with the current `Upload-Offset` and
+`Upload-Complete: ?0` even if the request claimed completion. Checked
+[RFC 9110 §9.3.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.3.2)
+and [upload draft 16 §§7–8](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-resumable-upload-16#section-7)
+on 22 December 2026. The Depot trial tests decisions before HTTP encoding.
 
 The tests use synthetic inspection results for type and digest. Only
 the final inspector sees the assembled buffer. The trial hands verified

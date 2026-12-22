@@ -187,9 +187,7 @@ fn overrun_or_failed_inspection_never_leaves_a_resumable_prefix() {
     }
 }
 
-#[test]
-fn foreign_owner_and_lost_rights_hide_the_offset_and_cannot_cancel_or_finish() {
-    let mut session = upload(1);
+fn denied_access() -> [UploadAccess<'static>; 3] {
     let mut wrong_member = access();
     wrong_member.grants.member = &[];
     let mut revoked = access();
@@ -198,7 +196,66 @@ fn foreign_owner_and_lost_rights_hide_the_offset_and_cannot_cancel_or_finish() {
         owner: UploadOwner(2),
         ..access()
     };
-    for unauthorised in [wrong_member, revoked, other] {
+    [wrong_member, revoked, other]
+}
+
+#[test]
+fn upload_recovery_matrix() -> std::io::Result<()> {
+    use core::fmt::Write as _;
+    use std::io::{self, Write as _};
+
+    const FILE: &[u8] = b"abcdefgh";
+    let mut trace = String::new();
+    for prefix in 0..=FILE.len() {
+        let mut session = upload(FILE.len());
+        let interrupted = piece(0, &FILE[..prefix], PieceEnd::Interrupted);
+        assert_eq!(
+            uninspected(&mut session, access(), interrupted),
+            UploadDecision::Pending(size(prefix))
+        );
+
+        let stale = usize::from(prefix == 0);
+        let query = UploadAction::Offset;
+        let more = piece(stale, &FILE[stale..=stale], PieceEnd::More);
+        let last = piece(stale, &FILE[stale..], PieceEnd::Complete);
+        let mut observe = |auth, action| uninspected(&mut session, auth, action);
+        let UploadDecision::Pending(Bytes(current)) = observe(access(), query) else {
+            panic!("missing authorised offset");
+        };
+        assert_eq!(Bytes(current), size(prefix));
+        write!(trace, "P{current}").unwrap();
+        for action in [more, last] {
+            let UploadDecision::OffsetMismatch(Bytes(actual)) = observe(access(), action) else {
+                panic!("stale piece did not report the expected offset");
+            };
+            assert_eq!(actual, current);
+            write!(trace, "M{actual}").unwrap();
+        }
+        for auth in denied_access() {
+            for action in [query, last] {
+                assert_eq!(observe(auth, action), UploadDecision::Denied);
+                trace.push('D');
+            }
+        }
+        assert_eq!(
+            observe(access(), query),
+            UploadDecision::Pending(Bytes(current))
+        );
+        write!(trace, "P{current}").unwrap();
+        let expired = UploadAccess {
+            age: Duration::from_hours(24),
+            ..access()
+        };
+        assert_eq!(observe(expired, query), UploadDecision::Expired);
+        trace.push('E');
+    }
+    writeln!(io::stdout().lock(), "upload-recovery-v1 {trace}")
+}
+
+#[test]
+fn foreign_owner_and_lost_rights_hide_the_offset_and_cannot_cancel_or_finish() {
+    let mut session = upload(1);
+    for unauthorised in denied_access() {
         for action in [
             UploadAction::Offset,
             UploadAction::Cancel,
