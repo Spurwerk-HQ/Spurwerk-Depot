@@ -86,7 +86,7 @@ fn closing_attempts_or_changing_client_cannot_reset_the_rolling_minute() {
     let initial = Duration::from_secs(17);
     for _ in 0..USERS * 2 {
         let id = begin(&mut pool, initial);
-        assert_eq!(pool.deny(initial, id), Decision::Allow);
+        assert_eq!(pool.deny(initial, &id), Decision::Allow);
     }
     let before = just_before(initial + MINUTE);
     assert_eq!(
@@ -117,7 +117,7 @@ fn each_start_leaves_the_window_individually() {
         initiate(&mut pool, MINUTE),
         Admission::RateLimited(seconds(later.as_secs()))
     );
-    assert_eq!(pool.deny(MINUTE, first), Decision::Allow);
+    assert_eq!(pool.deny(MINUTE, &first), Decision::Allow);
     assert_eq!(
         initiate(&mut pool, just_before(MINUTE + later)),
         Admission::RateLimited(seconds(1))
@@ -141,8 +141,8 @@ fn a_full_instance_releases_only_expired_or_finished_slots() {
     );
     let fresh = burst(&mut pool, 10);
     for Probe { id, .. } in fresh {
-        assert_eq!(pool.deny(MINUTE * 10, id), Decision::Allow);
-        assert_eq!(pool.deny(MINUTE * 10, id), Decision::Deny);
+        assert_eq!(pool.deny(MINUTE * 10, &id), Decision::Allow);
+        assert_eq!(pool.deny(MINUTE * 10, &id), Decision::Deny);
     }
 }
 
@@ -158,24 +158,24 @@ fn pending_confirmation_survives_saturation_and_releases_one_slot_on_collection(
     }
     let now = MINUTE * WAVES;
     assert_eq!(initiate(&mut pool, now), Admission::Full(seconds(300)));
-    assert_eq!(pool.approve(now, original, ACCESS), Decision::Allow);
+    assert_eq!(pool.approve(now, &original, ACCESS), Decision::Allow);
     assert_eq!(initiate(&mut pool, now), Admission::Full(seconds(300)));
     assert!(matches!(
-        pool.poll(now, original, DeviceClient::Headless, |_| panic!(
+        pool.poll(now, &original, DeviceClient::Headless, |_| panic!(
             "different client"
         )),
         PairingPoll::Refused
     ));
     assert_eq!(initiate(&mut pool, now), Admission::Full(seconds(300)));
     assert!(matches!(
-        pool.poll(now, original, DeviceClient::Desktop, |_| ACCESS),
+        pool.poll(now, &original, DeviceClient::Desktop, |_| ACCESS),
         PairingPoll::Issued { .. }
     ));
     let replacement = begin(&mut pool, now);
     assert_ne!(replacement, original);
-    assert_eq!(pool.deny(now, original), Decision::Deny);
+    assert_eq!(pool.deny(now, &original), Decision::Deny);
     assert_eq!(initiate(&mut pool, now), Admission::Full(seconds(300)));
-    assert_eq!(pool.deny(now, replacement), Decision::Allow);
+    assert_eq!(pool.deny(now, &replacement), Decision::Allow);
     begin(&mut pool, now);
 }
 
@@ -184,13 +184,13 @@ fn regressing_or_expired_attempts_cannot_reach_the_grant_lookup() {
     let mut pool = PairingPool::new(LINK.instance);
     let now = MINUTE;
     let original = begin(&mut pool, now);
-    assert_eq!(pool.approve(now, original, ACCESS), Decision::Allow);
+    assert_eq!(pool.approve(now, &original, ACCESS), Decision::Allow);
     let earlier = just_before(now);
     assert_eq!(initiate(&mut pool, earlier), Admission::Refused);
-    assert_eq!(pool.deny(earlier, original), Decision::Deny);
+    assert_eq!(pool.deny(earlier, &original), Decision::Deny);
     for time in [earlier, now + MINUTE * 10] {
         assert!(matches!(
-            pool.poll(time, original, DeviceClient::Desktop, |_| panic!(
+            pool.poll(time, &original, DeviceClient::Desktop, |_| panic!(
                 "outside lifetime"
             )),
             PairingPoll::Refused
@@ -203,13 +203,16 @@ fn revocation_and_early_polling_do_not_reissue_a_closed_grant() {
     let mut pool = PairingPool::new(LINK.instance);
     let original = begin(&mut pool, Duration::ZERO);
     assert_eq!(
-        pool.approve(Duration::ZERO, original, ACCESS),
+        pool.approve(Duration::ZERO, &original, ACCESS),
         Decision::Allow
     );
     assert!(matches!(
-        pool.poll(Duration::ZERO, original, DeviceClient::Desktop, |_| panic!(
-            "too early"
-        )),
+        pool.poll(
+            Duration::ZERO,
+            &original,
+            DeviceClient::Desktop,
+            |_| panic!("too early")
+        ),
         PairingPoll::SlowDown
     ));
     let withdrawn = Authority {
@@ -217,10 +220,10 @@ fn revocation_and_early_polling_do_not_reissue_a_closed_grant() {
         ..ACCESS
     };
     assert!(matches!(
-        pool.poll(MINUTE, original, DeviceClient::Desktop, |_| withdrawn),
+        pool.poll(MINUTE, &original, DeviceClient::Desktop, |_| withdrawn),
         PairingPoll::Refused
     ));
-    assert_eq!(pool.deny(MINUTE, original), Decision::Deny);
+    assert_eq!(pool.deny(MINUTE, &original), Decision::Deny);
 }
 
 #[test]
@@ -230,13 +233,13 @@ fn an_attempt_from_another_instance_cannot_close_a_matching_local_slot() {
     let now = Duration::ZERO;
     let own = begin(&mut local, now);
     let wrong = begin(&mut foreign, now);
-    assert_eq!(local.deny(now, wrong), Decision::Deny);
-    assert_eq!(local.approve(now, wrong, ACCESS), Decision::Deny);
+    assert_eq!(local.deny(now, &wrong), Decision::Deny);
+    assert_eq!(local.approve(now, &wrong, ACCESS), Decision::Deny);
     assert!(matches!(
-        local.poll(now, wrong, DeviceClient::Desktop, |_| panic!("foreign")),
+        local.poll(now, &wrong, DeviceClient::Desktop, |_| panic!("foreign")),
         PairingPoll::Refused
     ));
-    assert_eq!(local.approve(now, own, ACCESS), Decision::Allow);
+    assert_eq!(local.approve(now, &own, ACCESS), Decision::Allow);
 }
 
 #[test]
@@ -260,7 +263,7 @@ fn timely_polls_continue_for_every_pending_attempt_until_its_own_deadline() {
                 if elapsed.is_zero() || elapsed > lifetime {
                     continue;
                 }
-                let response = pool.poll(now, probe.id, probe.client, |_| panic!("no approval"));
+                let response = pool.poll(now, &probe.id, probe.client, |_| panic!("no approval"));
                 if elapsed < lifetime {
                     assert!(matches!(response, PairingPoll::Pending), "{now:?}");
                     pending += 1;
@@ -317,13 +320,13 @@ fn expiry_skips_removed_slots_and_preserves_a_later_attempt() {
     let first = begin(&mut pool, initial);
     let closed = begin(&mut pool, initial);
     let third = begin(&mut pool, initial);
-    assert_eq!(pool.deny(initial, closed), Decision::Allow);
+    assert_eq!(pool.deny(initial, &closed), Decision::Allow);
     let later = begin(&mut pool, NANOSECOND);
     let deadline = MINUTE * 10;
     for expired in [third, first] {
-        assert_eq!(pool.deny(deadline, expired), Decision::Deny);
+        assert_eq!(pool.deny(deadline, &expired), Decision::Deny);
     }
-    assert_eq!(pool.deny(deadline, later), Decision::Allow);
+    assert_eq!(pool.deny(deadline, &later), Decision::Allow);
 }
 
 #[test]
@@ -356,4 +359,38 @@ fn the_rolling_limit_precedes_capacity_and_refusals_do_not_extend_either_wait() 
         Admission::Full(seconds(1))
     );
     begin(&mut pool, expires);
+}
+
+#[test]
+fn restore_retires_confirmed_and_waiting_attempts_without_refunding_starts() {
+    let mut pool = PairingPool::new(LINK.instance);
+    let confirmed = begin(&mut pool, Duration::ZERO);
+    let waiting = begin(&mut pool, Duration::ZERO);
+    for _ in 2..USERS * 2 {
+        begin(&mut pool, Duration::ZERO);
+    }
+    for wave in 1..WAVES {
+        burst(&mut pool, wave);
+    }
+    let last = MINUTE * (WAVES - 1);
+    let now = last + MINUTE / 2;
+    assert_eq!(pool.approve(now, &confirmed, ACCESS), Decision::Allow);
+    pool.invalidate_on_restore();
+    assert_eq!(initiate(&mut pool, just_before(now)), Admission::Refused);
+    assert_eq!(
+        initiate(&mut pool, now),
+        Admission::RateLimited(seconds(30))
+    );
+    assert_eq!(pool.approve(now, &waiting, ACCESS), Decision::Deny);
+    assert!(matches!(
+        pool.poll(now, &confirmed, DeviceClient::Desktop, |_| panic!(
+            "retired grant"
+        )),
+        PairingPoll::Refused
+    ));
+    let next = last + MINUTE;
+    let fresh = begin(&mut pool, next);
+    assert_ne!(fresh, confirmed);
+    assert_eq!(pool.deny(next, &confirmed), Decision::Deny);
+    assert_eq!(pool.approve(next, &fresh, ACCESS), Decision::Allow);
 }

@@ -6,6 +6,7 @@
 use core::num::NonZeroU64;
 use core::time::Duration;
 use std::collections::{BTreeMap, VecDeque};
+use std::sync::Arc;
 
 use crate::authority::{Authority, Binding, DeviceClient, Generation, InstallationId, InstanceId};
 use crate::device_attempt::{DeviceAttempt, LIFETIME, PairingPoll};
@@ -16,14 +17,22 @@ const MAX_STARTS: usize = 20;
 const MAX_PENDING: usize = 100;
 
 /// Local test handle after matching a challenge. It carries no authority.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Debug)]
 pub struct AttemptId {
-    instance: InstanceId,
+    scope: Arc<()>,
     sequence: u64,
 }
 
+impl PartialEq for AttemptId {
+    fn eq(&self, other: &Self) -> bool {
+        self.sequence == other.sequence && Arc::ptr_eq(&self.scope, &other.scope)
+    }
+}
+
+impl Eq for AttemptId {}
+
 /// Internal decision before creating a challenge.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Debug, Eq, PartialEq)]
 #[must_use]
 #[non_exhaustive]
 pub enum Admission {
@@ -48,10 +57,11 @@ struct Pending {
 #[derive(Debug)]
 pub struct PairingPool {
     instance: InstanceId,
+    scope: Arc<()>,
     latest: Duration,
     sequence: u64,
     starts: VecDeque<Duration>,
-    pending: BTreeMap<AttemptId, Pending>,
+    pending: BTreeMap<u64, Pending>,
 }
 
 impl PairingPool {
@@ -60,11 +70,19 @@ impl PairingPool {
     pub fn new(instance: InstanceId) -> Self {
         Self {
             instance,
+            scope: Arc::new(()),
             latest: Duration::ZERO,
             sequence: 0,
             starts: VecDeque::new(),
             pending: BTreeMap::new(),
         }
+    }
+
+    /// Retires all attempts after a restore without resetting the clock or start budget.
+    pub fn invalidate_on_restore(&mut self) {
+        self.scope = Arc::new(());
+        self.sequence = 0;
+        self.pending.clear();
     }
 
     /// Reserves a pending slot and charges the window only on success.
@@ -104,29 +122,28 @@ impl PairingPool {
             return Admission::Refused;
         };
         self.sequence = sequence;
-        let id = AttemptId {
-            instance: self.instance,
-            sequence,
-        };
         let attempt =
             DeviceAttempt::new(client, self.instance, inventory, installation, generation);
         self.pending.insert(
-            id,
+            sequence,
             Pending {
                 started: now,
                 attempt,
             },
         );
         self.starts.push_back(now);
-        Admission::Started(id)
+        Admission::Started(AttemptId {
+            scope: Arc::clone(&self.scope),
+            sequence,
+        })
     }
 
     /// Applies a confirmed code match without charging another start.
-    pub fn approve(&mut self, now: Duration, id: AttemptId, current: Authority) -> Decision {
-        if !self.advance(now) {
+    pub fn approve(&mut self, now: Duration, id: &AttemptId, current: Authority) -> Decision {
+        if !self.advance_for(id, now) {
             return Decision::Deny;
         }
-        let Some(entry) = self.pending.get_mut(&id) else {
+        let Some(entry) = self.pending.get_mut(&id.sequence) else {
             return Decision::Deny;
         };
         entry
@@ -135,8 +152,8 @@ impl PairingPool {
     }
 
     /// Releases an explicitly refused attempt without refunding the start.
-    pub fn deny(&mut self, now: Duration, id: AttemptId) -> Decision {
-        if self.advance(now) && self.pending.remove(&id).is_some() {
+    pub fn deny(&mut self, now: Duration, id: &AttemptId) -> Decision {
+        if self.advance_for(id, now) && self.pending.remove(&id.sequence).is_some() {
             Decision::Allow
         } else {
             Decision::Deny
@@ -147,23 +164,28 @@ impl PairingPool {
     pub fn poll(
         &mut self,
         now: Duration,
-        id: AttemptId,
+        id: &AttemptId,
         client: DeviceClient,
         lookup: impl FnOnce(Binding) -> Authority,
     ) -> PairingPoll {
-        if !self.advance(now) {
+        if !self.advance_for(id, now) {
             return PairingPoll::Refused;
         }
-        let Some(entry) = self.pending.get_mut(&id) else {
+        let Some(entry) = self.pending.get_mut(&id.sequence) else {
             return PairingPoll::Refused;
         };
         let response = entry
             .attempt
             .poll(client, now.saturating_sub(entry.started), lookup);
         if entry.attempt.is_closed() {
-            self.pending.remove(&id);
+            self.pending.remove(&id.sequence);
         }
         response
+    }
+
+    fn advance_for(&mut self, id: &AttemptId, now: Duration) -> bool {
+        // A retained handle keeps its identity alive even after the pool is replaced.
+        Arc::ptr_eq(&id.scope, &self.scope) && self.advance(now)
     }
 
     fn advance(&mut self, now: Duration) -> bool {

@@ -10,8 +10,8 @@ mod common;
 use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
-    AccessLifetime, Admission, Authority, Decision, DeviceAttempt, DeviceClient, DeviceGrant,
-    GrantIssue, Intent, PairingError, PairingPoll, PairingPool, RecordId, Rotation,
+    AccessLifetime, Admission, AttemptId, Authority, Decision, DeviceAttempt, DeviceClient,
+    DeviceGrant, GrantIssue, Intent, PairingError, PairingPoll, PairingPool, RecordId, Rotation,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -20,13 +20,12 @@ const CLIENTS: [DeviceClient; 2] = [DeviceClient::Desktop, DeviceClient::Headles
 const INTERVAL: Duration = Duration::from_secs(DeviceAttempt::INITIAL_INTERVAL_SECONDS);
 const DEADLINE: Duration = Duration::from_secs(DeviceAttempt::EXPIRES_IN_SECONDS);
 
-fn issue_once(
+fn begin(
     pool: &mut PairingPool,
     client: DeviceClient,
     access: Authority,
     start: Duration,
-    collection: Duration,
-) -> (DeviceGrant, GrantIssue) {
+) -> AttemptId {
     let Admission::Started(id) = pool.start(
         start,
         client,
@@ -36,16 +35,28 @@ fn issue_once(
     ) else {
         panic!("expected a slot");
     };
-    assert_eq!(pool.approve(start, id, access), Decision::Allow);
-    let PairingPoll::Issued { grant, issue } = pool.poll(collection, id, client, |_| access) else {
+    id
+}
+
+fn issue_once(
+    pool: &mut PairingPool,
+    client: DeviceClient,
+    access: Authority,
+    start: Duration,
+    collection: Duration,
+) -> (DeviceGrant, GrantIssue) {
+    let id = begin(pool, client, access, start);
+    assert_eq!(pool.approve(start, &id, access), Decision::Allow);
+    let PairingPoll::Issued { grant, issue } = pool.poll(collection, &id, client, |_| access)
+    else {
         panic!("expected one issue");
     };
     assert!(matches!(
-        pool.poll(collection, id, client, |_| panic!("duplicate collection")),
+        pool.poll(collection, &id, client, |_| panic!("duplicate collection")),
         PairingPoll::Refused
     ));
-    assert_eq!(pool.approve(collection, id, access), Decision::Deny);
-    assert_eq!(pool.deny(collection, id), Decision::Deny);
+    assert_eq!(pool.approve(collection, &id, access), Decision::Deny);
+    assert_eq!(pool.deny(collection, &id), Decision::Deny);
     (grant, issue)
 }
 
@@ -95,5 +106,59 @@ fn a_discarded_reply_cannot_authorise_or_revoke_a_fresh_pairing() {
                 Ok(wagon)
             );
         }
+    }
+}
+
+fn replacement(client: DeviceClient) -> (PairingPool, AttemptId, AttemptId) {
+    let retired = begin(
+        &mut PairingPool::new(LINK.instance),
+        client,
+        ACCESS,
+        Duration::ZERO,
+    );
+    let mut pool = PairingPool::new(LINK.instance);
+    let current = begin(&mut pool, client, ACCESS, Duration::ZERO);
+    (pool, retired, current)
+}
+
+#[test]
+fn replacing_a_pool_rejects_the_previous_approval() {
+    for client in CLIENTS {
+        let (mut pool, retired, current) = replacement(client);
+        assert_eq!(pool.approve(INTERVAL, &retired, ACCESS), Decision::Deny);
+        assert_eq!(
+            pool.approve(Duration::ZERO, &current, ACCESS),
+            Decision::Allow
+        );
+    }
+}
+
+#[test]
+fn replacing_a_pool_rejects_the_previous_refusal() {
+    for client in CLIENTS {
+        let (mut pool, retired, current) = replacement(client);
+        assert_eq!(pool.deny(INTERVAL, &retired), Decision::Deny);
+        assert_eq!(pool.deny(Duration::ZERO, &current), Decision::Allow);
+    }
+}
+
+#[test]
+fn a_retired_poll_cannot_collect_a_new_approval_or_advance_its_clock() {
+    for client in CLIENTS {
+        let (mut pool, retired, current) = replacement(client);
+        assert_eq!(
+            pool.approve(Duration::ZERO, &current, ACCESS),
+            Decision::Allow
+        );
+        for at in [INTERVAL, DEADLINE] {
+            assert!(matches!(
+                pool.poll(at, &retired, client, |_| panic!("retired poll")),
+                PairingPoll::Refused
+            ));
+        }
+        assert!(matches!(
+            pool.poll(INTERVAL, &current, client, |_| ACCESS),
+            PairingPoll::Issued { .. }
+        ));
     }
 }

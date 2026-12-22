@@ -560,7 +560,7 @@ An approved attempt occupies its slot until collection, refusal or expiry.
 A new request refused for lack of capacity consumes no start.
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test pairing_pool`.
-The [eleven synthetic tests](../crates/inventory-policy/tests/pairing_pool.rs)
+The [twelve synthetic tests](../crates/inventory-policy/tests/pairing_pool.rs)
 include five minute-spaced waves of ten desktop and ten headless attempts.
 Each pending attempt receives 119 timely polls, then expires at ten minutes.
 The simulation checks 11,900 pending results and 100 refusals at expiry.
@@ -572,6 +572,38 @@ or proof of identity. Before deployment measure actual load, contention and
 fairness, including repeated unauthenticated starts and excessive polling.
 Confirm production limits, atomic storage and restart behaviour separately.
 These figures are test inputs, not service performance measurements.
+
+### Pending attempts on restore
+
+Corrected 2026-12-22. Two successive pools on one server could assign the
+same ordinal to unrelated attempts. The [replacement tests](../crates/inventory-policy/tests/late_reply.rs)
+reproduced approval, refusal and grant lookup through the first pool's handle.
+For both clients, check the issuing pool before advancing time, changing any
+slot or looking up the current grant. A delayed request cannot expire a
+replacement or affect its polling interval.
+
+The [admission model](../crates/inventory-policy/src/pairing_pool.rs) shares
+one immutable allocation per pool lifetime with outstanding handles. This
+keeps identities distinct even if a handle outlives the issuing pool. No
+global counter, address serialisation or shared mutable state is needed.
+
+Run `cargo test --locked -p spwk-depot-inventory-policy --test late_reply --test pairing_pool --test admission`.
+Restore with all 100 slots occupied, including a confirmed attempt. Discard
+pending approvals and rotate the pool identity before accepting new requests.
+Confirm the first attempt 30 seconds after the last wave. Restore at that
+instant, reject a time one nanosecond earlier and require the remaining
+30-second wait. Once that wait expires, reuse the first ordinal and reject
+the retired handle again.
+
+On 22 December 2026 all 18 cases passed on Windows. The tests rejected nine
+isolated changes to scope checks, clock handling, cleanup or the start budget.
+A check at the exact start of the final wave alone could miss a clock reset
+because the rate calculation also refuses times before the first charged
+start in the window.
+
+This covers local synthetic state only. Test durable invalidation of pending
+codes, sessions and already issued grants across processes and restarts in
+the [OPS-04 recovery drill](plan/03-security-and-deployment.md).
 
 ### Waiting after a refusal
 
