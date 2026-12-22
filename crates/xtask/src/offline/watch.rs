@@ -7,11 +7,11 @@
 mod tests;
 
 use std::ffi::OsString;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use super::container::{self, Profile};
+use super::container::{self, Launch, Profile};
 use super::images::validate_id;
 use super::{Engine, checked, platform, require_host};
 use crate::CheckResult;
@@ -94,11 +94,9 @@ impl Job {
         }
     }
 
-    fn create(self, engine: Engine, image: &str) -> Command {
-        let mut command = self.profile().create(engine);
+    fn launch(self) -> Launch {
         let (program, flag) = self.command();
-        command.arg(image).arg(format!("/{program}")).args(flag);
-        command
+        Launch::Worker { program, flag }
     }
 
     fn budget(self) -> Duration {
@@ -235,11 +233,7 @@ pub(crate) fn run(args: impl Iterator<Item = OsString>) -> CheckResult {
     if actual != platform()? {
         return Err("preview image must match the native host".into());
     }
-    container::exercise(
-        engine,
-        &mut job.create(engine, image),
-        image,
-        job.profile(),
-        |id| job.supervise(engine, id),
-    )
+    container::exercise(engine, job.launch(), image, job.profile(), |id| {
+        job.supervise(engine, id)
+    })
 }

@@ -285,7 +285,8 @@ fn compares_each_engine_with_the_saved_configuration() {
 fn keeps_both_roles_isolated_and_runs_by_id_without_an_entrypoint_override() {
     for engine in [Engine::Docker, Engine::Podman] {
         for role in [Role::Gallery, Role::Preview] {
-            let cmd = run::command(engine, role, CONFIG);
+            let (profile, launch) = run::launch(role);
+            let cmd = launch.create(engine, CONFIG, profile);
             let args: Vec<_> = cmd.get_args().map(|arg| arg.to_str().unwrap()).collect();
             assert!(args.contains(&"create"));
             assert!(!args.contains(&"--rm"));

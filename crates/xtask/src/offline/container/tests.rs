@@ -3,20 +3,85 @@
 
 //! Controls that must hold before either entry point can run.
 
-use super::{Engine, Profile};
+use super::{Engine, Launch, Profile};
+
+const GALLERY: Launch = Launch::Entrypoint {
+    program: "spwk-depot-gallery",
+    arguments: &["--render", "de-DE-fitted.html"],
+};
 
 const DOCKER: &str = concat!(
     "container|image|65532:65532|false|none|false|true|false|no-new-privileges,|none|",
-    "67108864|67108864|16|100000000|private|ALL,|none|\n",
+    "67108864|67108864|16|100000000|ready|private|ALL,|none|\n",
 );
 const PODMAN: &str = concat!(
     "container|image|65532:65532|false|none|false|true|false|no-new-privileges:true,|none|",
-    "67108864|67108864|16|100000000|private|none|\n",
+    "67108864|67108864|16|100000000|ready|private|none|\n",
 );
 const ENGINES: [(Engine, &str); 2] = [(Engine::Docker, DOCKER), (Engine::Podman, PODMAN)];
 
 fn accepted(engine: Engine, profile: Profile, report: &str) -> bool {
     super::verify(engine, "container", "image", profile, report).is_ok()
+}
+
+#[test]
+fn requires_positive_evidence_of_a_fresh_matching_command() {
+    for (engine, report) in ENGINES {
+        let missing = report.replace("|ready|", "|");
+        assert!(
+            !accepted(engine, Profile::Small, &missing),
+            "{engine:?} accepted missing command evidence"
+        );
+        assert!(accepted(engine, Profile::Small, report));
+        for marker in ["", "unexpected", "exited", "running", "ready|ready"] {
+            let altered = report.replace("|ready|", &format!("|{marker}|"));
+            assert!(
+                !accepted(engine, Profile::Small, &altered),
+                "{engine:?} accepted {marker}"
+            );
+        }
+    }
+}
+
+#[test]
+fn checks_created_state_and_ordered_arguments_without_printing_them() {
+    for (engine, _) in ENGINES {
+        let template = super::projection(engine, GALLERY).unwrap();
+        let gallery = concat!(
+            r#"{{if and (eq .State.Status "created") (eq .Path "/spwk-depot-gallery") "#,
+            r#"(eq (len .Args) 2) (eq (index .Args 0) "--render") "#,
+            r#"(eq (index .Args 1) "de-DE-fitted.html")}}ready{{else}}unexpected{{end}}|"#,
+        );
+        assert!(template.contains(gallery), "{engine:?} gallery");
+        let worker = Launch::Worker {
+            program: "spwk-depot-raster",
+            flag: Some("--detail-trial"),
+        };
+        let template = super::projection(engine, worker).unwrap();
+        assert!(template.contains(concat!(
+            r#"(eq .Path "/spwk-depot-raster") (eq (len .Args) 1) "#,
+            r#"(eq (index .Args 0) "--detail-trial")}}ready"#,
+        )));
+        for field in [".Path", ".Args", ".Config.Cmd", ".Config.CreateCommand"] {
+            assert!(!template.contains(&format!("{{{{{field}}}}}")));
+        }
+    }
+}
+
+#[test]
+fn distinguishes_an_argument_free_worker_from_a_repeated_program() {
+    let worker = Launch::Worker {
+        program: "spwk-depot-raster",
+        flag: None,
+    };
+    let docker = super::projection(Engine::Docker, worker).unwrap();
+    assert!(docker.contains(r#"(eq .Path "/spwk-depot-raster") (eq (len .Args) 0)}}ready"#));
+    let podman = super::projection(Engine::Podman, worker).unwrap();
+    assert!(podman.contains(concat!(
+        r#"(eq .Path "/spwk-depot-raster") (eq (len .Args) 1) "#,
+        r#"(eq (index .Args 0) "/spwk-depot-raster") "#,
+        r#"(eq (len .Config.Cmd) 1) (eq (index .Config.Cmd 0) "/spwk-depot-raster")}}ready"#,
+    )));
 }
 
 #[test]
@@ -50,7 +115,7 @@ fn rejects_missing_or_shared_namespace_evidence() {
 #[test]
 fn requires_isolated_namespaces_without_exporting_paths() {
     for (engine, _) in ENGINES {
-        let template = super::projection(engine);
+        let template = super::projection(engine, GALLERY).unwrap();
         let (cgroup, private_mode) = match engine {
             Engine::Docker => ("CgroupnsMode", ""),
             Engine::Podman => ("CgroupMode", "private"),
@@ -195,7 +260,7 @@ fn rejects_unconfined_or_wrong_engine_reports() {
 #[test]
 fn projects_the_engine_specific_limits_without_host_data() {
     for (engine, _) in ENGINES {
-        let template = super::projection(engine);
+        let template = super::projection(engine, GALLERY).unwrap();
         for field in [
             ".HostConfig.Memory}}",
             ".HostConfig.MemorySwap}}",

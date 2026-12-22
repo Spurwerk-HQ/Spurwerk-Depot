@@ -1,6 +1,6 @@
 # I0 signed archive installation on native Linux
 
-> **Doc type:** Living reference — internal preflight and installation trials. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — internal preflight and installation trials. Last reviewed: 2026-12-22.
 
 [Installation plan](i0-offline.md) · [Earlier two-platform OCI archives](i0-oci.md) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
 
@@ -290,6 +290,37 @@ private namespaces with and without the approved scratch mount. Omitting
 `--ipc=none` yielded `IpcMode=private` and failed the namespace check. An
 additional `--mount=type=tmpfs` alongside `--tmpfs` still failed the mount
 check. No container started during these local comparisons.
+
+### Initial state and command
+
+Corrected 2026-12-22. A stopped process alone did not establish that the
+container was newly created or still configured for the requested trial.
+Use the [same process description](../crates/xtask/src/offline/container/launch.rs)
+for creation and inspection. Require `created`, an inactive process, the
+exact executable path and the complete ordered argument list. Keep the
+image entry point for both installation roles. The supervised workers
+supply their own executable. The template checks the argument count before
+indexing and reports a single decision. Keep observed arguments, the full
+creation command and the environment out of logs.
+
+Checked the following engine sources on 22 December 2026.
+
+- Docker 28.0.4 [resolves the executable and arguments](https://github.com/moby/moby/blob/v28.0.4/daemon/container.go)
+  and [reports them separately](https://github.com/moby/moby/blob/v28.0.4/daemon/inspect.go#L134-L152).
+  Require the [initial state](https://github.com/moby/moby/blob/v28.0.4/container/state.go#L137-L145)
+  and zero arguments for a worker called without a flag.
+- Rootless Podman 4.9.3 reports a [configured container](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/define/containerstate.go#L42-L54)
+  as `created`. For a command consisting of the executable alone,
+  [both Path and Args](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go#L71-L82)
+  contain the program name. Check that the [configured command](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go#L380-L388)
+  also contains just that executable. A repeated path as an extra argument
+  would otherwise have the same representation.
+
+[Local tests](../crates/xtask/src/offline/container/tests.rs) require both
+engine templates and refuse missing, duplicate or negative decisions.
+Exercise both installed roles and each supervised job on the native runners.
+This check concerns the stopped container before its first start. The
+worker still checks its own effective isolation during execution.
 
 ## Installation results
 

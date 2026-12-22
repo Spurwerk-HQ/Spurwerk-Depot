@@ -3,10 +3,13 @@
 
 //! Inspect a stopped trial container before running its entry point.
 
+mod launch;
 #[cfg(test)]
 mod tests;
 
 use std::process::Command;
+
+pub(super) use launch::Launch;
 
 use super::images::{USER, validate_id};
 use super::{Engine, checked, finish};
@@ -51,7 +54,7 @@ impl Profile {
         }
     }
 
-    pub(super) fn create(self, engine: Engine) -> Command {
+    fn create(self, engine: Engine) -> Command {
         let mut command = engine.command();
         let cpu = self.cpu().cores;
         let memory_mib = self.memory_mib();
@@ -101,7 +104,7 @@ const SETTINGS: &str = concat!(
 );
 const TMPFS: &str = "{{range $path, $options := .HostConfig.Tmpfs}}{{$path}}:{{$options}};{{end}}";
 
-fn projection(engine: Engine) -> String {
+fn projection(engine: Engine, launch: Launch) -> CheckResult<String> {
     let confinement = match engine {
         Engine::Docker => concat!(
             "{{.HostConfig.NanoCPUs}}|",
@@ -119,7 +122,10 @@ fn projection(engine: Engine) -> String {
             "{{if or .BoundingCaps .EffectiveCaps}}extra{{else}}none{{end}}|",
         ),
     };
-    format!("{SETTINGS}{confinement}{TMPFS}")
+    let condition = launch.condition(engine)?;
+    Ok(format!(
+        "{SETTINGS}{{{{if and {condition}}}}}ready{{{{else}}}}unexpected{{{{end}}}}|{confinement}{TMPFS}"
+    ))
 }
 
 fn verify(engine: Engine, id: &str, image: &str, profile: Profile, report: &str) -> CheckResult {
@@ -162,6 +168,9 @@ fn verify(engine: Engine, id: &str, image: &str, profile: Profile, report: &str)
             return Err(format!("unexpected container {description} limit").into());
         }
     }
+    if fields.next() != Some("ready") {
+        return Err("unexpected container command or initial state".into());
+    }
     if fields.next() != Some("private") {
         return Err("unexpected cgroup, PID, IPC or UTS namespace mode".into());
     }
@@ -182,10 +191,16 @@ fn verify(engine: Engine, id: &str, image: &str, profile: Profile, report: &str)
     Ok(())
 }
 
-fn inspect(engine: Engine, id: &str, image: &str, profile: Profile) -> CheckResult {
+fn inspect(engine: Engine, id: &str, image: &str, profile: Profile, launch: Launch) -> CheckResult {
     let output = engine
         .command()
-        .args(["container", "inspect", "--format", &projection(engine), id])
+        .args([
+            "container",
+            "inspect",
+            "--format",
+            &projection(engine, launch)?,
+            id,
+        ])
         .output()?;
     if !output.status.success() {
         return Err(format!("{engine:?} container inspection failed: {}", output.status).into());
@@ -195,14 +210,14 @@ fn inspect(engine: Engine, id: &str, image: &str, profile: Profile) -> CheckResu
 
 pub(super) fn exercise(
     engine: Engine,
-    create: &mut Command,
+    launch: Launch,
     image: &str,
     profile: Profile,
     start: impl FnOnce(&str) -> CheckResult,
 ) -> CheckResult {
-    let id = checked(create)?;
+    let id = checked(&mut launch.create(engine, image, profile))?;
     validate_id(&id)?;
-    let result = inspect(engine, &id, image, profile).and_then(|()| start(&id));
+    let result = inspect(engine, &id, image, profile, launch).and_then(|()| start(&id));
     finish(result, remove(engine, &id))
 }
 

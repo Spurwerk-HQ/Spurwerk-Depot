@@ -100,7 +100,7 @@ fn all_workers_keep_their_approved_resource_and_isolation_flags() {
         let (program, option) = job.command();
         assert_eq!(Job::parse(program, option).unwrap(), job);
         for engine in [Engine::Docker, Engine::Podman] {
-            let command = job.create(engine, "image");
+            let command = job.launch().create(engine, "image", job.profile());
             let args = command
                 .get_args()
                 .map(|value| value.to_str().unwrap())
