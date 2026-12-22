@@ -1,6 +1,6 @@
 # I0 label input checks
 
-> **Doc type:** Living reference — isolated CI trial. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — isolated CI trial. Last reviewed: 2026-12-22.
 
 [Scope and command lines](../fuzz/README.md) · [Trial page](i0-phone.md) ·
 [T05](plan/04-roadmap.md#9-verification-plan) · [Dependency policy](development.md#dependencies-and-trust)
@@ -101,9 +101,10 @@ reported a timeout for one frame. Its private input was discarded with the runne
 The earlier trials completed only 40–61 executions in about a minute. Their
 aggregate counts cannot distinguish a slow input from host scheduling delays.
 
-Use a [development profile override](https://doc.rust-lang.org/cargo/reference/profiles.html#overrides)
-for `anyd` in the [fuzz workspace](../fuzz/Cargo.toml) only. Apply optimisation
-level 2 with explicit debug assertions and checked arithmetic. Keep the tool,
+The first [development profile override](https://doc.rust-lang.org/cargo/reference/profiles.html#overrides)
+for `anyd` in the [fuzz workspace](../fuzz/Cargo.toml) used optimisation
+level 2 with explicit debug assertions and checked arithmetic. See the
+[decoder comparison](#decoder-development-profile) for the current setting. Keep the tool,
 harness, browser and product profiles unchanged. Keep the same
 720 × 288 pixels, up to 16 patches, 512 MiB and five seconds per input. Record the
 next hosted count including startup. A new successful run measures throughput.
@@ -125,13 +126,44 @@ took 15–22 ms and the centre patch 290–375 ms. Both were unreadable.
 These local timings exclude fuzz instrumentation. The CI deadline stays at five seconds.
 
 The [pinned runner](https://github.com/rust-fuzz/cargo-fuzz/blob/984c861c8dfea28055254c5f1d2659ab2cd63f76/src/project.rs)
-instruments comparisons. Apply the same development override to the runtime
+instruments comparisons. Keep the level 2 development override for the runtime
 that handles them. The [libfuzzer-sys build](https://github.com/rust-fuzz/libfuzzer/blob/719e4efb9b8857ebaa782ae59376c8cbb78fed0f/build.rs)
 uses [cc 1.15.0](https://docs.rs/cc/1.15.0/cc/struct.Build.html#method.opt_level)
 with Cargo's optimisation level. Keep comparison tracing, coverage, checked
 arithmetic and all time and memory limits. Only the approved Linux runner
 builds the native library. Passing the six seeds and fresh mutations cannot
 establish the cause of the two discarded cases.
+
+### Decoder development profile
+
+On 22 December 2026 the [PR run at f2b3da3](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50933312289/job/157230884417)
+reported a scanner input timeout. The runner discarded the private case.
+The following comparison measures known synthetic frames independently.
+
+On Windows x86-64 use Rust 1.100.1 in a temporary development package
+with the same locked label reader. Apply the [frame target](../fuzz/fuzz_targets/label_frame.rs)
+to all six tracked seeds without the native fuzz runtime. Keep debug
+assertions and overflow checks. Try levels 2 and 3 for `anyd` 0.3.1 with
+the default [code generation units](https://doc.rust-lang.org/cargo/reference/profiles.html#codegen-units)
+and with one unit. Rotate the first variant across four passes. For each
+seed warm up once and time five executions per pass. Compare the median
+of the four pass medians and the slowest of the 20 timed calls.
+
+| Covered QR centre | Median of medians | Slowest |
+|---|---:|---:|
+| Level 2, default units | 313 ms | 398 ms |
+| Level 2, one unit | 318 ms | 399 ms |
+| Level 3, default units | 290 ms | 367 ms |
+| Level 3, one unit | 313 ms | 370 ms |
+
+With default units, level 3 lowered the median for five seeds. The
+full-length QR seed increased from 15.5 to 17.4 ms. Its slowest call
+was below 22 ms at level 3. Use level 3 only for the scanner decoder
+in the isolated fuzz workspace. Keep the runtime at level 2, the
+[existing instrumentation](https://github.com/rust-fuzz/cargo-fuzz/blob/984c861c8dfea28055254c5f1d2659ab2cd63f76/src/project.rs)
+and all input limits. The browser build stays unchanged. These timings
+exclude instrumentation and do not explain the discarded input. A
+passing hosted run cannot establish a worst-case bound.
 
 ## Scheduled checks and confidentiality
 

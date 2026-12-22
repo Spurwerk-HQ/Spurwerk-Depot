@@ -81,7 +81,8 @@ copy and set `-max_len=65` or `-max_len=291` respectively.
 The [runner](https://github.com/rust-fuzz/cargo-fuzz/blob/984c861c8dfea28055254c5f1d2659ab2cd63f76/src/project.rs)
 defaults to a release build with AddressSanitizer. It uses the selected
 compiler without switching to nightly. `--dev` keeps the development profile.
-The decoder `anyd` and the `libfuzzer-sys` runtime use optimisation level 2 here. Keep debug
+The [scanner comparison](../docs/i0-label-input.md#decoder-development-profile) uses
+optimisation level 3 for `anyd` and level 2 for `libfuzzer-sys`. Keep debug
 assertions and overflow checks active. Preserve the five-second timeout
 even if a run times out.
 `--sanitizer none` retains coverage instrumentation without requesting the
