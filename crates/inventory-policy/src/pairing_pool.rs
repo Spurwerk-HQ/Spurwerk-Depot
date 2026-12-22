@@ -7,9 +7,8 @@ use core::num::NonZeroU64;
 use core::time::Duration;
 use std::collections::{BTreeMap, VecDeque};
 
-use crate::authority::{Authority, Binding, Generation, InstallationId, InstanceId};
+use crate::authority::{Authority, Binding, DeviceClient, Generation, InstallationId, InstanceId};
 use crate::device_attempt::{DeviceAttempt, LIFETIME, PairingPoll};
-use crate::device_grant::DeviceClient;
 use crate::scope::{Decision, InventoryId};
 
 const START_WINDOW: Duration = Duration::from_mins(1);

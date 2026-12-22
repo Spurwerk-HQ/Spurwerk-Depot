@@ -5,8 +5,8 @@
 
 use core::time::Duration;
 
-use crate::authority::{Authority, Binding, Generation, InstallationId, InstanceId};
-use crate::device_grant::{AccessLifetime, DeviceClient, DeviceGrant, GrantIssue};
+use crate::authority::{Authority, Binding, DeviceClient, Generation, InstallationId, InstanceId};
+use crate::device_grant::{AccessLifetime, DeviceGrant, GrantIssue};
 use crate::scope::{Decision, InventoryId};
 
 const POLL_STEP: Duration = Duration::from_secs(DeviceAttempt::INITIAL_INTERVAL_SECONDS);

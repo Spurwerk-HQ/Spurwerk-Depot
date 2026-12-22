@@ -381,8 +381,11 @@ on the verification page. The client keeps the polling code private.
   Compare the [sender decisions](../i0-trust.md#sender-binding-trial) and
   [lost stock reply cases](../i0-trust.md#retrying-a-stock-operation-with-fresh-evidence) with the
   [database contention cases](../i0-postgres.md#concurrent-proof-reservations).
-  The proposal includes additional device and revocation proofs. Neither project
-  may treat them as authorised D7 data. Retain the current approved scope until
+  On 22 December 2026 the owner required a [fresh proof for revocation](../i0-trust.md#revocation-from-spurwerk-and-depot)
+  from either client using the original pairing key. After key loss the
+  authenticated owner can revoke the pairing in Depot. Initial device
+  proofs remain under review. Neither project may treat these proofs as
+  authorised D7 data. Retain the current approved scope until
   both data-flow registers and the versioned profile have been reviewed.
 
 The schema is an unreleased proposal in Spurwerk. Its checks exercise synthetic

@@ -6,7 +6,7 @@
 use core::time::Duration;
 use std::collections::BTreeMap;
 
-use crate::device_grant::DeviceClient;
+use crate::authority::DeviceClient;
 
 /// Synthetic label for one pairing key.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]

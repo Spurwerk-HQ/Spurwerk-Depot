@@ -68,7 +68,7 @@ fn a_discarded_reply_cannot_authorise_or_revoke_a_fresh_pairing() {
             let (mut current, fresh) =
                 issue_once(&mut pool, client, second, restart, restart + INTERVAL);
             assert_ne!(old, fresh);
-            current.revoke(client, old);
+            assert_eq!(current.revoke_in_depot(ACCESS), Decision::Deny);
             assert_eq!(
                 current.renew(client, old, second, Duration::ZERO, AccessLifetime::MAX),
                 Rotation::Denied
@@ -81,7 +81,7 @@ fn a_discarded_reply_cannot_authorise_or_revoke_a_fresh_pairing() {
             let age = (restart + INTERVAL)
                 .checked_sub(issued)
                 .expect("earlier issue");
-            original.revoke(client, old);
+            assert_eq!(original.revoke_in_depot(ACCESS), Decision::Allow);
             assert_eq!(
                 original.renew(client, old, ACCESS, age, AccessLifetime::MAX),
                 Rotation::Revoked

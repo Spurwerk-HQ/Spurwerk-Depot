@@ -3,7 +3,9 @@
 
 //! Synthetic inventory rights, lot arithmetic, page progress and retry decisions.
 
-pub use crate::authority::{Authority, Binding, Generation, GrantId, InstallationId, InstanceId};
+pub use crate::authority::{
+    Authority, Binding, DeviceClient, Generation, GrantId, InstallationId, InstanceId,
+};
 pub use crate::checkpoint::{
     Checkpoint, Cursor, Durability, FilterId, Page, Position, Progress, SnapshotId, Traversal,
 };
@@ -14,7 +16,7 @@ pub use crate::description_edit::{
     Description, DescriptionEdit, DescriptionFields, DescriptionHead, DescriptionReview,
 };
 pub use crate::device_attempt::{DeviceAttempt, PairingPoll};
-pub use crate::device_grant::{AccessLifetime, DeviceClient, DeviceGrant, GrantIssue, Rotation};
+pub use crate::device_grant::{AccessLifetime, DeviceGrant, GrantIssue, Rotation};
 pub use crate::field::{Dimension, Field, Intent, Technical};
 pub use crate::field_policy::{Disclosure, FieldGrant, FieldPolicy};
 pub use crate::inventory::Inventory;

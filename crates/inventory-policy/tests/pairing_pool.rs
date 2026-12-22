@@ -293,7 +293,7 @@ fn a_full_pool_does_not_interfere_with_active_grants_or_revocation() {
         for turn in 0..READS_PER_PHASE * 2 {
             assert!(matches!(initiate(&mut pool, now), Admission::Full(_)));
             if turn == READS_PER_PHASE {
-                grant.revoke(client, issue);
+                assert_eq!(grant.revoke_in_depot(ACCESS), Decision::Allow);
             }
             let elapsed = now.checked_sub(issued_at).expect("monotonic clock");
             let result = grant.inventory(issue, ACCESS, elapsed, read, || {

@@ -12,8 +12,8 @@ mod common;
 use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
-    AccessLifetime, Authority, Decision, DeviceAttempt, DeviceClient, DeviceGrant, Intent,
-    PairingPoll, ProofHistory, ProofId, ProofRefusal, RecordId, Rotation, Sender, SignerId,
+    AccessLifetime, Authority, Decision, DeviceAttempt, DeviceClient, DeviceGrant, Generation,
+    Intent, PairingPoll, ProofHistory, ProofId, ProofRefusal, RecordId, Rotation, Sender, SignerId,
     VerifiedProof,
 };
 
@@ -122,30 +122,146 @@ fn replay_cannot_revoke_a_fresh_issue_but_a_spent_renewal_can() {
 }
 
 #[test]
-fn a_different_signer_cannot_revoke_the_grant() {
+fn only_fresh_evidence_from_the_original_pairing_can_revoke() {
     for client in CLIENTS {
-        let binding = common::other_grant();
-        let authority = Authority { binding, ..ACCESS };
-        let (mut grant, issue) =
-            DeviceGrant::issue(client, binding, ACCESS.generation, AccessLifetime::MAX);
         let sender = Sender {
-            client,
-            signer: TWO,
-        };
-        let other = Sender {
             client,
             signer: ONE,
         };
-        let mut history = ProofHistory::new(1);
+        let (mut grant, original) =
+            DeviceGrant::issue_bound(sender, LINK, ACCESS.generation, AccessLifetime::MAX);
+        let mut history = ProofHistory::new(2);
+        let used = Some(proof(sender, 1));
+        let Ok(Rotation::Issued(next)) = history.dispatch(sender, used, NOW, || {
+            grant.renew(client, original, ACCESS, NOW, AccessLifetime::MAX)
+        }) else {
+            panic!("renewal refused");
+        };
+        let mut expired = proof(sender, 2);
+        expired.valid_until = NOW;
+        let other = Sender {
+            signer: TWO,
+            ..sender
+        };
+        let wrong = Sender {
+            client: counterpart(client),
+            ..sender
+        };
+        for (evidence, refusal) in [
+            (None, ProofRefusal::Unbound),
+            (Some(proof(other, 2)), ProofRefusal::Unbound),
+            (Some(proof(wrong, 2)), ProofRefusal::Unbound),
+            (Some(expired), ProofRefusal::Expired),
+            (used, ProofRefusal::Repeated),
+        ] {
+            assert_eq!(
+                grant.revoke_from_device(next, &mut history, evidence, NOW),
+                Err(refusal)
+            );
+        }
+        let read = Intent::Read(RecordId(7));
         assert_eq!(
-            history.dispatch(sender, Some(proof(other, 1)), NOW, || grant
-                .revoke(client, issue)),
+            grant.inventory(next, ACCESS, NOW, read, || Ok::<_, ()>(())),
+            Ok(())
+        );
+        let fresh = Some(proof(sender, 2));
+        assert_eq!(
+            grant.revoke_from_device(next, &mut history, fresh, NOW),
+            Ok(())
+        );
+        assert_eq!(
+            grant.revoke_from_device(next, &mut history, fresh, NOW),
+            Err(ProofRefusal::Repeated)
+        );
+        assert_eq!(
+            grant.renew(client, next, ACCESS, NOW, AccessLifetime::MAX),
+            Rotation::Revoked
+        );
+    }
+}
+
+#[test]
+fn the_request_cannot_supply_or_replace_the_recorded_signer() {
+    for client in CLIENTS {
+        let sender = Sender {
+            client,
+            signer: ONE,
+        };
+        let (mut unbound, bare) =
+            DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
+        let mut history = ProofHistory::new(1);
+        let evidence = Some(proof(sender, 1));
+        assert_eq!(
+            unbound.revoke_from_device(bare, &mut history, evidence, NOW),
             Err(ProofRefusal::Unbound)
         );
-        let rotated = history.dispatch(sender, Some(proof(sender, 1)), NOW, || {
-            grant.renew(client, issue, authority, NOW, AccessLifetime::MAX)
-        });
-        assert!(matches!(rotated, Ok(Rotation::Issued(_))));
+        let other = Sender {
+            signer: TWO,
+            ..sender
+        };
+        let (_, foreign) =
+            DeviceGrant::issue_bound(other, LINK, ACCESS.generation, AccessLifetime::MAX);
+        let (mut grant, issue) =
+            DeviceGrant::issue_bound(sender, LINK, ACCESS.generation, AccessLifetime::MAX);
+        assert_eq!(
+            grant.revoke_from_device(foreign, &mut history, evidence, NOW),
+            Ok(())
+        );
+        assert_eq!(
+            grant.revoke_from_device(issue, &mut history, evidence, NOW),
+            Err(ProofRefusal::Repeated)
+        );
+        assert!(matches!(
+            grant.renew(client, issue, ACCESS, NOW, AccessLifetime::MAX),
+            Rotation::Issued(_)
+        ));
+    }
+}
+
+#[test]
+fn key_loss_requires_the_authenticated_owner_of_the_same_pairing() {
+    for client in CLIENTS {
+        let sender = Sender {
+            client,
+            signer: ONE,
+        };
+        let (mut grant, issue) =
+            DeviceGrant::issue_bound(sender, LINK, ACCESS.generation, AccessLifetime::MAX);
+        let mut history = ProofHistory::new(0);
+        assert_eq!(
+            grant.revoke_from_device(issue, &mut history, Some(proof(sender, 1)), NOW),
+            Err(ProofRefusal::Full)
+        );
+        for invalid in [
+            Authority {
+                binding: common::other_grant(),
+                ..ACCESS
+            },
+            Authority {
+                member: Decision::Deny,
+                ..ACCESS
+            },
+            Authority {
+                generation: Generation(7),
+                ..ACCESS
+            },
+        ] {
+            assert_eq!(grant.revoke_in_depot(invalid), Decision::Deny);
+        }
+        let read = Intent::Read(RecordId(7));
+        assert_eq!(
+            grant.inventory(issue, ACCESS, NOW, read, || Ok::<_, ()>(())),
+            Ok(())
+        );
+        let owner = Authority {
+            installation: Decision::Deny,
+            ..ACCESS
+        };
+        assert_eq!(grant.revoke_in_depot(owner), Decision::Allow);
+        assert_eq!(
+            grant.renew(client, issue, ACCESS, NOW, AccessLifetime::MAX),
+            Rotation::Revoked
+        );
     }
 }
 

@@ -11,7 +11,8 @@ use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, Decision, DeviceClient, DeviceGrant, Generation, GrantIssue, Intent,
-    PairingError, RecordId, Rotation,
+    PairingError, ProofHistory, ProofId, ProofRefusal, RecordId, Rotation, Sender, SignerId,
+    VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -22,6 +23,28 @@ const READ: Intent = Intent::Read(WAGON);
 const SECOND: Duration = Duration::from_secs(1);
 const ACCESS_LIMIT: Duration = Duration::from_mins(5);
 const IDLE_LIMIT: Duration = Duration::from_hours(720);
+
+fn sender(client: DeviceClient) -> Sender {
+    Sender {
+        client,
+        signer: SignerId(1),
+    }
+}
+
+fn withdraw(
+    grant: &mut DeviceGrant,
+    history: &mut ProofHistory,
+    client: DeviceClient,
+    issue: GrantIssue,
+    id: u32,
+) -> Result<(), ProofRefusal> {
+    let proof = VerifiedProof {
+        sender: sender(client),
+        id: ProofId(id),
+        valid_until: ACCESS_LIMIT,
+    };
+    grant.revoke_from_device(issue, history, Some(proof), SECOND)
+}
 
 fn rotate(
     grant: &mut DeviceGrant,
@@ -103,16 +126,19 @@ fn spending_a_renewal_twice_revokes_even_its_latest_replacement() {
 fn an_unissued_marker_cannot_revoke_or_renew_a_grant() {
     for client in CLIENTS {
         let (mut current, first) =
-            DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
+            DeviceGrant::issue_bound(sender(client), LINK, ACCESS.generation, AccessLifetime::MAX);
         // Produce an impossible future number on a separate synthetic timeline.
         let (mut future, start) =
-            DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
+            DeviceGrant::issue_bound(sender(client), LINK, ACCESS.generation, AccessLifetime::MAX);
         let unknown = rotate(&mut future, start, client, SECOND);
         assert_eq!(
             current.renew(client, unknown, ACCESS, SECOND, AccessLifetime::MAX),
             Rotation::Denied
         );
-        current.revoke(client, unknown);
+        assert_eq!(
+            withdraw(&mut current, &mut ProofHistory::new(1), client, unknown, 1),
+            Ok(())
+        );
         denied(&mut current, unknown, ACCESS, SECOND);
         visible(&mut current, first, SECOND);
     }
@@ -196,25 +222,36 @@ fn revocation_and_reuse_affect_only_the_matching_pairing() {
         (DeviceClient::Headless, DeviceClient::Desktop),
     ] {
         let (mut grant, first) =
-            DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
-        let (mut independent, foreign) = DeviceGrant::issue(
-            client,
+            DeviceGrant::issue_bound(sender(client), LINK, ACCESS.generation, AccessLifetime::MAX);
+        let (mut independent, foreign) = DeviceGrant::issue_bound(
+            sender(client),
             common::other_grant(),
             ACCESS.generation,
             AccessLifetime::MAX,
         );
         let second = rotate(&mut grant, first, client, SECOND);
-        for (requester, issue) in [(other, first), (client, foreign)] {
+        let mut history = ProofHistory::new(3);
+        for (requester, issue, expected) in [
+            (other, first, Err(ProofRefusal::Unbound)),
+            (client, foreign, Ok(())),
+        ] {
             assert_eq!(
                 grant.renew(requester, issue, ACCESS, SECOND, AccessLifetime::MAX),
                 Rotation::Denied
             );
-            grant.revoke(requester, issue);
+            assert_eq!(
+                withdraw(&mut grant, &mut history, requester, issue, 1),
+                expected
+            );
         }
         denied(&mut grant, foreign, ACCESS, SECOND);
         visible(&mut grant, second, SECOND);
-        grant.revoke(client, second);
-        grant.revoke(client, second);
+        for id in [2, 3] {
+            assert_eq!(
+                withdraw(&mut grant, &mut history, client, second, id),
+                Ok(())
+            );
+        }
         denied(&mut grant, second, ACCESS, SECOND);
         let other_access = Authority {
             binding: common::other_grant(),
@@ -231,7 +268,7 @@ fn revocation_and_reuse_affect_only_the_matching_pairing() {
 fn current_authority_is_required_for_reads_and_renewals() {
     for client in CLIENTS {
         let (mut grant, issue) =
-            DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
+            DeviceGrant::issue_bound(sender(client), LINK, ACCESS.generation, AccessLifetime::MAX);
         for invalid in [
             Authority {
                 member: Decision::Deny,
@@ -257,12 +294,15 @@ fn current_authority_is_required_for_reads_and_renewals() {
             );
         }
         let (mut restored, replacement) =
-            DeviceGrant::issue(client, LINK, Generation(7), AccessLifetime::MAX);
+            DeviceGrant::issue_bound(sender(client), LINK, Generation(7), AccessLifetime::MAX);
         let current = Authority {
             generation: Generation(7),
             ..ACCESS
         };
-        restored.revoke(client, issue);
+        assert_eq!(
+            withdraw(&mut restored, &mut ProofHistory::new(1), client, issue, 1),
+            Ok(())
+        );
         denied(&mut restored, issue, current, SECOND);
         assert_eq!(
             restored.inventory(replacement, current, SECOND, READ, || Ok::<_, ()>(())),

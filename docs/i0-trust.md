@@ -692,6 +692,28 @@ internal decisions only. Revocation discloses no grant state to a caller.
 Compare with the independent Spurwerk reference under SYNC-01.
 Keep concurrency, real proof verification and D7 approval separate.
 
+### Revocation from Spurwerk and Depot
+
+On 22 December 2026 the owner required a fresh proof from the original
+pairing key for every desktop and headless revocation. This is a Depot
+extension to the [revocation request](https://www.rfc-editor.org/rfc/rfc7009.html#section-2.1).
+The [DPoP verification rules](https://www.rfc-editor.org/rfc/rfc9449.html#section-4.3)
+apply before this isolated trial. Both references were checked on 22 December 2026.
+
+Run the sender tests above and `cargo test --locked -p spwk-depot-inventory-policy --test grant`.
+The [grant](../crates/inventory-policy/src/device_grant.rs) retains the
+confirmed signer across rotation. The device path reserves the proof in
+the shared history before matching the issue. An unbound grant, wrong
+client, missing, expired, foreign or repeated proof or full history stops
+the request. A reserved proof stays spent even for an unknown issue.
+Internal refusal reasons and issue matches stay off the wire.
+
+After key loss the authenticated owner can still revoke the selected
+pairing in Depot. Require the current member's revocation permission,
+exact binding and generation. A disabled device cannot block this path.
+The trial uses synthetic authority and signer numbers. Actual login,
+signature checks and D7 approval remain separate.
+
 ### Proof challenge limits
 
 On 21 December 2026 the owner limited the isolated client trial to two

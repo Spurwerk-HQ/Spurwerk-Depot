@@ -5,6 +5,16 @@
 
 use crate::scope::{AccountId, Decision, InventoryId};
 
+/// The public build name carries no authority.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum DeviceClient {
+    /// Desktop build.
+    Desktop,
+    /// Local service operated through the console.
+    Headless,
+}
+
 /// Depot instance in the synthetic trial.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct InstanceId(pub u32);

@@ -6,10 +6,11 @@
 use core::num::NonZeroU64;
 use core::time::Duration;
 
-use crate::authority::{Authority, Binding, Generation};
+use crate::authority::{Authority, Binding, DeviceClient, Generation};
 use crate::field::Intent;
 use crate::field_policy::FieldPolicy;
 use crate::pairing_activity::{PairingActivity, PairingError};
+use crate::proof_history::{ProofHistory, ProofRefusal, Sender, SignerId, VerifiedProof};
 use crate::scope::{Decision, RecordId};
 
 /// Positive whole-second validity for one access issue.
@@ -36,20 +37,11 @@ impl AccessLifetime {
     }
 }
 
-/// The public build name carries no authority.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum DeviceClient {
-    /// Desktop build.
-    Desktop,
-    /// Local service operated through the console.
-    Headless,
-}
-
 /// One opaque marker for a matched synthetic access and renewal pair.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct GrantIssue {
     client: DeviceClient,
+    signer: Option<SignerId>,
     binding: Binding,
     generation: Generation,
     number: NonZeroU64,
@@ -59,6 +51,7 @@ impl GrantIssue {
     fn belongs_to(self, latest: Self) -> bool {
         self.number <= latest.number
             && self.client == latest.client
+            && self.signer == latest.signer
             && self.binding == latest.binding
             && self.generation == latest.generation
     }
@@ -87,7 +80,7 @@ pub struct DeviceGrant {
 }
 
 impl DeviceGrant {
-    /// Starts a freshly approved pairing at elapsed time zero.
+    /// Starts an unbound trial at time zero with device revocation disabled.
     #[must_use]
     pub fn issue(
         client: DeviceClient,
@@ -95,8 +88,36 @@ impl DeviceGrant {
         generation: Generation,
         lifetime: AccessLifetime,
     ) -> (Self, GrantIssue) {
+        Self::start(client, None, binding, generation, lifetime)
+    }
+
+    /// Starts a synthetic pairing with the signer already confirmed by Depot.
+    #[must_use]
+    pub fn issue_bound(
+        sender: Sender,
+        binding: Binding,
+        generation: Generation,
+        lifetime: AccessLifetime,
+    ) -> (Self, GrantIssue) {
+        Self::start(
+            sender.client,
+            Some(sender.signer),
+            binding,
+            generation,
+            lifetime,
+        )
+    }
+
+    fn start(
+        client: DeviceClient,
+        signer: Option<SignerId>,
+        binding: Binding,
+        generation: Generation,
+        lifetime: AccessLifetime,
+    ) -> (Self, GrantIssue) {
         let latest = GrantIssue {
             client,
+            signer,
             binding,
             generation,
             number: NonZeroU64::MIN,
@@ -110,11 +131,41 @@ impl DeviceGrant {
         (grant, latest)
     }
 
-    /// Withdraws a matching grant without reporting whether it was known.
-    pub fn revoke(&mut self, client: DeviceClient, issue: GrantIssue) {
-        if client == self.latest.client && issue.belongs_to(self.latest) {
-            self.issued_at = None;
+    /// Reserves a fresh proof before matching the synthetic renewal issue.
+    /// The result is internal and never reports whether the issue matched.
+    ///
+    /// # Errors
+    ///
+    /// Refuses unbound grants and any proof refused by the shared history.
+    pub fn revoke_from_device(
+        &mut self,
+        issue: GrantIssue,
+        history: &mut ProofHistory,
+        evidence: Option<VerifiedProof>,
+        now: Duration,
+    ) -> Result<(), ProofRefusal> {
+        let expected = Sender {
+            client: self.latest.client,
+            signer: self.latest.signer.ok_or(ProofRefusal::Unbound)?,
+        };
+        history.dispatch(expected, evidence, now, || {
+            if issue.belongs_to(self.latest) {
+                self.issued_at = None;
+            }
+        })
+    }
+
+    /// Withdraws one pairing from its owner's authenticated Depot session.
+    /// The caller checks the member's revocation right independently of device access.
+    pub fn revoke_in_depot(&mut self, owner: Authority) -> Decision {
+        if owner.member != Decision::Allow
+            || owner.binding != self.latest.binding
+            || owner.generation != self.latest.generation
+        {
+            return Decision::Deny;
         }
+        self.issued_at = None;
+        Decision::Allow
     }
 
     /// Consumes a renewal at most once without recording inventory activity.

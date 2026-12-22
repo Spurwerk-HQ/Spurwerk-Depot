@@ -28,14 +28,15 @@ struct Pairing {
 
 impl Pairing {
     fn new(client: DeviceClient, signer: SignerId, authority: Authority) -> Self {
-        let (grant, latest) = DeviceGrant::issue(
-            client,
+        let sender = Sender { client, signer };
+        let (grant, latest) = DeviceGrant::issue_bound(
+            sender,
             authority.binding,
             authority.generation,
             AccessLifetime::MAX,
         );
         Self {
-            sender: Sender { client, signer },
+            sender,
             authority,
             grant,
             latest,
@@ -49,7 +50,15 @@ impl Pairing {
         action: Action,
         issue: GrantIssue,
     ) -> char {
-        match history.dispatch(self.sender, evidence, NOW, || self.apply(action, issue)) {
+        let outcome = match action {
+            Action::Revoke => self
+                .grant
+                .revoke_from_device(issue, history, evidence, NOW)
+                .map(|()| 'X'),
+            Action::Read => history.dispatch(self.sender, evidence, NOW, || self.lookup(issue)),
+            Action::Renew => history.dispatch(self.sender, evidence, NOW, || self.rotate(issue)),
+        };
+        match outcome {
             Ok(decision) => decision,
             Err(ProofRefusal::Unbound) => 'U',
             Err(ProofRefusal::Repeated) => 'D',
@@ -61,40 +70,33 @@ impl Pairing {
         }
     }
 
-    fn apply(&mut self, action: Action, issue: GrantIssue) -> char {
+    fn lookup(&mut self, issue: GrantIssue) -> char {
+        let read = Intent::Read(RecordId(7));
+        match self
+            .grant
+            .inventory(issue, self.authority, NOW, read, || Ok::<_, ()>(()))
+        {
+            Ok(()) => 'V',
+            Err(PairingError::Denied) => 'N',
+            Err(PairingError::Operation(())) => panic!("infallible lookup failed"),
+            Err(error) => panic!("unexpected read failure {error:?}"),
+        }
+    }
+
+    fn rotate(&mut self, issue: GrantIssue) -> char {
         let client = self.sender.client;
-        match action {
-            Action::Read => {
-                let read = Intent::Read(RecordId(7));
-                match self
-                    .grant
-                    .inventory(issue, self.authority, NOW, read, || Ok::<_, ()>(()))
-                {
-                    Ok(()) => 'V',
-                    Err(PairingError::Denied) => 'N',
-                    Err(PairingError::Operation(())) => panic!("infallible lookup failed"),
-                    Err(error) => panic!("unexpected read failure {error:?}"),
-                }
+        match self
+            .grant
+            .renew(client, issue, self.authority, NOW, AccessLifetime::MAX)
+        {
+            Rotation::Issued(next) => {
+                assert_ne!(self.latest, next);
+                self.latest = next;
+                'T'
             }
-            Action::Renew => {
-                match self
-                    .grant
-                    .renew(client, issue, self.authority, NOW, AccessLifetime::MAX)
-                {
-                    Rotation::Issued(next) => {
-                        assert_ne!(self.latest, next);
-                        self.latest = next;
-                        'T'
-                    }
-                    Rotation::Revoked => 'X',
-                    Rotation::Denied => panic!("matched renewal denied"),
-                    other => panic!("unexpected renewal {other:?}"),
-                }
-            }
-            Action::Revoke => {
-                self.grant.revoke(client, issue);
-                'X'
-            }
+            Rotation::Revoked => 'X',
+            Rotation::Denied => panic!("matched renewal denied"),
+            other => panic!("unexpected renewal {other:?}"),
         }
     }
 
