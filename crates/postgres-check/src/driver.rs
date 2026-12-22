@@ -76,7 +76,7 @@ pub(super) fn peer_transactions(cluster: &Cluster) -> Trial {
     setup.write("CREATE SCHEMA depot;")?;
     setup.write(include_str!("../sql/001-stock.sql"))?;
     setup.write(include_str!("../sql/002-pairing.sql"))?;
-    setup.write(include_str!("../sql/seed.sql"))?;
+    setup.write(crate::INVENTORY_SEED)?;
     setup.finish()?;
     Case::LostReply.run(cluster)?;
     check_committed_stock(cluster)

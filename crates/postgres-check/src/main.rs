@@ -15,6 +15,7 @@ mod renewals;
 mod roles;
 mod scenarios;
 mod session;
+mod snapshot;
 mod tls;
 mod volume;
 
@@ -30,6 +31,11 @@ use driver::{Driver, Harness};
 use engine::Engine;
 
 type Trial<T = ()> = Result<T, Box<dyn Error>>;
+
+const INVENTORY_SEED: &str = concat!(
+    include_str!("../sql/seed.sql"),
+    include_str!("../sql/seed-original.sql"),
+);
 
 const USAGE: &str =
     "usage: spwk-depot-postgres-check docker|podman [--tls [<test>] | --driver <test>]";
@@ -70,6 +76,7 @@ impl Check {
                 scenarios::run(cluster)?;
                 Ok("Disposable PostgreSQL checks passed. \
                     Migration version and rollback checks passed on both profiles. \
+                    Binary snapshots passed on both profiles. \
                     Runtime isolation during recovery passed on both profiles. \
                     Restricted login checks and rollback controls passed on both profiles. \
                     Proof contention and restart passed on both profiles. \

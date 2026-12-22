@@ -1,5 +1,5 @@
 BEGIN;
-\lo_import /var/lib/postgresql/archive-100.bin
+\lo_import :archive_path
 \set archived :LASTOID
 \lo_import /var/lib/postgresql/source-101.bin
 \set replacement :LASTOID

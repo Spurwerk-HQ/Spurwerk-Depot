@@ -7,9 +7,9 @@ mod migration;
 
 use super::cluster::{Cluster, Profile, ServerAction};
 use super::session::{Login, Response, Session};
-use super::{Trial, roles};
+use super::{Trial, roles, snapshot};
 
-const PROVIDED: &str = "provided";
+const PROVIDED: &str = Profile::Provided.source();
 const RECOVERY: &str = Profile::Provided.recovery_target();
 const ARCHIVE: &str = "/var/lib/postgresql/provided.dump";
 const WITH_STALE_GRANT: &str = "/var/lib/postgresql/stale-grant.dump";
@@ -27,6 +27,7 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
     cluster.control(ServerAction::Restart)?;
     cluster.expect("postgres", "CREATE DATABASE provided;", "")?;
     provision(cluster, PROVIDED)?;
+    cluster.expect("postgres", include_str!("../sql/stage-originals.sql"), "")?;
     existing_database(cluster)?;
 
     cluster.expect("postgres", "CREATE DATABASE inventory;", "")?;
@@ -142,6 +143,7 @@ fn existing_database(cluster: &Cluster) -> Trial {
     migrate(cluster, PROVIDED)?;
     cluster.expect(PROVIDED, HISTORY, "0|0|1|1|1")?;
     let mut migration = cluster.login(PROVIDED, Login::Migration)?;
+    migration.write(include_str!("../sql/seed-original.sql"))?;
     migration.write("INSERT INTO depot.lot (inventory, article, owned) VALUES (9, 1, 2);")?;
     migration.finish()?;
     cluster.expect(
@@ -150,40 +152,26 @@ fn existing_database(cluster: &Cluster) -> Trial {
          GRANT SELECT ON depot.lot TO depot_retired;",
         "",
     )?;
-    dump_provided(cluster, WITH_STALE_GRANT)?;
+    super::verified(snapshot::dump(cluster, Profile::Provided, WITH_STALE_GRANT).output()?)?;
     cluster.expect(
         PROVIDED,
         "REVOKE SELECT ON depot.lot FROM depot_retired;
          DROP ROLE depot_retired;",
         "",
     )?;
-    dump_provided(cluster, ARCHIVE)?;
-    let mut runtime = cluster.login(PROVIDED, Login::Runtime)?;
-    runtime.write(PROVIDED_LOT)?;
-    runtime.write(RESERVE)?;
-    if runtime.finish()? != "2|1|1" {
-        return Err("unexpected live reservation after the dump".into());
-    }
+    snapshot::capture(cluster, Profile::Provided, ARCHIVE, reserve_provided)?;
     restore_provided(cluster)?;
     cluster.expect(PROVIDED, BALANCE, "2|1|1")?;
     verify_neighbour(cluster, PROVIDED, observer, SOURCE_MARKER)
 }
 
-fn dump_provided(cluster: &Cluster, path: &str) -> Trial {
-    super::verified(
-        cluster
-            .command("pg_dump")
-            .args([
-                "--username=depot_owner",
-                "--no-password",
-                "--format=custom",
-                "--schema=depot",
-                "--file",
-                path,
-                PROVIDED,
-            ])
-            .output()?,
-    )?;
+fn reserve_provided(cluster: &Cluster) -> Trial {
+    let mut runtime = cluster.login(PROVIDED, Login::Runtime)?;
+    runtime.write(PROVIDED_LOT)?;
+    runtime.write(RESERVE)?;
+    if runtime.finish()? != "2|1|1" {
+        return Err("unexpected live reservation during the dump".into());
+    }
     Ok(())
 }
 
@@ -210,6 +198,7 @@ fn restore_provided(cluster: &Cluster) -> Trial {
 }
 
 fn verify_provided_snapshot(cluster: &Cluster) -> Trial {
+    snapshot::verify(cluster, Profile::Provided)?;
     cluster.expect(RECOVERY, HISTORY, "0|0|1|1|1")?;
     cluster.expect(RECOVERY, BALANCE, "2|0|0")
 }

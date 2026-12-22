@@ -21,6 +21,14 @@ pub(super) enum Profile {
 }
 
 impl Profile {
+    /// Returns the live database for this profile.
+    pub(super) const fn source(self) -> &'static str {
+        match self {
+            Self::Provided => "provided",
+            Self::Bundled => "inventory",
+        }
+    }
+
     /// Returns the empty database allocated to this recovery trial.
     pub(super) const fn recovery_target(self) -> &'static str {
         match self {
@@ -234,16 +242,43 @@ impl Cluster {
 
 #[cfg(test)]
 mod tests {
-    use super::{Cluster, Engine};
-    use crate::isolation::DriverMount;
+    use std::ffi::OsStr;
 
-    #[test]
-    fn restores_as_the_migration_login_without_reassigning_owners_or_prompting() {
-        let cluster = Cluster {
+    use super::{Cluster, Engine, Profile};
+    use crate::isolation::DriverMount;
+    use crate::snapshot;
+
+    fn cluster() -> Cluster {
+        Cluster {
             engine: Engine::Docker,
             id: "synthetic".into(),
             driver: DriverMount::Absent,
-        };
+        }
+    }
+
+    #[test]
+    fn both_dumps_use_the_owner_and_only_the_provided_database_filters_schemas() {
+        let cluster = cluster();
+        for (profile, database, filter) in [
+            (Profile::Provided, "provided", Some("--schema=depot")),
+            (Profile::Bundled, "inventory", None),
+        ] {
+            let command = snapshot::dump(&cluster, profile, "/fixture.dump");
+            let mut args = command.get_args().skip_while(|arg| *arg != "pg_dump");
+            assert_eq!(args.next(), Some(OsStr::new("pg_dump")));
+            let mut expected = vec!["--username=depot_owner", "--no-password", "--format=custom"];
+            expected.extend(filter);
+            expected.extend(["--file", "/fixture.dump", "--dbname", database]);
+            assert!(
+                args.eq(expected),
+                "unexpected dump arguments for {database}"
+            );
+        }
+    }
+
+    #[test]
+    fn restores_as_the_migration_login_without_reassigning_owners_or_prompting() {
+        let cluster = cluster();
         let command = cluster.restore_command("provided_recovery", "/fixture.dump");
         let args: Vec<_> = command.get_args().collect();
         let position = args

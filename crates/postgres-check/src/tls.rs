@@ -53,7 +53,7 @@ pub(super) fn run(cluster: &Cluster, driver: Option<&Driver>) -> Trial {
     }
     check_driver(Case::Initial)?;
     if driver.is_some() {
-        cluster.expect("inventory", include_str!("../sql/seed.sql"), "")?;
+        cluster.expect("inventory", crate::INVENTORY_SEED, "")?;
         Case::TlsLostReply.run(cluster)?;
         crate::driver::check_committed_stock(cluster)?;
     }

@@ -42,7 +42,7 @@ if ($LASTEXITCODE) { throw 'PostgreSQL trial failed' }
 The [test executable](../crates/postgres-check/src/main.rs) never pulls an image,
 accepts database endpoints or mounts a host directory. The dedicated container runs
 as the image's postgres user with no capabilities, no privilege escalation, read-only
-root, one CPU, 512 MiB of memory and a process limit of 64. Data and both dumps share
+root, one CPU, 512 MiB of memory and a process limit of 64. Data, dumps and files share
 192 MiB of tmpfs. The socket directory has 1 MiB. These are synthetic test budgets.
 [Docker networking is disabled](https://docs.docker.com/engine/network/drivers/none/).
 Clear both cases of the [client proxy variables](https://docs.docker.com/engine/cli/proxy/)
@@ -232,7 +232,8 @@ Both creating a table and assuming the migration role must fail with SQLSTATE
   close. Both reads must produce 17 on that same session. Neither Depot role
   may read the marker. The runtime can read the two test items.
 - In the bundled database the operator fixture prepares a fresh database.
-  The stock conflict, restart and binary snapshot checks apply to this profile.
+  This profile exercises the stock conflict and restart checks.
+  Both profiles run the [binary snapshot check](#binary-snapshot-check).
   Only the disposable cluster harness controls the server.
 
 Corrected 2026-12-17. The combined setup failed with SQLSTATE 42501 under
@@ -389,10 +390,9 @@ exit code 2, empty standard output and the pinned image's database permission
 denial naming the target. An unrelated connection error fails the check.
 PostgreSQL 19 references checked on 22 December 2026.
 
-Check the recovered history and quantities for the provided target or
-the quantities, event count and [original bytes](#binary-snapshot-check)
-for the bundled target. Repeat these checks after exercising runtime
-access. For both, [replace the generation](../crates/postgres-check/src/profiles.rs)
+Check the recovered quantities and [original bytes](#binary-snapshot-check)
+in both profiles. Also check the provided history and the bundled event
+count. Repeat these checks after exercising runtime access. For both, [replace the generation](../crates/postgres-check/src/profiles.rs)
 and require generation 2 and zero pairings **after commit**. Verify the
 schema version and ownership before granting `CONNECT` directly to the
 runtime account. Require the restricted login and rollback checks to succeed.
@@ -417,7 +417,9 @@ and target share the two pre-existing roles and the private socket.
 1. As `depot_owner`, use [pg_dump](https://www.postgresql.org/docs/19/app-pgdump.html)
    with `--schema=depot` in custom format. The unrelated `neighbour` schema must
    stay outside the archive. The source lot has two items and no reservations.
-   After the dump, the runtime reserves one item and advances the revision to one.
+   After exporting the snapshot and before starting the dump, reserve one
+   item as the runtime and replace the original in a separate transaction.
+   The live revision advances to one. The dump must still show revision zero.
 2. Seed `provided_recovery` with its own `neighbour.sentinel` holding 29. Confirm
    there is no `depot` schema. Run the [failed and successful attempts](#restricted-restore)
    as the migration login. A duplicate `neighbour` schema would cause the restore to fail.
@@ -635,6 +637,40 @@ PostgreSQL, realistic original sizes, encryption and clean-host recovery remain 
 or compatibility promise is created here.
 
 ## Binary snapshot check
+
+### Consistency in both profiles
+
+Corrected 2026-12-22. The provided restore checked stock after a later
+reservation but had no attachment row. Requiring reference 100 returned
+no rows. The bundled snapshot also used the cluster operator for its dump.
+The [shared trial](../crates/postgres-check/src/snapshot.rs) now runs
+the snapshot reader and dump as `depot_owner` in both profiles. The
+[argument check](../crates/postgres-check/src/cluster.rs) requires the
+schema filter only for the provided database. The operator still prepares
+the fixtures and checks the contents.
+
+1. Stage the two immutable files once. Seed each live database with
+   [reference 100](../crates/postgres-check/sql/seed-original.sql).
+   Open a read-only repeatable read transaction and
+   [export its snapshot](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION).
+2. Commit the stock change and the replacement in other sessions.
+   Require the reader to see 100 again. Copy the file to a separate path
+   per profile using [psql](https://www.postgresql.org/docs/19/app-psql.html).
+   Pass the exported identifier to [pg_dump](https://www.postgresql.org/docs/19/app-pgdump.html)
+   while the reader remains open. PostgreSQL 19 references checked on 22 December 2026.
+3. Before admitting the runtime and again after its rollback, require
+   `101|replacement` on the source and `100|archive` on the recovery
+   target. Compare the bytes and digests and require zero retained large
+   objects. The bundled checks run after two restarts.
+
+On 22 December 2026 local Docker 29.10.2 passed both profiles. In a separate
+copy, omitting `--snapshot` returned the replacement on the provided
+target. Copying file 101 in place of file 100 failed the exact byte
+check. The unmodified trial reports `Binary snapshots passed on both profiles.`
+This exercises small synthetic originals in one disposable cluster.
+Scheduled encryption and clean-host recovery remain separate checks.
+
+### Original bundled trial
 
 On 17 December 2026 the local amd64 Docker trial verified the contents of
 an external synthetic attachment alongside the database snapshot. A run
