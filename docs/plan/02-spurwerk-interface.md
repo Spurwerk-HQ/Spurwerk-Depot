@@ -125,7 +125,9 @@ For example, the desktop proposes moving a wagon from its box to the H0 layout w
 A phone has already moved it to the workshop. Show both destinations and the original box.
 Keep the workshop placement until a user reviews and commits the correct move. An independent
 note edit can merge automatically. The [isolated description review](../i0-conflict.md#independent-description-review)
-checks which fields still differ after refresh. A changed revision requires
+checks which fields still differ after refresh. Compare [proposals and
+conflicts](../i0-conflict.md#comparing-both-fields-after-a-stale-revision)
+without transmitting the wagon data. A changed revision requires
 the current precondition. Never replace the payload of a pending operation
 whose outcome is unknown. Reconcile it before proposing a different change.
 

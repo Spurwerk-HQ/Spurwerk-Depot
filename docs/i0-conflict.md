@@ -1,6 +1,6 @@
 # Spurwerk Depot | Offline movement review
 
-> **Doc type:** Living reference — I0 trial. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — I0 trial. Last reviewed: 2026-12-22.
 
 [Offline gallery](i0.md#offline-control-gallery) · [Conflict review](i0-web-design.md#conflict-review) · [T09](plan/04-roadmap.md#9-verification-plan)
 
@@ -44,6 +44,29 @@ incomplete data and rejection of the combined values. Ten temporary variants fai
 the tests when they changed permission checks, field selection, conflict
 handling, revision checks or validation. The original passed again.
 Movements, finances, warranties and links stay outside this comparison.
+
+### Comparing both fields after a stale revision
+
+For SYNC-01 and T09 run the test above with
+`-- all_name_and_note_triples_preserve_remote_only_values_and_reject_partial_merges --exact --quiet`.
+After `description-v1 ` read the ordered decisions for the base, local
+and remote description, varying the remote one fastest. For each of three
+names vary the note between a visible clear and two distinct texts.
+The same three names and three note states apply to each version.
+
+For every triple allow a combined proposal, then repeat with the validator
+refusing any proposal. Check the actual combined values and current revision
+before emitting the result. A dash means no local change remains to send.
+Upper-case `N`, `T` and `B` propose the name, note or both. Lower case
+identifies the competing fields and blocks the complete edit.
+`!` requires review of an invalid combination.
+
+The 729 first decisions give 225 unchanged results, 90 name proposals,
+90 note proposals, 36 joint proposals and 288 conflicts. Refusing
+validation replaces all 216 proposals with `!` and leaves the other
+decisions unchanged. Compare the 1,458 bytes against the independent
+Spurwerk model. A proposal grants no permission to send. Pending
+movements and their review remain separate.
 
 ## Enter from the wagon
 

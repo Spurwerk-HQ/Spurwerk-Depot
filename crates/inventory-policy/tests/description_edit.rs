@@ -240,7 +240,12 @@ fn agreed<T: Eq + Copy>(base: T, local: T, remote: T) -> Option<T> {
     }
 }
 
-fn compare(policy: &FieldPolicy<'_>, edit: DescriptionEdit<'static>, remote: Description<'static>) {
+fn compare(
+    policy: &FieldPolicy<'_>,
+    edit: DescriptionEdit<'static>,
+    remote: Description<'static>,
+    validation: Decision,
+) -> DescriptionReview {
     let name = agreed(edit.base.name, edit.local.name, remote.name);
     let notes = agreed(edit.base.notes, edit.local.notes, remote.notes);
     let combined = name
@@ -252,13 +257,17 @@ fn compare(policy: &FieldPolicy<'_>, edit: DescriptionEdit<'static>, remote: Des
         |_| current(remote),
         |value| {
             assert_eq!(Some(value), combined);
+            assert!(!checked, "validate each proposal once");
             checked = true;
-            Decision::Allow
+            validation
         },
     );
-    let propose = |fields| DescriptionReview::Propose {
-        revision: CURRENT,
-        fields,
+    let propose = |fields| match validation {
+        Decision::Allow => DescriptionReview::Propose {
+            revision: CURRENT,
+            fields,
+        },
+        Decision::Deny => DescriptionReview::InvalidCombination,
     };
     let expected = match (name, notes) {
         (None, None) => DescriptionReview::Competing(DescriptionFields::Both),
@@ -274,28 +283,60 @@ fn compare(policy: &FieldPolicy<'_>, edit: DescriptionEdit<'static>, remote: Des
     assert_eq!(actual, expected);
     assert_eq!(
         checked,
-        matches!(expected, DescriptionReview::Propose { .. })
+        matches!(
+            expected,
+            DescriptionReview::Propose { .. } | DescriptionReview::InvalidCombination
+        )
     );
+    actual
+}
+
+fn marker(review: DescriptionReview) -> u8 {
+    let field = |fields| match fields {
+        DescriptionFields::Name => b'N',
+        DescriptionFields::Notes => b'T',
+        DescriptionFields::Both => b'B',
+        _ => panic!("unexpected descriptive field"),
+    };
+    match review {
+        DescriptionReview::Unchanged => b'-',
+        DescriptionReview::InvalidCombination => b'!',
+        DescriptionReview::Propose { fields, .. } => field(fields),
+        DescriptionReview::Competing(fields) => field(fields).to_ascii_lowercase(),
+        DescriptionReview::Denied
+        | DescriptionReview::Unavailable
+        | DescriptionReview::ArchiveConflict => {
+            panic!("expected a complete authorised description")
+        }
+        _ => panic!("unknown review result"),
+    }
 }
 
 #[test]
-fn all_name_and_note_triples_preserve_remote_only_values_and_reject_partial_merges() {
+fn all_name_and_note_triples_preserve_remote_only_values_and_reject_partial_merges()
+-> std::io::Result<()> {
+    use std::io::Write as _;
+
+    let mut trace = Vec::new();
     let rights = grants();
     let policy = FieldPolicy::new(ACCESS, &rights, &rights);
     for base in descriptions() {
         for local in descriptions() {
             for remote in descriptions() {
-                compare(
-                    &policy,
-                    DescriptionEdit {
-                        base,
-                        ..saved(local)
-                    },
-                    remote,
-                );
+                let edit = DescriptionEdit {
+                    base,
+                    ..saved(local)
+                };
+                for validation in [Decision::Allow, Decision::Deny] {
+                    trace.push(marker(compare(&policy, edit, remote, validation)));
+                }
             }
         }
     }
+    let mut output = std::io::stdout().lock();
+    output.write_all(b"description-v1 ")?;
+    output.write_all(&trace)?;
+    writeln!(output)
 }
 
 #[test]
