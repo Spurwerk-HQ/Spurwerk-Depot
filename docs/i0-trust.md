@@ -229,6 +229,27 @@ wire input in Depot or prove that either client applied a real edit.
 Test record classification, nested values, conflicts and persistence
 against the released contract before product use.
 
+#### Joint dimension comparison
+
+The two [permission tests](../crates/inventory-policy/tests/dimensions.rs)
+also emit decisions for the independent Spurwerk schema check. Use the
+order read, edit, create. In each direction count from mask 0 to 255 with
+`endA` at bit zero. The remaining bits are `endB`, `overBuffers`,
+`overCouplings`, `maximumWidth`, `lowered`, `raised` and `openings`.
+Use `A` for allow and `D` for deny.
+
+- `dimension-groups-v1` starts with these comma-separated names and a colon.
+  With both grants complete, keep the name and select parts using the mask.
+  Of 768 selections only omission and the full group pass in each direction.
+- `dimension-grants-v1` checks the full group twice per mask. Restrict
+  membership first and the installation second, keeping the other side
+  complete. Of 1,536 decisions only the six with all permissions allow access.
+
+Compare the first result with complete JSON messages in Spurwerk and
+the second with the required parts of the group. Omission, an empty
+object and an explicit clear have different meanings. Neither test
+exports a measurement, imports a draft schema or establishes a connection.
+
 ### Technical equipment permissions
 
 Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test technical`.

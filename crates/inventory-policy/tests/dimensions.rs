@@ -8,6 +8,7 @@
 mod common;
 
 use core::time::Duration;
+use std::io::{self, Write as _};
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, Decision, DeviceClient, DeviceGrant, Dimension, Disclosure, Field,
@@ -82,8 +83,33 @@ fn equipment_rights_do_not_cover_other_records_operations_or_finances() {
     }
 }
 
+const PARTS: [(Dimension, &str); 8] = [
+    (Dimension::EndA, "endA"),
+    (Dimension::EndB, "endB"),
+    (Dimension::OverBuffers, "overBuffers"),
+    (Dimension::OverCouplings, "overCouplings"),
+    (Dimension::MaximumWidth, "maximumWidth"),
+    (Dimension::Lowered, "lowered"),
+    (Dimension::Raised, "raised"),
+    (Dimension::Openings, "openings"),
+];
+
+fn record(trace: &mut String, actual: Decision, expected: Decision, intent: Intent, mask: usize) {
+    assert_eq!(actual, expected, "{intent:?} mask {mask}");
+    trace.push(match actual {
+        Decision::Allow => 'A',
+        Decision::Deny => 'D',
+    });
+}
+
 #[test]
-fn authorised_name_with_optional_dimensions() {
+fn authorised_name_with_optional_dimensions() -> io::Result<()> {
+    assert_eq!(
+        PARTS.map(|(part, _)| Field::Dimension(part)),
+        Dimension::FIELDS
+    );
+    let mut trace = PARTS.map(|(_, name)| name).join(",");
+    trace.push(':');
     for intent in [READ, EDIT, Intent::Create] {
         let grants = core::iter::once(Field::Name)
             .chain(Dimension::FIELDS)
@@ -105,11 +131,8 @@ fn authorised_name_with_optional_dimensions() {
             } else {
                 Decision::Deny
             };
-            assert_eq!(
-                policy.check(LINK, ACCESS.generation, intent, &fields),
-                expected,
-                "{intent:?} mask {mask}"
-            );
+            let decision = policy.check(LINK, ACCESS.generation, intent, &fields);
+            record(&mut trace, decision, expected, intent, mask);
         }
         fields.push(Dimension::FIELDS[0]);
         assert_eq!(
@@ -117,10 +140,12 @@ fn authorised_name_with_optional_dimensions() {
             Decision::Deny
         );
     }
+    writeln!(io::stdout().lock(), "dimension-groups-v1 {trace}")
 }
 
 #[test]
-fn each_member_and_installation_subset_is_checked_independently() {
+fn each_member_and_installation_subset_is_checked_independently() -> io::Result<()> {
+    let mut trace = String::new();
     for intent in [READ, EDIT, Intent::Create] {
         let grants = Dimension::FIELDS.map(|field| FieldGrant::new(intent, field));
         let combinations = 1_usize << grants.len();
@@ -137,14 +162,12 @@ fn each_member_and_installation_subset_is_checked_independently() {
                 } else {
                     Decision::Deny
                 };
-                assert_eq!(
-                    policy.check(LINK, ACCESS.generation, intent, &Dimension::FIELDS),
-                    expected,
-                    "{intent:?} mask {mask}"
-                );
+                let decision = policy.check(LINK, ACCESS.generation, intent, &Dimension::FIELDS);
+                record(&mut trace, decision, expected, intent, mask);
             }
         }
     }
+    writeln!(io::stdout().lock(), "dimension-grants-v1 {trace}")
 }
 
 #[test]
