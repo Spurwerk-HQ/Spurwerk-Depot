@@ -11,6 +11,8 @@ mod identity;
 mod links;
 #[cfg(any(test, target_os = "linux"))]
 mod memory;
+#[cfg(any(test, target_os = "linux"))]
+mod mounts;
 mod probe;
 mod sample;
 #[cfg(any(test, target_os = "linux"))]

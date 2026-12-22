@@ -7,39 +7,6 @@ use std::io::Read;
 
 use crate::ProbeResult;
 use crate::admission::SCRATCH;
-use crate::probe;
-
-pub(super) fn mount(input: impl Read) -> ProbeResult<String> {
-    const MAX_MOUNT_BYTES: u64 = 64 * 1024;
-    let text = probe::bounded_text(input, MAX_MOUNT_BYTES)?;
-    // Linux proc, section 3.5. Optional fields precede the separator.
-    let mut mounts = text
-        .lines()
-        .filter(|line| line.split_ascii_whitespace().nth(4) == Some("/scratch"));
-    let line = mounts.next().ok_or("missing private /scratch tmpfs")?;
-    let mut fields = line.split_ascii_whitespace();
-    let root = fields.nth(3);
-    let options = fields.nth(1).ok_or("missing /scratch options")?;
-    if mounts.next().is_some()
-        || root != Some("/")
-        || !["rw", "noexec", "nodev", "nosuid"]
-            .iter()
-            .all(|flag| options.split(',').any(|value| value == *flag))
-        || !fields.any(|value| value == "-")
-        || fields.next() != Some("tmpfs")
-    {
-        return Err("invalid /scratch tmpfs".into());
-    }
-    let size = format!("size={}k", SCRATCH.0 / 1024);
-    let storage = fields.nth(1).ok_or("missing /scratch storage options")?;
-    let mut sizes = storage
-        .split(',')
-        .filter(|value| value.starts_with("size="));
-    if sizes.next() != Some(size.as_str()) || sizes.next().is_some() {
-        return Err("unexpected /scratch size".into());
-    }
-    Ok(text)
-}
 
 fn fill(output: &mut impl std::io::Write) -> ProbeResult<()> {
     use std::io::{self, ErrorKind};
@@ -72,28 +39,6 @@ pub(super) fn measure() -> ProbeResult<()> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn only_a_single_bounded_non_executable_tmpfs_can_be_tested() {
-        let line = "81 72 0:27 / /scratch rw,nodev,nosuid,noexec - tmpfs tmpfs rw,size=1024k";
-        assert!(super::mount(line.as_bytes()).is_ok());
-        for text in [
-            String::new(),
-            format!("{line}\n{line}"),
-            format!("{line}\n{}", " ".repeat(65_536)),
-            line.replace("/scratch", "/scratch-two"),
-            line.replace(" / ", " /subdir "),
-            line.replace("tmpfs", "ext4"),
-            line.replace("nodev", "dev"),
-            line.replace("nosuid", "suid"),
-            line.replace("noexec", "exec"),
-            line.replace("rw", "ro"),
-            line.replace("1024k", "2048k"),
-            format!("{line},size=2048k"),
-        ] {
-            assert!(super::mount(text.as_bytes()).is_err());
-        }
-    }
-
     #[test]
     fn only_a_full_mebibyte_followed_by_enospc_is_evidence() {
         use std::io::{self, ErrorKind, Write};

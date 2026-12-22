@@ -1,6 +1,6 @@
 # I0 preview worker identity and isolation
 
-> **Doc type:** Living reference — local Linux amd64 trial. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — isolated Linux trials. Last reviewed: 2026-12-22.
 
 [Worker limits](i0-containers.md#task-and-scratch-enforcement) ·
 [Admission](i0-containers.md#worker-admission) ·
@@ -28,7 +28,7 @@ connection or accepts a host path. Sources below were checked on 17 December 202
   in each snapshot. A count of installed filters does not identify their rules.
 - [Mount information](https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html).
   Reuse the same bounded 64 KiB snapshot of `/proc/self/mountinfo` for the
-  [scratch controls](../crates/preview-probe/src/scratch.rs) and root mount.
+  [scratch controls](../crates/preview-probe/src/mounts.rs) and root mount.
   Require exactly one mount at `/` with the per-mount mode `ro`. The
   [kernel](https://github.com/torvalds/linux/blob/master/fs/proc_namespace.c)
   can report a writable backing superblock for that mount. Separate writable
@@ -61,6 +61,38 @@ The control with `--ipc=private` exited 1 at the unexpected shared memory
 mount. With `--ipc=none` the probe exited 0 with the exact reference
 report, including one local memory kill, one task limit event, scratch
 exhaustion and refusal of preview admission. Neither trial used host IPC.
+
+## Scratch mount boundary
+
+Corrected 2026-12-22. A second filesystem below `/scratch` passed the
+capacity check on the parent. The size of that parent cannot establish
+a limit on the child. The [mount checks](../crates/preview-probe/src/mounts.rs)
+examine both snapshots, before the resource trials and after them. In
+each snapshot require a complete final line, exactly one root and exactly
+one scratch mount. Reject every mount below `/scratch`, regardless of
+access mode, depth or record order. Match the destination in field five.
+A sibling such as `/scratch-other` and a source name do not count.
+
+Require writable per-mount and superblock modes for scratch. Check
+`nodev`, `nosuid` and `noexec` once each on the mount and the expected
+size once on the tmpfs superblock. Reject conflicting modes and surplus
+fields after the superblock options. Allow optional fields before the
+separator. See [Linux man-pages 6.20](https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html),
+[proc section 3.5](https://docs.kernel.org/filesystems/proc.html)
+and the [tmpfs size limit](https://docs.kernel.org/filesystems/tmpfs.html),
+checked on 22 December 2026.
+
+The regression cases use synthetic records. No extra filesystem is
+mounted for the negative tests. The [capacity trial](i0-containers.md#task-and-scratch-enforcement)
+still fills the scratch mount and checks the refusal of the next byte.
+Two snapshots cannot establish the absence of a transient mount between them.
+
+On 22 December 2026 both musl targets built with Rust 1.100.1 and the
+toolchain linker on Windows x86-64. The three [local cases](#repeat-the-check)
+passed again on Docker 29.10.2 for Linux amd64. The configured worker
+matched the entire reference report, including refusal of the byte after
+1 MiB and continued denial of preview admission. The other two cases
+stopped at the missing scratch mount and the wrong account respectively.
 
 ## Repeat the check
 

@@ -8,7 +8,7 @@ use std::io::Read;
 use spwk_depot_preview_policy::api::{Check, Isolation};
 
 use crate::ProbeResult;
-use crate::{caps, links, scratch};
+use crate::{caps, links, mounts};
 
 pub(super) const ACCOUNT: &str = "65532";
 
@@ -31,8 +31,7 @@ pub(super) fn observe(
     mounts: impl Read,
     mut read: impl FnMut(&str) -> ProbeResult<String>,
 ) -> ProbeResult<Snapshot> {
-    let mountinfo = scratch::mount(mounts)?;
-    check_mounts(&mountinfo)?;
+    mounts::verify(mounts)?;
     process(&read("/proc/self/status")?)?;
     links::verify(&read("/proc/self/net/dev")?, read)?;
     Ok(Snapshot {
@@ -78,34 +77,6 @@ fn process(status: &str) -> ProbeResult<()> {
         || !filters.is_some_and(|count| count > 0 && u32::try_from(count).is_ok())
     {
         return Err("expected active worker syscall filtering".into());
-    }
-    Ok(())
-}
-
-fn check_mounts(mountinfo: &str) -> ProbeResult<()> {
-    let mut root = None;
-    for line in mountinfo.lines() {
-        let mut fields = line.split_ascii_whitespace();
-        let point = fields.nth(4).ok_or("missing worker mount point")?;
-        if point == "/dev/shm" || point.starts_with("/dev/shm/") {
-            return Err("unexpected worker shared memory mount".into());
-        }
-        if point == "/" && root.replace(fields).is_some() {
-            return Err("duplicate worker root mount".into());
-        }
-    }
-    let mut fields = root.ok_or("missing worker root mount")?;
-    // The per-mount mode can differ from the backing filesystem's superblock mode.
-    let mut options = fields
-        .next()
-        .ok_or("missing worker root options")?
-        .split(',');
-    if options.next() != Some("ro")
-        || options.any(|flag| matches!(flag, "" | "rw" | "ro"))
-        || !fields.any(|field| field == "-")
-        || fields.count() != 3
-    {
-        return Err("expected a single read-only worker root mount".into());
     }
     Ok(())
 }
