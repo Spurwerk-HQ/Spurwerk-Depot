@@ -1,6 +1,6 @@
 # Offline installation plan and I0 probe configuration
 
-> **Doc type:** Living plan — isolated example validated, installation pending. Last reviewed: 2026-12-17.
+> **Doc type:** Living plan — isolated example validated, installation pending. Last reviewed: 2026-12-22.
 
 [OPS-01 and OPS-03](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment) ·
 [Internal archive results](i0-oci.md) · [Acceptance matrix](plan/04-roadmap.md#technical-evidence-and-approvals-for-i0)
@@ -85,13 +85,36 @@ Run in a private directory with a clean environment and no proxy, implicit overr
 or environment files. Use the local Linux engine. Resolve the file explicitly.
 
 ```powershell
-docker compose -f compose.i0.json config --quiet
+$project = 'depot-i0-' + [guid]::NewGuid().ToString('N')
+$options = @('-p', $project, '-f', 'compose.i0.json')
+docker compose @options config --quiet
 if ($LASTEXITCODE) { throw 'Invalid probe configuration' }
-docker compose -f compose.i0.json run --pull never --rm --no-deps gallery
-if ($LASTEXITCODE) { throw 'Gallery probe failed' }
-docker compose -f compose.i0.json run --pull never --rm --no-deps worker
-if ($LASTEXITCODE) { throw 'Worker probe failed' }
+docker compose @options create --no-build --pull never --no-recreate
+if ($LASTEXITCODE) { throw 'Probe creation failed' }
+$containers = @{}
+foreach ($role in 'gallery', 'worker') {
+    $ids = @(docker compose @options ps --all --quiet --no-trunc $role)
+    if ($LASTEXITCODE -or $ids.Count -ne 1 -or $ids[0] -cnotmatch '^[0-9a-f]{64}$') {
+        throw 'Expected one full container ID per role'
+    }
+    $containers[$role] = $ids[0]
+}
+if ($containers.gallery -ceq $containers.worker) { throw 'Expected distinct probes' }
 ```
+
+Check both stopped IDs against the [preflight](i0-native-install.md#stopped-container-checks),
+the two verified image IDs and the example commands. This CPU-only worker
+uses the small profile without a scratch mount. Stop on any discrepancy.
+Only after both inspections pass, use `docker start --attach` on each
+checked ID individually. Check the exit code and the stopped container's
+`State.ExitCode` after each run. Remove the two trial containers by ID
+even on failure. If creation was partial, identify the stopped probes by
+the fresh project and service names before removal. Leave other projects
+and images untouched.
+
+Checked the [create options](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/cmd/compose/create.go)
+and [container listing options](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/cmd/compose/ps.go)
+in Docker Compose 5.8.1 on 22 December 2026.
 
 Require the German fitted filter to show only `H0-001`. The worker should report
 CPU throttling and withhold previews because memory enforcement has yet to be
@@ -109,6 +132,29 @@ with SHA-256 `49eb9a1e1de41315949f302f8e6221bb42acd6038977f7c0974e38596ec4cdf6`.
 It rejected an unknown pull policy and an invalid cgroup namespace separately.
 [Two Rust tests](../crates/xtask/tests/offline.rs) require the fixed commands, mandatory
 image references, resource limits and isolation settings. No Compose provider ran.
+
+### IPC settings for both probes
+
+Corrected 2026-12-22. The example omitted the [IPC setting](i0-native-install.md#ipc-and-hostname-checks)
+used in the native trials. Require `ipc: "none"` for both services on
+Docker. Keep network isolation and the private cgroup namespace as
+separate settings. Docker Compose 5.8.1 passes the [service IPC value](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/pkg/compose/create.go#L475)
+to the engine. With [Docker IPC mode none](https://docs.docker.com/reference/cli/docker/container/run/#ipc-settings---ipc)
+the container has its own IPC namespace without a shared memory mount at
+`/dev/shm`. Checked both references on 22 December 2026. A provider that
+cannot apply this setting cannot run the trial.
+
+PowerShell 7.6.9 checked the revised file against the same schema and
+digest. For each service separately the schema rejected a numeric IPC
+value but accepted the string `host`. The [Rust check](../crates/xtask/tests/offline.rs)
+failed on the missing option and requires the exact value `none` on
+both services. These checks cover configuration only. Inspect the
+effective settings separately before starting the probes.
+
+The PowerShell example passed eight simulated CLI cases on 22 December
+2026. A valid pair succeeded. Configuration, creation and listing errors,
+missing, duplicate or shortened IDs and a repeated ID across roles all
+stopped the example. This exercise did not start Compose.
 
 ## Reference workload
 

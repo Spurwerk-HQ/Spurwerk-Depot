@@ -65,6 +65,7 @@ fn both_probes_require_the_reviewed_offline_limits() {
             json!({
                 "pull_policy": "never",
                 "network_mode": "none",
+                "ipc": "none",
                 "user": "65532:65532",
                 "read_only": true,
                 "cap_drop": ["ALL"],

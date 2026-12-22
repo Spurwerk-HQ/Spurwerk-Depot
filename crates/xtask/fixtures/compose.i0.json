@@ -8,6 +8,7 @@
       ],
       "pull_policy": "never",
       "network_mode": "none",
+      "ipc": "none",
       "user": "65532:65532",
       "read_only": true,
       "cap_drop": [
@@ -32,6 +33,7 @@
       ],
       "pull_policy": "never",
       "network_mode": "none",
+      "ipc": "none",
       "user": "65532:65532",
       "read_only": true,
       "cap_drop": [
