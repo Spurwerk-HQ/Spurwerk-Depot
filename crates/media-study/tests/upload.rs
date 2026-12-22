@@ -7,6 +7,8 @@
 
 #[path = "upload/creation.rs"]
 mod creation;
+#[path = "upload/interim.rs"]
+mod interim;
 #[path = "upload/replay.rs"]
 mod replay;
 

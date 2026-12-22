@@ -12,7 +12,7 @@ use super::{
     denied_access, piece, size, uninspected,
 };
 
-fn declaration(length: usize) -> UploadDeclaration {
+pub(super) fn declaration(length: usize) -> UploadDeclaration {
     UploadDeclaration {
         request: DOCUMENT,
         length: size(length),

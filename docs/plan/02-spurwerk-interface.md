@@ -178,6 +178,9 @@ retention rules. Check actual content and server-side classification, including 
   `PATCH` offset mismatch require the current offset and the incomplete flag.
   Check the [initial body](../i0-trust.md#initial-upload-body) and every append against the same
   1 MiB request limit. Verify the [offset before resuming and 24-hour expiry](../i0-trust.md#resuming-a-paired-upload).
+  Check the [interim response policy](../i0-trust.md#interim-upload-replies) against the shared
+  draft. During an append report progress without a new location. Only the final
+  response can confirm storage. Require `Cache-Control: no-store` on every response.
   On a [lost creation reply](../i0-trust.md#lost-creation-reply) require the same operation,
   target, declaration and initial bytes. Recover the pending resource without
   resetting progress. Resume [downloads with one byte range and a strong validator](../i0-trust.md#resuming-a-paired-download).

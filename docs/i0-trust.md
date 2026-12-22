@@ -990,6 +990,38 @@ supplied inspection results. Verify the actual HTTP framing, binding
 to the confirmed origin and persistence separately. An incomplete creation
 response must never confirm a stored file.
 
+### Interim upload replies
+
+For SYNC-01, SYNC-04 and T09 use
+`cargo test --locked --offline -p spwk-depot-media-study --test upload interim::`.
+The [shared response policy](https://github.com/Spurwerk-HQ/Spurwerk/blob/09ec2052beb82ab9ed2d1ffb5384a63e4f21e5efe515302cfd5d528deb18b965/docs/spec/depot/0.1.0-draft.2/wire-check/README.md#response-headers)
+covers all 40 response entries. Require `Cache-Control: no-store` on
+successes, errors and interim replies. Rechecked
+[RFC 9111 §5.2.2.5](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.5)
+and [upload draft 16 §§6, 8, 12 and Appendix B](https://www.ietf.org/archive/id/draft-ietf-httpbis-resumable-upload-16.html#appendix-B)
+on 22 December 2026.
+
+- Both clients send interop version 11 on creation, retrieval of
+  progress, append and cancellation. The [Depot trial](../crates/media-study/src/upload/interim.rs)
+  accepts a decoded version for creation and append. Missing or
+  different values suppress the optional 104. A final decision is
+  independent of whether the trial reported progress.
+- A creation announcement binds the reserved upload ID, category for
+  the limits and accepted prefix. A repeated creation emits no second
+  announcement. An append can report only the absolute offset.
+- Check access, lifetime and position before staging. Report at most
+  once for the supplied contiguous prefix. Only the final decision
+  after inspection can release file bytes. A prefix at full length can
+  still fail the digest check.
+
+The [tests](../crates/media-study/tests/upload/interim.rs) use a synchronous
+callback in memory. They cover all nine splits of an eight-byte sample,
+interruption, resumption, duplicate requests, a wrong owner, revoked rights,
+expiry, cancellation, invalid offsets and a failed final inspection.
+The trial uses a fixed access snapshot for one piece. Verify actual header
+encoding, the confirmed origin, network interruption, access changes
+during a write and durable storage separately.
+
 ### Lost creation reply
 
 For SYNC-01, SYNC-04 and T09, run

@@ -5,6 +5,7 @@
 
 use core::fmt;
 
+use super::interim::{UploadInterim, UploadVersion};
 use super::{
     Inspection, LIFETIME, PieceEnd, Upload, UploadAccess, UploadAction, UploadDecision,
     UploadDeclaration, UploadOwner, UploadRefusal,
@@ -147,6 +148,23 @@ impl<'a> UploadPost<'a> {
         resource: UploadId,
         inspect: impl FnOnce(&[u8]) -> Inspection,
     ) -> Result<UploadSubmission, UploadRefusal> {
+        self.submit_reporting(access, slot, resource, None, |_| {}, inspect)
+    }
+
+    /// Announces the reserved resource only while accepting a new creation.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same refusals as [`Self::submit`].
+    pub fn submit_reporting(
+        self,
+        access: UploadAccess<'_>,
+        slot: &mut Option<UploadRecord<'a>>,
+        resource: UploadId,
+        version: Option<UploadVersion>,
+        report: impl FnOnce(UploadInterim),
+        inspect: impl FnOnce(&[u8]) -> Inspection,
+    ) -> Result<UploadSubmission, UploadRefusal> {
         if !self.permitted(access) {
             return Err(UploadRefusal::Denied);
         }
@@ -155,9 +173,17 @@ impl<'a> UploadPost<'a> {
                 self.replay(|| access, |_| Some(record)),
             ));
         }
+        let progress = |offset| {
+            UploadInterim::Creation {
+                resource,
+                category: self.declaration.request.category,
+                offset,
+            }
+            .emit(version, report);
+        };
         let (decision, upload) = self
             .declaration
-            .receive(access, self.bytes, self.end, inspect)?;
+            .receive_with_progress(access, self.bytes, self.end, progress, inspect)?;
         let state = if let Some(upload) = upload {
             Receipt::Resource(resource, upload)
         } else if matches!(decision, UploadDecision::Verified(_)) {
@@ -230,8 +256,22 @@ impl UploadRecord<'_> {
         action: UploadAction<'_>,
         inspect: impl FnOnce(&[u8]) -> Inspection,
     ) -> UploadDecision {
+        self.apply_reporting(access, action, None, |_| {}, inspect)
+    }
+
+    /// Reports progress only for the current resumable resource.
+    pub fn apply_reporting(
+        &mut self,
+        access: UploadAccess<'_>,
+        action: UploadAction<'_>,
+        version: Option<UploadVersion>,
+        report: impl FnOnce(UploadInterim),
+        inspect: impl FnOnce(&[u8]) -> Inspection,
+    ) -> UploadDecision {
         match &mut self.state {
-            Receipt::Resource(_, upload) => upload.apply(access, action, inspect),
+            Receipt::Resource(_, upload) => {
+                upload.apply_reporting(access, action, version, report, inspect)
+            }
             Receipt::Stored => {
                 if self.key.owner == access.owner
                     && access.grants.allows(self.original.declaration.request)

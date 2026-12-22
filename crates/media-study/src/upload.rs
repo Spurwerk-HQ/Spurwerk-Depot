@@ -3,10 +3,13 @@
 
 //! One in-memory upload resource in the offline trial.
 
+pub(crate) mod interim;
 pub(crate) mod replay;
 
 use core::fmt;
 use core::time::Duration;
+
+use interim::{UploadInterim, UploadVersion};
 
 use crate::attempt::Bytes;
 use crate::file_transfer::{
@@ -191,8 +194,19 @@ impl UploadDeclaration {
         end: PieceEnd,
         inspect: impl FnOnce(&[u8]) -> Inspection,
     ) -> Result<(UploadDecision, Option<Upload>), UploadRefusal> {
+        self.receive_with_progress(access, bytes, end, |_| {}, inspect)
+    }
+
+    fn receive_with_progress(
+        self,
+        access: UploadAccess<'_>,
+        bytes: &[u8],
+        end: PieceEnd,
+        progress: impl FnOnce(Bytes),
+        inspect: impl FnOnce(&[u8]) -> Inspection,
+    ) -> Result<(UploadDecision, Option<Upload>), UploadRefusal> {
         let mut upload = Upload::begin(access, self.request, self.length, self.digest)?;
-        let decision = upload.append(access.grants, bytes, end, inspect);
+        let decision = upload.append(access.grants, bytes, end, progress, inspect);
         let resource = matches!(decision, UploadDecision::Pending(_)).then_some(upload);
         Ok((decision, resource))
     }
@@ -257,6 +271,19 @@ impl Upload {
         action: UploadAction<'_>,
         inspect: impl FnOnce(&[u8]) -> Inspection,
     ) -> UploadDecision {
+        self.apply_reporting(access, action, None, |_| {}, inspect)
+    }
+
+    /// Reports an accepted append prefix only for a matching draft version.
+    /// Only the final decision can release a verified file.
+    pub fn apply_reporting(
+        &mut self,
+        access: UploadAccess<'_>,
+        action: UploadAction<'_>,
+        version: Option<UploadVersion>,
+        report: impl FnOnce(UploadInterim),
+        inspect: impl FnOnce(&[u8]) -> Inspection,
+    ) -> UploadDecision {
         if self.owner != access.owner || !access.grants.allows(self.declaration.request) {
             return UploadDecision::Denied;
         }
@@ -282,7 +309,8 @@ impl Upload {
                 UploadDecision::OffsetMismatch(current)
             }
             UploadAction::Append { bytes, end, .. } => {
-                self.append(access.grants, bytes, end, inspect)
+                let progress = |offset| UploadInterim::Append { offset }.emit(version, report);
+                self.append(access.grants, bytes, end, progress, inspect)
             }
         }
     }
@@ -292,6 +320,7 @@ impl Upload {
         grants: FileGrants<'_>,
         bytes: &[u8],
         end: PieceEnd,
+        progress: impl FnOnce(Bytes),
         inspect: impl FnOnce(&[u8]) -> Inspection,
     ) -> UploadDecision {
         let Some(mut staged) = self.staged.take() else {
@@ -320,6 +349,7 @@ impl Upload {
             return UploadDecision::Unavailable;
         }
         staged.extend_from_slice(bytes);
+        progress(next);
         if end != PieceEnd::Complete {
             self.staged = Some(staged);
             return UploadDecision::Pending(next);
