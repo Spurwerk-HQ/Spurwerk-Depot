@@ -5,6 +5,9 @@
 
 #![cfg(test)]
 
+#[path = "upload/creation.rs"]
+mod creation;
+
 use core::time::Duration;
 
 use spwk_depot_media_study::api::{

@@ -17,6 +17,6 @@ pub use crate::resources::{Measurements, Resources};
 pub use crate::study::{FixtureId, InventoryId, Limits, Sample, evaluate};
 pub use crate::study_error::StudyError;
 pub use crate::upload::{
-    Inspection, PieceEnd, Upload, UploadAccess, UploadAction, UploadDecision, UploadOwner,
-    UploadRefusal,
+    Inspection, PieceEnd, Upload, UploadAccess, UploadAction, UploadDecision, UploadDeclaration,
+    UploadOwner, UploadRefusal,
 };

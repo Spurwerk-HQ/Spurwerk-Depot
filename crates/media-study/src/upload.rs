@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! One in-memory upload resource created with an empty body in the offline trial.
+//! One in-memory upload resource in the offline trial.
 
 use core::fmt;
 use core::time::Duration;
@@ -155,12 +155,51 @@ impl fmt::Debug for UploadDecision {
     }
 }
 
+/// Metadata bound to the initial request for one representation.
+#[derive(Clone, Copy)]
+pub struct UploadDeclaration {
+    /// Target attachment and asserted upload category.
+    pub request: FileTransfer,
+    /// Declared length of the entire representation.
+    pub length: Bytes,
+    /// Expected digest of the entire representation.
+    pub digest: RepresentationDigest,
+}
+
+impl fmt::Debug for UploadDeclaration {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("UploadDeclaration")
+            .field("request", &self.request)
+            .finish_non_exhaustive()
+    }
+}
+
+impl UploadDeclaration {
+    /// Checks the initial body under the same byte and inspection limits as an append.
+    /// Only a pending decision carries a resource for subsequent requests.
+    ///
+    /// # Errors
+    ///
+    /// Refuses an unauthorised declaration, invalid time origin or invalid total size.
+    pub fn receive(
+        self,
+        access: UploadAccess<'_>,
+        bytes: &[u8],
+        end: PieceEnd,
+        inspect: impl FnOnce(&[u8]) -> Inspection,
+    ) -> Result<(UploadDecision, Option<Upload>), UploadRefusal> {
+        let mut upload = Upload::begin(access, self.request, self.length, self.digest)?;
+        let decision = upload.append(access.grants, bytes, end, inspect);
+        let resource = matches!(decision, UploadDecision::Pending(_)).then_some(upload);
+        Ok((decision, resource))
+    }
+}
+
 /// Consecutive requests for one immutable attachment in the synthetic trial.
 pub struct Upload {
     owner: UploadOwner,
-    request: FileTransfer,
-    length: Bytes,
-    digest: RepresentationDigest,
+    declaration: UploadDeclaration,
     age: Duration,
     staged: Option<Vec<u8>>,
 }
@@ -169,7 +208,7 @@ impl fmt::Debug for Upload {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter
             .debug_struct("Upload")
-            .field("request", &self.request)
+            .field("request", &self.declaration.request)
             .finish_non_exhaustive()
     }
 }
@@ -197,9 +236,11 @@ impl Upload {
         }
         Ok(Self {
             owner: access.owner,
-            request,
-            length,
-            digest,
+            declaration: UploadDeclaration {
+                request,
+                length,
+                digest,
+            },
             age: Duration::ZERO,
             staged: Some(Vec::new()),
         })
@@ -214,7 +255,7 @@ impl Upload {
         action: UploadAction<'_>,
         inspect: impl FnOnce(&[u8]) -> Inspection,
     ) -> UploadDecision {
-        if self.owner != access.owner || !access.grants.allows(self.request) {
+        if self.owner != access.owner || !access.grants.allows(self.declaration.request) {
             return UploadDecision::Denied;
         }
         let Some(staged) = self.staged.as_ref() else {
@@ -255,18 +296,18 @@ impl Upload {
             return UploadDecision::Closed;
         };
         let next = Bytes((staged.len() as u64).saturating_add(bytes.len() as u64));
-        if next > self.length {
+        if next > self.declaration.length {
             return UploadDecision::LengthMismatch;
         }
         if bytes.len() as u64 > MEBIBYTE {
             self.staged = Some(staged);
             return UploadDecision::PieceTooLarge;
         }
-        if end == PieceEnd::Complete && next != self.length {
+        if end == PieceEnd::Complete && next != self.declaration.length {
             return UploadDecision::LengthMismatch;
         }
         // Grow geometrically for small pieces without reserving past the declared length.
-        let Ok(limit) = usize::try_from(self.length.0) else {
+        let Ok(limit) = usize::try_from(self.declaration.length.0) else {
             return UploadDecision::Unavailable;
         };
         let additional = bytes.len().max(staged.len()).min(limit - staged.len());
@@ -283,16 +324,16 @@ impl Upload {
         }
         let evidence = inspect(&staged);
         let file = ClassifiedFile {
-            reference: self.request.reference,
-            category: self.request.category,
+            reference: self.declaration.request.reference,
+            category: self.declaration.request.category,
             format: evidence.format,
             size: next,
         };
-        match grants.check(self.request, &file) {
+        match grants.check(self.declaration.request, &file) {
             TransferDecision::Deny => UploadDecision::Denied,
             TransferDecision::InvalidSize => UploadDecision::LengthMismatch,
             TransferDecision::Unsupported => UploadDecision::Unsupported,
-            TransferDecision::Allow if evidence.digest != self.digest => {
+            TransferDecision::Allow if evidence.digest != self.declaration.digest => {
                 UploadDecision::DigestMismatch
             }
             TransferDecision::Allow => UploadDecision::Verified(staged),

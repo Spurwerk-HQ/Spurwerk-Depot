@@ -176,7 +176,9 @@ retention rules. Check actual content and server-side classification, including 
   Compare the [99 recovery decisions](../i0-trust.md#recovery-decisions-for-both-clients) with both
   clients. Never expect a problem body on an offset query using `HEAD`. On an authorised
   `PATCH` offset mismatch require the current offset and the incomplete flag.
-  Check the [offset before resuming, a 1 MiB append limit and 24-hour expiry](../i0-trust.md#resuming-a-paired-upload). Resume
+  Check the [initial body](../i0-trust.md#initial-upload-body) and every append against the same
+  1 MiB request limit. Verify the [offset before resuming and 24-hour expiry](../i0-trust.md#resuming-a-paired-upload).
+  Resume
   [downloads with one byte range and a strong validator](../i0-trust.md#resuming-a-paired-download).
   Check the strong tag on both whole and partial replies. Reject incomplete or mismatched
   data before storage. Verify the SHA-256 `Repr-Digest` over the complete file.

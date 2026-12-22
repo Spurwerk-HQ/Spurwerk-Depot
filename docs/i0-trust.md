@@ -963,6 +963,33 @@ A temporary copy of the test saved the returned buffer to the task directory.
 | Age reaches 24 hours | Expire unfinished data even after recent progress. |
 | Wrong digest, unsafe document or substituted format | Return no file and close the resource. |
 
+### Initial upload body
+
+An upload can begin with an empty body, a contiguous prefix or the complete
+representation. The [declaration](../crates/media-study/src/upload.rs)
+checks both grants and the declared total before accepting any bytes.
+Apply the same 1 MiB request limit to creation and append. Only a
+pending creation returns an upload resource. Recover the offset under
+the original binding. For a complete request verify the exact length,
+inspected type, document safety and digest before releasing the bytes.
+An interrupted creation at full length still needs explicit completion.
+
+On 22 December 2026 the [five creation tests](../crates/media-study/tests/upload/creation.rs)
+passed on Windows x86-64. The eight-byte document resumed after each
+of nine prefixes for both deliberate continuation and interruption.
+The caller supplied only the remaining bytes. A complete 1 MiB body
+passed. One more byte failed for both a partial and a complete request.
+The tests also rejected an overrun, early completion, missing rights,
+a wrong digest, an image in a document request, unverified content,
+a script and a macro.
+
+Rechecked [upload draft 16 §§5.1.3, 6 and 8](https://www.ietf.org/archive/id/draft-ietf-httpbis-resumable-upload-16.html#section-5.1.3)
+and the [shared operation map](https://github.com/Spurwerk-HQ/Spurwerk/blob/0d4ec58aaa26c5d27a3711b32f4b01da5d9a318684c99c616daf8f453cca7517/docs/spec/depot/0.1.0-draft.2/wire-check/README.md#operation-map)
+on that date. These checks use decoded requests, synthetic bytes and
+supplied inspection results. Verify the actual HTTP framing, binding
+to the confirmed origin, idempotent creation retries and persistence
+separately. An incomplete creation response must never confirm a stored file.
+
 ### Recovery decisions for both clients
 
 Run `cargo test --locked --offline -p spwk-depot-media-study --test upload upload_recovery_matrix -- --exact --nocapture`.
