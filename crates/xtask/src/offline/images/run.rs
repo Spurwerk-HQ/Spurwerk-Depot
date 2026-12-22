@@ -25,20 +25,20 @@ pub(super) fn launch(role: Role) -> (Profile, Launch) {
     )
 }
 
-pub(super) fn exercise(engine: Engine, role: Role, image: &str) -> CheckResult {
+pub(super) fn exercise(engine: Engine, role: Role, image: &str, id: &str) -> CheckResult {
     let (profile, launch) = launch(role);
-    container::exercise(engine, launch, image, profile, |id| {
-        let output = engine
-            .command()
-            .args(["start", "--attach", id])
-            .stdin(Stdio::null())
-            .output()?;
-        if !output.status.success() {
-            return Err(format!("{engine:?} image trial failed: {}", output.status).into());
-        }
-        verify(role, str::from_utf8(&output.stdout)?)?;
-        Ok(profile.completion())
-    })
+    // The other role may have been prepared or run since the first inspection.
+    container::inspect(engine, id, image, profile, launch)?;
+    let output = engine
+        .command()
+        .args(["start", "--attach", id])
+        .stdin(Stdio::null())
+        .output()?;
+    if !output.status.success() {
+        return Err(format!("{engine:?} image trial failed: {}", output.status).into());
+    }
+    verify(role, str::from_utf8(&output.stdout)?)?;
+    profile.completion().inspect(engine, id)
 }
 
 pub(super) fn verify(role: Role, output: &str) -> CheckResult {

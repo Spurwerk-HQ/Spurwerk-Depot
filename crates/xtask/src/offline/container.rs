@@ -195,7 +195,13 @@ fn verify(engine: Engine, id: &str, image: &str, profile: Profile, report: &str)
     Ok(())
 }
 
-fn inspect(engine: Engine, id: &str, image: &str, profile: Profile, launch: Launch) -> CheckResult {
+pub(super) fn inspect(
+    engine: Engine,
+    id: &str,
+    image: &str,
+    profile: Profile,
+    launch: Launch,
+) -> CheckResult {
     let output = engine
         .command()
         .args([
@@ -219,11 +225,21 @@ pub(super) fn exercise(
     profile: Profile,
     start: impl FnOnce(&str) -> CheckResult<Completion>,
 ) -> CheckResult {
+    with_stopped(engine, launch, image, profile, |id| {
+        start(id)?.inspect(engine, id)
+    })
+}
+
+pub(super) fn with_stopped(
+    engine: Engine,
+    launch: Launch,
+    image: &str,
+    profile: Profile,
+    next: impl FnOnce(&str) -> CheckResult,
+) -> CheckResult {
     let id = checked(&mut launch.create(engine, image, profile))?;
     validate_id(&id)?;
-    let result = inspect(engine, &id, image, profile, launch)
-        .and_then(|()| start(&id))
-        .and_then(|completion| completion.inspect(engine, &id));
+    let result = inspect(engine, &id, image, profile, launch).and_then(|()| next(&id));
     finish(result, remove(engine, &id))
 }
 

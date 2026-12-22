@@ -23,7 +23,7 @@ impl Profile {
 }
 
 impl Completion {
-    pub(super) fn inspect(self, engine: Engine, id: &str) -> CheckResult {
+    pub(in crate::offline) fn inspect(self, engine: Engine, id: &str) -> CheckResult {
         let state = checked(engine.command().args([
             "container",
             "inspect",

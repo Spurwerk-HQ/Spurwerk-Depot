@@ -105,8 +105,10 @@ if ($containers.gallery -ceq $containers.worker) { throw 'Expected distinct prob
 Check both stopped IDs against the [preflight](i0-native-install.md#stopped-container-checks),
 the two verified image IDs and the example commands. This CPU-only worker
 uses the small profile without a scratch mount. Stop on any discrepancy.
-Only after both inspections pass, use `docker start --attach` on each
-checked ID individually. Check the exit code and the stopped container's
+Follow the [native trial order](i0-native-install.md#preflight-for-both-roles).
+After both inspections pass, recheck each container immediately before
+using `docker start --attach` on its checked ID. Run the gallery first.
+A failed gallery check prevents the worker from starting. Check the exit code and the stopped container's
 `State.ExitCode` after each run. Remove the two trial containers by ID
 even on failure. If creation was partial, identify the stopped probes by
 the fresh project and service names before removal. Leave other projects

@@ -201,6 +201,36 @@ provisioned trust root or authorise a release. Keep final profile installation,
 release signatures, registry provenance, SBOM reconciliation and operator
 key custody under [T12](plan/04-roadmap.md#9-verification-plan).
 
+### Preflight for both roles
+
+Corrected 2026-12-22. The first implementation ran the gallery before
+checking the installed worker. A changed inventory at the second load
+stopped the worker but the gallery had already run.
+
+The [offline installer](../crates/xtask/src/offline.rs) now checks the
+authenticated inventory before each load and keeps the first container
+stopped during the second load. For each engine require both image checks,
+two distinct container IDs and both [stopped inspections](#stopped-container-checks)
+before starting either probe. Repeat each inspection immediately before
+its own start. Only a successful gallery run, including the exit check,
+allows the worker to start. A failure during execution can still leave
+one completed run. The trial makes no persistent changes to user data.
+
+Unwind the worker before the gallery. For each created probe attempt
+container removal before removing the trial tag, even on failure. Report
+cleanup failures alongside the original error. The [ordering tests](../crates/xtask/src/offline/tests.rs)
+cover a changed second listing, failed second inspection, duplicate IDs,
+failed starts and failed removals. The two native jobs exercise the
+successful path with the same signed archives on both engines.
+
+Checked the separate create and start commands on 22 December 2026 for
+Docker 28.0.4 ([create](https://docs.docker.com/reference/cli/docker/container/create/),
+[start](https://docs.docker.com/reference/cli/docker/container/start/))
+and rootless Podman 4.9.3 ([create](https://docs.podman.io/en/v4.9.3/markdown/podman-create.1.html),
+[start](https://docs.podman.io/en/v4.9.3/markdown/podman-start.1.html)).
+This is direct engine execution. The [Compose example](i0-offline.md#isolated-compose-example)
+requires a separate provider run.
+
 ## Stopped container checks
 
 The [preflight](../crates/xtask/src/offline/container.rs) checks the engine's

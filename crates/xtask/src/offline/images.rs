@@ -20,7 +20,7 @@ use std::time::SystemTime;
 use identity::{Identity, Members};
 
 use super::tool::{MAX_MEMBER_BYTES, require_archive};
-use super::{Engine, Tool, checked, docker, platform};
+use super::{Engine, Tool, TrialImage, checked, container, docker, platform};
 use crate::CheckResult;
 
 pub(super) fn validate_id(value: &str) -> CheckResult {
@@ -68,17 +68,27 @@ impl Archive {
         &self.config
     }
 
-    /// The caller verifies the signed digest immediately before each load.
-    pub(super) fn exercise(&self, engine: Engine) -> CheckResult {
+    fn image_id(&self, engine: Engine) -> &str {
+        match engine {
+            Engine::Docker => &self.docker_id,
+            Engine::Podman => &self.config,
+        }
+    }
+}
+
+impl TrialImage for Archive {
+    fn with_stopped(&self, engine: Engine, next: impl FnOnce(&str) -> CheckResult) -> CheckResult {
         with_new_tag(engine, &self.identity.tag, || {
             checked(engine.command().args(["load", "--input"]).arg(&self.path))?;
-            let id = match engine {
-                Engine::Docker => &self.docker_id,
-                Engine::Podman => &self.config,
-            };
-            inspect(engine, &self.identity, id)?;
-            run::exercise(engine, self.identity.role, id)
+            let image = self.image_id(engine);
+            inspect(engine, &self.identity, image)?;
+            let (profile, launch) = run::launch(self.identity.role);
+            container::with_stopped(engine, launch, image, profile, next)
         })
+    }
+
+    fn start(&self, engine: Engine, id: &str) -> CheckResult {
+        run::exercise(engine, self.identity.role, self.image_id(engine), id)
     }
 }
 

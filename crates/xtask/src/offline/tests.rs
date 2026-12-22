@@ -3,27 +3,134 @@
 
 //! Negative controls for the native archive trial.
 
+use std::cell::RefCell;
 use std::process::Command;
 
 use super::tool::{approved_packages, public_input, public_output, start_command};
-use super::{Engine, checked, verify_inventory};
+use super::{Engine, TrialImage, checked, verify_inventory};
+use crate::CheckResult;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Event {
+    Verify,
+    Prepare(&'static str),
+    Start(&'static str),
+    Remove(&'static str),
+}
+
+struct Probe<'a> {
+    id: &'static str,
+    trace: &'a RefCell<Vec<Event>>,
+    failure: Option<Event>,
+}
+
+impl Probe<'_> {
+    fn record(&self, event: Event) -> CheckResult {
+        self.trace.borrow_mut().push(event);
+        if self.failure == Some(event) {
+            return Err("simulated installation failure".into());
+        }
+        Ok(())
+    }
+}
+
+impl TrialImage for Probe<'_> {
+    fn with_stopped(&self, _: Engine, next: impl FnOnce(&str) -> CheckResult) -> CheckResult {
+        let result = self
+            .record(Event::Prepare(self.id))
+            .and_then(|()| next(self.id));
+        super::finish(result, self.record(Event::Remove(self.id)))
+    }
+
+    fn start(&self, _: Engine, id: &str) -> CheckResult {
+        assert_eq!(id, self.id);
+        self.record(Event::Start(self.id))
+    }
+}
+
+fn rehearse(
+    ids: [&'static str; 2],
+    second: &[u8],
+    failure: Option<Event>,
+) -> (CheckResult, Vec<Event>) {
+    let events = RefCell::new(Vec::new());
+    let pair = ids.map(|id| Probe {
+        id,
+        trace: &events,
+        failure,
+    });
+    let signed = b"original";
+    let mut listings = [signed.as_slice(), second].into_iter();
+    let result = super::install_pair(Engine::Docker, &pair, signed, || {
+        events.borrow_mut().push(Event::Verify);
+        Ok(listings.next().unwrap().to_vec())
+    });
+    (result, events.into_inner())
+}
+
+const GALLERY: &str = "gallery";
+const WORKER: &str = "worker";
+const ROLES: [&str; 2] = [GALLERY, WORKER];
 
 #[test]
-fn stops_if_the_second_archive_changes_after_the_first_load() {
-    let signed = b"original";
-    let mut listings = [signed.to_vec(), b"changed".to_vec()].into_iter();
-    let mut installed = Vec::new();
-    let result = super::install_pair(
-        &[1, 2],
-        signed,
-        || Ok(listings.next().unwrap()),
-        |item| {
-            installed.push(*item);
-            Ok(())
-        },
-    );
+fn rejects_a_changed_pair_before_starting_any_role() {
+    use Event::{Prepare, Remove, Verify};
+
+    let (result, events) = rehearse(ROLES, b"changed", None);
     assert!(result.is_err());
-    assert_eq!(installed, [1]);
+    assert_eq!(events, [Verify, Prepare(GALLERY), Verify, Remove(GALLERY)]);
+}
+
+#[test]
+fn inspects_both_roles_before_either_start_and_unwinds_in_reverse() {
+    use Event::{Prepare, Remove, Start, Verify};
+
+    let (result, events) = rehearse(ROLES, b"original", None);
+    result.expect("valid installation");
+    assert_eq!(
+        events,
+        [
+            Verify,
+            Prepare(GALLERY),
+            Verify,
+            Prepare(WORKER),
+            Start(GALLERY),
+            Start(WORKER),
+            Remove(WORKER),
+            Remove(GALLERY),
+        ]
+    );
+}
+
+#[test]
+fn refuses_a_bad_second_preflight_or_duplicate_id_before_either_start() {
+    use Event::{Prepare, Remove, Start};
+
+    for (ids, failure) in [(ROLES, Some(Prepare(WORKER))), ([GALLERY; 2], None)] {
+        let (result, events) = rehearse(ids, b"original", failure);
+        assert!(result.is_err());
+        assert!(!events.iter().any(|event| matches!(event, Start(_))));
+        assert!(events.ends_with(&[Remove(ids[1]), Remove(ids[0])]));
+    }
+}
+
+#[test]
+fn reports_start_and_removal_failures_and_attempts_both_cleanups() {
+    use Event::{Remove, Start};
+
+    for failure in [
+        Start(GALLERY),
+        Start(WORKER),
+        Remove(WORKER),
+        Remove(GALLERY),
+    ] {
+        let (result, events) = rehearse(ROLES, b"original", Some(failure));
+        assert!(result.is_err());
+        if failure == Start(GALLERY) {
+            assert!(!events.contains(&Start(WORKER)));
+        }
+        assert!(events.ends_with(&[Remove(WORKER), Remove(GALLERY)]));
+    }
 }
 
 #[test]

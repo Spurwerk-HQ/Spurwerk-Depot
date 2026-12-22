@@ -216,12 +216,9 @@ fn install(root: &Path, source: &Path, digests: &Tool) -> CheckResult {
         "Verified both native CycloneDX build inventories and rejected each omission."
     )?;
     for engine in [Engine::Docker, Engine::Podman] {
-        install_pair(
-            &archives,
-            &signed,
-            || inventory(&archives, source, digests),
-            |archive| archive.exercise(engine),
-        )?;
+        install_pair(engine, &archives, &signed, || {
+            inventory(&archives, source, digests)
+        })?;
         writeln!(
             report,
             "Offline {engine:?} installation passed for both roles on {}.",
@@ -231,17 +228,31 @@ fn install(root: &Path, source: &Path, digests: &Tool) -> CheckResult {
     Ok(())
 }
 
-fn install_pair<T>(
-    archives: &[T; 2],
+trait TrialImage {
+    /// Keeps the verified image and stopped probe available only inside the callback.
+    fn with_stopped(&self, engine: Engine, next: impl FnOnce(&str) -> CheckResult) -> CheckResult;
+
+    /// Rechecks the prepared container and verifies its output and final state.
+    fn start(&self, engine: Engine, id: &str) -> CheckResult;
+}
+
+fn install_pair(
+    engine: Engine,
+    [gallery, worker]: &[impl TrialImage; 2],
     signed: &[u8],
     mut inventory: impl FnMut() -> CheckResult<Vec<u8>>,
-    mut load: impl FnMut(&T) -> CheckResult,
 ) -> CheckResult {
-    for archive in archives {
+    verify_inventory(signed, &inventory()?)?;
+    gallery.with_stopped(engine, |gallery_id| {
         verify_inventory(signed, &inventory()?)?;
-        load(archive)?;
-    }
-    Ok(())
+        worker.with_stopped(engine, |worker_id| {
+            if gallery_id == worker_id {
+                return Err("expected two distinct installation probes".into());
+            }
+            gallery.start(engine, gallery_id)?;
+            worker.start(engine, worker_id)
+        })
+    })
 }
 
 fn inventory(archives: &[Archive; 2], source: &Path, digests: &Tool) -> CheckResult<Vec<u8>> {
