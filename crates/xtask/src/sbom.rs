@@ -164,7 +164,8 @@ pub(super) fn write_inventory(
     Ok(())
 }
 
-fn document(metadata: Value, components: &[&Value]) -> serde_json::Map<String, Value> {
+/// Builds the shared `CycloneDX` envelope for a measured set of components.
+pub(super) fn document(metadata: Value, components: &[&Value]) -> serde_json::Map<String, Value> {
     serde_json::Map::from_iter([
         ("bomFormat".into(), json!("CycloneDX")),
         ("specVersion".into(), json!("1.7")),

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! A disposable ML-DSA-44 proof over the native archives and their build inventories.
+//! A disposable ML-DSA-44 proof over the native archives and their inventories.
 
 use std::process::Stdio;
 
-use super::images::Role;
+use super::images::{Role, bill, deployment};
 use super::{Tool, isolated, platform};
 use crate::CheckResult;
 
@@ -113,6 +113,11 @@ impl PublicProof {
             tool.write(CHANGED_MESSAGE, &role.without_bill(manifest, platform)?)?;
             Verdict::Rejected.require(tool, CHANGED_MESSAGE, SIGNATURE)?;
         }
+        tool.write(
+            CHANGED_MESSAGE,
+            &bill::without_record(manifest, deployment::NAME)?,
+        )?;
+        Verdict::Rejected.require(tool, CHANGED_MESSAGE, SIGNATURE)?;
         tool.write(CHANGED_SIGNATURE, &changed(&self.signature)?)?;
         Verdict::Rejected.require(tool, MESSAGE, CHANGED_SIGNATURE)?;
         Verdict::Verified.require(tool, MESSAGE, SIGNATURE)

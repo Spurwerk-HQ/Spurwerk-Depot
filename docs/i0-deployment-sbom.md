@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 synthetic deployment SBOM
 
-> **Doc type:** Living reference — synthetic inventory verified. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — synthetic inventory verified. Last reviewed: 2026-12-22.
 
 [I0 evidence](i0.md) · [Cargo inventory](i0-sbom.md) · [Signature trial](i0-signatures.md) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) · [T12](plan/04-roadmap.md#9-verification-plan)
 
@@ -65,6 +65,13 @@ duplicate each component in turn and require failure before output.
 
 The [offline ML-DSA trial](i0-signatures.md#deployment-inventory-binding)
 checks the exact document and rejects an equal-length change to one component.
+
+## Native counterpart
+
+The [native installation trial](i0-native-install.md#native-deployment-inventory)
+generates a separate document from the two scratch images built on each
+runner. It records their measured files and links to the build inventories.
+The fixed nine-component fixture remains the repeatable signing example.
 
 ## Limits
 

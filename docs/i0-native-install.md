@@ -20,6 +20,10 @@ CycloneDX build inventories in the internal signature trial. The same
 [package and image checks](i0.md#postgresql-test-tools) apply. The test
 keeps both files on their own runner. It exports neither SBOM nor key.
 
+On 22 December 2026 @greluc approved the additional [native deployment inventory](#native-deployment-inventory)
+for the same internal amd64 and arm64 runs using the same tools and
+disposable keys. The inventory stays on its originating runner.
+
 The [native workflow](../.github/workflows/check.yml) checks the two musl
 [build inventories and seed digests](i0-sbom.md#native-archive-comparison)
 and prepares the local tool image before running
@@ -182,6 +186,43 @@ complete listing. Installation passed with both engines on both hosts.
 The separate [cross-host comparison](i0-reproducibility.md#host-architecture)
 found differing gallery builds between host architectures.
 
+## Native deployment inventory
+
+The [native writer](../crates/xtask/src/offline/images/deployment.rs)
+uses [CycloneDX 1.7 JSON](https://cyclonedx.org/docs/1.7/json/) with
+the custom lifecycle `i0-native-deployment`. On each host create
+`depot-i0-native.cdx.json` exclusively beside the two build inventories.
+Remove the new file after the trial, including on failure. A pre-existing
+file stops the trial and remains untouched.
+
+Record two containers in order, gallery then preview. Each has the archive
+name, SHA-256 and native Linux platform. Nest the configuration and
+uncompressed layer as files using their actual blob paths and digests.
+The layer contains the executable with its SHA-256 and a relative
+`bom` reference to the matching build inventory with its own SHA-256.
+Containment describes the archive layout. The build inventories document
+the Cargo inputs separately. Neither test image contains a base distribution
+or separate font files.
+
+Measure each executable before checking the seed and each archive before
+checking its contents. Recheck both pairs against those digests when
+assembling the listing and before each load. Read both pinned build
+inventories again. Regenerate the document and compare all bytes with the
+regular file on disk within the same 65,536-byte limit. Append its name,
+length and SHA-256 to the listing. Verify that removing just this last
+record invalidates the signature.
+
+On 22 December 2026 the [synthetic cases](../crates/xtask/src/offline/images/deployment/tests.rs)
+checked both platforms, wrong or duplicate roles, a swapped pair of
+executables, truncation and separate changes to all ten digests.
+In a temporary copy, capture the bytes from the two calls to `generate`
+in the platform loop before parsing. PowerShell 7.6.9 accepted both
+2,150-byte samples against the [four checked schema files](i0-sbom.md#repeat-the-schema-check)
+and rejected an unknown hash algorithm in each. The native jobs use
+their own measured digests. The signed result applies only to the
+archives in that run. Release images and their licences need separate
+reconciliation.
+
 ## Signing and verification
 
 The [isolated tools](../crates/xtask/src/offline/tool.rs) run with no network,
@@ -195,7 +236,7 @@ of at most 256 MiB and its configuration of at most 64 KiB.
 
 The synthetic listing binds the native platform, tool image reference, both
 archive names, lengths, SHA-256 values, image configuration digests and
-[build inventories](#build-inventory-binding).
+[build inventories](#build-inventory-binding) and the [deployment inventory](#native-deployment-inventory).
 Use a [disposable ML-DSA-44 key](https://github.com/openssl/openssl/blob/openssl-3.5.10/apps/genpkey.c#L285-L290)
 for this one listing. Only its public key and signature may leave the signer.
 Check the [public key encoding and lengths](https://www.rfc-editor.org/rfc/rfc9881.html#section-4).
@@ -203,7 +244,7 @@ The public files pass through [OpenSSL's byte copy mode](https://docs.openssl.or
 using a fixed list of names. Stop the signer before starting a fresh verifier.
 Require [successful verification](https://docs.openssl.org/3.5/man1/openssl-pkeyutl/)
 of the original, the exact [signature refusal](https://github.com/openssl/openssl/blob/openssl-3.5.10/apps/pkeyutl.c#L557-L570)
-for a changed listing, each omitted build inventory and a changed
+for a changed listing, each of the three inventories omitted in turn and a changed
 signature separately, then success again.
 The [proof checks](../crates/xtask/src/offline/proof.rs) reject tool errors.
 A rejection requires exit code 1, the refusal on standard output and one
@@ -215,7 +256,8 @@ requires exit code 0, the success line and empty standard error.
 ## Offline installation
 
 Before each individual load, reconstruct the listing from the two
-local archives and both build inventories. Require equality with the authenticated bytes. Use
+local archives, their executables and all three inventories.
+Require equality with the authenticated bytes. Use
 [Docker load](https://docs.docker.com/reference/cli/docker/image/load/) and
 [rootless Podman load](https://docs.podman.io/en/v4.9.3/markdown/podman-load.1.html)
 without any fallback import. Require the original Docker ID or the saved

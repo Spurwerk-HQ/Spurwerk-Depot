@@ -13,13 +13,12 @@ mod tool;
 pub(super) mod watch;
 
 use std::env;
-use std::fmt::Write as _;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use images::{Archive, Role};
+use images::{Role, deployment::Inventory};
 use tool::{Tool, isolated};
 
 use crate::CheckResult;
@@ -224,28 +223,33 @@ fn install(root: &Path, source: &Path, digests: &Tool) -> CheckResult {
         images::save(root, Role::Gallery, digests)?,
         images::save(root, Role::Preview, digests)?,
     ];
-    let signed = inventory(&archives, source, digests)?;
-    proof::prove(&signed)?;
-    let mut report = io::stdout().lock();
-    writeln!(
-        report,
-        "Verified the offline ML-DSA inventory and rejected both modified inputs."
-    )?;
-    writeln!(
-        report,
-        "Verified both native CycloneDX build inventories and rejected each omission."
-    )?;
-    for engine in [Engine::Docker, Engine::Podman] {
-        install_pair(engine, &archives, &signed, || {
-            inventory(&archives, source, digests)
-        })?;
+    Inventory::capture(&archives, source, digests)?.with_file(source, digests, |signed| {
+        proof::prove(signed)?;
+        let mut report = io::stdout().lock();
         writeln!(
             report,
-            "Offline {engine:?} installation passed for both roles on {}.",
-            platform()?
+            "Verified the offline ML-DSA inventory and rejected both modified inputs."
         )?;
-    }
-    Ok(())
+        writeln!(
+            report,
+            "Verified both native CycloneDX build inventories and rejected each omission."
+        )?;
+        writeln!(
+            report,
+            "Verified the native deployment SBOM and rejected its omission."
+        )?;
+        for engine in [Engine::Docker, Engine::Podman] {
+            install_pair(engine, &archives, signed, || {
+                Inventory::capture(&archives, source, digests)?.checked_listing(source, digests)
+            })?;
+            writeln!(
+                report,
+                "Offline {engine:?} installation passed for both roles on {}.",
+                platform()?
+            )?;
+        }
+        Ok(())
+    })
 }
 
 trait TrialImage {
@@ -273,23 +277,6 @@ fn install_pair(
             worker.start(engine, worker_id)
         })
     })
-}
-
-fn inventory(archives: &[Archive; 2], source: &Path, digests: &Tool) -> CheckResult<Vec<u8>> {
-    let platform = platform()?;
-    let mut listing = format!("Depot I0\t{platform}\t{}\n", tool::IMAGE.trim());
-    for archive in archives {
-        let file = archive.path();
-        let name = file
-            .file_name()
-            .and_then(|value| value.to_str())
-            .ok_or("invalid archive name")?;
-        let length = file.metadata()?.len();
-        let hash = digests.sha256(file)?;
-        writeln!(listing, "{name}\t{length}\t{hash}\t{}", archive.config())?;
-        archive.append_bill(&mut listing, source, platform, digests)?;
-    }
-    Ok(listing.into_bytes())
 }
 
 fn verify_inventory(signed: &[u8], observed: &[u8]) -> CheckResult {

@@ -15,13 +15,13 @@ const PINS: &str = include_str!("../../../probe-inventories.sha256");
 
 impl Archive {
     /// Appends the checked `CycloneDX` file for this archive to the offline listing.
-    pub(in crate::offline) fn append_bill(
+    pub(super) fn append_bill(
         &self,
         listing: &mut String,
         source: &Path,
         platform: &str,
         tool: &Tool,
-    ) -> CheckResult {
+    ) -> CheckResult<String> {
         let name = bill_name(self.identity.role, platform)?;
         let path = source.join(&name);
         if !path.symlink_metadata()?.is_file() {
@@ -40,27 +40,31 @@ impl Role {
         manifest: &[u8],
         platform: &str,
     ) -> CheckResult<Vec<u8>> {
-        let name = bill_name(self, platform)?;
-        let mut found = false;
-        let mut reduced = Vec::with_capacity(manifest.len());
-        for line in str::from_utf8(manifest)?.split_inclusive('\n') {
-            if line.split_once('\t').is_some_and(|(file, _)| file == name) {
-                if found {
-                    return Err("duplicate build inventory in test listing".into());
-                }
-                found = true;
-            } else {
-                reduced.extend_from_slice(line.as_bytes());
-            }
-        }
-        if !found {
-            return Err("missing build inventory in test listing".into());
-        }
-        Ok(reduced)
+        without_record(manifest, &bill_name(self, platform)?)
     }
 }
 
-fn bill_name(role: Role, platform: &str) -> CheckResult<String> {
+/// Removes one named record for the signature omission checks.
+pub(in crate::offline) fn without_record(manifest: &[u8], name: &str) -> CheckResult<Vec<u8>> {
+    let mut found = false;
+    let mut reduced = Vec::with_capacity(manifest.len());
+    for line in str::from_utf8(manifest)?.split_inclusive('\n') {
+        if line.split_once('\t').is_some_and(|(file, _)| file == name) {
+            if found {
+                return Err("duplicate inventory in test listing".into());
+            }
+            found = true;
+        } else {
+            reduced.extend_from_slice(line.as_bytes());
+        }
+    }
+    if !found {
+        return Err("missing inventory in test listing".into());
+    }
+    Ok(reduced)
+}
+
+pub(super) fn bill_name(role: Role, platform: &str) -> CheckResult<String> {
     let architecture = match platform {
         "linux/amd64" => "amd64",
         "linux/arm64" => "arm64",
@@ -74,7 +78,7 @@ fn append(
     name: &str,
     input: impl Read,
     digest: impl FnOnce(&[u8]) -> CheckResult<String>,
-) -> CheckResult {
+) -> CheckResult<String> {
     let bytes = bounded_member(input)?;
     let observed = digest(&bytes)?;
     let mut pins = PINS
@@ -85,7 +89,7 @@ fn append(
         return Err("unexpected build inventory for the native archive".into());
     }
     writeln!(listing, "{name}\t{}\t{observed}", bytes.len())?;
-    Ok(())
+    Ok(observed)
 }
 
 #[cfg(test)]

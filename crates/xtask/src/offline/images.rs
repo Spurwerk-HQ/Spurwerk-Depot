@@ -3,7 +3,8 @@
 
 //! Round-trip individual native scratch images through a signed archive trial.
 
-mod bill;
+pub(super) mod bill;
+pub(super) mod deployment;
 mod identity;
 mod layout;
 mod run;
@@ -43,6 +44,18 @@ impl Role {
         }
     }
 
+    fn archive_name(self) -> String {
+        format!("{}.image.tar", self.name())
+    }
+
+    fn binary_path(self) -> PathBuf {
+        let target = format!("{}-unknown-linux-musl", std::env::consts::ARCH);
+        Path::new("target")
+            .join(target)
+            .join("debug")
+            .join(self.executable())
+    }
+
     fn executable(self) -> &'static str {
         match self {
             Self::Gallery => "spwk-depot-gallery",
@@ -57,17 +70,11 @@ pub(super) struct Archive {
     identity: Identity,
     docker_id: String,
     config: String,
+    tar_digest: String,
+    binary_digest: String,
 }
 
 impl Archive {
-    pub(super) fn path(&self) -> &Path {
-        &self.path
-    }
-
-    pub(super) fn config(&self) -> &str {
-        &self.config
-    }
-
     fn image_id(&self, engine: Engine) -> &str {
         match engine {
             Engine::Docker => &self.docker_id,
@@ -96,8 +103,9 @@ impl TrialImage for Archive {
 pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive> {
     let part = role.name();
     let input = root.join(format!("{part}.tar"));
+    let binary_digest = tool.sha256(&role.binary_path())?;
     seed::verify(&input, role)?;
-    let path = root.join(format!("{part}.image.tar"));
+    let path = root.join(role.archive_name());
     let stamp = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)?
         .as_nanos();
@@ -105,7 +113,7 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
     let layer = format!("sha256:{}", tool.sha256(&input)?);
     let identity = Identity { tag, role, layer };
     drop(File::create_new(&path)?);
-    let (docker_id, config) = with_new_tag(Engine::Docker, &identity.tag, || {
+    let (docker_id, config, tar_digest) = with_new_tag(Engine::Docker, &identity.tag, || {
         let id = checked(
             docker()
                 .args(["import", "--change"])
@@ -126,14 +134,17 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
                 .arg(&path)
                 .arg(&identity.tag),
         )?;
+        let tar_digest = tool.sha256(&path)?;
         let config = verify_archive(&identity, &path, &input, tool)?;
-        Ok((id, config))
+        Ok((id, config, tar_digest))
     })?;
     Ok(Archive {
         path,
         identity,
         docker_id,
         config,
+        tar_digest,
+        binary_digest,
     })
 }
 

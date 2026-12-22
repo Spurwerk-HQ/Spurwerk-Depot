@@ -16,8 +16,7 @@ use crate::CheckResult;
 pub(super) fn verify(path: &Path, role: Role) -> CheckResult {
     require_archive(path)?;
     let name = role.executable();
-    let target = format!("{}-unknown-linux-musl", std::env::consts::ARCH);
-    let source = Path::new("target").join(target).join("debug").join(name);
+    let source = role.binary_path();
     require_archive(&source)?;
     let binary = File::open(source)?;
     let payload_len = binary.metadata()?.len();

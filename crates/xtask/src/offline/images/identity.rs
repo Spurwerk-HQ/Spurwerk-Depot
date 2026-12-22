@@ -28,20 +28,20 @@ impl Members {
 }
 
 impl Identity {
-    /// Derives the uncompressed blob name from the digest of the local seed.
-    fn layer_member(&self) -> CheckResult<String> {
+    /// Returns the validated digest of the single uncompressed layer.
+    pub(super) fn layer_digest(&self) -> CheckResult<&str> {
         let digest = self
             .layer
             .strip_prefix("sha256:")
             .ok_or("unexpected layer algorithm")?;
         validate_digest(digest)?;
-        Ok(format!("{BLOBS}{digest}"))
+        Ok(digest)
     }
 
     /// Resolves only the expected local tag and its single uncompressed layer.
     pub(super) fn members(&self, manifest: &str) -> CheckResult<Members> {
         let [entry]: [Manifest; 1] = serde_json::from_str(manifest)?;
-        let layer = self.layer_member()?;
+        let layer = format!("{BLOBS}{}", self.layer_digest()?);
         if entry.repo_tags[0] != self.tag || entry.layers[0] != layer {
             return Err("unexpected archive tag or layer reference".into());
         }
