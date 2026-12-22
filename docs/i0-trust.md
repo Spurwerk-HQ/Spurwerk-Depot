@@ -754,8 +754,27 @@ absent result and three journal substitutions (grant, generation, operation).
 - `D` withholds the result for lost access or a mismatched journal key.
 
 An initial refusal skips the lookup and second access check. These are local
-decisions over decoded synthetic values. HTTP status mapping, record kind,
-creation details, ETag checks and transactional storage remain separate.
+decisions over decoded synthetic values. HTTP status mapping, ETag checks
+and transactional storage remain separate.
+
+### Receipt access by record
+
+After lookup use a single current permission snapshot. Check the original
+record by kind and permanent ID. For an absent or mismatched entry recheck
+scope without passing any foreign record to the permission provider.
+For the isolated lot split, retain the original lot and its revision and
+check the new lot under its own ID before returning either. Withhold the
+whole result if either check fails, the IDs coincide or a non-lot carries
+a split ID. A normal creation uses its assigned ID as the primary record.
+The trial assumes an intact journal. It cannot infer an omitted split from
+a receipt alone.
+
+The [target cases](../crates/inventory-policy/tests/outcome/targets.rs)
+emit `receipt-targets-v1` from the outcome test above. Use article, object,
+lot, location, definition and a split lot in that order. For each, block
+neither ID, the primary ID, then the second ID. Vary member and installation
+rights separately. Across 36 decisions, denying the second ID affects only
+the split. `C` and `D` retain the meanings above.
 
 ### Receipts for a full client queue
 

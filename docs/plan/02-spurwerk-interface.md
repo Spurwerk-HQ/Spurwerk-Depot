@@ -157,7 +157,9 @@ For the [isolated proof challenge trial](../i0-trust.md#proof-challenge-limits),
 allow at most two automatic retries per original request. Stop visibly on
 another challenge. Each retry of a saved change counts towards its delivery limit.
 After three retries or expiry, [query the original outcome](../i0-trust.md#read-only-operation-outcomes)
-by operation ID and original generation. Recheck current read access after lookup.
+by operation ID and original generation. Recheck current read access after lookup
+for [each record disclosed](../i0-trust.md#receipt-access-by-record), including
+both lots when a split returns an additional ID.
 A missing receipt cannot authorise a replacement write. A changed generation always
 requires fresh review. Finish the snapshot before advancing from its fixed watermark.
 Exercise [page progress](../i0-trust.md#page-progress-trial) separately from a lost write receipt.

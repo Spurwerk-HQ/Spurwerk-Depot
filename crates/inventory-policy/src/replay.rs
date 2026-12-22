@@ -57,6 +57,31 @@ impl OperationKey {
     }
 }
 
+/// Record families in the draft exchange.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum RecordKind {
+    /// Catalogue entry.
+    Article,
+    /// Individual physical item.
+    Object,
+    /// Quantity held as stock.
+    Lot,
+    /// Storage or operating place.
+    Location,
+    /// Custom field declaration.
+    Definition,
+}
+
+/// Record identity supplied to the current access policy.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ReceiptRecord {
+    /// Family of the committed record.
+    pub kind: RecordKind,
+    /// Permanent identifier in the original inventory.
+    pub id: RecordId,
+}
+
 /// Original committed result in the synthetic operation journal.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct OperationReceipt {
@@ -65,7 +90,9 @@ pub struct OperationReceipt {
     /// Internal reference shared with automatic replay.
     pub reference: ReceiptId,
     /// Record affected by this operation.
-    pub record: RecordId,
+    pub record: ReceiptRecord,
+    /// Additional lot produced by a split.
+    pub created: Option<RecordId>,
     /// Revision at commit, independent of subsequent changes.
     pub revision: Revision,
 }
@@ -81,21 +108,32 @@ pub enum OutcomeRefusal {
 }
 
 /// Looks up a committed receipt without replaying the mutation or renewing its retry window.
-/// Supply current access to this result before lookup and again before disclosure.
+/// Check the operation scope on `None` and the indicated record on `Some`.
+/// Use one current snapshot for all checks after lookup.
 ///
 /// # Errors
 /// Returns a refusal on lost access, changed generation, missing evidence or a mismatched key.
 pub fn outcome(
     key: OperationKey,
-    mut current: impl FnMut() -> Authority,
+    mut current: impl FnMut(Option<ReceiptRecord>) -> Authority,
     lookup: impl FnOnce(OperationKey) -> Option<OperationReceipt>,
 ) -> Result<OperationReceipt, OutcomeRefusal> {
-    key.check(current())?;
+    key.check(current(None))?;
     let result = lookup(key);
-    key.check(current())?;
+    let matching = result.filter(|receipt| receipt.key == key);
+    key.check(current(matching.map(|receipt| receipt.record)))?;
     let receipt = result.ok_or(OutcomeRefusal::Reconcile)?;
-    if receipt.key != key {
+    if matching.is_none() {
         return Err(OutcomeRefusal::Denied);
+    }
+    if let Some(id) = receipt.created {
+        if receipt.record.kind != RecordKind::Lot || receipt.record.id == id {
+            return Err(OutcomeRefusal::Denied);
+        }
+        key.check(current(Some(ReceiptRecord {
+            kind: RecordKind::Lot,
+            id,
+        })))?;
     }
     Ok(receipt)
 }

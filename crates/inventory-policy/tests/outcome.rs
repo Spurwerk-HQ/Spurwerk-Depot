@@ -6,6 +6,8 @@
 #![cfg(test)]
 
 mod common;
+#[path = "outcome/targets.rs"]
+mod targets;
 
 use core::cell::Cell;
 use core::time::Duration;
@@ -15,7 +17,7 @@ use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
     self, AccountId, Authority, Binding, Committed, Decision, Generation, GrantId, InstallationId,
     InstanceId, InventoryId, Mutation, OperationId, OperationKey, OperationReceipt, OutcomeRefusal,
-    ReceiptId, RecordId, Replay, Revision, Write,
+    ReceiptId, ReceiptRecord, RecordId, RecordKind, Replay, Revision, Write,
 };
 
 const ORIGINAL: OperationKey = OperationKey {
@@ -26,7 +28,11 @@ const ORIGINAL: OperationKey = OperationKey {
 const COMMIT: OperationReceipt = OperationReceipt {
     key: ORIGINAL,
     reference: ReceiptId(1),
-    record: RecordId(17),
+    record: ReceiptRecord {
+        kind: RecordKind::Object,
+        id: RecordId(17),
+    },
+    created: None,
     revision: Revision(3),
 };
 const RESTORED: Generation = Generation(7);
@@ -37,8 +43,8 @@ fn the_original_receipt_outlives_the_automatic_retry_window() {
     let day = Duration::from_hours(24);
     for write in [
         Write::Create,
-        Write::Edit(COMMIT.record, base),
-        Write::Stock(COMMIT.record, base),
+        Write::Edit(COMMIT.record.id, base),
+        Write::Stock(COMMIT.record.id, base),
     ] {
         let request = Mutation {
             key: ORIGINAL,
@@ -57,7 +63,7 @@ fn the_original_receipt_outlives_the_automatic_retry_window() {
             );
             let result = api::outcome(
                 ORIGINAL,
-                || ACCESS,
+                |_| ACCESS,
                 |key| {
                     assert_eq!(key, committed.original.key);
                     Some(COMMIT)
@@ -100,16 +106,16 @@ fn no_scope_component_can_change_before_during_or_after_lookup() {
         };
         let other = OperationReceipt { key, ..COMMIT };
         assert_eq!(
-            api::outcome(ORIGINAL, || foreign, |_| panic!("unauthorised lookup")),
+            api::outcome(ORIGINAL, |_| foreign, |_| panic!("unauthorised lookup")),
             Err(OutcomeRefusal::Denied)
         );
         assert_eq!(
-            api::outcome(ORIGINAL, || ACCESS, |_| Some(other)),
+            api::outcome(ORIGINAL, |_| ACCESS, |_| Some(other)),
             Err(OutcomeRefusal::Denied)
         );
         let mut rights = [ACCESS, foreign].into_iter();
         assert_eq!(
-            api::outcome(ORIGINAL, || rights.next().unwrap(), |_| Some(COMMIT)),
+            api::outcome(ORIGINAL, |_| rights.next().unwrap(), |_| Some(COMMIT)),
             Err(OutcomeRefusal::Denied)
         );
     }
@@ -125,7 +131,8 @@ fn identical_numbers_recover_only_the_original_result_for_each_pairing() {
     let other = OperationReceipt {
         key,
         reference: ReceiptId(2),
-        record: RecordId(18),
+        record: object(RecordId(18)),
+        created: None,
         revision: Revision(4),
     };
     let journal = [COMMIT, other];
@@ -135,7 +142,7 @@ fn identical_numbers_recover_only_the_original_result_for_each_pairing() {
             ..ACCESS
         };
         let query = |key| journal.iter().find(|saved| saved.key == key).copied();
-        assert_eq!(api::outcome(receipt.key, || rights, query), Ok(receipt));
+        assert_eq!(api::outcome(receipt.key, |_| rights, query), Ok(receipt));
     }
 }
 
@@ -144,7 +151,7 @@ fn observe(before: Authority, after: Authority, saved: Option<OperationReceipt>)
     let consulted = Cell::new(false);
     let result = api::outcome(
         ORIGINAL,
-        || {
+        |_| {
             assert_eq!(consulted.get(), rights.len() == 1);
             rights.next().unwrap()
         },
@@ -230,6 +237,13 @@ fn outcome_matrix() -> io::Result<()> {
     writeln!(io::stdout().lock(), "outcome-v1 {trace}")
 }
 
+fn object(id: RecordId) -> ReceiptRecord {
+    ReceiptRecord {
+        kind: RecordKind::Object,
+        id,
+    }
+}
+
 const PENDING_LIMIT: u32 = 100;
 const HEADLESS: Binding = Binding {
     installation: InstallationId(14),
@@ -250,7 +264,8 @@ fn journal_entry(binding: Binding, number: u32) -> OperationReceipt {
             operation: OperationId(number),
         },
         reference: ReceiptId(target),
-        record: RecordId(target),
+        record: object(RecordId(target)),
+        created: None,
         revision: Revision(9),
     }
 }
@@ -258,7 +273,7 @@ fn journal_entry(binding: Binding, number: u32) -> OperationReceipt {
 fn check_retry(access: Authority, entry: OperationReceipt) {
     let change = Mutation {
         key: entry.key,
-        write: Write::Edit(entry.record, Revision(8)),
+        write: Write::Edit(entry.record.id, Revision(8)),
         body: b"first edit",
     };
     let deadline = Duration::from_hours(24);
@@ -301,15 +316,15 @@ fn full_queue_outcomes() -> io::Result<()> {
                 ..query
             };
             assert_eq!(
-                api::outcome(query, || access, |_| lookup(foreign)),
+                api::outcome(query, |_| access, |_| lookup(foreign)),
                 Err(OutcomeRefusal::Denied)
             );
-            let receipt = api::outcome(query, || access, lookup).expect("stored outcome");
+            let receipt = api::outcome(query, |_| access, lookup).expect("stored outcome");
             assert_eq!(receipt, expected);
             write!(
                 trace,
                 "{:03}{:03}{:03}",
-                receipt.key.operation.0, receipt.record.0, receipt.revision.0
+                receipt.key.operation.0, receipt.record.id.0, receipt.revision.0
             )
             .unwrap();
         }
