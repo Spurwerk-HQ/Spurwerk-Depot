@@ -13,6 +13,7 @@ pub(super) const BLOBS: &str = "blobs/sha256/";
 #[derive(Debug)]
 pub(super) struct Identity {
     pub(super) tag: String,
+    pub(super) docker_id: String,
     pub(super) role: Role,
     pub(super) layer: String,
 }
@@ -30,23 +31,27 @@ impl Members {
 impl Identity {
     /// Returns the validated digest of the single uncompressed layer.
     pub(super) fn layer_digest(&self) -> CheckResult<&str> {
-        let digest = self
-            .layer
-            .strip_prefix("sha256:")
-            .ok_or("unexpected layer algorithm")?;
-        validate_digest(digest)?;
-        Ok(digest)
+        sha256_digest(&self.layer)
+    }
+
+    /// Returns the configuration digest of the original Docker import.
+    pub(super) fn config_digest(&self) -> CheckResult<&str> {
+        sha256_digest(&self.docker_id)
     }
 
     /// Resolves only the expected local tag and its single uncompressed layer.
     pub(super) fn members(&self, manifest: &str) -> CheckResult<Members> {
         let [entry]: [Manifest; 1] = serde_json::from_str(manifest)?;
-        let layer = format!("{BLOBS}{}", self.layer_digest()?);
+        let layer_digest = self.layer_digest()?;
+        let layer = format!("{BLOBS}{layer_digest}");
         if entry.repo_tags[0] != self.tag || entry.layers[0] != layer {
             return Err("unexpected archive tag or layer reference".into());
         }
         let digest = blob_digest(&entry.config)?;
-        if self.layer.strip_prefix("sha256:") == Some(digest) {
+        if digest != self.config_digest()? {
+            return Err("saved configuration differs from the imported image ID".into());
+        }
+        if digest == layer_digest {
             return Err("configuration and filesystem must have separate digests".into());
         }
         Ok(Members {
@@ -105,6 +110,12 @@ impl Identity {
         }
         Ok(())
     }
+}
+
+fn sha256_digest(id: &str) -> CheckResult<&str> {
+    let digest = id.strip_prefix("sha256:").ok_or("expected SHA-256 ID")?;
+    validate_digest(digest)?;
+    Ok(digest)
 }
 
 pub(super) fn validate_digest(hash: &str) -> CheckResult {

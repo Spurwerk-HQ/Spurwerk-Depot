@@ -15,6 +15,7 @@ const TAG: &str = "localhost/depot-i0:trial";
 fn sample() -> Identity {
     Identity {
         tag: TAG.to_owned(),
+        docker_id: format!("sha256:{CONFIG}"),
         role: Role::Gallery,
         layer: format!("sha256:{LAYER}"),
     }
@@ -83,8 +84,29 @@ fn refuses_saved_layers_that_do_not_name_the_imported_filesystem() {
 }
 
 #[test]
+fn rejects_a_different_configuration_with_the_original_tag_and_layer() {
+    let mut identity = sample();
+    let entry = json!([{
+        "RepoTags": [TAG],
+        "Config": format!("blobs/sha256/{CONFIG}"),
+        "Layers": [format!("blobs/sha256/{LAYER}")]
+    }])
+    .to_string();
+    identity.members(&entry).unwrap();
+    for other in [
+        format!("sha256:{LEGACY}"),
+        format!("sha512:{CONFIG}"),
+        CONFIG.to_owned(),
+    ] {
+        identity.docker_id = other;
+        assert!(identity.members(&entry).is_err());
+    }
+}
+
+#[test]
 fn rejects_one_blob_claimed_as_both_configuration_and_filesystem() {
-    let identity = sample();
+    let mut identity = sample();
+    identity.docker_id.clone_from(&identity.layer);
     let member = format!("blobs/sha256/{LAYER}");
     let document = json!([{
         "RepoTags": [TAG],

@@ -158,6 +158,20 @@ different valid encodings. This check covers private CI output only.
 References checked on 21 December 2026 against OCI Image Specification 1.1.1
 and the exporter's bundled types.
 
+### Imported configuration identity
+
+Corrected 2026-12-22. The pre-signing check accepted a different configuration
+path with a valid digest for the original tag and layer. Require the path to
+name the configuration identified by the Docker import, then hash the saved
+bytes and require that same digest. Use it for the signed inventory and for
+both engines. Docker includes the `sha256:` prefix and Podman reports the
+hexadecimal part. The [regression cases](../crates/xtask/src/offline/images/tests.rs)
+keep the tag and layer fixed while changing the import ID or its algorithm.
+
+Checked on 22 December 2026 against the [Docker 28.0.4 exporter](https://github.com/moby/moby/blob/v28.0.4/image/tarexport/save.go)
+and [OCI Image Specification 1.1.1](https://github.com/opencontainers/image-spec/blob/v1.1.1/config.md#imageid).
+This comparison applies to the single-platform local import only.
+
 ## Build inventory binding
 
 For each archive select its gallery or preview [build inventory](i0-sbom.md#native-archive-comparison)
@@ -260,8 +274,8 @@ local archives, their executables and all three inventories.
 Require equality with the authenticated bytes. Use
 [Docker load](https://docs.docker.com/reference/cli/docker/image/load/) and
 [rootless Podman load](https://docs.podman.io/en/v4.9.3/markdown/podman-load.1.html)
-without any fallback import. Require the original Docker ID or the saved
-configuration digest on Podman. Check the user, entry point, layer, platform
+without any fallback import. Require the [imported configuration identity](#imported-configuration-identity)
+on both engines. Check the user, entry point, layer, platform
 and tag again. Create by local ID with pulls and networking disabled.
 Require the [stopped container checks](#stopped-container-checks) before attaching.
 [Exercise](../crates/xtask/src/offline/images/run.rs) the fitted-drive filter

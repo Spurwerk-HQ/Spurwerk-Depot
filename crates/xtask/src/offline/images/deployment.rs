@@ -46,16 +46,13 @@ impl Archive {
         {
             return Err("native archive or executable changed after preparation".into());
         }
+        let config = self.identity.config_digest()?;
         let length = self.path.metadata()?.len();
-        writeln!(
-            listing,
-            "{name}\t{length}\t{}\t{}",
-            self.tar_digest, self.config
-        )?;
+        writeln!(listing, "{name}\t{length}\t{}\t{}", self.tar_digest, config)?;
         Ok(Materials {
             role,
             archive: &self.tar_digest,
-            config: &self.config,
+            config,
             layer: self.identity.layer_digest()?,
             binary: &self.binary_digest,
             build: self.append_bill(listing, source, host, tool)?,

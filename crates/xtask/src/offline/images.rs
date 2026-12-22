@@ -69,17 +69,15 @@ impl Role {
 pub(super) struct Archive {
     path: PathBuf,
     identity: Identity,
-    docker_id: String,
-    config: String,
     tar_digest: String,
     binary_digest: String,
 }
 
 impl Archive {
-    fn image_id(&self, engine: Engine) -> &str {
+    fn image_id(&self, engine: Engine) -> CheckResult<&str> {
         match engine {
-            Engine::Docker => &self.docker_id,
-            Engine::Podman => &self.config,
+            Engine::Docker => Ok(&self.identity.docker_id),
+            Engine::Podman => self.identity.config_digest(),
         }
     }
 }
@@ -91,7 +89,7 @@ impl TrialImage for Archive {
 
     fn with_stopped(&self, engine: Engine, next: impl FnOnce(&str) -> CheckResult) -> CheckResult {
         let host = platform()?;
-        let image = self.image_id(engine);
+        let image = self.image_id(engine)?;
         checked(engine.command().args(["load", "--input"]).arg(&self.path))?;
         tags::with_verified(engine, &self.identity, image, host, checked, || {
             let (profile, launch) = run::launch(self.identity.role);
@@ -100,7 +98,7 @@ impl TrialImage for Archive {
     }
 
     fn start(&self, engine: Engine, id: &str) -> CheckResult {
-        run::exercise(engine, self.identity.role, self.image_id(engine), id)
+        run::exercise(engine, self.identity.role, self.image_id(engine)?, id)
     }
 }
 
@@ -116,10 +114,9 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
         .as_nanos();
     let tag = format!("localhost/depot-i0-{part}:{}-{stamp}", process::id());
     let layer = format!("sha256:{}", tool.sha256(&input)?);
-    let identity = Identity { tag, role, layer };
     drop(File::create_new(&path)?);
     let host = platform()?;
-    tags::require_free(Engine::Docker, &identity.tag, checked)?;
+    tags::require_free(Engine::Docker, &tag, checked)?;
     let docker_id = checked(
         docker()
             .args(["import", "--change"])
@@ -127,15 +124,22 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
             .arg("--change")
             .arg(format!("ENTRYPOINT [\"/{}\"]", role.executable()))
             .arg(&input)
-            .arg(&identity.tag),
+            .arg(&tag),
     )?;
-    validate_id(
-        docker_id
-            .strip_prefix("sha256:")
-            .ok_or("missing Docker image digest")?,
-    )?;
-    let (config, tar_digest) =
-        tags::with_verified(Engine::Docker, &identity, &docker_id, host, checked, || {
+    let identity = Identity {
+        tag,
+        docker_id,
+        role,
+        layer,
+    };
+    identity.config_digest()?;
+    let tar_digest = tags::with_verified(
+        Engine::Docker,
+        &identity,
+        &identity.docker_id,
+        host,
+        checked,
+        || {
             checked(
                 docker()
                     .args(["image", "save", "--output"])
@@ -143,25 +147,19 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
                     .arg(&identity.tag),
             )?;
             let tar_digest = tool.sha256(&path)?;
-            let config = verify_archive(&identity, &path, &input, tool)?;
-            Ok((config, tar_digest))
-        })?;
+            verify_archive(&identity, &path, &input, tool)?;
+            Ok(tar_digest)
+        },
+    )?;
     Ok(Archive {
         path,
         identity,
-        docker_id,
-        config,
         tar_digest,
         binary_digest,
     })
 }
 
-fn verify_archive(
-    identity: &Identity,
-    path: &Path,
-    input: &Path,
-    tool: &Tool,
-) -> CheckResult<String> {
+fn verify_archive(identity: &Identity, path: &Path, input: &Path, tool: &Tool) -> CheckResult {
     require_archive(path)?;
     let manifest = read_member(path, Members::MANIFEST)?;
     let members = identity.members(str::from_utf8(&manifest)?)?;
@@ -185,8 +183,7 @@ fn verify_archive(
         sizes,
         tool,
     )?;
-    seed::compare_member(path, &members.layer, seed)?;
-    Ok(digest)
+    seed::compare_member(path, &members.layer, seed)
 }
 
 fn read_member(path: &Path, member: &str) -> CheckResult<Vec<u8>> {
