@@ -6,7 +6,8 @@
 use core::fmt;
 
 use crate::authority::{Binding, Generation};
-use crate::field_policy::{Field, FieldPolicy, Intent};
+use crate::field::{Field, Intent};
+use crate::field_policy::FieldPolicy;
 use crate::replay::Revision;
 use crate::scope::{Decision, RecordId};
 

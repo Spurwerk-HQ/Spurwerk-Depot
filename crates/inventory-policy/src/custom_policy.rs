@@ -5,7 +5,8 @@
 
 use crate::authority::{Binding, Generation};
 use crate::custom_field::CustomField;
-use crate::field_policy::{Disclosure, Field, FieldGrant, FieldPolicy, Intent};
+use crate::field::{Field, Intent};
+use crate::field_policy::{Disclosure, FieldGrant, FieldPolicy};
 use crate::scope::{Decision, RecordId};
 
 const MAX_CUSTOM_VALUES: usize = 32;

@@ -6,7 +6,8 @@
 use core::fmt;
 
 use crate::authority::{Binding, Generation};
-use crate::field_policy::{Disclosure, Field, FieldPolicy, Intent};
+use crate::field::{Field, Intent};
+use crate::field_policy::{Disclosure, FieldPolicy};
 use crate::scope::{Decision, RecordId};
 
 /// A visible provider and the permitted optional fields of the same warranty.

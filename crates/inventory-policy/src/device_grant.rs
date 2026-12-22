@@ -7,7 +7,8 @@ use core::num::NonZeroU64;
 use core::time::Duration;
 
 use crate::authority::{Authority, Binding, Generation};
-use crate::field_policy::{FieldPolicy, Intent};
+use crate::field::Intent;
+use crate::field_policy::FieldPolicy;
 use crate::pairing_activity::{PairingActivity, PairingError};
 use crate::scope::{Decision, RecordId};
 

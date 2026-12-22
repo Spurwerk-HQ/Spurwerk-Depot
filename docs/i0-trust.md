@@ -113,6 +113,30 @@ All fifteen fields reject both creation and editing through Spurwerk.
 Check [exact amounts](i0-data.md#price-precision-for-exchange) only
 after authorisation.
 
+### Basic descriptive permissions
+
+The [eight descriptive fields](../crates/inventory-policy/src/field.rs)
+are name, manufacturer, catalogue number, variant, source, category,
+article reference and notes. Check each field against the exact
+[operation and record](../crates/inventory-policy/src/field_policy.rs)
+in both grant sets. The article reference field alone grants no access
+to the referenced article. Resolve its target separately in the selected
+inventory. Keep catalogue numbers as text.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test basic_fields`.
+The [isolated cases](../crates/inventory-policy/tests/basic_fields.rs)
+use one authorised holding. For each of read, create and edit, compare
+each requested field with each individual grant. Limit first the
+installation and then the member. The 384 field decisions include
+48 matches. They test permission to supply a field, independently
+of required fields such as the name on creation.
+
+For combined writes, substitute one grant at a time with the wrong
+operation or target. Both full sets pass and all 96 substitutions
+fail. For reads check all eight field selections against all eight
+grants, then change the holding and the pairing separately. Only
+eight of the 192 checks reach the value lookup.
+
 ### Private read projections
 
 For SYNC-01 and T08, run

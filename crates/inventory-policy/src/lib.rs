@@ -16,6 +16,7 @@ mod custom_policy;
 mod description_edit;
 mod device_attempt;
 mod device_grant;
+mod field;
 mod field_policy;
 mod inventory;
 mod lot_quantity;
