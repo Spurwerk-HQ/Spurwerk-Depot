@@ -5,27 +5,7 @@
 
 use std::time::Duration;
 
-use super::{Engine, HeifInput, Job, Outcome, classify, validate_id};
-
-#[test]
-fn the_deadline_is_exclusive_even_when_the_child_exits() {
-    let budget = Duration::from_secs(120);
-    assert_eq!(
-        classify(
-            budget.checked_sub(Duration::from_nanos(1)).unwrap(),
-            budget,
-            Some(true)
-        ),
-        Outcome::Complete
-    );
-    assert_eq!(classify(budget, budget, Some(true)), Outcome::Late);
-    assert_eq!(classify(budget, budget, None), Outcome::Stalled);
-    assert_eq!(classify(Duration::ZERO, budget, None), Outcome::Running);
-    assert_eq!(
-        classify(Duration::ZERO, budget, Some(false)),
-        Outcome::Failed
-    );
-}
+use super::{Engine, HeifInput, Job, Outcome, validate_id};
 
 fn verify(job: Job, outcome: Outcome, state: &str) -> crate::CheckResult {
     job.completion(outcome)?.verify(state)

@@ -325,6 +325,8 @@ The [native preview workflow](../.github/workflows/jpeg-study.yml) builds an
 [external supervisor](../crates/xtask/src/offline/watch.rs) for the approved
 Linux hosts. It accepts a full local image ID and a fixed list of synthetic
 programs and arguments. Only the host controls the selected engine.
+Share the [host timer](../crates/xtask/src/offline/deadline.rs) with the
+[two installed probes](i0-native-install.md#host-deadlines-for-installed-probes).
 Use the same [isolation flags](../crates/xtask/src/offline.rs) as the installation
 trial with the registered CPU and memory settings for each decoder. The
 worker has no mounts, network access, extra capabilities or writable root.

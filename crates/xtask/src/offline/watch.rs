@@ -7,17 +7,13 @@
 mod tests;
 
 use std::ffi::OsString;
-use std::process::{Child, Stdio};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use super::container::{self, Completion, Launch, Profile};
+use super::deadline::{self, CASE_LIMIT, Outcome};
 use super::images::validate_id;
 use super::{Engine, checked, platform, require_host};
 use crate::CheckResult;
-
-const CASE_LIMIT: Duration = Duration::from_secs(120);
-const POLL: Duration = Duration::from_millis(25);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Job {
@@ -122,55 +118,7 @@ impl Job {
     }
 
     fn supervise(self, engine: Engine, id: &str) -> CheckResult<Completion> {
-        let started = Instant::now();
-        let mut child = engine
-            .command()
-            .args(["start", "--attach", id])
-            .stdin(Stdio::null())
-            .spawn()?;
-        let outcome = observe(&mut child, started, self.budget())?;
-        if outcome == Outcome::Stalled {
-            let killed = checked(engine.command().args(["kill", "--signal=KILL", id]));
-            if killed.is_err() && child.try_wait()?.is_none() {
-                child.kill()?;
-            }
-            let status = child.wait()?;
-            if killed? != id || status.success() {
-                return Err("unconfirmed preview termination".into());
-            }
-        }
-        self.completion(outcome)
-    }
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Outcome {
-    Running,
-    Complete,
-    Late,
-    Failed,
-    Stalled,
-}
-
-fn classify(elapsed: Duration, budget: Duration, success: Option<bool>) -> Outcome {
-    match success {
-        Some(_) if elapsed >= budget => Outcome::Late,
-        Some(true) => Outcome::Complete,
-        Some(false) => Outcome::Failed,
-        None if elapsed >= budget => Outcome::Stalled,
-        None => Outcome::Running,
-    }
-}
-
-fn observe(child: &mut Child, started: Instant, budget: Duration) -> CheckResult<Outcome> {
-    loop {
-        let status = child.try_wait()?.map(|status| status.success());
-        let elapsed = started.elapsed();
-        let outcome = classify(elapsed, budget, status);
-        if outcome != Outcome::Running {
-            return Ok(outcome);
-        }
-        thread::sleep(POLL.min(budget.saturating_sub(elapsed)));
+        self.completion(deadline::attach(engine, id, self.budget(), None)?)
     }
 }
 

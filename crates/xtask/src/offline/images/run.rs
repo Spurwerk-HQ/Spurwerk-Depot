@@ -3,8 +3,11 @@
 
 //! Isolated execution of the two test image entry points.
 
-use std::io::Read;
-use std::process::Stdio;
+use std::io::{self, PipeWriter, Read};
+use std::thread;
+use std::time::Duration;
+
+use super::super::deadline::{self, CASE_LIMIT, Outcome};
 
 use super::super::container::{self, Launch, Profile};
 use super::{Engine, Role};
@@ -31,27 +34,34 @@ pub(super) fn exercise(engine: Engine, role: Role, image: &str, id: &str) -> Che
     let (profile, launch) = launch(role);
     // The other role may have been prepared or run since the first inspection.
     container::inspect(engine, id, image, profile, launch)?;
-    let mut child = engine
-        .command()
-        .args(["start", "--attach", id])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()?;
-    let result = child
-        .stdout
-        .take()
-        .ok_or_else(|| "missing image trial output".into())
-        .and_then(|output| verify(role, output));
-    let status = child.wait()?;
-    if !status.success() {
-        return Err(format!("{engine:?} image trial failed: {status}").into());
-    }
-    result?;
+    check_output(role, |writer, budget| {
+        deadline::attach(engine, id, budget, Some(writer))
+    })?;
     profile.completion().inspect(engine, id)
 }
 
-pub(super) fn verify(role: Role, output: impl Read) -> CheckResult {
+pub(super) fn check_output(
+    role: Role,
+    start: impl FnOnce(PipeWriter, Duration) -> CheckResult<Outcome>,
+) -> CheckResult {
+    let (reader, writer) = io::pipe()?;
+    thread::scope(|scope| {
+        // Waiting for EOF on the supervising thread would let a silent probe block its deadline.
+        let output = thread::Builder::new().spawn_scoped(scope, move || verify(role, reader))?;
+        let outcome = start(writer, CASE_LIMIT);
+        let result = output
+            .join()
+            .map_err(|_payload| "image output reader failed")?;
+        let observed = outcome?;
+        if observed != Outcome::Complete {
+            return Err(format!("unexpected {} trial outcome {observed:?}", role.name()).into());
+        }
+        result?;
+        Ok(())
+    })
+}
+
+pub(super) fn verify(role: Role, output: impl Read) -> io::Result<()> {
     let expected = match role {
         Role::Gallery => PAGE,
         Role::Preview => REPORT,
@@ -59,10 +69,13 @@ pub(super) fn verify(role: Role, output: impl Read) -> CheckResult {
     let limit = expected.len() + 1;
     let mut observed = Vec::with_capacity(limit);
     output
-        .take(u64::try_from(limit)?)
+        .take(u64::try_from(limit).map_err(io::Error::other)?)
         .read_to_end(&mut observed)?;
     if observed != expected.as_bytes() {
-        return Err(format!("unexpected {} trial output", role.name()).into());
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("unexpected {} trial output", role.name()),
+        ));
     }
     Ok(())
 }

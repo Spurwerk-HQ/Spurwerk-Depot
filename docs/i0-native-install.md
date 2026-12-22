@@ -249,12 +249,52 @@ translated values. Review intentional text and layout changes against
 the rendered page before updating the sample in the same commit.
 Keep the catalogue and vehicle assertions independent of the sample.
 
-The [offline regression tests](../crates/xtask/src/offline/images/tests.rs)
+The [offline regression tests](../crates/xtask/src/offline/images/tests/output.rs)
 cover the bare identifier, a different vehicle, an additional vehicle,
 changed language, missing end tag and duplicate page. Check that the
 reader stops after the first excess byte for both roles. The
 [direct image test](i0-containers.md#complete-gallery-page) uses the
 same reference before the signed archive trial.
+
+### Host deadlines for installed probes
+
+Corrected 2026-12-22. The signed installation trial read the attached
+output to completion before waiting for the client. A process could keep
+the pipe open after emitting a correct result. Apply the same
+[host supervisor](../crates/xtask/src/offline/deadline.rs) as the
+[preview jobs](i0-ci.md#host-deadline-check). Start a fresh 120-second
+budget for each role immediately before launching the attached client.
+Require successful exit strictly before expiry. On a stall, stop only
+the inspected ID and fail the installation trial. A failed gallery
+prevents worker start. Keep cleanup and the workflow timeout as separate
+safeguards for engine or runner failure.
+
+The [reader](../crates/xtask/src/offline/images/run.rs) checks bounded
+output on a separate thread. Join it before accepting a result. The
+[pipe tests](../crates/xtask/src/offline/images/tests/output.rs) vary the
+reported exit outcome independently of output. They reject matching
+bytes on a late, failed or stalled run and reject empty or oversized
+output on timely completion. The native negative control deliberately
+stalls the raster worker. Neither signed installation image is modified.
+
+Checked the [Rust pipe](https://doc.rust-lang.org/stable/std/io/fn.pipe.html)
+and [scoped thread](https://doc.rust-lang.org/stable/std/thread/struct.Builder.html#method.spawn_scoped)
+interfaces with Rust 1.100.1 on 22 December 2026. Checked
+[Docker start](https://docs.docker.com/reference/cli/docker/container/start/)
+and [kill](https://docs.docker.com/reference/cli/docker/container/kill/)
+and Podman 4.9.3 [start](https://docs.podman.io/en/v4.9.3/markdown/podman-start.1.html)
+and [kill](https://docs.podman.io/en/v4.9.3/markdown/podman-kill.1.html)
+on the same date.
+
+On 22 December 2026 a temporary Windows x86-64 harness used the same
+Rust supervisor and output reader with a simulated engine. For each
+role a real child process emitted the expected bytes, added one excess
+byte, held an empty pipe open or held it open after a complete response.
+Only the first case passed. With a two-second test budget all four
+stalls produced the expected refusal in 2.01 to 2.03 seconds. The mock
+acknowledged the request for the matching ID and ended the child
+cooperatively. The [native negative control](i0-ci.md#host-deadline-check)
+checks actual termination on both engines.
 
 ### Preflight for both roles
 
@@ -455,7 +495,7 @@ inspection failure.
 Checked on 22 December 2026 against the inspection fields of
 [Docker 28.0.4](https://github.com/moby/moby/blob/v28.0.4/daemon/inspect.go#L134-L142)
 and [Podman 4.9.3](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go#L127-L135).
-[Installation tests](../crates/xtask/src/offline/images/tests.rs) and
+[Installation tests](../crates/xtask/src/offline/images/tests/output.rs) and
 [supervision tests](../crates/xtask/src/offline/watch/tests.rs) exercise
 missing, incomplete and inconsistent results separately.
 
