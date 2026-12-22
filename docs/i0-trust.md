@@ -683,6 +683,42 @@ with three authenticated runtime sessions in the bundled profile.
 The server still needs atomic commit, concurrency, grant revalidation, bounded retries and durable recovery
 tests against the published contract. See the [joint acceptance cases](plan/02-spurwerk-interface.md#53-joint-acceptance-with-spurwerk).
 
+### Read-only operation outcomes
+
+For T09 run `cargo test --locked --offline -p spwk-depot-inventory-policy --test outcome`.
+The [isolated cases](../crates/inventory-policy/tests/outcome.rs) use the
+[operation query](https://github.com/Spurwerk-HQ/Spurwerk/blob/37dce7acde08de95b3d051904650e4a6dca09592aa4fdbd40f9fcb3977d6a686/docs/spec/depot/0.1.0-draft.2/openapi.json)
+and [recovery rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/37dce7acde08de95b3d051904650e4a6dca09592aa4fdbd40f9fcb3977d6a686/docs/spec/depot/0.1.0-draft.2/README.md#saving-delivery-and-recovery)
+as checked on 22 December 2026.
+
+After an uncertain creation, edit or stock movement the original result
+can still be read when automatic replay ends at 24 hours. The
+[decision](../crates/inventory-policy/src/replay.rs) accepts only a scoped
+operation key, a source of current read permissions and a lookup of the
+committed receipt. The internal reference links the trial to the original
+replay result. It adds no field to the shared contract. Return the committed
+record and revision even if the record has changed again. Reading a result
+cannot authorise a write, renew a retry window or settle a local conflict.
+
+Check both current permissions and the complete pairing before lookup and
+again afterwards, even when the lookup found nothing. Never substitute the
+current generation for the original one. Compare the returned journal key
+in full. Two pairings may independently use the same operation number.
+
+The `outcome-v1` trace has 125 ordered decisions. For each initial access
+state vary access again after lookup. At each step use current access, lost
+membership rights, lost installation rights, a different grant and a changed
+generation, in that order. Within each pair, try the matching result, an
+absent result and three journal substitutions (grant, generation, operation).
+
+- `C` returns the original receipt for authorised comparison.
+- `R` requires reconciliation after restore or a missing result.
+- `D` withholds the result for lost access or a mismatched journal key.
+
+An initial refusal skips the lookup and second access check. These are local
+decisions over decoded synthetic values. HTTP status mapping, record kind,
+creation details, ETag checks and transactional storage remain separate.
+
 ### Retrying a stock operation with fresh evidence
 
 Run the [replay tests](../crates/inventory-policy/tests/replay.rs) above.

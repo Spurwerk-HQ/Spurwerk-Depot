@@ -26,7 +26,8 @@ pub use crate::proof_history::{
     ProofHistory, ProofId, ProofRefusal, Sender, SignerId, VerifiedProof,
 };
 pub use crate::replay::{
-    Committed, Mutation, OperationId, OperationKey, ReceiptId, Replay, Revision, Write, replay,
+    Committed, Mutation, OperationId, OperationKey, OperationReceipt, OutcomeRefusal, ReceiptId,
+    Replay, Revision, Write, outcome, replay,
 };
 pub use crate::scope::{
     AccountId, Action, ArticleId, Decision, InventoryId, Member, RecordId, Role, SlotId,

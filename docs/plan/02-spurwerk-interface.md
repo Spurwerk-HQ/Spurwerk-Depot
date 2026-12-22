@@ -1,6 +1,6 @@
 # Spurwerk Depot | Bidirectional inventory exchange
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-21.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-22.
 
 [Planning index](../README.md) · [Security and deployment](03-security-and-deployment.md) · [Acceptance tests](04-roadmap.md)
 
@@ -153,7 +153,9 @@ another grant used the same number.
 For the [isolated proof challenge trial](../i0-trust.md#proof-challenge-limits),
 allow at most two automatic retries per original request. Stop visibly on
 another challenge. Each retry of a saved change counts towards its delivery limit.
-After three retries or expiry, reconcile by operation ID. A changed generation always
+After three retries or expiry, [query the original outcome](../i0-trust.md#read-only-operation-outcomes)
+by operation ID and original generation. Recheck current read access after lookup.
+A missing receipt cannot authorise a replacement write. A changed generation always
 requires fresh review. Finish the snapshot before advancing from its fixed watermark.
 Exercise [page progress](../i0-trust.md#page-progress-trial) separately from a lost write receipt.
 Test cyclic continuations, budget exhaustion and delayed replies when a refresh

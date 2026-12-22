@@ -36,15 +36,68 @@ pub struct OperationKey {
 }
 
 impl OperationKey {
+    fn check(self, authority: Authority) -> Result<(), OutcomeRefusal> {
+        if !authority.permits(self.binding) {
+            return Err(OutcomeRefusal::Denied);
+        }
+        if authority.generation != self.generation {
+            return Err(OutcomeRefusal::Reconcile);
+        }
+        Ok(())
+    }
+
     /// Reveals the operation number only to the original pairing in the same generation.
     /// Apply separately to each authorised record change and movement before rendering.
     pub fn disclose(self, reader: Authority) -> Disclosure<OperationId> {
-        if reader.permits(self.binding) && reader.generation == self.generation {
+        if self.check(reader).is_ok() {
             Disclosure::Visible(self.operation)
         } else {
             Disclosure::Withheld
         }
     }
+}
+
+/// Original committed result in the synthetic operation journal.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct OperationReceipt {
+    /// Scope of the journal entry.
+    pub key: OperationKey,
+    /// Internal reference shared with automatic replay.
+    pub reference: ReceiptId,
+    /// Record affected by this operation.
+    pub record: RecordId,
+    /// Revision at commit, independent of subsequent changes.
+    pub revision: Revision,
+}
+
+/// Reason a read-only outcome query cannot return the original receipt.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum OutcomeRefusal {
+    /// The caller or the journal entry does not match the authorised scope.
+    Denied,
+    /// The generation changed or no original result was found.
+    Reconcile,
+}
+
+/// Looks up a committed receipt without replaying the mutation or renewing its retry window.
+/// Supply current access to this result before lookup and again before disclosure.
+///
+/// # Errors
+/// Returns a refusal on lost access, changed generation, missing evidence or a mismatched key.
+pub fn outcome(
+    key: OperationKey,
+    mut current: impl FnMut() -> Authority,
+    lookup: impl FnOnce(OperationKey) -> Option<OperationReceipt>,
+) -> Result<OperationReceipt, OutcomeRefusal> {
+    key.check(current())?;
+    let result = lookup(key);
+    key.check(current())?;
+    let receipt = result.ok_or(OutcomeRefusal::Reconcile)?;
+    if receipt.key != key {
+        return Err(OutcomeRefusal::Denied);
+    }
+    Ok(receipt)
 }
 
 /// Intended operation with its original target and precondition.
@@ -113,11 +166,11 @@ pub fn replay<'a>(
     request: Mutation<'_>,
     lookup: impl FnOnce(OperationKey) -> Option<Committed<'a>>,
 ) -> Replay {
-    if !authority.permits(request.key.binding) {
-        return Replay::Denied;
-    }
-    if authority.generation != request.key.generation {
-        return Replay::Reconcile;
+    if let Err(refusal) = request.key.check(authority) {
+        return match refusal {
+            OutcomeRefusal::Denied => Replay::Denied,
+            OutcomeRefusal::Reconcile => Replay::Reconcile,
+        };
     }
     let Some(saved) = lookup(request.key) else {
         return Replay::Reconcile;
