@@ -719,6 +719,32 @@ An initial refusal skips the lookup and second access check. These are local
 decisions over decoded synthetic values. HTTP status mapping, record kind,
 creation details, ETag checks and transactional storage remain separate.
 
+### Receipts for a full client queue
+
+[ADR-0029 rule 12](https://github.com/Spurwerk-HQ/Spurwerk/blob/37dce7acde08de95b3d051904650e4a6dca09592aa4fdbd40f9fcb3977d6a686/docs/adr/0029-spurwerk-depot-inventory-interface.md)
+limits new shared work while keeping local edits available. Run
+`cargo test --locked --offline -p spwk-depot-inventory-policy --test outcome -- full_queue_outcomes --exact --quiet`
+for the [Depot side](../crates/inventory-policy/tests/outcome.rs) of the
+[offline comparison](https://github.com/Spurwerk-HQ/Spurwerk/pull/212).
+
+Two independent clients each have 100 saved edits awaiting confirmation.
+Both use numbers 1 to 100. In the synthetic journal, desktop operation
+`n` edits record `n`, headless operation `n` edits record `100 + n`.
+Each edit starts at revision 8 and commits revision 9.
+
+- One nanosecond before 24 hours a retry returns the original reference.
+  At 24 hours stop automatic replay and read the original result.
+- Withhold the other installation's receipt even for the same number.
+  Return only the matching committed record and revision.
+- Emit `queue-v1` followed by the desktop and headless results. Within each
+  group process odd numbers in ascending order, then even numbers in
+  descending order. Each result contains the operation, record and
+  revision in three decimal digits each. These are synthetic test values.
+
+The client controls admission to its queue. Depot holds the journal.
+This example sets no server limit, schedules no parallel requests and
+does not exercise persistent Collection or database recovery.
+
 ### Retrying a stock operation with fresh evidence
 
 Run the [replay tests](../crates/inventory-policy/tests/replay.rs) above.

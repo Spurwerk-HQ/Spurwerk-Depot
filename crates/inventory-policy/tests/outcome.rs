@@ -13,7 +13,7 @@ use std::io::{self, Write as _};
 
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
-    self, AccountId, Authority, Binding, Committed, Decision, Generation, InstallationId,
+    self, AccountId, Authority, Binding, Committed, Decision, Generation, GrantId, InstallationId,
     InstanceId, InventoryId, Mutation, OperationId, OperationKey, OperationReceipt, OutcomeRefusal,
     ReceiptId, RecordId, Replay, Revision, Write,
 };
@@ -228,4 +228,91 @@ fn outcome_matrix() -> io::Result<()> {
     );
     assert_eq!(trace, expected);
     writeln!(io::stdout().lock(), "outcome-v1 {trace}")
+}
+
+const PENDING_LIMIT: u32 = 100;
+const HEADLESS: Binding = Binding {
+    installation: InstallationId(14),
+    grant: GrantId(15),
+    ..LINK
+};
+
+fn journal_entry(binding: Binding, number: u32) -> OperationReceipt {
+    let target = if binding == LINK {
+        number
+    } else {
+        number + PENDING_LIMIT
+    };
+    OperationReceipt {
+        key: OperationKey {
+            binding,
+            generation: ACCESS.generation,
+            operation: OperationId(number),
+        },
+        reference: ReceiptId(target),
+        record: RecordId(target),
+        revision: Revision(9),
+    }
+}
+
+fn check_retry(access: Authority, entry: OperationReceipt) {
+    let change = Mutation {
+        key: entry.key,
+        write: Write::Edit(entry.record, Revision(8)),
+        body: b"first edit",
+    };
+    let deadline = Duration::from_hours(24);
+    let retry = |age| {
+        api::replay(access, change, |key| {
+            assert_eq!(key, entry.key);
+            Some(Committed {
+                original: change,
+                receipt: entry.reference,
+                age,
+            })
+        })
+    };
+    assert_eq!(
+        retry(deadline.checked_sub(Duration::from_nanos(1)).unwrap()),
+        Replay::Confirmed(entry.reference)
+    );
+    assert_eq!(retry(deadline), Replay::Reconcile);
+}
+
+#[test]
+fn full_queue_outcomes() -> io::Result<()> {
+    use core::fmt::Write as _;
+
+    let journal: Vec<_> = (1..=PENDING_LIMIT)
+        .flat_map(|number| [journal_entry(LINK, number), journal_entry(HEADLESS, number)])
+        .collect();
+    let mut trace = String::new();
+    for (binding, peer) in [(LINK, HEADLESS), (HEADLESS, LINK)] {
+        let access = Authority { binding, ..ACCESS };
+        let odd = (1..=PENDING_LIMIT).step_by(2);
+        let even = (1..=PENDING_LIMIT).rev().step_by(2);
+        for number in odd.chain(even) {
+            let expected = journal_entry(binding, number);
+            check_retry(access, expected);
+            let lookup = |key| journal.iter().find(|row| row.key == key).copied();
+            let query = expected.key;
+            let foreign = OperationKey {
+                binding: peer,
+                ..query
+            };
+            assert_eq!(
+                api::outcome(query, || access, |_| lookup(foreign)),
+                Err(OutcomeRefusal::Denied)
+            );
+            let receipt = api::outcome(query, || access, lookup).expect("stored outcome");
+            assert_eq!(receipt, expected);
+            write!(
+                trace,
+                "{:03}{:03}{:03}",
+                receipt.key.operation.0, receipt.record.0, receipt.revision.0
+            )
+            .unwrap();
+        }
+    }
+    writeln!(io::stdout().lock(), "queue-v1 {trace}")
 }

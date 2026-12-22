@@ -182,7 +182,11 @@ retention rules. Check actual content and server-side classification, including 
 
 At M2 measure the proposed 1 MiB JSON limit, depth 16, 100 records per page, 120-character
 search, 15-second deadline, one JSON request and one transfer per inventory, and 100
-pending operations. Keep local work usable when the queue is full.
+pending operations. Keep local work usable when the queue is full. Compare
+[receipts for two full queues](../i0-trust.md#receipts-for-a-full-client-queue)
+with the offline client trials. Confirming an earlier edit must still be possible
+at capacity. Keep pending entries until the right receipt has been checked and
+the corresponding result recorded durably.
 
 #### Review of Spurwerk changes on 21 December 2026
 
