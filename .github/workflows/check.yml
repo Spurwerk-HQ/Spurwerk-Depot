@@ -302,10 +302,15 @@ jobs:
               }
               $binary = "/spwk-depot-$Part"
               if ($Part -ceq 'gallery') {
-                $page = & $Engine $Connection run @limits $id $binary --render de-DE-fitted.html
-                if ($LASTEXITCODE -ne 0 -or !($page -cmatch 'H0-001') -or ($page -cmatch 'H0-002')) {
-                  throw "$Engine failed the gallery filter."
+                $page = Join-Path $env:RUNNER_TEMP "$Engine-fitted.html"
+                & $Engine $Connection run @limits $id $binary --render de-DE-fitted.html > $page
+                if ($LASTEXITCODE -ne 0) { throw "$Engine failed the gallery filter." }
+                $expected = Get-FileHash -LiteralPath 'crates/gallery/tests/de-DE-fitted.html' -Algorithm SHA256
+                $actual = Get-FileHash -LiteralPath $page -Algorithm SHA256
+                if (!$expected.Hash -or $actual.Hash -cne $expected.Hash) {
+                  throw "$Engine returned a different gallery page."
                 }
+                Write-Output "Verified complete $Engine gallery page $($actual.Hash)"
                 return
               }
               $expected = @('10000', '100000', '67108864', '16')

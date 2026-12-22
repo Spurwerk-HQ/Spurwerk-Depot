@@ -118,7 +118,8 @@ Checked the [create options](https://github.com/docker/compose/blob/60046ef6022f
 and [container listing options](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/cmd/compose/ps.go)
 in Docker Compose 5.8.1 on 22 December 2026.
 
-Require the German fitted filter to show only `H0-001`. The worker should report
+Require the [complete German fitted page](i0-native-install.md#complete-gallery-output)
+showing only `H0-001`. The worker should report
 CPU throttling and withhold previews because memory enforcement has yet to be
 demonstrated within that run. Use the [native engine trials](i0-containers.md#worker-limit-experiment)
 to verify controls independently on rootless Podman and Docker. Never infer effective

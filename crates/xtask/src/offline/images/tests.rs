@@ -259,20 +259,42 @@ fn keeps_both_roles_isolated_and_runs_by_id_without_an_entrypoint_override() {
 }
 
 #[test]
-fn refuses_additional_gallery_records_and_modified_worker_reports() {
-    assert!(run::verify(Role::Gallery, "H0-001").is_ok());
-    for page in ["", "H0-002", "H0-001 H0-002"] {
-        assert!(run::verify(Role::Gallery, page).is_err());
+fn gallery_requires_the_complete_filtered_document() {
+    let page = run::PAGE;
+    assert!(run::verify(Role::Gallery, page.as_bytes()).is_ok());
+    for invalid in [
+        "H0-001".to_owned(),
+        page.replace("H0-001", "H0-002"),
+        page.replace("H0-001", "H0-001 H0-003"),
+        page.replace("de-DE", "en-GB"),
+        page.replace("</html>", ""),
+        page.repeat(2),
+    ] {
+        assert!(run::verify(Role::Gallery, invalid.as_bytes()).is_err());
     }
+}
+
+#[test]
+fn trial_output_stops_at_the_first_excess_byte() {
+    for (role, expected) in [(Role::Gallery, run::PAGE), (Role::Preview, run::REPORT)] {
+        let doubled = expected.repeat(2);
+        let mut bytes = doubled.as_bytes();
+        assert!(run::verify(role, &mut bytes).is_err());
+        assert_eq!(bytes.len(), expected.len() - 1);
+    }
+}
+
+#[test]
+fn rejects_modified_worker_reports() {
     let report = run::REPORT;
-    assert!(run::verify(Role::Preview, report).is_ok());
+    assert!(run::verify(Role::Preview, report.as_bytes()).is_ok());
     for changed in [
         format!("{report}\n"),
         report.replace("disabled", "accepted"),
         report.replace("root=ro ", ""),
         report.repeat(2),
     ] {
-        assert!(run::verify(Role::Preview, &changed).is_err());
+        assert!(run::verify(Role::Preview, changed.as_bytes()).is_err());
     }
 }
 

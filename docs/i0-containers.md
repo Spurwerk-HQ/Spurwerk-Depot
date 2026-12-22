@@ -1,6 +1,6 @@
 # I0 container evidence
 
-> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-22.
 
 [Service boundaries](adr/0001-service-and-storage.md) · [OPS-01, OPS-03 and BUILD-01–04](plan/03-security-and-deployment.md) · [T06, T11 and T12](plan/04-roadmap.md)
 
@@ -256,7 +256,7 @@ for the [cross-host comparison](i0-reproducibility.md#cross-host-comparison).
 The container trial builds each native probe offline and imports one local
 binary per image. No registry access or engine socket mount is needed.
 
-Verify a filtered gallery response and a successful CPU throttling sample. A probe that
+Verify the [complete filtered gallery page](#complete-gallery-page) and a successful CPU throttling sample. A probe that
 cannot observe its limits must fail with a diagnostic. In particular, rootless Podman
 needs delegated cgroup v2 controllers. Keep its automatic temporary mounts and proxy
 forwarding disabled using the [Podman run options](https://docs.podman.io/en/v4.9.3/markdown/podman-run.1.html).
@@ -319,6 +319,19 @@ the finite values above instead of 16. Podman reported an unlimited process coun
 The probe rejected both. These checks cover isolation of the two test programs.
 Production image choice, memory enforcement on the reference engines and the complete
 installation profiles remain open.
+
+### Complete gallery page
+
+Corrected 2026-12-22. The direct image trial could accept a fragment
+containing the selected vehicle number. Check the SHA-256 of the entire
+response against the [reviewed gallery sample](../crates/gallery/tests/de-DE-fitted.html)
+on each engine and architecture. The [workflow](../.github/workflows/check.yml)
+uses [native stdout redirection](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_redirection?view=powershell-7.6)
+to preserve the bytes without converting line endings or merging diagnostics.
+Checked the PowerShell 7.6 reference on 22 December 2026. Each run uses
+a disposable file in the runner's temporary directory. The [signed
+installation trial](i0-native-install.md#complete-gallery-output) checks
+the bytes independently after loading both archives.
 
 ## Outstanding deployment checks
 

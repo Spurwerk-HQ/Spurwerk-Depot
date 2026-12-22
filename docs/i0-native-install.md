@@ -233,6 +233,29 @@ provisioned trust root or authorise a release. Keep final profile installation,
 release signatures, registry provenance, SBOM reconciliation and operator
 key custody under [T12](plan/04-roadmap.md#9-verification-plan).
 
+### Complete gallery output
+
+Corrected 2026-12-22. Searching the output for two vehicle identifiers
+accepted a bare `H0-001` as a working gallery. Require the entire
+[German fitted-drive page](../crates/gallery/tests/de-DE-fitted.html)
+from the installed gallery before starting the worker. Compare the
+worker output with the complete limit report as well. Read at most
+one byte beyond the expected length of each result. A read error,
+truncation or trailing byte fails the installation trial.
+
+The [gallery test](../crates/gallery/src/filtering.rs) compares the
+renderer with the same sample, including the direction markers in
+translated values. Review intentional text and layout changes against
+the rendered page before updating the sample in the same commit.
+Keep the catalogue and vehicle assertions independent of the sample.
+
+The [offline regression tests](../crates/xtask/src/offline/images/tests.rs)
+cover the bare identifier, a different vehicle, an additional vehicle,
+changed language, missing end tag and duplicate page. Check that the
+reader stops after the first excess byte for both roles. The
+[direct image test](i0-containers.md#complete-gallery-page) uses the
+same reference before the signed archive trial.
+
 ### Preflight for both roles
 
 Corrected 2026-12-22. The first implementation ran the gallery before

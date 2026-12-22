@@ -15,6 +15,13 @@ fn html(name: &str) -> String {
 }
 
 #[test]
+fn the_filtered_page_matches_the_installation_sample() {
+    let page = Page::named("de-DE-fitted.html").expect("known filtered gallery route");
+    let rendered = view::render(page).expect("render the installation sample");
+    assert_eq!(rendered, include_str!("../tests/de-DE-fitted.html"));
+}
+
+#[test]
 fn the_filter_only_shows_fitted_drives_in_each_language() {
     for language in Language::ALL {
         let tag = language.tag();
