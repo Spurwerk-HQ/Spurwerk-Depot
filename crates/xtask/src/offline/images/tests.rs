@@ -211,75 +211,7 @@ fn rejects_a_change_in_each_metadata_document_before_signing() {
     }
 }
 
-#[test]
-fn legacy_configuration_agrees_with_the_local_trial() {
-    let mut legacy = json!({
-        "id": CONFIG, "os":"linux", "architecture":"arm64",
-        "config":{"User":"65532:65532","Entrypoint":["/spwk-depot-gallery"]}
-    });
-    let check = |value: &serde_json::Value| {
-        sample().check_legacy(&serde_json::to_vec(value).unwrap(), "linux/arm64")
-    };
-    check(&legacy).unwrap();
-    for field in ["id", "architecture", "os", "config"] {
-        let mut wrong = legacy.clone();
-        wrong[field] = json!("invalid");
-        assert!(check(&wrong).is_err());
-    }
-    legacy["config"]["User"] = json!("0");
-    assert!(check(&legacy).is_err());
-}
-
-#[test]
-fn compares_each_engine_with_the_saved_configuration() {
-    let identity = sample();
-    let startup = json!({"User":"65532:65532","Entrypoint":["/spwk-depot-gallery"]});
-    let config = json!({
-        "architecture": "amd64", "os": "linux", "config": startup,
-        "rootfs": {"type":"layers","diff_ids":[identity.layer]}
-    });
-    let docker_id = format!("sha256:{CONFIG}");
-    let mut inspect = json!([{
-        "Id": docker_id, "RepoTags": [TAG],
-        "Architecture":"amd64", "Os":"linux", "Config":startup,
-        "RootFS":{"Type":"layers","Layers":[identity.layer]}
-    }]);
-    let platform = "linux/amd64";
-    let raw = inspect.to_string();
-    let encoded = config.to_string();
-    identity.check_config(encoded.as_bytes(), platform).unwrap();
-    identity.check_image(&raw, platform, &docker_id).unwrap();
-    inspect[0]["Id"] = json!(CONFIG);
-    identity
-        .check_image(&inspect.to_string(), platform, CONFIG)
-        .unwrap();
-    assert!(
-        identity
-            .check_image(&raw, "linux/arm64", &docker_id)
-            .is_err()
-    );
-    assert!(identity.check_image(&raw, platform, CONFIG).is_err());
-    assert!(
-        identity
-            .check_image(&raw.replace(TAG, "unexpected"), platform, &docker_id)
-            .is_err()
-    );
-    for (valid, invalid) in [
-        ("linux", "windows"),
-        ("65532:65532", "0:0"),
-        ("amd64", "arm64"),
-        ("/spwk-depot-gallery", "/bin/sh"),
-        ("sha256:", "sha512:"),
-    ] {
-        let changed = encoded.replace(valid, invalid);
-        assert!(identity.check_config(changed.as_bytes(), platform).is_err());
-        assert!(
-            identity
-                .check_image(&raw.replace(valid, invalid), platform, &docker_id)
-                .is_err()
-        );
-    }
-}
+mod startup;
 
 #[test]
 fn keeps_both_roles_isolated_and_runs_by_id_without_an_entrypoint_override() {

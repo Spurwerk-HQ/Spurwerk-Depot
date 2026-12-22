@@ -93,10 +93,15 @@ impl Identity {
         {
             return Err("wrong native image platform".into());
         }
-        if config.config.user != super::USER
-            || config.config.entrypoint[0].strip_prefix('/') != Some(self.role.executable())
+        if !config
+            .config
+            .matches(super::USER, Some(self.role.executable()))
+            || config
+                .container_config
+                .as_ref()
+                .is_some_and(|extra| !extra.matches("", None))
         {
-            return Err("unexpected worker user or entry point".into());
+            return Err("unexpected image startup settings".into());
         }
         Ok(())
     }
@@ -161,13 +166,80 @@ struct Launch {
     os: String,
     #[serde(alias = "Config")]
     config: Startup,
+    #[serde(alias = "ContainerConfig")]
+    container_config: Option<Startup>,
+    // Podman projects the effective health check outside Config.
+    #[serde(rename = "Healthcheck", alias = "HealthCheck")]
+    _healthcheck: Option<()>,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "PascalCase")]
+struct Startup {
+    user: String,
+    entrypoint: Option<Vec<String>>,
+    hostname: String,
+    domainname: String,
+    image: String,
+    working_dir: String,
+    #[serde(rename = "AttachStdin")]
+    _attach_stdin: Disabled,
+    #[serde(rename = "AttachStdout")]
+    _attach_stdout: Disabled,
+    #[serde(rename = "AttachStderr")]
+    _attach_stderr: Disabled,
+    #[serde(rename = "Tty")]
+    _tty: Disabled,
+    #[serde(rename = "OpenStdin")]
+    _open_stdin: Disabled,
+    #[serde(rename = "StdinOnce")]
+    _stdin_once: Disabled,
+    #[serde(rename = "Env")]
+    _env: Option<[(); 0]>,
+    #[serde(rename = "Cmd")]
+    _cmd: Option<[(); 0]>,
+    #[serde(rename = "OnBuild")]
+    _on_build: Option<[(); 0]>,
+    #[serde(rename = "Volumes")]
+    _volumes: Option<EmptyMap>,
+    #[serde(rename = "Labels")]
+    _labels: Option<EmptyMap>,
+}
+
+impl Startup {
+    fn matches(&self, user: &str, program: Option<&str>) -> bool {
+        let arguments = self.entrypoint.as_deref().unwrap_or_default();
+        let correct_program = match (arguments, program) {
+            ([], None) => true,
+            ([path], Some(expected)) => path.strip_prefix('/') == Some(expected),
+            _ => false,
+        };
+        correct_program
+            && self.user == user
+            && self.hostname.is_empty()
+            && self.domainname.is_empty()
+            && self.image.is_empty()
+            && self.working_dir.is_empty()
+    }
 }
 
 #[derive(Deserialize)]
-#[serde(rename_all = "PascalCase")]
-struct Startup {
-    user: String,
-    entrypoint: [String; 1],
+#[serde(deny_unknown_fields)]
+struct EmptyMap {}
+
+#[derive(Default, Deserialize)]
+#[serde(try_from = "bool")]
+struct Disabled;
+
+impl TryFrom<bool> for Disabled {
+    type Error = &'static str;
+
+    fn try_from(enabled: bool) -> Result<Self, Self::Error> {
+        if enabled {
+            return Err("unexpected interactive image setting");
+        }
+        Ok(Self)
+    }
 }
 
 #[derive(Deserialize)]

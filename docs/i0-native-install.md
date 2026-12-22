@@ -67,6 +67,33 @@ signature or key goes to a registry, workflow artefact or other host.
    signing the pair. Remove only the new local tag and verify its absence
    before loading.
 
+### Image startup settings
+
+Corrected 2026-12-22. The identity check matched the user and entry point
+but accepted additional arguments, a second entry point in Docker metadata
+and a separate Podman health check. An engine can run a
+[health check](https://docs.docker.com/reference/dockerfile/#healthcheck)
+independently of the requested trial command.
+
+For the two locally generated images, [check the defaults](../crates/xtask/src/offline/images/identity.rs)
+on import, in both saved configurations before signing and after loading
+in either engine. Require exactly one absolute entry point for the chosen
+role and user `65532:65532`. Reject extra commands, environment entries,
+volumes, port declarations, interactive settings and unknown startup fields.
+Any separate Docker `container_config` must be inert. Reject an effective
+health check even when it appears outside `Config` in the inspection.
+No check launches a modified image.
+
+On 22 December 2026 the
+[Docker 28.0.4 configuration](https://github.com/moby/moby/blob/v28.0.4/api/types/container/config.go)
+and [image fields](https://github.com/moby/moby/blob/v28.0.4/image/image.go)
+were checked alongside the
+[Podman 4.9.3 inspection](https://github.com/containers/podman/blob/v4.9.3/vendor/github.com/containers/common/libimage/inspect.go).
+Podman reports `Healthcheck` separately and consults both Docker configurations.
+The [offline regression tests](../crates/xtask/src/offline/images/tests/startup.rs)
+exercise both roles, absent and empty defaults and conflicting metadata.
+This narrow profile covers the internal probes only.
+
 ### Saved layer verification
 
 Corrected 2026-12-20. The original check required a non-empty layer name
