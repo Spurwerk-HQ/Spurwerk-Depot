@@ -1502,6 +1502,37 @@ metadata validation, browser binding, random single-use values, PKCE, signature 
 audience validation, freshness, key rotation and atomic consumption across requests.
 No provider is contacted and no credential or browser session is created.
 
+### Sign-in isolation on restore
+
+Corrected 2026-12-22. Ending active sessions left an outstanding browser
+return, a pending code exchange and an unconfirmed link usable after
+simulated recovery. Two policies could also issue the same session number
+and resolve it to different accounts. Six regression cases reproduced these
+failures in the isolated model.
+
+The [session book](../crates/identity-policy/src/session_book.rs) owns a
+distinct sign-in scope. Each session marker, [provider attempt and exchange](../crates/identity-policy/src/sign_in_attempt.rs)
+and [link proposal](../crates/identity-policy/src/identity_policy.rs)
+shares that scope until consumed or discarded. The handles must outlive
+mutable policy updates. A shared immutable marker permits that without a
+global counter or retention of old sessions. Compare allocation identity
+with [Arc::ptr_eq](https://doc.rust-lang.org/std/sync/struct.Arc.html#method.ptr_eq)
+(checked on 22 December 2026). No address is logged or serialised.
+
+- Run `cargo test --locked --offline -p spwk-depot-identity-policy`.
+  Use equal provider settings, account numbers and session ordinals in two
+  independent fixtures. Refuse foreign callbacks, exchanges, confirmations,
+  session reads, rotations and replacements. A foreign logout has no effect.
+- Call `invalidate_on_restore` between consecutive steps. Discard old
+  browser markers before signing in again. Require fresh evidence for
+  pending links. Preserve confirmed links and check them against the
+  restored local policy on a fresh sign-in.
+
+This checks T07 and the identity part of OPS-04 in one process. I1 needs
+an atomic invalidation across processes and restarts, including any
+persisted authorisation attempts. The marker cannot serve as a browser
+credential or a durable recovery identifier.
+
 ### Browser session trial
 
 Run `cargo test --locked --offline -p spwk-depot-identity-policy --test sessions`

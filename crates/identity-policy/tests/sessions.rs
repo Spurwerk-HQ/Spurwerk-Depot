@@ -72,7 +72,7 @@ fn start(policy: &mut IdentityPolicy, method: ExistingMethod) -> SessionId {
         .expect("verified sign-in")
 }
 
-fn check(policy: &mut IdentityPolicy, id: SessionId) -> Result<AccountId, Refused> {
+fn check(policy: &mut IdentityPolicy, id: &SessionId) -> Result<AccountId, Refused> {
     policy.session_account(id, START, Activity::Background)
 }
 
@@ -88,19 +88,19 @@ fn disabling_a_link_then_an_issuer_ends_only_affected_sessions() {
         policy.disable_link(FIRST, ExistingMethod::Local(CLUB.id)),
         Err(Refused)
     );
-    assert_eq!(check(&mut policy, first), Ok(HOME.id));
+    assert_eq!(check(&mut policy, &first), Ok(HOME.id));
     policy.disable_link(FIRST, LOCAL).expect("owner");
     for ended in [first, another] {
-        assert_eq!(check(&mut policy, ended), Err(Refused));
-        assert_eq!(policy.rotate_session(ended, START), Err(Refused));
+        assert_eq!(check(&mut policy, &ended), Err(Refused));
+        assert_eq!(policy.rotate_session(&ended, START), Err(Refused));
     }
-    assert_eq!(check(&mut policy, club), Ok(CLUB.id));
+    assert_eq!(check(&mut policy, &club), Ok(CLUB.id));
     policy.disable_issuer(FIRST.issuer);
-    assert_eq!(check(&mut policy, club), Err(Refused));
-    assert_eq!(check(&mut policy, second), Ok(HOME.id));
+    assert_eq!(check(&mut policy, &club), Err(Refused));
+    assert_eq!(check(&mut policy, &second), Ok(HOME.id));
     policy.disable_issuer(SECOND.issuer);
-    assert_eq!(check(&mut policy, second), Err(Refused));
-    assert_eq!(check(&mut policy, local), Ok(HOME.id));
+    assert_eq!(check(&mut policy, &second), Err(Refused));
+    assert_eq!(check(&mut policy, &local), Ok(HOME.id));
 }
 
 #[test]
@@ -111,9 +111,9 @@ fn suspension_covers_local_and_linked_browsers_but_only_for_one_account() {
     let club = start(&mut policy, ExistingMethod::Linked(NEIGHBOUR));
     policy.suspend(HOME.id);
     for id in [local, remote] {
-        assert_eq!(check(&mut policy, id), Err(Refused));
+        assert_eq!(check(&mut policy, &id), Err(Refused));
     }
-    assert_eq!(check(&mut policy, club), Ok(CLUB.id));
+    assert_eq!(check(&mut policy, &club), Ok(CLUB.id));
     assert_eq!(
         policy.start_session(LOCAL, None, START, limits()),
         Err(Refused)
@@ -127,20 +127,25 @@ fn only_a_successful_sign_in_replaces_the_previous_marker() {
     let other = start(&mut policy, LOCAL);
     let unknown = ExistingMethod::Linked(FIRST);
     assert_eq!(
-        policy.start_session(unknown, Some(first), START, limits()),
+        policy.start_session(unknown, Some(&first), START, limits()),
         Err(Refused)
     );
-    assert_eq!(check(&mut policy, first), Ok(HOME.id));
+    assert_eq!(check(&mut policy, &first), Ok(HOME.id));
     let next = policy
-        .start_session(ExistingMethod::Local(CLUB.id), Some(first), START, limits())
+        .start_session(
+            ExistingMethod::Local(CLUB.id),
+            Some(&first),
+            START,
+            limits(),
+        )
         .expect("fresh login");
     assert_ne!(first, next);
-    assert_eq!(check(&mut policy, first), Err(Refused));
-    assert_eq!(check(&mut policy, next), Ok(CLUB.id));
-    policy.end_session(next);
-    policy.end_session(next);
-    assert_eq!(check(&mut policy, next), Err(Refused));
-    assert_eq!(check(&mut policy, other), Ok(HOME.id));
+    assert_eq!(check(&mut policy, &first), Err(Refused));
+    assert_eq!(check(&mut policy, &next), Ok(CLUB.id));
+    policy.end_session(&next);
+    policy.end_session(&next);
+    assert_eq!(check(&mut policy, &next), Err(Refused));
+    assert_eq!(check(&mut policy, &other), Ok(HOME.id));
 }
 
 #[test]
@@ -148,12 +153,16 @@ fn restore_retires_all_markers_even_after_another_sign_in() {
     let mut policy = linked();
     let first = start(&mut policy, LOCAL);
     let second = start(&mut policy, ExistingMethod::Linked(NEIGHBOUR));
-    policy.end_all_sessions();
+    policy.invalidate_on_restore();
     let fresh = start(&mut policy, LOCAL);
+    assert_eq!(
+        policy.start_session(LOCAL, Some(&first), START, limits()),
+        Err(Refused)
+    );
     for id in [first, second] {
-        assert_eq!(check(&mut policy, id), Err(Refused));
+        assert_eq!(check(&mut policy, &id), Err(Refused));
     }
-    assert_eq!(check(&mut policy, fresh), Ok(HOME.id));
+    assert_eq!(check(&mut policy, &fresh), Ok(HOME.id));
 }
 
 #[test]
@@ -162,24 +171,26 @@ fn background_requests_and_rotation_cannot_postpone_idle_expiry() {
     let id = start(&mut policy, LOCAL);
     let before = just_before(START + IDLE);
     assert_eq!(
-        policy.session_account(id, before, Activity::Background),
+        policy.session_account(&id, before, Activity::Background),
         Ok(HOME.id)
     );
-    let next = policy.rotate_session(id, before).expect("privilege change");
+    let next = policy
+        .rotate_session(&id, before)
+        .expect("privilege change");
     assert_ne!(next, id);
     assert_eq!(
-        policy.session_account(id, before, Activity::Confirmed),
+        policy.session_account(&id, before, Activity::Confirmed),
         Err(Refused)
     );
     assert_eq!(
-        policy.session_account(next, before, Activity::Background),
+        policy.session_account(&next, before, Activity::Background),
         Ok(HOME.id)
     );
     assert_eq!(
-        policy.session_account(next, START + IDLE, Activity::Confirmed),
+        policy.session_account(&next, START + IDLE, Activity::Confirmed),
         Err(Refused)
     );
-    assert_eq!(policy.rotate_session(next, START + IDLE), Err(Refused));
+    assert_eq!(policy.rotate_session(&next, START + IDLE), Err(Refused));
 }
 
 #[test]
@@ -193,13 +204,13 @@ fn user_activity_and_rotation_cannot_extend_the_absolute_window() {
     ] {
         let now = START + offset;
         assert_eq!(
-            policy.session_account(id, now, Activity::Confirmed),
+            policy.session_account(&id, now, Activity::Confirmed),
             Ok(HOME.id)
         );
-        id = policy.rotate_session(id, now).expect("within both limits");
+        id = policy.rotate_session(&id, now).expect("within both limits");
     }
     assert_eq!(
-        policy.session_account(id, START + TOTAL, Activity::Confirmed),
+        policy.session_account(&id, START + TOTAL, Activity::Confirmed),
         Err(Refused)
     );
 }
@@ -211,16 +222,16 @@ fn confirming_one_session_does_not_refresh_another_on_the_same_account() {
     let linked = start(&mut policy, ExistingMethod::Linked(FIRST));
     let idle = START + IDLE;
     assert_eq!(
-        policy.session_account(local, just_before(idle), Activity::Confirmed),
+        policy.session_account(&local, just_before(idle), Activity::Confirmed),
         Ok(HOME.id)
     );
-    assert_eq!(policy.rotate_session(linked, idle), Err(Refused));
+    assert_eq!(policy.rotate_session(&linked, idle), Err(Refused));
     assert_eq!(
-        policy.session_account(local, idle, Activity::Background),
+        policy.session_account(&local, idle, Activity::Background),
         Ok(HOME.id)
     );
     assert_eq!(
-        policy.session_account(linked, idle, Activity::Confirmed),
+        policy.session_account(&linked, idle, Activity::Confirmed),
         Err(Refused)
     );
 }
@@ -235,11 +246,11 @@ fn session_ages_remain_exact_near_the_clock_limit() {
         .start_session(LOCAL, None, start, limits())
         .expect("valid time");
     assert_eq!(
-        policy.session_account(id, just_before(Duration::MAX), Activity::Confirmed),
+        policy.session_account(&id, just_before(Duration::MAX), Activity::Confirmed),
         Ok(HOME.id)
     );
     assert_eq!(
-        policy.session_account(id, Duration::MAX, Activity::Background),
+        policy.session_account(&id, Duration::MAX, Activity::Background),
         Ok(HOME.id)
     );
 }
@@ -255,17 +266,17 @@ fn an_hour_without_user_activity_requires_a_fresh_sign_in() {
     let id = start(&mut policy, START);
     let deadline = START + Duration::from_mins(60);
     assert_eq!(
-        policy.session_account(id, just_before(deadline), Activity::Background),
+        policy.session_account(&id, just_before(deadline), Activity::Background),
         Ok(HOME.id)
     );
     assert_eq!(
-        policy.session_account(id, deadline, Activity::Confirmed),
+        policy.session_account(&id, deadline, Activity::Confirmed),
         Err(Refused)
     );
     let fresh = start(&mut policy, deadline);
     assert_ne!(fresh, id);
     assert_eq!(
-        policy.session_account(fresh, deadline, Activity::Background),
+        policy.session_account(&fresh, deadline, Activity::Background),
         Ok(HOME.id)
     );
 }
@@ -280,17 +291,17 @@ fn an_active_browser_requires_a_fresh_sign_in_at_twelve_hours() {
     let mut now = START + Duration::from_mins(30);
     while now < deadline {
         assert_eq!(
-            policy.session_account(id, now, Activity::Confirmed),
+            policy.session_account(&id, now, Activity::Confirmed),
             Ok(HOME.id)
         );
         now += Duration::from_mins(30);
     }
     assert_eq!(
-        policy.session_account(id, just_before(deadline), Activity::Confirmed),
+        policy.session_account(&id, just_before(deadline), Activity::Confirmed),
         Ok(HOME.id)
     );
     assert_eq!(
-        policy.session_account(id, deadline, Activity::Confirmed),
+        policy.session_account(&id, deadline, Activity::Confirmed),
         Err(Refused)
     );
 }
@@ -302,18 +313,49 @@ fn invalid_limits_or_regressing_time_cannot_grant_access() {
     let mut policy = accounts();
     let id = start(&mut policy, LOCAL);
     assert_eq!(
-        policy.session_account(id, just_before(START), Activity::Confirmed),
+        policy.session_account(&id, just_before(START), Activity::Confirmed),
         Err(Refused)
     );
-    assert_eq!(policy.rotate_session(id, just_before(START)), Err(Refused));
+    assert_eq!(policy.rotate_session(&id, just_before(START)), Err(Refused));
     assert_eq!(
         policy.start_session(LOCAL, None, just_before(START), limits()),
         Err(Refused)
     );
-    assert_eq!(check(&mut policy, id), Ok(HOME.id));
+    assert_eq!(check(&mut policy, &id), Ok(HOME.id));
     assert_eq!(
-        policy.session_account(id, START + IDLE, Activity::Confirmed),
+        policy.session_account(&id, START + IDLE, Activity::Confirmed),
         Err(Refused)
     );
-    assert_eq!(check(&mut policy, id), Err(Refused));
+    assert_eq!(check(&mut policy, &id), Err(Refused));
+}
+
+#[test]
+fn matching_ordinals_in_different_policies_cannot_resolve_or_end_a_session() {
+    let mut first = accounts();
+    let mut other = accounts();
+    let foreign = start(&mut first, LOCAL);
+    let current = start(&mut other, ExistingMethod::Local(CLUB.id));
+    assert_eq!(check(&mut other, &foreign), Err(Refused));
+    assert_eq!(other.rotate_session(&foreign, START), Err(Refused));
+    other.end_session(&foreign);
+    assert_eq!(
+        other.session_account(&foreign, Duration::MAX, Activity::Confirmed),
+        Err(Refused)
+    );
+    assert_eq!(check(&mut other, &current), Ok(CLUB.id));
+    assert_eq!(check(&mut first, &foreign), Ok(HOME.id));
+}
+
+#[test]
+fn a_foreign_previous_marker_cannot_replace_the_local_browser() {
+    let mut first = accounts();
+    let mut other = accounts();
+    let foreign = start(&mut first, LOCAL);
+    let current = start(&mut other, LOCAL);
+    assert_eq!(
+        other.start_session(LOCAL, Some(&foreign), START, limits()),
+        Err(Refused)
+    );
+    assert_eq!(check(&mut other, &current), Ok(HOME.id));
+    assert_eq!(check(&mut first, &foreign), Ok(HOME.id));
 }

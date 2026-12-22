@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::evidence::{
     AccountId, AddressId, Claim, Evidence, ExistingMethod, Identity, Issuer, LocalAccount, Refused,
 };
-use crate::session_book::{Activity, SessionBook, SessionId, SessionLimits};
+use crate::session_book::{Activity, SessionBook, SessionId, SessionLimits, SignInScope};
 
 /// An ambiguous local account snapshot.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -37,6 +37,7 @@ impl Error for SetupError {}
 /// An unconfirmed proposal carrying no account access.
 #[derive(Debug, Eq, PartialEq)]
 pub struct Proposal {
+    scope: SignInScope,
     account: AccountId,
     evidence: Evidence,
 }
@@ -93,6 +94,10 @@ impl IdentityPolicy {
         })
     }
 
+    pub(crate) fn scope(&self) -> &SignInScope {
+        self.sessions.scope()
+    }
+
     pub(crate) fn require_issuer(&self, issuer: Issuer) -> Result<(), Refused> {
         self.issuers.contains(&issuer).then_some(()).ok_or(Refused)
     }
@@ -135,7 +140,11 @@ impl IdentityPolicy {
         let Some((&account, _)) = self.active.iter().find(|&(_, &known)| known == address) else {
             return Decision::Denied;
         };
-        Decision::Pending(Proposal { account, evidence })
+        Decision::Pending(Proposal {
+            scope: self.scope().clone(),
+            account,
+            evidence,
+        })
     }
 
     /// Checks an existing method before adding a binding.
@@ -164,11 +173,12 @@ impl IdentityPolicy {
     ///
     /// # Errors
     ///
-    /// Rejects inactive methods, clock regression and exhausted ordinals.
+    /// Rejects inactive methods, foreign or pre-restore markers, clock regression
+    /// and exhausted ordinals.
     pub fn start_session(
         &mut self,
         method: ExistingMethod,
-        previous: Option<SessionId>,
+        previous: Option<&SessionId>,
         now: Duration,
         limits: SessionLimits,
     ) -> Result<SessionId, Refused> {
@@ -184,7 +194,7 @@ impl IdentityPolicy {
     /// Rejects absent, expired or revoked sessions and clock regression.
     pub fn session_account(
         &mut self,
-        id: SessionId,
+        id: &SessionId,
         now: Duration,
         activity: Activity,
     ) -> Result<AccountId, Refused> {
@@ -196,17 +206,17 @@ impl IdentityPolicy {
     /// # Errors
     ///
     /// Rejects inactive sessions, clock regression and exhausted ordinals.
-    pub fn rotate_session(&mut self, id: SessionId, now: Duration) -> Result<SessionId, Refused> {
+    pub fn rotate_session(&mut self, id: &SessionId, now: Duration) -> Result<SessionId, Refused> {
         self.sessions.rotate(id, now)
     }
 
     /// Ends one session without revealing its previous state.
-    pub fn end_session(&mut self, id: SessionId) {
+    pub fn end_session(&mut self, id: &SessionId) {
         self.sessions.end(id);
     }
 
-    /// Invalidates all markers on restore without restarting the ordinal sequence.
-    pub fn end_all_sessions(&mut self) {
+    /// Invalidates all sessions, pending sign-ins and link proposals on restore.
+    pub fn invalidate_on_restore(&mut self) {
         self.sessions.end_all();
     }
 

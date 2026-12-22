@@ -5,6 +5,7 @@
 
 use crate::evidence::{Claim, Evidence, Identity, Issuer, Refused};
 use crate::identity_policy::{Decision, IdentityPolicy};
+use crate::session_book::SignInScope;
 
 /// An exact client identifier within an issuer.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -80,6 +81,7 @@ pub struct SignInAttempt {
 /// A single accepted return awaiting verified identity evidence.
 #[derive(Debug)]
 pub struct CodeExchange {
+    scope: SignInScope,
     provider: Registration,
     nonce: Nonce,
 }
@@ -101,7 +103,11 @@ impl SignInAttempt {
         Ok(Self {
             browser,
             state,
-            exchange: CodeExchange { provider, nonce },
+            exchange: CodeExchange {
+                scope: policy.scope().clone(),
+                provider,
+                nonce,
+            },
         })
     }
 
@@ -110,7 +116,7 @@ impl SignInAttempt {
     ///
     /// # Errors
     ///
-    /// Refuses a changed or disabled provider or a mismatched return.
+    /// Refuses stale or foreign attempts, provider changes and mismatched returns.
     pub fn accept(
         self,
         policy: &IdentityPolicy,
@@ -118,7 +124,7 @@ impl SignInAttempt {
         callback: Callback,
     ) -> Result<CodeExchange, Refused> {
         policy.require_issuer(current.issuer)?;
-        if self.exchange.provider != current
+        if !self.exchange.matches(policy, current)
             || self.browser != callback.browser
             || self.state != callback.state
             || current.issuer != callback.issuer
@@ -131,6 +137,10 @@ impl SignInAttempt {
 }
 
 impl CodeExchange {
+    fn matches(&self, policy: &IdentityPolicy, current: Registration) -> bool {
+        &self.scope == policy.scope() && self.provider == current
+    }
+
     /// Consumes the exchange and checks the binding before resolving a local account.
     /// Supply the current local registration independently of the verifier output.
     #[must_use]
@@ -140,7 +150,7 @@ impl CodeExchange {
         current: Registration,
         verified: VerifiedSignIn,
     ) -> Decision {
-        if self.provider != current
+        if !self.matches(policy, current)
             || current.client != verified.client
             || self.nonce != verified.nonce
         {

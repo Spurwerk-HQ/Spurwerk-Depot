@@ -236,3 +236,70 @@ fn provider_withdrawal_stops_both_stages() {
     assert_eq!(policy.existing_account(LOCAL), Ok(ACCOUNT.id));
     assert!(matches!(sign_in(&policy, SECOND, 4), Decision::Pending(_)));
 }
+
+#[test]
+fn restore_cancels_the_browser_return_before_exchange() {
+    let mut policy = policy();
+    let waiting = start(&policy, FIRST, 1);
+    policy.invalidate_on_restore();
+    assert!(matches!(
+        waiting.accept(&policy, FIRST, callback(FIRST, 1)),
+        Err(Refused)
+    ));
+    assert!(matches!(sign_in(&policy, FIRST, 2), Decision::Pending(_)));
+}
+
+#[test]
+fn restore_cancels_a_verified_return_even_for_an_existing_link() {
+    let mut policy = policy();
+    let Decision::Pending(proposal) = sign_in(&policy, FIRST, 1) else {
+        panic!("initial confirmation required");
+    };
+    policy.confirm(proposal, LOCAL).expect("confirmed link");
+    let exchange = start(&policy, FIRST, 2)
+        .accept(&policy, FIRST, callback(FIRST, 2))
+        .expect("matching callback");
+    policy.invalidate_on_restore();
+    assert_eq!(
+        exchange.finish(&policy, FIRST, verified(FIRST, 2)),
+        Decision::Denied
+    );
+    assert_eq!(sign_in(&policy, FIRST, 3), Decision::Recognised(ACCOUNT.id));
+}
+
+#[test]
+fn restore_requires_new_evidence_before_confirmation() {
+    let mut policy = policy();
+    let Decision::Pending(stale) = sign_in(&policy, FIRST, 1) else {
+        panic!("initial confirmation required");
+    };
+    policy.invalidate_on_restore();
+    assert_eq!(policy.confirm(stale, LOCAL), Err(Refused));
+    let Decision::Pending(fresh) = sign_in(&policy, FIRST, 2) else {
+        panic!("unconfirmed link");
+    };
+    assert_eq!(policy.confirm(fresh, LOCAL), Ok(ACCOUNT.id));
+}
+
+#[test]
+fn identical_provider_settings_do_not_transfer_authority() {
+    let first = policy();
+    let mut other = policy();
+    let waiting = start(&first, FIRST, 1);
+    let exchange = start(&first, FIRST, 2)
+        .accept(&first, FIRST, callback(FIRST, 2))
+        .expect("matching callback");
+    let Decision::Pending(proposal) = sign_in(&first, FIRST, 3) else {
+        panic!("initial confirmation required");
+    };
+    assert!(matches!(
+        waiting.accept(&other, FIRST, callback(FIRST, 1)),
+        Err(Refused)
+    ));
+    assert_eq!(
+        exchange.finish(&other, FIRST, verified(FIRST, 2)),
+        Decision::Denied
+    );
+    assert_eq!(other.confirm(proposal, LOCAL), Err(Refused));
+    assert!(matches!(sign_in(&other, FIRST, 4), Decision::Pending(_)));
+}
