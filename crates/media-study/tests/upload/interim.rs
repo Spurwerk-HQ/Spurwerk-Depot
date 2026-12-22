@@ -17,6 +17,7 @@ use super::{
 
 const VERSION: Option<UploadVersion> = Some(UploadVersion(11));
 const RESOURCE: UploadId = UploadId(42);
+const DATA: &[u8] = b"abcdefgh";
 
 fn request(length: usize, first: &[u8]) -> UploadPost<'_> {
     UploadPost {
@@ -30,7 +31,6 @@ fn request(length: usize, first: &[u8]) -> UploadPost<'_> {
 
 #[test]
 fn announcement_and_append_progress_precede_the_final_inspection() {
-    const DATA: &[u8] = b"abcdefgh";
     for cut in 0..=DATA.len() {
         let (first, rest) = DATA.split_at(cut);
         let mut announcement = None;
@@ -208,31 +208,84 @@ fn refused_creation_and_expired_append_emit_no_progress() {
     );
 }
 
+fn record_progress(trace: &mut String, observed: Option<UploadInterim>, expected: usize) {
+    use core::fmt::Write as _;
+
+    let Some(UploadInterim::Append { offset }) = observed else {
+        panic!("missing progress or changed resource")
+    };
+    assert_eq!(offset, size(expected));
+    write!(trace, "A{}", offset.0).unwrap();
+}
+
 #[test]
-fn an_interrupted_append_reports_only_the_accepted_prefix() {
-    let mut session = upload(4);
-    assert_eq!(
-        uninspected(&mut session, access(), piece(0, b"a", PieceEnd::More)),
-        UploadDecision::Pending(size(1))
-    );
-    let mut seen = None;
-    let result = session.apply_reporting(
-        access(),
-        piece(1, b"bc", PieceEnd::Interrupted),
-        VERSION,
-        |reply| seen = Some(reply),
-        |_| panic!("inspection"),
-    );
-    assert_eq!(seen, Some(UploadInterim::Append { offset: size(3) }));
-    assert_eq!(result, UploadDecision::Pending(size(3)));
-    assert_eq!(
-        uninspected(&mut session, access(), UploadAction::Offset),
-        result
-    );
-    assert_eq!(
-        session.apply(access(), piece(3, b"d", PieceEnd::Complete), |_| INSPECTED),
-        UploadDecision::Verified(b"abcd".to_vec())
-    );
+fn an_interrupted_append_reports_only_the_accepted_prefix() -> std::io::Result<()> {
+    use core::fmt::Write as _;
+    use std::io::{self, Write as _};
+
+    let mut trace = String::new();
+    for start in 0..=DATA.len() {
+        for stop in start..=DATA.len() {
+            let mut slot = None;
+            let mut observed = None;
+            let decision = request(DATA.len(), &DATA[..start])
+                .submit_reporting(
+                    access(),
+                    &mut slot,
+                    RESOURCE,
+                    VERSION,
+                    |reply| observed = Some(reply),
+                    |_| panic!("incomplete"),
+                )
+                .unwrap();
+            assert_eq!(
+                decision,
+                UploadSubmission::First(UploadDecision::Pending(size(start)))
+            );
+            let Some(UploadInterim::Creation {
+                resource: RESOURCE,
+                category: FileCategory::Document,
+                offset,
+            }) = observed.take()
+            else {
+                panic!("missing announcement")
+            };
+            assert_eq!(offset, size(start));
+            write!(trace, "C{}", offset.0).unwrap();
+            let mut record = slot.unwrap();
+            let interruption = record.apply_reporting(
+                access(),
+                piece(start, &DATA[start..stop], PieceEnd::Interrupted),
+                VERSION,
+                |reply| observed = Some(reply),
+                |_| panic!("interrupted"),
+            );
+            assert_eq!(interruption, UploadDecision::Pending(size(stop)));
+            record_progress(&mut trace, observed.take(), stop);
+            let head = record.apply(access(), UploadAction::Offset, |_| panic!("query"));
+            assert_eq!(head, interruption);
+            let UploadDecision::Pending(position) = head else {
+                panic!("missing position")
+            };
+            write!(trace, "P{}", position.0).unwrap();
+            let suffix = &DATA[usize::try_from(position.0).unwrap()..];
+            let finish = record.apply_reporting(
+                access(),
+                piece(stop, suffix, PieceEnd::Complete),
+                VERSION,
+                |reply| observed = Some(reply),
+                |bytes| {
+                    assert_eq!(bytes, DATA);
+                    INSPECTED
+                },
+            );
+            assert_eq!(finish, UploadDecision::Verified(DATA.to_vec()));
+            record_progress(&mut trace, observed, DATA.len());
+            trace.push('V');
+        }
+    }
+    let version = UploadInterim::VERSION.0;
+    writeln!(io::stdout().lock(), "upload-interim-v1 {version}:{trace}")
 }
 
 #[test]

@@ -1022,6 +1022,37 @@ The trial uses a fixed access snapshot for one piece. Verify actual header
 encoding, the confirmed origin, network interruption, access changes
 during a write and durable storage separately.
 
+### Comparing progress with both clients
+
+Run the [interrupted append test](../crates/media-study/tests/upload/interim.rs) alone.
+
+```powershell
+cargo test --locked --offline -p spwk-depot-media-study --test upload -- interim::an_interrupted_append_reports_only_the_accepted_prefix --exact
+if ($LASTEXITCODE) { throw 'Upload comparison failed' }
+```
+
+For the eight-byte document, vary the initial prefix from zero to
+eight bytes. For each prefix vary the position at interruption from
+that prefix to eight. Keep all 45 pairs in that order. Emit one
+`upload-interim-v1` line beginning with the interop value and a colon.
+The [Spurwerk comparison](https://github.com/Spurwerk-HQ/Spurwerk/pull/212)
+uses only these synthetic decisions.
+
+| Symbol | Observed event |
+|---|---|
+| `C` and position | The creation callback announced the reserved document resource. |
+| `A` and position | The interrupted append reported its accepted prefix. |
+| `P` and position | A separate offset query confirmed the next byte. |
+| `A` and position | The final append reported the full length. |
+| `V` | Inspection passed and the returned bytes matched the original. |
+
+Each position is one digit for this sample. Read the remaining suffix
+from the confirmed position, including an empty suffix at eight.
+The test emits no record IDs, addresses, tokens or file contents.
+Keep the [offset mismatch trial](#recovery-decisions-for-both-clients)
+separate. Neither comparison proves that a running service retained
+the bytes across a restart.
+
 ### Lost creation reply
 
 For SYNC-01, SYNC-04 and T09, run
