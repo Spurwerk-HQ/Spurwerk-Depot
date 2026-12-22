@@ -683,6 +683,44 @@ with three authenticated runtime sessions in the bundled profile.
 The server still needs atomic commit, concurrency, grant revalidation, bounded retries and durable recovery
 tests against the published contract. See the [joint acceptance cases](plan/02-spurwerk-interface.md#53-joint-acceptance-with-spurwerk).
 
+### Record retry evidence
+
+Before replaying a change to an existing record, compare the selected
+inventory, action, record, operation and exact base version with the
+saved change. [The policy](../crates/inventory-policy/src/record_retry.rs)
+takes these values independently. It delegates an exact match to the
+[ordinary replay check](../crates/inventory-policy/src/replay.rs).
+A mismatch stops before any journal lookup. A match still requires
+current rights, the same generation and the same committed operation.
+Changing both copies of the base together cannot bypass key reuse checks.
+
+The [comparison](../crates/inventory-policy/tests/replay/requests.rs)
+uses two synthetic committed changes, one per independent trial.
+Run it alone from the Depot root.
+
+```powershell
+cargo test --locked --offline -p spwk-depot-inventory-policy --test replay -- requests::record_retry_matrix --exact
+if ($LASTEXITCODE) { throw 'Record retry comparison failed' }
+```
+
+The `record-retry-v1` line carries 288 decisions in the following
+order, varying the last dimension fastest.
+
+| Evidence | Values in order |
+|---|---|
+| Saved action | Edit, stock |
+| Selected inventory | Original, different |
+| Submitted action | Edit, stock |
+| Selected record | Original, different |
+| Operation | Original, missing, different |
+| Base version | Original strong value, different strong value, absent, wildcard, weak, multiple |
+
+Only positions 1 and 181 confirm the committed receipt (`C`).
+All other cases stop without a lookup (`X`). Compare these decisions
+with the [independent Spurwerk checks](https://github.com/Spurwerk-HQ/Spurwerk/pull/212).
+The trial models decoded values and existing records. It does not parse
+HTTP, apply writes, decide external error responses or assign new IDs.
+
 ### Read-only operation outcomes
 
 For T09 run `cargo test --locked --offline -p spwk-depot-inventory-policy --test outcome`.

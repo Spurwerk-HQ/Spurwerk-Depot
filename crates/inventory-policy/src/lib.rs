@@ -22,5 +22,6 @@ mod lot_quantity;
 mod pairing_activity;
 mod pairing_pool;
 mod proof_history;
+mod record_retry;
 mod replay;
 mod scope;

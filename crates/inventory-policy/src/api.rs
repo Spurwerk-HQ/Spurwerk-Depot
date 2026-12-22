@@ -25,6 +25,7 @@ pub use crate::pairing_pool::{Admission, AttemptId, PairingPool};
 pub use crate::proof_history::{
     ProofHistory, ProofId, ProofRefusal, Sender, SignerId, VerifiedProof,
 };
+pub use crate::record_retry::{RecordAction, RecordRetry, RetryMismatch, RevisionEvidence};
 pub use crate::replay::{
     Committed, Mutation, OperationId, OperationKey, OperationReceipt, OutcomeRefusal, ReceiptId,
     Replay, Revision, Write, outcome, replay,

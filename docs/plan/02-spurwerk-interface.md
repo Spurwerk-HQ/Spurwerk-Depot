@@ -145,6 +145,8 @@ with the published validators when available. Recheck access before looking up a
 operation or returning a receipt. A matching retry within 24 hours returns the original
 authorised result even when the base revision has advanced. Reject a changed body, target
 or precondition with the same key. Require a strong `If-Match` on edits and stock actions.
+Check the [independently supplied request values](../i0-trust.md#record-retry-evidence)
+before the journal lookup.
 On 21 December 2026 the owner restricted [operation visibility](../i0-trust.md#operation-visibility)
 to the originating pairing in the same inventory and generation. Apply the
 rule to each visible item and movement separately. Other authorised readers

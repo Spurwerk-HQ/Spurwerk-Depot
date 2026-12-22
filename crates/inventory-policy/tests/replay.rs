@@ -8,6 +8,8 @@
 #[path = "replay/challenges.rs"]
 mod challenges;
 mod common;
+#[path = "replay/requests.rs"]
+mod requests;
 
 use core::time::Duration;
 use std::io::{self, Write as _};
