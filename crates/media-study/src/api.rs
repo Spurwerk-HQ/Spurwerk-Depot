@@ -16,6 +16,10 @@ pub use crate::report::{Report, Totals};
 pub use crate::resources::{Measurements, Resources};
 pub use crate::study::{FixtureId, InventoryId, Limits, Sample, evaluate};
 pub use crate::study_error::StudyError;
+pub use crate::upload::replay::{
+    UploadId, UploadKey, UploadMedia, UploadOperation, UploadPost, UploadRecord, UploadReplay,
+    UploadSubmission,
+};
 pub use crate::upload::{
     Inspection, PieceEnd, Upload, UploadAccess, UploadAction, UploadDecision, UploadDeclaration,
     UploadOwner, UploadRefusal,

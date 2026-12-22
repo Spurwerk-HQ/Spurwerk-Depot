@@ -7,6 +7,8 @@
 
 #[path = "upload/creation.rs"]
 mod creation;
+#[path = "upload/replay.rs"]
+mod replay;
 
 use core::time::Duration;
 

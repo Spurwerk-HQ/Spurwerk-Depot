@@ -987,8 +987,50 @@ Rechecked [upload draft 16 §§5.1.3, 6 and 8](https://www.ietf.org/archive/id/d
 and the [shared operation map](https://github.com/Spurwerk-HQ/Spurwerk/blob/0d4ec58aaa26c5d27a3711b32f4b01da5d9a318684c99c616daf8f453cca7517/docs/spec/depot/0.1.0-draft.2/wire-check/README.md#operation-map)
 on that date. These checks use decoded requests, synthetic bytes and
 supplied inspection results. Verify the actual HTTP framing, binding
-to the confirmed origin, idempotent creation retries and persistence
-separately. An incomplete creation response must never confirm a stored file.
+to the confirmed origin and persistence separately. An incomplete creation
+response must never confirm a stored file.
+
+### Lost creation reply
+
+For SYNC-01, SYNC-04 and T09, run
+`cargo test --locked --offline -p spwk-depot-media-study --test upload replay::`.
+The [in-memory record](../crates/media-study/src/upload/replay.rs) borrows
+the first request body. It stores neither a second copy of the file nor
+credentials. The caller reserves one exclusive slot per authenticated
+owner, inventory and operation. The owner represents the instance,
+generation, account and pairing. Use a vacant slot only for a known
+new operation. A missing retry record cannot authorise creation.
+
+- Check membership and installation rights before lookup and again
+  before returning a result. Refuse a changed owner, an unrelated
+  record or a clock that goes backwards during lookup.
+- Check the target, category, declared type, length, digest, completion
+  state and exact initial bytes. A different request with the same key
+  cannot replace the original. A repeated request never inspects or
+  appends the first bytes a second time.
+- For an open upload return the same resource. Query its current offset
+  under current rights. A complete initial request can return only the
+  original attachment reference. Neither path renews the 24-hour limit.
+- Cancelled or failed resources require reconciliation even after the
+  deadline. A resource still open at its deadline expires. A complete
+  initial request outside the replay window needs a separate outcome
+  check. If a later append completed the file, stop automatic creation
+  retries pending the shared decision on the response for that case.
+
+On 22 December 2026 the [nine tests](../crates/media-study/tests/upload/replay.rs)
+passed on Windows x86-64. All 120 pairs of initial and subsequent
+positions in a 14-byte sample kept the same resource and exact progress.
+Changing any initial byte or truncating the request failed. The complete
+file was returned only once. The cancellation test caught an expired
+result for a resource already closed before its deadline.
+
+The [draft contract](https://github.com/Spurwerk-HQ/Spurwerk/blob/0d4ec58aaa26c5d27a3711b32f4b01da5d9a318684c99c616daf8f453cca7517/docs/spec/depot/0.1.0-draft.2/README.md#file-transfer)
+defines the operation key and retry rule. Rechecked
+[upload draft 16 §§6–8](https://www.ietf.org/archive/id/draft-ietf-httpbis-resumable-upload-16.html#section-6)
+on 22 December 2026. A lost reply to a delivered request differs from
+an interrupted body. Recover the latter by checking the accepted offset.
+Verify durable key reservation, concurrent requests, storage, crash
+recovery and actual HTTP responses separately.
 
 ### Recovery decisions for both clients
 

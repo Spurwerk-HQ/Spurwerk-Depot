@@ -178,8 +178,9 @@ retention rules. Check actual content and server-side classification, including 
   `PATCH` offset mismatch require the current offset and the incomplete flag.
   Check the [initial body](../i0-trust.md#initial-upload-body) and every append against the same
   1 MiB request limit. Verify the [offset before resuming and 24-hour expiry](../i0-trust.md#resuming-a-paired-upload).
-  Resume
-  [downloads with one byte range and a strong validator](../i0-trust.md#resuming-a-paired-download).
+  On a [lost creation reply](../i0-trust.md#lost-creation-reply) require the same operation,
+  target, declaration and initial bytes. Recover the pending resource without
+  resetting progress. Resume [downloads with one byte range and a strong validator](../i0-trust.md#resuming-a-paired-download).
   Check the strong tag on both whole and partial replies. Reject incomplete or mismatched
   data before storage. Verify the SHA-256 `Repr-Digest` over the complete file.
 

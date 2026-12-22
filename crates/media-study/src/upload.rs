@@ -3,6 +3,8 @@
 
 //! One in-memory upload resource in the offline trial.
 
+pub(crate) mod replay;
+
 use core::fmt;
 use core::time::Duration;
 
@@ -156,7 +158,7 @@ impl fmt::Debug for UploadDecision {
 }
 
 /// Metadata bound to the initial request for one representation.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Eq, PartialEq)]
 pub struct UploadDeclaration {
     /// Target attachment and asserted upload category.
     pub request: FileTransfer,
