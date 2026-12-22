@@ -3,6 +3,9 @@
 
 //! One independent handshake per synthetic policy case.
 
+#[cfg(test)]
+mod comparison;
+
 use std::io::{self, Write};
 use std::time::{Duration, SystemTime};
 
@@ -143,67 +146,100 @@ impl Case {
     }
 }
 
-pub(crate) fn run(fixture: &Fixture) -> Trial {
+fn cases() -> [(Case, &'static str, Observation); 12] {
     use Group::{Classical, Hybrid};
     use Identity::Rotated;
-    use Observation::{Expired, Fresh, NoCommonGroup, Untrusted, WrongName};
+    use Observation::{ChangedPin, Expired, Fresh, NoCommonGroup, Untrusted, WrongName};
     use Profile::{ClassicalOnly, Compatible};
 
-    STRICT.check(fixture, "Strict", Fresh(Hybrid))?;
     let compatible = Case {
         server: Compatible,
         client: Compatible,
         ..STRICT
     };
-    compatible.check(fixture, "Hybrid preference", Fresh(Hybrid))?;
-    Case {
-        client: ClassicalOnly,
-        ..STRICT
-    }
-    .check(fixture, "Strict server", NoCommonGroup)?;
-    Case {
-        server: ClassicalOnly,
-        ..STRICT
-    }
-    .check(fixture, "Strict client", NoCommonGroup)?;
-    Case {
-        client: ClassicalOnly,
-        ..compatible
-    }
-    .check(fixture, "Compatibility", Fresh(Classical))?;
-    Case {
-        verification: Verification::WrongHost,
-        ..STRICT
-    }
-    .check(fixture, "Wrong host", WrongName)?;
-    Case {
-        verification: Verification::AfterExpiry,
-        ..STRICT
-    }
-    .check(fixture, "Expired", Expired)?;
     let replacement = Case {
         identity: Rotated,
         ..STRICT
     };
-    replacement.check(fixture, "Unknown replacement", Untrusted)?;
     let verified_replacement = Case {
         trusted: Rotated,
         ..replacement
     };
-    verified_replacement.check(fixture, "Previous pin", Observation::ChangedPin(Hybrid))?;
-    Case {
-        pin: Rotated,
-        ..verified_replacement
+    [
+        (STRICT, "Strict", Fresh(Hybrid)),
+        (compatible, "Hybrid preference", Fresh(Hybrid)),
+        (
+            Case {
+                client: ClassicalOnly,
+                ..STRICT
+            },
+            "Strict server",
+            NoCommonGroup,
+        ),
+        (
+            Case {
+                server: ClassicalOnly,
+                ..STRICT
+            },
+            "Strict client",
+            NoCommonGroup,
+        ),
+        (
+            Case {
+                client: ClassicalOnly,
+                ..compatible
+            },
+            "Compatibility",
+            Fresh(Classical),
+        ),
+        (
+            Case {
+                verification: Verification::WrongHost,
+                ..STRICT
+            },
+            "Wrong host",
+            WrongName,
+        ),
+        (
+            Case {
+                verification: Verification::AfterExpiry,
+                ..STRICT
+            },
+            "Expired",
+            Expired,
+        ),
+        (replacement, "Unknown replacement", Untrusted),
+        (verified_replacement, "Previous pin", ChangedPin(Hybrid)),
+        (
+            Case {
+                pin: Rotated,
+                ..verified_replacement
+            },
+            "Rotation",
+            Fresh(Hybrid),
+        ),
+        (
+            Case {
+                pin: Rotated,
+                ..STRICT
+            },
+            "Retired pin",
+            ChangedPin(Hybrid),
+        ),
+        (
+            Case {
+                trusted: Rotated,
+                ..STRICT
+            },
+            "Retired identity",
+            Untrusted,
+        ),
+    ]
+}
+
+pub(crate) fn run(fixture: &Fixture) -> Trial {
+    for (case, name, expected) in cases() {
+        case.check(fixture, name, expected)?;
     }
-    .check(fixture, "Rotation", Fresh(Hybrid))?;
-    Case {
-        pin: Rotated,
-        ..STRICT
-    }
-    .check(fixture, "Retired pin", Observation::ChangedPin(Hybrid))?;
-    Case {
-        trusted: Rotated,
-        ..STRICT
-    }
-    .check(fixture, "Retired identity", Untrusted)
+    Ok(())
 }

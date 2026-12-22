@@ -310,6 +310,11 @@ and Depot's transport checks also require validity and name checks. Show explici
 how the pinned path checks both locally in the shared conformance cases before
 publication. A successful fingerprint comparison alone does not demonstrate either
 check. Keep mismatched names and expired certificates as separate negative cases.
+The [T10 offline comparison](../i0-tls.md#offline-comparison-of-the-twelve-cases)
+carries these failures separately from a replacement presented with the
+old pin and a retired leaf presented with the new pin. Compare the inputs
+as well as the expected outcome. Verify the real provider and D9 behaviour
+on each supported platform separately.
 
 ### Review of the device profile
 

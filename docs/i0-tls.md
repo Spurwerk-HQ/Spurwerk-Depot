@@ -246,6 +246,38 @@ This CLI comparison runs after the handshake. No application data is sent.
 A real adapter must enforce the pin before sending any request or credentials.
 Provider integration, operating-system trust and D9 observations remain separate.
 
+## Offline comparison of the twelve cases
+
+The [handshake trial](../crates/tls-check/src/scenarios.rs) and
+[offline test](../crates/tls-check/src/scenarios/comparison.rs) use one
+ordered list of inputs and expected results. The test emits a synthetic
+reference for [T10](plan/04-roadmap.md) without starting OpenSSL.
+Run it with the approved I0 toolchain.
+
+```powershell
+cargo test --locked --offline -p spwk-depot-tls-check --bin spwk-depot-tls-check -- scenarios::comparison::transport_cases --exact --quiet
+if ($LASTEXITCODE) { throw 'TLS case comparison failed' }
+```
+
+After `transport-v1 `, each case occupies seven ASCII bytes.
+
+| Positions | Meaning |
+|---|---|
+| 1–2 | Server then client offer. S requires hybrid, B offers both and C offers only P-384. |
+| 3–5 | Presented leaf, explicit trust file and selected pin. A is the initial identity and B the replacement. |
+| 6 | V checks the current name and time, N asks for another name and E checks after expiry. |
+| 7 | H and C are fresh hybrid and classical exchanges. G means no common group. N, E and U mean wrong name, expiry and untrusted leaf. P is a pin mismatch after a verified hybrid handshake. |
+
+On 22 December 2026 the full Windows loopback run passed again after
+extraction of the common list. The public keyring, package signature,
+recipe and five file digests matched the [approved revision](#tls-package-verification).
+The scratch directory was empty afterwards. The offline output describes
+the test definition. It cannot replace a live result. In particular,
+the compatible browser case proves no permission to send a D7 request.
+The explicit trust file is a property of the OpenSSL fixture. The
+[Spurwerk pin path](plan/02-spurwerk-interface.md#spurwerk-transport-and-trust)
+must never invoke the platform verifier.
+
 ## Primary references checked on 2026-12-17
 
 - [TLS 1.3, RFC 9846](https://www.rfc-editor.org/rfc/rfc9846.html),
