@@ -338,6 +338,42 @@ acknowledged the request for the matching ID and ended the child
 cooperatively. The [native negative control](i0-ci.md#host-deadline-check)
 checks actual termination on both engines.
 
+### Local image ownership
+
+Corrected 2026-12-22. A collision on the worker name stopped the second
+load only after the gallery image had been loaded. The cleanup path also
+looked up a tag without checking which image it named.
+
+Check both names on the selected engine before loading either archive.
+Repeat the individual check immediately before each load and before the
+initial Docker import. An occupied name or a failed lookup stops the trial.
+The [ordering test](../crates/xtask/src/offline/tests.rs) reproduced the
+early gallery load with a simulated worker collision.
+
+After a successful import or load, [check the image](../crates/xtask/src/offline/images/tags.rs)
+before using it and again before removing its tag. Both observations must
+match the same expected ID, sole tag, platform, startup settings and layer.
+Use the exact local tag with `rmi --no-prune` and require its absence.
+Report cleanup failures even if the trial itself failed. Leave any unverified
+tag for inspection, including after a partial engine failure.
+
+The [offline tests](../crates/xtask/src/offline/images/tests/tags.rs)
+simulate both engines. Reject a foreign image before use. Skip removal
+when the image changes or inspection fails. Exercise successful cleanup
+after a failed trial and reject a retained tag. The native jobs use
+generated names on isolated runners. Inspection and removal are separate
+commands. The trial assumes exclusive use of those names and cannot
+prevent concurrent reassignment between commands.
+
+Checked on 22 December 2026 for Docker 28.0.4
+([list](https://docs.docker.com/reference/cli/docker/image/ls/),
+[inspect](https://docs.docker.com/reference/cli/docker/image/inspect/),
+[remove](https://docs.docker.com/reference/cli/docker/image/rm/))
+and rootless Podman 4.9.3
+([list](https://docs.podman.io/en/v4.9.3/markdown/podman-images.1.html),
+[inspect](https://docs.podman.io/en/v4.9.3/markdown/podman-image-inspect.1.html),
+[remove](https://docs.podman.io/en/v4.9.3/markdown/podman-rmi.1.html)).
+
 ### Preflight for both roles
 
 Corrected 2026-12-22. The first implementation ran the gallery before
@@ -354,7 +390,7 @@ allows the worker to start. A failure during execution can still leave
 one completed run. The trial makes no persistent changes to user data.
 
 Unwind the worker before the gallery. For each created probe attempt
-container removal before removing the trial tag, even on failure. Report
+container removal before [checking tag ownership](#local-image-ownership), even on failure. Report
 cleanup failures alongside the original error. The [ordering tests](../crates/xtask/src/offline/tests.rs)
 cover a changed second listing, failed second inspection, duplicate IDs,
 failed starts and failed removals. The two native jobs exercise the

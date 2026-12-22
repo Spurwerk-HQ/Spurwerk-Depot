@@ -253,6 +253,9 @@ fn install(root: &Path, source: &Path, digests: &Tool) -> CheckResult {
 }
 
 trait TrialImage {
+    /// Fails if loading this archive would reuse a local name.
+    fn require_free_tag(&self, engine: Engine) -> CheckResult;
+
     /// Keeps the verified image and stopped probe available only inside the callback.
     fn with_stopped(&self, engine: Engine, next: impl FnOnce(&str) -> CheckResult) -> CheckResult;
 
@@ -266,9 +269,13 @@ fn install_pair(
     signed: &[u8],
     mut inventory: impl FnMut() -> CheckResult<Vec<u8>>,
 ) -> CheckResult {
+    gallery.require_free_tag(engine)?;
+    worker.require_free_tag(engine)?;
     verify_inventory(signed, &inventory()?)?;
+    gallery.require_free_tag(engine)?;
     gallery.with_stopped(engine, |gallery_id| {
         verify_inventory(signed, &inventory()?)?;
+        worker.require_free_tag(engine)?;
         worker.with_stopped(engine, |worker_id| {
             if gallery_id == worker_id {
                 return Err("expected two distinct installation probes".into());

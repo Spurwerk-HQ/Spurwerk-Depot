@@ -13,6 +13,7 @@ use crate::CheckResult;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Event {
     Verify,
+    CheckTag(&'static str),
     Prepare(&'static str),
     Start(&'static str),
     Remove(&'static str),
@@ -35,6 +36,10 @@ impl Probe<'_> {
 }
 
 impl TrialImage for Probe<'_> {
+    fn require_free_tag(&self, _: Engine) -> CheckResult {
+        self.record(Event::CheckTag(self.id))
+    }
+
     fn with_stopped(&self, _: Engine, next: impl FnOnce(&str) -> CheckResult) -> CheckResult {
         let result = self
             .record(Event::Prepare(self.id))
@@ -73,26 +78,50 @@ const WORKER: &str = "worker";
 const ROLES: [&str; 2] = [GALLERY, WORKER];
 
 #[test]
+fn occupied_worker_tag_prevents_loading_the_gallery() {
+    use Event::CheckTag;
+
+    let (result, events) = rehearse(ROLES, b"original", Some(CheckTag(WORKER)));
+    assert!(result.is_err());
+    assert_eq!(events, [CheckTag(GALLERY), CheckTag(WORKER)]);
+}
+
+#[test]
 fn rejects_a_changed_pair_before_starting_any_role() {
-    use Event::{Prepare, Remove, Verify};
+    use Event::{CheckTag, Prepare, Remove, Verify};
 
     let (result, events) = rehearse(ROLES, b"changed", None);
     assert!(result.is_err());
-    assert_eq!(events, [Verify, Prepare(GALLERY), Verify, Remove(GALLERY)]);
+    assert_eq!(
+        events,
+        [
+            CheckTag(GALLERY),
+            CheckTag(WORKER),
+            Verify,
+            CheckTag(GALLERY),
+            Prepare(GALLERY),
+            Verify,
+            Remove(GALLERY)
+        ]
+    );
 }
 
 #[test]
 fn inspects_both_roles_before_either_start_and_unwinds_in_reverse() {
-    use Event::{Prepare, Remove, Start, Verify};
+    use Event::{CheckTag, Prepare, Remove, Start, Verify};
 
     let (result, events) = rehearse(ROLES, b"original", None);
     result.expect("valid installation");
     assert_eq!(
         events,
         [
+            CheckTag(GALLERY),
+            CheckTag(WORKER),
             Verify,
+            CheckTag(GALLERY),
             Prepare(GALLERY),
             Verify,
+            CheckTag(WORKER),
             Prepare(WORKER),
             Start(GALLERY),
             Start(WORKER),

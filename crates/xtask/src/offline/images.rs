@@ -9,6 +9,7 @@ mod identity;
 mod layout;
 mod run;
 mod seed;
+mod tags;
 #[cfg(test)]
 mod tests;
 
@@ -84,11 +85,15 @@ impl Archive {
 }
 
 impl TrialImage for Archive {
+    fn require_free_tag(&self, engine: Engine) -> CheckResult {
+        tags::require_free(engine, &self.identity.tag, checked)
+    }
+
     fn with_stopped(&self, engine: Engine, next: impl FnOnce(&str) -> CheckResult) -> CheckResult {
-        with_new_tag(engine, &self.identity.tag, || {
-            checked(engine.command().args(["load", "--input"]).arg(&self.path))?;
-            let image = self.image_id(engine);
-            inspect(engine, &self.identity, image)?;
+        let host = platform()?;
+        let image = self.image_id(engine);
+        checked(engine.command().args(["load", "--input"]).arg(&self.path))?;
+        tags::with_verified(engine, &self.identity, image, host, checked, || {
             let (profile, launch) = run::launch(self.identity.role);
             container::with_stopped(engine, launch, image, profile, next)
         })
@@ -113,31 +118,34 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
     let layer = format!("sha256:{}", tool.sha256(&input)?);
     let identity = Identity { tag, role, layer };
     drop(File::create_new(&path)?);
-    let (docker_id, config, tar_digest) = with_new_tag(Engine::Docker, &identity.tag, || {
-        let id = checked(
-            docker()
-                .args(["import", "--change"])
-                .arg(format!("USER {USER}"))
-                .arg("--change")
-                .arg(format!("ENTRYPOINT [\"/{}\"]", role.executable()))
-                .arg(&input)
-                .arg(&identity.tag),
-        )?;
-        validate_id(
-            id.strip_prefix("sha256:")
-                .ok_or("missing Docker image digest")?,
-        )?;
-        inspect(Engine::Docker, &identity, &id)?;
-        checked(
-            docker()
-                .args(["image", "save", "--output"])
-                .arg(&path)
-                .arg(&identity.tag),
-        )?;
-        let tar_digest = tool.sha256(&path)?;
-        let config = verify_archive(&identity, &path, &input, tool)?;
-        Ok((id, config, tar_digest))
-    })?;
+    let host = platform()?;
+    tags::require_free(Engine::Docker, &identity.tag, checked)?;
+    let docker_id = checked(
+        docker()
+            .args(["import", "--change"])
+            .arg(format!("USER {USER}"))
+            .arg("--change")
+            .arg(format!("ENTRYPOINT [\"/{}\"]", role.executable()))
+            .arg(&input)
+            .arg(&identity.tag),
+    )?;
+    validate_id(
+        docker_id
+            .strip_prefix("sha256:")
+            .ok_or("missing Docker image digest")?,
+    )?;
+    let (config, tar_digest) =
+        tags::with_verified(Engine::Docker, &identity, &docker_id, host, checked, || {
+            checked(
+                docker()
+                    .args(["image", "save", "--output"])
+                    .arg(&path)
+                    .arg(&identity.tag),
+            )?;
+            let tar_digest = tool.sha256(&path)?;
+            let config = verify_archive(&identity, &path, &input, tool)?;
+            Ok((config, tar_digest))
+        })?;
     Ok(Archive {
         path,
         identity,
@@ -146,11 +154,6 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
         tar_digest,
         binary_digest,
     })
-}
-
-fn inspect(engine: Engine, identity: &Identity, id: &str) -> CheckResult {
-    let json = checked(engine.command().args(["image", "inspect", &identity.tag]))?;
-    identity.check_image(&json, platform()?, id)
 }
 
 fn verify_archive(
@@ -231,35 +234,4 @@ fn bounded_member(input: impl Read) -> CheckResult<Vec<u8>> {
         return Err("expected a bounded image metadata member".into());
     }
     Ok(bytes)
-}
-
-fn tag_exists(engine: Engine, tag: &str) -> CheckResult<bool> {
-    let found = checked(
-        engine
-            .command()
-            .args(["image", "ls", "--all", "--quiet", "--filter"])
-            .arg(format!("reference={tag}")),
-    )?;
-    Ok(!found.is_empty())
-}
-
-fn remove_tag(engine: Engine, tag: &str) -> CheckResult {
-    if tag_exists(engine, tag)? {
-        checked(engine.command().args(["rmi", "--no-prune", tag]))?;
-        if tag_exists(engine, tag)? {
-            return Err(format!("{engine:?} retained the test tag {tag}").into());
-        }
-    }
-    Ok(())
-}
-
-fn with_new_tag<T>(
-    engine: Engine,
-    tag: &str,
-    operation: impl FnOnce() -> CheckResult<T>,
-) -> CheckResult<T> {
-    if tag_exists(engine, tag)? {
-        return Err(format!("refusing to replace {tag}").into());
-    }
-    super::finish(operation(), remove_tag(engine, tag))
 }

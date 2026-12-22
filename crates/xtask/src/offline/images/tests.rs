@@ -213,6 +213,7 @@ fn rejects_a_change_in_each_metadata_document_before_signing() {
 
 mod output;
 mod startup;
+mod tags;
 
 #[test]
 fn keeps_both_roles_isolated_and_runs_by_id_without_an_entrypoint_override() {

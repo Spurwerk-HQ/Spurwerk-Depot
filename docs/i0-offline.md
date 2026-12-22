@@ -36,7 +36,8 @@ are verified. The website and inventory remain usable independently.
    and unsafe paths before extraction. Check both proofs and independently reproduce
    all inventory digests before loading a single image. Verify redistribution rights
    before creating the bundle.
-2. Select a local engine. Check that the target names are free. Use only a verified
+2. Select a local engine. [Check all target names](i0-native-install.md#local-image-ownership)
+   before the first load and recheck each name before its load. Use only a verified
    local archive path. For each member use one of the following commands in PowerShell
    after setting `$archive` to that file. Do not import a filesystem tar as an image.
    Check the output against the expected image identity before starting anything.
