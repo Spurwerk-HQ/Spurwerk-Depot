@@ -51,6 +51,8 @@ both directly and through a Project save that includes the Collection.
 A Project save without a Collection save, a failed save and an autosave send nothing.
 Merge independent changes and present the base and
 both versions for conflicting changes. Give separate read access to finances and warranties.
+Compare [all 256 grant pairs](../i0-trust.md#private-read-projections) for purchase,
+warranty and both types of supporting reference on desktop and headless.
 Neither client can write them, even with general edit rights. Receipts require a further
 grant. Verify that only deliberately imported sensitive values persist. Offer to delete
 those copies on disconnection. Remove temporary previews and credentials at logout or

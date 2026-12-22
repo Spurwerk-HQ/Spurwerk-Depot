@@ -80,7 +80,7 @@ that its reads, writes and subscription stop while the second user continues.
 ## Field direction trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test fields`.
-On 21 December 2026 the [ten synthetic cases](../crates/inventory-policy/tests/fields.rs)
+On 21 December 2026 the [initial ten synthetic cases](../crates/inventory-policy/tests/fields.rs)
 checked a subset of [field directions](https://github.com/Spurwerk-HQ/Spurwerk/blob/82030b48be101fea298c76db79413b80076ff56b81c6b327fb97c23ddadefa55/docs/spec/depot/0.1.0-draft.2/fields.md)
 for one inventory object. The [policy](../crates/inventory-policy/src/field_policy.rs)
 uses a trusted snapshot of the pairing, generation, current member rights
@@ -104,6 +104,23 @@ values. The caller must supply all affected fields, including children cleared
 by replacement. Check actual classification, custom fields, omitted values,
 search results and changes against the published contract on both builds.
 Use the separate [file checks](#file-transfer-trial) for attachment bytes.
+
+### Private read projections
+
+For SYNC-01 and T08, run
+`cargo test --locked -p spwk-depot-inventory-policy --test fields private_reads -- --exact`.
+Use the [field trial](../crates/inventory-policy/tests/fields.rs) with the
+[private example](https://github.com/Spurwerk-HQ/Spurwerk/blob/7cab25c432e1f0ae0860ca5661d1b200aedb50da644a3db5d7566ba26229f6cd/docs/spec/depot/0.1.0-draft.2/examples/read-private.json)
+in the offline client comparison. Keep the name readable. Vary four independent
+rights from the least to the most significant bit, represented by price,
+warranty terms, receipt reference and warranty file reference. Enumerate
+member masks 0 to 15 and, within each, installation masks 0 to 15.
+
+The line starting with `private-reads-v1 ` gives four decisions in that order
+per pair. Expect `V` for a visible field and `-` for omission without lookup.
+The 1,024 decisions carry no values. Compare both clients before checking
+deliberate local import and removal. This covers representative field grants.
+File contents, actual storage and the Project boundary need separate tests.
 
 ### Vehicle dimension permissions
 

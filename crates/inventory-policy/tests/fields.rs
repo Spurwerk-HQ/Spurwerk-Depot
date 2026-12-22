@@ -69,6 +69,62 @@ fn withdrawn_fields_are_withheld_before_lookup_while_visible_clears_survive() {
 }
 
 #[test]
+fn private_reads() -> std::io::Result<()> {
+    use std::io::Write as _;
+
+    const FIELDS: [Field; 4] = [
+        Field::Price,
+        Field::WarrantyTerms,
+        Field::Receipt,
+        Field::WarrantyFile,
+    ];
+    const COMBINATIONS: usize = 1 << FIELDS.len();
+
+    fn grants(mask: usize) -> Vec<FieldGrant> {
+        let mut grants = vec![FieldGrant::new(READ, Field::Name)];
+        for (index, field) in FIELDS.into_iter().enumerate() {
+            if mask & (1 << index) != 0 {
+                grants.push(FieldGrant::new(READ, field));
+            }
+        }
+        grants
+    }
+
+    let grant_sets = (0..COMBINATIONS).map(grants).collect::<Vec<_>>();
+    let mut trace = String::new();
+    for (member, member_grants) in grant_sets.iter().enumerate() {
+        for (installation, installation_grants) in grant_sets.iter().enumerate() {
+            let policy = FieldPolicy::new(ACCESS, member_grants, installation_grants);
+            assert_eq!(
+                policy.check(LINK, ACCESS.generation, READ, &[Field::Name]),
+                Decision::Allow
+            );
+            for (index, field) in FIELDS.into_iter().enumerate() {
+                let allowed = member & installation & (1 << index) != 0;
+                let result = policy.read(
+                    LINK,
+                    ACCESS.generation,
+                    WAGON,
+                    field,
+                    |record, requested| {
+                        assert!(allowed, "looked up a concealed field");
+                        assert_eq!((record, requested), (WAGON, field));
+                    },
+                );
+                let marker = match result {
+                    Disclosure::Withheld => '-',
+                    Disclosure::Visible(()) => 'V',
+                    _ => return Err(std::io::Error::other("unexpected private disclosure")),
+                };
+                assert_eq!(marker == 'V', allowed, "{member} {installation} {field:?}");
+                trace.push(marker);
+            }
+        }
+    }
+    writeln!(std::io::stdout().lock(), "private-reads-v1 {trace}")
+}
+
+#[test]
 fn snapshot_notes() -> std::io::Result<()> {
     use std::io::Write as _;
 
