@@ -3,12 +3,14 @@
 
 //! Inspect a stopped trial container before running its entry point.
 
+mod completion;
 mod launch;
 #[cfg(test)]
 mod tests;
 
 use std::process::Command;
 
+pub(super) use completion::Completion;
 pub(super) use launch::Launch;
 
 use super::images::{USER, validate_id};
@@ -213,11 +215,13 @@ pub(super) fn exercise(
     launch: Launch,
     image: &str,
     profile: Profile,
-    start: impl FnOnce(&str) -> CheckResult,
+    start: impl FnOnce(&str) -> CheckResult<Completion>,
 ) -> CheckResult {
     let id = checked(&mut launch.create(engine, image, profile))?;
     validate_id(&id)?;
-    let result = inspect(engine, &id, image, profile, launch).and_then(|()| start(&id));
+    let result = inspect(engine, &id, image, profile, launch)
+        .and_then(|()| start(&id))
+        .and_then(|completion| completion.inspect(engine, &id));
     finish(result, remove(engine, &id))
 }
 

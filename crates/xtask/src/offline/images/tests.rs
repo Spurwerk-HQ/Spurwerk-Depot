@@ -344,6 +344,31 @@ fn refuses_additional_gallery_records_and_modified_worker_reports() {
 }
 
 #[test]
+fn installation_requires_success_from_the_engine_after_attach() {
+    for role in [Role::Gallery, Role::Preview] {
+        let (profile, _) = run::launch(role);
+        let expected = profile.completion();
+        assert!(expected.verify("exited:0:false").is_ok());
+        assert_eq!(
+            expected.verify("exited:0:true").is_ok(),
+            matches!(role, Role::Preview)
+        );
+        for report in [
+            "",
+            "created:0:false",
+            "running:0:false",
+            "exited:1:false",
+            "exited:137:false",
+            "exited:137:true",
+            "exited:0:",
+            "exited:0:false\nexited:0:false",
+        ] {
+            assert!(expected.verify(report).is_err(), "{role:?} {report}");
+        }
+    }
+}
+
+#[test]
 fn refuses_oversized_manifest_and_config_streams() {
     let limit = super::MAX_MEMBER_BYTES;
     let input = |size| std::io::Read::take(std::io::repeat(0), size);

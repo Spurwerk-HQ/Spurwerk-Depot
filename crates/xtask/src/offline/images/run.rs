@@ -36,7 +36,8 @@ pub(super) fn exercise(engine: Engine, role: Role, image: &str) -> CheckResult {
         if !output.status.success() {
             return Err(format!("{engine:?} image trial failed: {}", output.status).into());
         }
-        verify(role, str::from_utf8(&output.stdout)?)
+        verify(role, str::from_utf8(&output.stdout)?)?;
+        Ok(profile.completion())
     })
 }
 

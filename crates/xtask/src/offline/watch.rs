@@ -11,7 +11,7 @@ use std::process::{Child, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use super::container::{self, Launch, Profile};
+use super::container::{self, Completion, Launch, Profile};
 use super::images::validate_id;
 use super::{Engine, checked, platform, require_host};
 use crate::CheckResult;
@@ -112,27 +112,16 @@ impl Job {
         }
     }
 
-    fn verify(self, outcome: Outcome, state: &str) -> CheckResult {
-        let valid = match self {
-            Self::Stall => outcome == Outcome::Stalled && state == "exited:137:false",
-            // The limits probe verifies one child OOM kill from the cgroup counters.
-            Self::Limits => {
-                outcome == Outcome::Complete && matches!(state, "exited:0:false" | "exited:0:true")
-            }
-            Self::Raster
-            | Self::Memory
-            | Self::Detail
-            | Self::Jxl
-            | Self::Oxide
-            | Self::Heif(_) => outcome == Outcome::Complete && state == "exited:0:false",
-        };
-        if !valid {
-            return Err(format!("unexpected {self:?} worker outcome {outcome:?} ({state})").into());
+    fn completion(self, outcome: Outcome) -> CheckResult<Completion> {
+        match (self, outcome) {
+            (Self::Stall, Outcome::Stalled) => Ok(Completion::ForcedStop),
+            (Self::Stall, _) => Err("expected a forced worker stop".into()),
+            (_, Outcome::Complete) => Ok(self.profile().completion()),
+            _ => Err(format!("unexpected {self:?} worker outcome {outcome:?}").into()),
         }
-        Ok(())
     }
 
-    fn supervise(self, engine: Engine, id: &str) -> CheckResult {
+    fn supervise(self, engine: Engine, id: &str) -> CheckResult<Completion> {
         let started = Instant::now();
         let mut child = engine
             .command()
@@ -150,14 +139,7 @@ impl Job {
                 return Err("unconfirmed preview termination".into());
             }
         }
-        let state = checked(engine.command().args([
-            "container",
-            "inspect",
-            "--format",
-            "{{.State.Status}}:{{.State.ExitCode}}:{{.State.OOMKilled}}",
-            id,
-        ]))?;
-        self.verify(outcome, &state)
+        self.completion(outcome)
     }
 }
 

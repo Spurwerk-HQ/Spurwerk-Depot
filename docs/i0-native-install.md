@@ -322,6 +322,33 @@ Exercise both installed roles and each supervised job on the native runners.
 This check concerns the stopped container before its first start. The
 worker still checks its own effective isolation during execution.
 
+### Engine exit confirmation
+
+Corrected 2026-12-22. The two installed probes relied on the attached
+client's success and the expected output. Require a second inspection of
+the same container ID before removal. Apply the [exit checks](../crates/xtask/src/offline/container/completion.rs)
+to the installed probes and the supervised jobs. Keep the existing output
+checks, independent deadlines and confirmation of forced termination.
+
+| Successful trial | Engine status | Exit code | OOMKilled |
+|---|---|---|---|
+| Gallery or ordinary preview | exited | 0 | false |
+| Limit trial with one child killed by the memory controller | exited | 0 | false or true |
+| Deliberate stall after the supervisor confirms its kill | exited | 137 | false |
+
+Only the limit trial accepts either memory flag. Require its independent
+[child and cgroup evidence](../crates/preview-probe/limits-trial.txt)
+including exactly one memory kill. A killed parent cannot pass. An absent
+or contradictory result fails the trial. Attempt cleanup even after an
+inspection failure.
+
+Checked on 22 December 2026 against the inspection fields of
+[Docker 28.0.4](https://github.com/moby/moby/blob/v28.0.4/daemon/inspect.go#L134-L142)
+and [Podman 4.9.3](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go#L127-L135).
+[Installation tests](../crates/xtask/src/offline/images/tests.rs) and
+[supervision tests](../crates/xtask/src/offline/watch/tests.rs) exercise
+missing, incomplete and inconsistent results separately.
+
 ## Installation results
 
 On 17 December 2026 the [first run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50124666645)

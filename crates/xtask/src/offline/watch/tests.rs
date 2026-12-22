@@ -27,12 +27,16 @@ fn the_deadline_is_exclusive_even_when_the_child_exits() {
     );
 }
 
+fn verify(job: Job, outcome: Outcome, state: &str) -> crate::CheckResult {
+    job.completion(outcome)?.verify(state)
+}
+
 #[test]
 fn stall_requires_a_forced_exit_and_cannot_pass_as_a_preview() {
     let killed = "exited:137:false";
-    assert!(Job::Stall.verify(Outcome::Stalled, killed).is_ok());
+    assert!(verify(Job::Stall, Outcome::Stalled, killed).is_ok());
     for state in ["exited:0:false", "exited:137:true", "running:0:false"] {
-        assert!(Job::Stall.verify(Outcome::Stalled, state).is_err());
+        assert!(verify(Job::Stall, Outcome::Stalled, state).is_err());
     }
     for result in [
         Outcome::Complete,
@@ -40,15 +44,11 @@ fn stall_requires_a_forced_exit_and_cannot_pass_as_a_preview() {
         Outcome::Failed,
         Outcome::Running,
     ] {
-        assert!(Job::Stall.verify(result, killed).is_err());
+        assert!(verify(Job::Stall, result, killed).is_err());
     }
-    assert!(Job::Raster.verify(Outcome::Stalled, killed).is_err());
-    assert!(
-        Job::Raster
-            .verify(Outcome::Complete, "exited:0:false")
-            .is_ok()
-    );
-    assert!(Job::Raster.verify(Outcome::Late, "exited:0:false").is_err());
+    assert!(verify(Job::Raster, Outcome::Stalled, killed).is_err());
+    assert!(verify(Job::Raster, Outcome::Complete, "exited:0:false").is_ok());
+    assert!(verify(Job::Raster, Outcome::Late, "exited:0:false").is_err());
 }
 
 #[test]
@@ -176,18 +176,18 @@ fn enforcement_requires_the_exact_limits_command() {
 #[test]
 fn only_the_limits_probe_expects_a_child_memory_kill() {
     for state in ["exited:0:false", "exited:0:true"] {
-        assert!(Job::Limits.verify(Outcome::Complete, state).is_ok());
+        assert!(verify(Job::Limits, Outcome::Complete, state).is_ok());
     }
     for state in ["exited:137:true", "running:0:true", "exited:0:unknown"] {
-        assert!(Job::Limits.verify(Outcome::Complete, state).is_err());
+        assert!(verify(Job::Limits, Outcome::Complete, state).is_err());
     }
-    assert!(Job::Limits.verify(Outcome::Late, "exited:0:true").is_err());
+    assert!(verify(Job::Limits, Outcome::Late, "exited:0:true").is_err());
     for decoder in [
         Job::Raster,
         Job::Jxl,
         Job::Oxide,
         Job::Heif(HeifInput::Heic),
     ] {
-        assert!(decoder.verify(Outcome::Complete, "exited:0:true").is_err());
+        assert!(verify(decoder, Outcome::Complete, "exited:0:true").is_err());
     }
 }
