@@ -1,6 +1,6 @@
 # I0 signed archive installation on native Linux
 
-> **Doc type:** Living reference — internal preflight and installation trials. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — internal preflight and installation trials. Last reviewed: 2026-12-23.
 
 [Installation plan](i0-offline.md) · [Earlier two-platform OCI archives](i0-oci.md) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
 
@@ -236,6 +236,25 @@ and rejected an unknown hash algorithm in each. The native jobs use
 their own measured digests. The signed result applies only to the
 archives in that run. Release images and their licences need separate
 reconciliation.
+
+### Deployment inventory structure
+
+Corrected 2026-12-23. A comparison of digest values alone missed a
+configuration named after the layer and the reverse error. Check each
+file name against `blobs/sha256/` and that file's own digest. Check
+the component types and the platform property name. Require one
+SHA-256 entry per component and build reference. Only the layer holds
+the single executable, which references exactly one build inventory.
+Check names against the expected role independently of the writer.
+
+Run `cargo test --locked --offline -p spwk-depot-xtask offline::images::deployment`.
+In a temporary copy, twelve separate changes to the writer each failed
+the [structure test](../crates/xtask/src/offline/images/deployment/tests.rs).
+They changed either blob path, the algorithm label, the platform key,
+the file or application type, the executable or archive name, the
+reference type or target, or inserted an extra application or reference.
+All three tests passed with the unmodified writer. These are synthetic
+checks for both architectures. The native trial measures its own files.
 
 ## Signing and verification
 

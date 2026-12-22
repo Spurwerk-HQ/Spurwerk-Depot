@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::{Materials, Role, generate, require_match};
 
@@ -24,6 +24,19 @@ fn digests() -> [[String; 4]; 2] {
     std::array::from_fn(|i| std::array::from_fn(|j| format!("{i:032x}{j:032x}")))
 }
 
+fn assert_digest(component: &Value, digest: &str) {
+    assert_eq!(
+        component["hashes"],
+        json!([{"alg": "SHA-256", "content": digest}])
+    );
+}
+
+fn assert_blob(component: &Value, digest: &str) {
+    assert_eq!(component["type"], "file");
+    assert_eq!(component["name"], format!("blobs/sha256/{digest}"));
+    assert_digest(component, digest);
+}
+
 #[test]
 fn native_inventories_bind_each_build_to_its_own_image() {
     for arch in ["amd64", "arm64"] {
@@ -44,22 +57,34 @@ fn native_inventories_bind_each_build_to_its_own_image() {
         let images = bill["components"].as_array().unwrap();
         assert_eq!(images.len(), 2);
         for (image, record) in images.iter().zip(&records) {
-            let name = record.role.name();
+            let (name, executable) = match record.role {
+                Role::Gallery => ("gallery", "spwk-depot-gallery"),
+                Role::Preview => ("preview-probe", "spwk-depot-preview-probe"),
+            };
             assert_eq!(image["type"], "container");
             assert_eq!(image["name"], format!("{name}.image.tar"));
-            assert_eq!(image["properties"][0]["value"], platform);
-            assert_eq!(image["hashes"][0]["content"], record.archive);
+            assert_eq!(
+                image["properties"],
+                json!([{"name": "spurwerk:platform", "value": platform}])
+            );
+            assert_digest(image, record.archive);
             let files = image["components"].as_array().unwrap();
             assert_eq!(files.len(), 2);
-            assert_eq!(files[0]["hashes"][0]["content"], record.config);
-            assert_eq!(files[1]["hashes"][0]["content"], record.layer);
-            let binary = &files[1]["components"][0];
-            assert_eq!(binary["name"], record.role.executable());
-            assert_eq!(binary["hashes"][0]["content"], record.binary);
-            let build = &binary["externalReferences"][0];
+            assert_blob(&files[0], record.config);
+            assert_blob(&files[1], record.layer);
+            assert!(files[0].get("components").is_none());
+            let applications = files[1]["components"].as_array().unwrap();
+            assert_eq!(applications.len(), 1);
+            let binary = &applications[0];
+            assert_eq!(binary["type"], "application");
+            assert_eq!(binary["name"], executable);
+            assert_digest(binary, record.binary);
+            let references = binary["externalReferences"].as_array().unwrap();
+            assert_eq!(references.len(), 1);
+            let build = &references[0];
             assert_eq!(build["type"], "bom");
             assert_eq!(build["url"], format!("{name}-{arch}.cdx.json"));
-            assert_eq!(build["hashes"][0]["content"], record.build);
+            assert_digest(build, &record.build);
         }
     }
 }
