@@ -1,6 +1,6 @@
 # I0 review of the TLS report checks
 
-> **Doc type:** Living reference — isolated trial, owner review pending. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — independent and owner reviews complete for the isolated trial. Last reviewed: 2026-12-22.
 
 [T10 evidence](../i0-tls.md#leaf-fingerprint-trial-on-2026-12-22) ·
 [Flow approval](../i0-trust.md#data-flows-and-approvals) ·
@@ -50,4 +50,7 @@ remain outside this evidence.
 
 ## Owner review
 
-Pending. Tool approval alone does not record a completed review.
+On 22 December 2026 the owner reviewed the [checklist at
+`f51f951`](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/f51f951edd64780f06045aa0201307c59abaa2a54e42ed7a01d4dca16b864f06/docs/security-reviews/i0-tls.md#owner-checklist)
+without objections for this isolated probe. This covers no production
+adapter, remote service, trust store or additional data flow.
