@@ -164,6 +164,14 @@ agreed with independent calculations for height, left, right and total
 width. This checks decoded values. Recheck the permission, conversion and
 persistence paths before exchanging actual records.
 
+On 22 December 2026 a temporary copy at `82c5d73` showed that the local
+tests alone missed a dropped one-sided allowance and reversed base offsets.
+Both changed the comparison output. The local test also checks a
+one-micrometre allowance on either side at two asymmetric levels for
+both bends. All eight faulty copies failed the revised test suite. The
+other six changed either bend, inclusion, height, input validation or
+overflow handling. The original implementation passed before and after.
+
 ### Purchase date precision
 
 For INV-05, keep a purchase recorded as May 2024 at month precision when the

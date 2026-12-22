@@ -18,10 +18,10 @@ fn section(height: u64, left: u64, right: u64, width: u64) -> OpeningSection {
     }
 }
 
-fn curve(status: AllowanceStatus) -> CurveAllowances {
+fn curve(status: AllowanceStatus, inward: u64, outward: u64) -> CurveAllowances {
     CurveAllowances {
-        inward: Offset::from_micrometres(4_000),
-        outward: Offset::from_micrometres(2_000),
+        inward: Offset::from_micrometres(inward),
+        outward: Offset::from_micrometres(outward),
         status,
     }
 }
@@ -30,8 +30,8 @@ fn curve(status: AllowanceStatus) -> CurveAllowances {
 fn the_same_opening_can_report_curve_allowances_separately_or_included() {
     let source = [section(30_000, 20_000, 20_000, 40_000)];
     let expected = [section(30_000, 24_000, 22_000, 46_000)];
-    let separate = curve(AllowanceStatus::Separate);
-    let included = curve(AllowanceStatus::Included);
+    let separate = curve(AllowanceStatus::Separate, 4_000, 2_000);
+    let included = curve(AllowanceStatus::Included, 4_000, 2_000);
     assert_eq!(
         separate
             .required_sections(Bend::Left, &source)
@@ -57,10 +57,27 @@ fn the_same_opening_can_report_curve_allowances_separately_or_included() {
 }
 
 #[test]
+fn a_single_micrometre_changes_only_the_expected_side_of_each_level() {
+    let source = [section(0, 0, 1, 1), section(30_001, 18_001, 15_002, 33_003)];
+    let extra_left = [section(0, 1, 1, 2), section(30_001, 18_002, 15_002, 33_004)];
+    let extra_right = [section(0, 0, 2, 2), section(30_001, 18_001, 15_003, 33_004)];
+    for (bend, inward, outward, expected) in [
+        (Bend::Left, 1, 0, extra_left),
+        (Bend::Left, 0, 1, extra_right),
+        (Bend::Right, 1, 0, extra_right),
+        (Bend::Right, 0, 1, extra_left),
+    ] {
+        let allowance = curve(AllowanceStatus::Separate, inward, outward);
+        let required = allowance.required_sections(bend, &source).unwrap();
+        assert_eq!(required.as_ref(), expected);
+    }
+}
+
+#[test]
 fn refuse_a_bad_recorded_span_or_level_before_applying_allowances() {
     let base = section(0, 0, 3, 3);
     for status in [AllowanceStatus::Included, AllowanceStatus::Separate] {
-        let allowance = curve(status);
+        let allowance = curve(status, 4_000, 2_000);
         for (next, failure) in [
             (section(1, 0, 3, 6_003), OpeningError::Width),
             (base, OpeningError::HeightOrder),
@@ -86,11 +103,11 @@ fn refuse_the_whole_profile_when_one_adjusted_width_overflows() {
         ];
         for bend in [Bend::Left, Bend::Right] {
             assert_eq!(
-                curve(AllowanceStatus::Separate).required_sections(bend, &profile),
+                curve(AllowanceStatus::Separate, 4_000, 2_000).required_sections(bend, &profile),
                 Err(OpeningError::Overflow)
             );
             assert_eq!(
-                curve(AllowanceStatus::Included)
+                curve(AllowanceStatus::Included, 4_000, 2_000)
                     .required_sections(bend, &profile)
                     .unwrap()
                     .as_ref(),
@@ -113,11 +130,7 @@ fn curve_sections() -> std::io::Result<()> {
     for bend in [Bend::Left, Bend::Right] {
         for status in [AllowanceStatus::Included, AllowanceStatus::Separate] {
             for (inward, outward) in [(0, 0), (4_000, 2_000), (1, 0)] {
-                let allowance = CurveAllowances {
-                    inward: Offset::from_micrometres(inward),
-                    outward: Offset::from_micrometres(outward),
-                    status,
-                };
+                let allowance = curve(status, inward, outward);
                 let required = allowance.required_sections(bend, &measured).unwrap();
                 assert_eq!(required.len(), measured.len());
                 api::check_opening(&required).unwrap();

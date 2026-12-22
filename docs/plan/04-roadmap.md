@@ -35,8 +35,9 @@ six measurements separately. With an explicit 2 mm upper margin, the required he
 and 46 mm on a 500 mm radius left curve (24 mm left, 22 mm right, including the curve
 allowances). Check [section order and width](../i0-data.md#opening-sections) for each opening.
 Compare [included and separate curve allowances](../i0-data.md#curve-allowances) in each
-direction. Check both offsets even when the total width agrees. Verify the stored profile
-and margins survive exchange unchanged.
+direction. Check both offsets even when the total width agrees. Apply a single micrometre
+on just one side of an asymmetric section. Verify the stored profile and margins survive
+exchange unchanged.
 Replace the couplings on one of two identical locomotives and confirm only its length over
 couplings changes. A wagon without a pantograph has no applicable raised height.
 
