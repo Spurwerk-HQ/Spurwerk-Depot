@@ -69,6 +69,7 @@ impl Check {
             Self::Profiles => {
                 scenarios::run(cluster)?;
                 Ok("Disposable PostgreSQL checks passed. \
+                    Runtime isolation during recovery passed on both profiles. \
                     Restricted login checks and rollback controls passed on both profiles. \
                     Proof contention and restart passed on both profiles. \
                     Slot reclamation and second restart passed on both profiles. \

@@ -6,7 +6,7 @@
 use super::Trial;
 use super::claims;
 use super::cluster::{Cluster, Profile, ServerAction};
-use super::profiles;
+use super::{profiles, roles};
 
 const BALANCE: &str = "SELECT owned, owned-installed, installed, reserved,
     owned-installed-reserved, revision FROM depot.lot
@@ -27,6 +27,7 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
     cluster.control(ServerAction::Restart)?;
     super::proofs::check_survivors(cluster)?;
     super::renewals::check_survivors(cluster)?;
+    verify_restored_snapshot(cluster)?;
     profiles::verify_recovery(cluster, Profile::Bundled)?;
     claims::check_replays(cluster)?;
     cluster.expect(
@@ -54,14 +55,14 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
         "SELECT reserved,revision FROM depot.lot WHERE inventory=2;",
         "0|0",
     )?;
-    cluster.expect("restored", BALANCE, "12|12|0|0|12|0")?;
-    cluster.expect("restored", "SELECT count(*) FROM depot.event;", "1")?;
-    verify_originals(cluster)?;
+    verify_restored_snapshot(cluster)?;
     super::volume::run(cluster)
 }
 
-fn verify_originals(cluster: &Cluster) -> Trial {
+fn verify_restored_snapshot(cluster: &Cluster) -> Trial {
     const VERIFY: &str = include_str!("../sql/verify-original.sql");
+    cluster.expect("restored", BALANCE, "12|12|0|0|12|0")?;
+    cluster.expect("restored", "SELECT count(*) FROM depot.event;", "1")?;
     cluster.expect("inventory", VERIFY, "101|replacement")?;
     cluster.expect("restored", VERIFY, "100|archive")?;
     for database in ["postgres", "inventory", "restored"] {
@@ -106,7 +107,7 @@ fn backup(cluster: &Cluster) -> Trial {
     )?;
     observer.write("COMMIT;")?;
     observer.finish()?;
-    cluster.expect("postgres", "CREATE DATABASE restored;", "")?;
+    roles::create_target(cluster, Profile::Bundled)?;
     super::verified(cluster.restore(Profile::Bundled, CHECKPOINT)?)?;
     Ok(())
 }

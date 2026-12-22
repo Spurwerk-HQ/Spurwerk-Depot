@@ -262,8 +262,9 @@ the same change stopped the trial before the first migration.
 Require both fixture logins before and after each migration. The
 [catalogue query](../crates/postgres-check/sql/profile-roles.sql)
 rejects a missing login, any explicit group membership, database ownership,
-lack of database `CONNECT`, superuser status, database or role creation,
-replication and row security bypass. Each account needs its own row.
+superuser status, database or role creation, replication and row security
+bypass. Each account needs its own row with the expected database
+`CONNECT` and `CREATE` privileges for the current phase.
 No membership is a property of these two synthetic accounts. Review the
 actual grants of a managed database separately.
 
@@ -325,6 +326,48 @@ On 20 December 2026 both restricted restores passed under Docker 29.10.2 on
 Linux amd64. The stale grant failed as expected, the target could be reused
 and both logins lacked database CREATE after all three attempts. The same
 socket run completed 100 lookups at each of 40,000 and 80,000 photos.
+
+### Runtime isolation during recovery
+
+Corrected 2026-12-22. The harness waited for a generation change before
+using the runtime login but allowed it to connect earlier. In a separate
+copy, a direct runtime session counted zero restored pairings on the
+provided target and three on the bundled target before the reset.
+The new connection refusal check failed on the original provided target.
+
+For OPS-04 and T11, [create each fresh target](../crates/postgres-check/src/roles.rs)
+with [connections disabled](https://www.postgresql.org/docs/19/sql-createdatabase.html).
+PostgreSQL grants [database CONNECT](https://www.postgresql.org/docs/19/ddl-priv.html)
+to `PUBLIC` by default and checks it at login. In one transaction revoke
+that grant, give the migration login access and [enable connections](https://www.postgresql.org/docs/19/sql-alterdatabase.html).
+Keep the runtime blocked during the restore, including the failed attempt,
+and across the two bundled restarts.
+
+Check both roles in the catalogue. At target preparation, before and after each
+restore and on both sides of the reset, also try a runtime login via the
+private socket. Require [psql](https://www.postgresql.org/docs/19/app-psql.html)
+exit code 2, empty standard output and the pinned image's database permission
+denial naming the target. An unrelated connection error fails the check.
+PostgreSQL 19 references checked on 22 December 2026.
+
+Check the recovered history and quantities for the provided target or
+the quantities, event count and [original bytes](#binary-snapshot-check)
+for the bundled target. Repeat these checks after exercising runtime
+access. For both, [replace the generation](../crates/postgres-check/src/profiles.rs)
+and require generation 2 and zero pairings **after commit**. Verify the
+schema version and ownership before granting `CONNECT` directly to the
+runtime account. Require the restricted login and rollback checks to succeed.
+
+On 22 December 2026 both socket profiles passed on local Docker 29.10.2,
+Linux amd64, with PostgreSQL 19.0. In a separate copy a forced rollback
+of the provided reset left generation 1 in place. The post-commit check
+failed and a fresh runtime login was still denied. The TLS reference
+run also passed. Require the socket result
+`Runtime isolation during recovery passed on both profiles.` per hosted engine.
+
+This rehearsal only controls access to the disposable recovery databases.
+No source database privileges change. Real operator approval, fresh generation
+identifiers, session invalidation and re-pairing still need the I1 service.
 
 ### Recovery of the provided profile
 

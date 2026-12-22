@@ -1,4 +1,5 @@
-SELECT r.rolname, pg_catalog.has_database_privilege(r.oid, d.oid, 'CREATE')
+SELECT r.rolname, pg_catalog.has_database_privilege(r.oid, d.oid, 'CREATE'),
+       pg_catalog.has_database_privilege(r.oid, d.oid, 'CONNECT')
 FROM pg_catalog.pg_roles AS r
 CROSS JOIN pg_catalog.pg_database AS d
 WHERE d.datname = pg_catalog.current_database()
@@ -7,7 +8,6 @@ WHERE d.datname = pg_catalog.current_database()
   AND NOT r.rolcreatedb AND NOT r.rolcreaterole
   AND NOT r.rolreplication AND NOT r.rolbypassrls
   AND r.oid <> d.datdba
-  AND pg_catalog.has_database_privilege(r.oid, d.oid, 'CONNECT')
   AND NOT EXISTS (
       SELECT 1 FROM pg_catalog.pg_auth_members AS membership
       WHERE membership.member = r.oid

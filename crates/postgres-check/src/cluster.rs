@@ -161,7 +161,7 @@ impl Cluster {
     /// Fails if the process cannot run or the temporary grant cannot be checked or removed.
     pub(super) fn restore(&self, profile: Profile, archive: &str) -> Trial<Output> {
         let database = profile.recovery_target();
-        roles::restricted(self, database)?;
+        roles::require_closed(self, database)?;
         let result = self
             .expect(
                 database,
@@ -180,7 +180,7 @@ impl Cluster {
                 &format!("REVOKE CREATE ON DATABASE {database} FROM depot_owner;"),
                 "",
             )
-            .and_then(|()| roles::restricted(self, database));
+            .and_then(|()| roles::require_closed(self, database));
         match (result, cleanup) {
             (Ok(output), Ok(())) => Ok(output),
             (Err(error), Err(cleanup)) => {

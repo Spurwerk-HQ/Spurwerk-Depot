@@ -57,11 +57,12 @@ fn migrate(cluster: &Cluster, database: &str) -> Trial {
         )?;
     }
     migration.write(include_str!("../sql/002-pairing.sql"))?;
-    verify_schema(cluster, database, migration)?;
+    verify_schema(migration)?;
+    verify_runtime_permissions(cluster, database)?;
     roles::restricted(cluster, database)
 }
 
-fn verify_schema(cluster: &Cluster, database: &str, mut owner: Session) -> Trial {
+fn verify_schema(mut owner: Session) -> Trial {
     owner.write(
         "SELECT session_user, current_user, system_user, version,
                 pg_get_userbyid(nspowner), pg_get_userbyid(relowner)
@@ -72,6 +73,10 @@ fn verify_schema(cluster: &Cluster, database: &str, mut owner: Session) -> Trial
     if owner.finish()? != "depot_owner|depot_owner|peer:postgres|2|depot_owner|depot_owner" {
         return Err("unexpected migration login, schema version or ownership".into());
     }
+    Ok(())
+}
+
+fn verify_runtime_permissions(cluster: &Cluster, database: &str) -> Trial {
     require_denial(cluster, database, Login::Runtime, "SET ROLE depot_owner;")?;
     require_denial(
         cluster,
@@ -180,7 +185,7 @@ fn dump_provided(cluster: &Cluster, path: &str) -> Trial {
 fn restore_provided(cluster: &Cluster) -> Trial {
     const TARGET_MARKER: u32 = 29;
     const EMPTY: &str = "SELECT to_regnamespace('depot') IS NULL;";
-    cluster.expect("postgres", "CREATE DATABASE provided_recovery;", "")?;
+    roles::create_target(cluster, Profile::Provided)?;
     let observer = observe_neighbour(cluster, RECOVERY, TARGET_MARKER)?;
     cluster.expect(RECOVERY, EMPTY, "t")?;
     let failed = cluster.restore(Profile::Provided, WITH_STALE_GRANT)?;
@@ -192,10 +197,16 @@ fn restore_provided(cluster: &Cluster) -> Trial {
     cluster.expect(RECOVERY, EMPTY, "t")?;
     cluster.expect(RECOVERY, SENTINEL, &TARGET_MARKER.to_string())?;
     super::verified(cluster.restore(Profile::Provided, ARCHIVE)?)?;
+    verify_provided_snapshot(cluster)?;
+    cluster.expect(RECOVERY, SENTINEL, &TARGET_MARKER.to_string())?;
     verify_recovery(cluster, Profile::Provided)?;
-    cluster.expect(RECOVERY, HISTORY, "0|0|1|1|1")?;
-    cluster.expect(RECOVERY, BALANCE, "2|0|0")?;
+    verify_provided_snapshot(cluster)?;
     verify_neighbour(cluster, RECOVERY, observer, TARGET_MARKER)
+}
+
+fn verify_provided_snapshot(cluster: &Cluster) -> Trial {
+    cluster.expect(RECOVERY, HISTORY, "0|0|1|1|1")?;
+    cluster.expect(RECOVERY, BALANCE, "2|0|0")
 }
 
 /// Replaces restored grants and checks ownership and a reversible reservation.
@@ -204,26 +215,25 @@ fn restore_provided(cluster: &Cluster) -> Trial {
 /// Returns an error on unexpected pairings, login privileges or recovered stock.
 pub(super) fn verify_recovery(cluster: &Cluster, profile: Profile) -> Trial {
     let database = profile.recovery_target();
+    roles::require_closed(cluster, database)?;
     let mut migration = cluster.login(database, Login::Migration)?;
     migration.write(
         "BEGIN;
          DELETE FROM depot.sync_state WHERE generation = 1 RETURNING generation;
          INSERT INTO depot.sync_state (generation) VALUES (2);
-         SELECT count(*) FROM depot.pairing;
-         COMMIT;",
+         COMMIT;
+         SELECT generation, (SELECT count(*) FROM depot.pairing) FROM depot.sync_state;",
     )?;
-    if migration.finish()? != "1\n0" {
-        return Err("recovery retained an old pairing or lacked the original generation".into());
+    if migration.finish()? != "1\n2|0" {
+        return Err("unexpected recovery generation or retained pairing".into());
     }
     let (lot, expected) = match profile {
         Profile::Provided => (PROVIDED_LOT, "2|1|1\n2|0|0"),
         Profile::Bundled => ("\\set inventory 1\n\\set article 2", "12|1|1\n12|0|0"),
     };
-    verify_schema(
-        cluster,
-        database,
-        cluster.login(database, Login::Migration)?,
-    )?;
+    verify_schema(cluster.login(database, Login::Migration)?)?;
+    roles::admit_runtime(cluster, profile)?;
+    verify_runtime_permissions(cluster, database)?;
     let mut runtime = cluster.login(database, Login::Runtime)?;
     runtime.write(lot)?;
     runtime.write("BEGIN;")?;

@@ -4,11 +4,66 @@
 //! Privilege checks for the two disposable installation accounts.
 
 use crate::Trial;
-use crate::cluster::Cluster;
+use crate::cluster::{Cluster, Profile};
+use crate::session::Login;
 
 const REPORT: &str = include_str!("../sql/profile-roles.sql");
-const RESTRICTED: &str = "depot_owner|f\ndepot_runtime|f";
-const RESTORING: &str = "depot_owner|t\ndepot_runtime|f";
+const RESTRICTED: &str = "depot_owner|f|t\ndepot_runtime|f|t";
+const CLOSED: &str = "depot_owner|f|t\ndepot_runtime|f|f";
+const RESTORING: &str = "depot_owner|t|t\ndepot_runtime|f|f";
+
+pub(super) fn create_target(cluster: &Cluster, profile: Profile) -> Trial {
+    let database = profile.recovery_target();
+    cluster.expect(
+        "postgres",
+        &format!(
+            "CREATE DATABASE {database} ALLOW_CONNECTIONS false;
+             BEGIN;
+             REVOKE CONNECT ON DATABASE {database} FROM PUBLIC;
+             GRANT CONNECT ON DATABASE {database} TO depot_owner;
+             ALTER DATABASE {database} ALLOW_CONNECTIONS true;
+             COMMIT;"
+        ),
+        "",
+    )?;
+    require_closed(cluster, database)
+}
+
+pub(super) fn admit_runtime(cluster: &Cluster, profile: Profile) -> Trial {
+    let database = profile.recovery_target();
+    require_closed(cluster, database)?;
+    cluster.expect(
+        database,
+        &format!("GRANT CONNECT ON DATABASE {database} TO depot_runtime;"),
+        "",
+    )?;
+    restricted(cluster, database)
+}
+
+pub(super) fn require_closed(cluster: &Cluster, database: &str) -> Trial {
+    cluster.expect(database, REPORT, CLOSED)?;
+    let output = cluster
+        .command("psql")
+        .args([
+            "-X",
+            "-qAtw",
+            "-U",
+            Login::Runtime.role(),
+            "-d",
+            database,
+            "-c",
+            "SELECT current_user;",
+        ])
+        .output()?;
+    let denial = format!(r#"permission denied for database "{database}""#);
+    if output.status.code() != Some(2)
+        || !output.stdout.is_empty()
+        || !std::str::from_utf8(&output.stderr)?.contains(&denial)
+    {
+        return Err(format!("expected runtime connection refusal on {database}").into());
+    }
+    Ok(())
+}
 
 pub(super) fn restricted(cluster: &Cluster, database: &str) -> Trial {
     cluster.expect(database, REPORT, RESTRICTED)
@@ -22,10 +77,10 @@ pub(super) fn negative_controls(cluster: &Cluster, database: &str) -> Trial {
     let mut session = cluster.session(database)?;
     session.write("BEGIN; CREATE ROLE depot_group NOLOGIN; SAVEPOINT baseline;")?;
     for (change, remaining) in [
-        ("GRANT depot_group TO depot_runtime;", "depot_owner|f"),
-        ("GRANT depot_group TO depot_owner;", "depot_runtime|f"),
-        ("ALTER ROLE depot_runtime NOLOGIN;", "depot_owner|f"),
-        ("ALTER ROLE depot_owner NOLOGIN;", "depot_runtime|f"),
+        ("GRANT depot_group TO depot_runtime;", "depot_owner|f|t"),
+        ("GRANT depot_group TO depot_owner;", "depot_runtime|f|t"),
+        ("ALTER ROLE depot_runtime NOLOGIN;", "depot_owner|f|t"),
+        ("ALTER ROLE depot_owner NOLOGIN;", "depot_runtime|f|t"),
     ] {
         session.write(change)?;
         session.write(REPORT)?;
