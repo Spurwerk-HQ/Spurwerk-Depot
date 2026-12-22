@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 security register
 
-> **Doc type:** Living reference — initial review, verification pending. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — initial review, verification pending. Last reviewed: 2026-12-23.
 
 [Decisions](adr/README.md) · [Security and deployment](plan/03-security-and-deployment.md) · [Exchange](plan/02-spurwerk-interface.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -458,7 +458,18 @@ location or definition and has all the requested field grants.
 Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test custom --test dimensions --test description_edit --test warranty`.
 The [cases](../crates/inventory-policy/tests/custom/definition.rs) compare
 64 decisions on names and cleared notes and 32 on custom values.
-They also cover unrelated records, stale versions, mismatched types and
+
+For the joint offline check emit `restricted-basic-v1` and
+`restricted-custom-v1` in location then definition order. For each
+field vary member grants first and installation grants in the inner
+loop. The first trace allows only the last of each sixteen decisions.
+The second allows only the first of each sixteen. For
+`restricted-writes-v1`, create, replace and clear the custom value on
+each protected kind and then on an individual object with write access.
+Only the final three of nine decisions allow the change. Emit only
+the synthetic decisions (`A` or `D`).
+
+The cases also cover unrelated records, stale versions, mismatched types and
 missing or ambiguous declarations. These decisions govern field lookups
 in the isolated trial. Check search, listings and the actual service
 against the published contract before exchange.

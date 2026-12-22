@@ -3,6 +3,8 @@
 
 //! Definition metadata and inherited placement restrictions.
 
+use std::io::{self, Write as _};
+
 use spwk_depot_inventory_policy::api::{
     CustomDefinition, CustomField, DefinitionVersion, Disclosure, Field, FieldGrant, FieldPolicy,
     Generation, Intent, RecordKind, RecordRef, SlotId, ValueType,
@@ -55,7 +57,8 @@ fn restricted_records() -> [(RecordRef, FieldGrant); 2] {
 }
 
 #[test]
-fn record_and_field_permissions_must_intersect_before_lookup() {
+fn record_and_field_permissions_must_intersect_before_lookup() -> io::Result<()> {
+    let mut trace = String::new();
     for (record, access) in restricted_records() {
         let read = Intent::Read(record.id);
         for field in [Field::Name, Field::Notes] {
@@ -71,15 +74,19 @@ fn record_and_field_permissions_must_intersect_before_lookup() {
                         assert_eq!((id, key), (record.id, field));
                         (field == Field::Name).then_some("Sample")
                     });
-                    assert_eq!(matches!(result, Disclosure::Visible(_)), allowed);
+                    let visible = matches!(result, Disclosure::Visible(_));
+                    assert_eq!(visible, allowed);
+                    trace.push(if visible { 'A' } else { 'D' });
                 }
             }
         }
     }
+    writeln!(io::stdout().lock(), "restricted-basic-v1 {trace}")
 }
 
 #[test]
-fn custom_value_authority_cannot_substitute_for_access_to_its_host_record() {
+fn custom_value_authority_cannot_substitute_for_access_to_its_host_record() -> io::Result<()> {
+    let mut trace = String::new();
     for (record, access) in restricted_records() {
         let [definition, value] = super::grants(Intent::Read(record.id), INSCRIPTION);
         let all = [access, definition, value];
@@ -98,10 +105,13 @@ fn custom_value_authority_cannot_substitute_for_access_to_its_host_record() {
                         assert!(allowed);
                         assert_eq!((id, key), (record.id, INSCRIPTION));
                     });
-                assert_eq!(matches!(result, Disclosure::Visible(())), allowed);
+                let visible = matches!(result, Disclosure::Visible(()));
+                assert_eq!(visible, allowed);
+                trace.push(if visible { 'A' } else { 'D' });
             }
         }
     }
+    writeln!(io::stdout().lock(), "restricted-custom-v1 {trace}")
 }
 
 #[test]
@@ -153,14 +163,21 @@ fn definition_descriptions_require_one_current_declaration() {
 }
 
 #[test]
-fn generic_writes_cannot_change_location_or_definition_values() {
+fn generic_writes_cannot_change_location_or_definition_values() -> io::Result<()> {
     use spwk_depot_inventory_policy::api::{CustomChange, Decision};
 
-    for (record, access) in restricted_records() {
+    let mut trace = String::new();
+    let control = (TARGET, FieldGrant::new(READ, Field::Name));
+    for (record, access) in restricted_records().into_iter().chain([control]) {
         let [definition, edit] = super::grants(Intent::Edit(record.id), INSCRIPTION);
         let [_, create] = super::grants(Intent::Create, INSCRIPTION);
         let all = [access, definition, edit, create];
         let policy = super::policy(&DEFINITIONS, &all, &all);
+        let expected = if record == TARGET {
+            Decision::Allow
+        } else {
+            Decision::Deny
+        };
         for change in [
             CustomChange::Create {
                 kind: record.kind,
@@ -176,12 +193,16 @@ fn generic_writes_cannot_change_location_or_definition_values() {
                 stored: &[INSCRIPTION],
             },
         ] {
-            assert_eq!(
-                policy.change(LINK, ACCESS.generation, change),
-                Decision::Deny
-            );
+            let decision = policy.change(LINK, ACCESS.generation, change);
+            assert_eq!(decision, expected, "{record:?} {change:?}");
+            trace.push(if decision == Decision::Allow {
+                'A'
+            } else {
+                'D'
+            });
         }
     }
+    writeln!(io::stdout().lock(), "restricted-writes-v1 {trace}")
 }
 
 #[test]
