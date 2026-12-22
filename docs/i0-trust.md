@@ -294,6 +294,19 @@ a null group, each of three missing keys, four definition types and
 text lengths of 0, 1, 512 and 513. Only the view accepts definition
 metadata with types `text`, `decimal` or `date`.
 
+For the [shared comparison](../crates/inventory-policy/tests/custom/comparison.rs)
+run `cargo test --locked --offline -p spwk-depot-inventory-policy --test custom comparison::custom_grants -- --exact`.
+The `custom-grants-v1` line records read, create, replacement of an inscription
+by a decimal value and explicit clear of that decimal. Vary member and
+installation permissions independently. Check the current definition, a
+superseded version, two competing versions, a different type, an absent
+definition and a decimal classified as a price. A denied read must skip
+the lookup. Only one permission pair permits the replacement.
+
+On 22 December 2026 a separate calculation matched all 9,216 decisions.
+The current definition allowed 49 requests. The price classification allowed
+16 reads and no writes. The four invalid definition sets allowed no access.
+
 The Rust trial consumes already classified fields. It validates no raw
 values and changes no definitions. Check classification, type conversion,
 atomic storage and both client implementations against the published contract.

@@ -6,6 +6,8 @@
 #![cfg(test)]
 
 mod common;
+#[path = "custom/comparison.rs"]
+mod comparison;
 
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
