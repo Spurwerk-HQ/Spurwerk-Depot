@@ -24,7 +24,14 @@ pub(super) fn verify(path: &Path, role: Role) -> CheckResult {
     check_end(File::open(path)?, payload_len)?;
     let listing = with_tar_output(
         path,
-        &["--list", "--verbose", "--numeric-owner", "--ignore-zeros"],
+        &[
+            "--list",
+            "--verbose",
+            "--numeric-owner",
+            "--full-time",
+            "--utc",
+            "--ignore-zeros",
+        ],
         &[],
         bounded_member,
     )?;
@@ -70,11 +77,13 @@ fn require_listing(listing: &str, name: &str, length: u64) -> CheckResult {
         .strip_suffix('\n')
         .ok_or("incomplete seed listing")?;
     let mut fields = line.split_ascii_whitespace();
-    let [mode, owner, size, _date, _time, file] = std::array::from_fn(|_| fields.next());
+    let [mode, owner, size, date, time, file] = std::array::from_fn(|_| fields.next());
     if line.contains(['\n', '\r'])
         || mode != Some("-r-xr-xr-x")
         || owner != Some("0/0")
         || size.and_then(|value| value.parse::<u64>().ok()) != Some(length)
+        || date != Some("1970-01-01")
+        || time != Some("00:00:00")
         || file != Some(name)
         || fields.next().is_some()
     {

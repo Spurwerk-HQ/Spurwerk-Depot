@@ -1,6 +1,6 @@
 # I0 debug build reproducibility
 
-> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-22.
 
 [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [T12](plan/04-roadmap.md#9-verification-plan) · [I0 evidence](i0.md)
@@ -86,12 +86,15 @@ in its ordinary build directory with the same compiler settings. Require
 each digest to match its isolated counterpart before packaging. The other
 host uses [locked fetching](https://doc.rust-lang.org/cargo/commands/cargo-fetch.html)
 for both targets and repeats the isolated builds without containers.
-Each exports six SHA-256 values as [job outputs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs).
-The comparison job requires six distinct uppercase digests in the same
+Each exports six executable hashes and two archive hashes (SHA-256)
+as [job outputs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs).
+Rechecked GitHub job outputs and [YAML anchors](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)
+on 22 December 2026.
+The comparison job requires eight distinct uppercase digests in the same
 order for each pair of hosts of the same architecture. Check the comparator
 with a valid pair, two absent galleries, a shared empty field and swapped
-gallery values. The comparison needs no checkout, token permissions,
-executable transfer or key transfer.
+gallery values. Also reject missing or swapped archives. The comparison
+needs no checkout, token permissions, executable transfer or key transfer.
 
 ### Host architecture
 
@@ -107,10 +110,11 @@ the [host in stable compiler metadata](https://github.com/rust-lang/cargo/blob/3
 for host units. It also [combines dependency metadata](https://github.com/rust-lang/cargo/blob/3acc79c0c841844675bc53a605922dbfc441e750/src/compiler/build_runner/compilation_files.rs#L849-L862).
 This supplies a host-dependent input. The digest difference alone cannot
 identify every differing byte. Checked both references and the Cargo
-fetch options on 21 December 2026.
+fetch options on 21 December 2026. Rechecked the host and dependency
+inputs in Cargo 1.100.1 on 22 December 2026.
 
-On that date the owner approved independent repeats per host architecture
-for I0. Require all twelve same-architecture comparisons. Also require the
+On 21 December 2026 the owner approved independent repeats per host
+architecture for I0. Require all twelve same-architecture comparisons. Also require the
 four preview and JPEG XL matches across host architectures. Record the two
 additional gallery comparisons with both digests and their equality result.
 A difference here gives no evidence of cross-architecture reproducibility.
@@ -151,7 +155,7 @@ trials but left the packaged gallery unchecked. Compare both native inputs
 with their isolated builds independently of the [build inventories](i0-sbom.md#native-archive-comparison).
 The subsequent [archive check](i0-native-install.md#archive-preparation)
 compares the executable with the staged layer. This checks the program
-bytes. Packaging metadata can still differ.
+bytes. Check the [archive metadata](#native-filesystem-archives) separately.
 
 On 21 December 2026 a Windows x86-64 cross-build of the six debug targets
 at `c49dd2c` used Rust 1.100.1, the installed musl targets and the linker
@@ -163,6 +167,33 @@ on both sides, a changed digit in each position and extra terminal data.
 Rechecked [Cargo flags](https://doc.rust-lang.org/cargo/reference/environment-variables.html),
 [path remapping](https://doc.rust-lang.org/rustc/remap-source-paths.html)
 and the job output mechanism on that date.
+
+### Native filesystem archives
+
+Corrected 2026-12-22. Comparing [f276eaf](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50961590501)
+and [6213cb7](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50965332121)
+by native target and role gave four matching executable pairs and four
+matching CycloneDX pairs. All four filesystem tar digests differed.
+The staging command inherited file modification times and could include
+local account names. The logs do not establish which archive bytes differed.
+
+Both independent builders for each architecture run the same packaging
+step. Use [fixed metadata](i0-native-install.md#archive-preparation) on the
+two native inputs only. The first builder uses its inventoried executables.
+The second uses its own cold builds. Require matching SHA-256 values for
+both complete tar files. Keep them on their respective runners. The
+repeat builder neither imports an image nor receives signing material.
+
+On 22 December 2026 PowerShell 7.6.9 exercised the workflow comparison
+with 84 synthetic cases. The controls covered absent, duplicated and
+swapped digests, changes to each position on one builder or a pair,
+and four malformed values per position. A pair of builders may differ
+from the other architecture in the two native archives. Each archive
+contains a binary compiled for its own platform.
+
+This comparison covers the uncompressed filesystems used for import.
+It does not cover engine-generated image configuration, saved image
+archives or signed releases.
 
 ## Limits
 

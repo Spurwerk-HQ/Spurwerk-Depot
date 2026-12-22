@@ -117,10 +117,11 @@ The [cross-host comparison](i0-reproducibility.md#cross-host-comparison)
 compares all three tools for both targets on two independent builders per
 host architecture. The initial jobs also check the inventoried gallery and
 preview executables against their isolated builds before packaging.
-The repeat jobs reuse the checkout, toolchain and build steps through
+The repeat jobs reuse checkout, toolchain, build and native packaging steps through
 [YAML anchors](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)
 and run no containers. Only the comparison job receives all four sets
-of six digests. It enforces the [host comparison rules](i0-reproducibility.md#host-architecture)
+of eight digests, six for executables and two for [native tar files](i0-reproducibility.md#native-filesystem-archives).
+It enforces the [host comparison rules](i0-reproducibility.md#host-architecture)
 and needs no checkout, token permissions, external
 service, build cache or artefact upload.
 

@@ -8,7 +8,7 @@ use std::io::{BufReader, Cursor};
 use super::{check_end, matches_binary, require_listing};
 
 const NAME: &str = "spwk-depot-gallery";
-const LISTING: &str = "-r-xr-xr-x 0/0 4 2026-12-17 01:02 spwk-depot-gallery\n";
+const LISTING: &str = "-r-xr-xr-x 0/0 4 1970-01-01 00:00:00 spwk-depot-gallery\n";
 
 #[test]
 fn accepts_only_one_read_only_executable_with_the_expected_name_and_length() {
@@ -16,7 +16,7 @@ fn accepts_only_one_read_only_executable_with_the_expected_name_and_length() {
     for listing in [
         String::new(),
         LISTING.repeat(2),
-        format!("{LISTING}-r--r--r-- 0/0 4 2026-12-17 01:02 extra\n"),
+        format!("{LISTING}-r--r--r-- 0/0 4 1970-01-01 00:00:00 extra\n"),
         LISTING.replace(NAME, "spwk-depot-preview-probe"),
         LISTING.replace(NAME, "./spwk-depot-gallery"),
         LISTING.replace("-r-x", "-rwx"),
@@ -25,6 +25,17 @@ fn accepts_only_one_read_only_executable_with_the_expected_name_and_length() {
         LISTING.replace(" 4 ", " 5 "),
     ] {
         assert!(require_listing(&listing, NAME, 4).is_err());
+    }
+}
+
+#[test]
+fn rejects_build_times_even_for_an_identical_payload() {
+    for changed in [
+        LISTING.replace("1970-01-01", "1970-01-02"),
+        LISTING.replace("00:00:00", "00:00:01"),
+        LISTING.replace("00:00:00", "00:00"),
+    ] {
+        assert!(require_listing(&changed, NAME, 4).is_err());
     }
 }
 

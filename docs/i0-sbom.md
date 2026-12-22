@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 Cargo software bill of materials
 
-> **Doc type:** Living reference — pre-build and probe inventories verified. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — pre-build and probe inventories verified. Last reviewed: 2026-12-22.
 
 [I0 evidence](i0.md) · [BUILD-03](plan/03-security-and-deployment.md) · [T12](plan/04-roadmap.md)
 
@@ -230,7 +230,8 @@ the other. Record the inventory and file system tar digests together in the job 
 Check the tar digest again before the [offline trial](i0-native-install.md#archive-preparation).
 That trial compares the single file with the built executable and checks the
 saved image layer. This links each package observation to a tested payload
-within one job. The tar digest can vary across jobs. The inventory stays
+within one job. Corrected 2026-12-22. Require [matching tar digests](i0-reproducibility.md#native-filesystem-archives)
+on independent builders for the same architecture. The inventory stays
 outside the image. Its file name, byte length and SHA-256 are part of
 the [signed test listing](i0-native-install.md#build-inventory-binding).
 Recheck both roles before each archive load.

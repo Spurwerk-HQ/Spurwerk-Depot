@@ -38,7 +38,12 @@ signature or key goes to a registry, workflow artefact or other host.
    for collisions. Use a unique local name per role.
    Create a single [ustar member](https://www.gnu.org/software/tar/manual/html_node/Standard.html)
    with a [blocking factor](https://www.gnu.org/software/tar/manual/html_node/Blocking.html)
-   of one. Require a 512-byte header followed by the file, zero padding
+   of one. Clear `TAR_OPTIONS`. Use [numeric ownership and a fixed modification time](https://www.gnu.org/software/tar/manual/html_node/Reproducibility.html)
+   with `--numeric-owner --owner=0 --group=0 --mtime=@0`. Require the
+   [full UTC listing](https://www.gnu.org/software/tar/manual/html_node/Option-Summary.html)
+   to show `1970-01-01 00:00:00` before the offline installation. Checked
+   GNU tar manual 1.35.90 and the Ubuntu 24.04 options on 22 December 2026.
+   Require a 512-byte header followed by the file, zero padding
    up to the block boundary and exactly two 512-byte zero blocks.
    Corrected 2026-12-17. GNU tar can read a complete member without the
    end marker. The independent length and padding check rejects this case.

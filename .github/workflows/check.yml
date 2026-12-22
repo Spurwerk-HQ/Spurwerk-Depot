@@ -19,7 +19,7 @@ defaults:
 jobs:
   check:
     outputs: &probe-digests
-      digests: ${{ steps.cold.outputs.digests }}
+      digests: ${{ steps.cold.outputs.digests }},${{ steps.staged.outputs.gallery }},${{ steps.staged.outputs['preview-probe'] }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -203,7 +203,6 @@ jobs:
 
       - &prepare-scratch
         name: Check both native image inputs
-        id: staged
         env: *probe-options
         run: |
           $version = docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}'
@@ -235,12 +234,25 @@ jobs:
               throw "The inventoried $binary differs from its isolated build for $target."
             }
             Write-Output "Matched native $target $binary $observed"
+            Write-Output "Verified probe inventory $name $digest"
+          }
+
+      - &stage-seeds
+        name: Stage both inventoried native filesystems
+        id: staged
+        env:
+          PROBE_ROOT: target
+        run: &pack-seeds |
+          $machine = @{ X64 = 'x86_64'; ARM64 = 'aarch64' }[$env:RUNNER_ARCH]
+          $directory = Join-Path $env:PROBE_ROOT "$machine-unknown-linux-musl/debug"
+          $env:TAR_OPTIONS = $null
+          foreach ($part in 'gallery', 'preview-probe') {
             $archive = Join-Path $env:RUNNER_TEMP "$part.tar"
-            tar -cf $archive --format=ustar --blocking-factor=1 --mode=0555 --owner=0 --group=0 -C "target/$target/debug" $binary
-            if ($LASTEXITCODE -ne 0) { throw "Cannot stage $binary." }
+            tar -cf $archive --format=ustar --blocking-factor=1 --mode=0555 --numeric-owner --owner=0 --group=0 '--mtime=@0' -C $directory "spwk-depot-$part"
+            if ($LASTEXITCODE -ne 0) { throw "Cannot stage $part." }
             $seed = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
             "$part=$seed" >> $env:GITHUB_OUTPUT
-            Write-Output "Verified probe inventory $name $digest with seed $seed"
+            Write-Output "Staged native $part seed $seed"
           }
 
       - &check-scratch
@@ -494,6 +506,7 @@ jobs:
       - *musl-targets
       - *cold-probes
       - *prepare-scratch
+      - *stage-seeds
       - *check-scratch
       - *check-postgres
       - *offline-images
@@ -510,6 +523,11 @@ jobs:
       - name: Fetch the locked workspace for the isolated builds
         run: cargo fetch --locked --target x86_64-unknown-linux-musl --target aarch64-unknown-linux-musl
       - *cold-probes
+      - name: Package the independent native builds without running them
+        id: staged
+        env:
+          PROBE_ROOT: ${{ runner.temp }}/cold-probes
+        run: *pack-seeds
 
   rebuild-arm64:
     outputs: *probe-digests
@@ -532,18 +550,21 @@ jobs:
         run: |
           function Test-DepotBuildMatch([string]$First, [string]$Second) {
             $values = $First -csplit ','
-            return $values.Count -eq 6 -and @($values -cnotmatch '\A[A-F0-9]{64}\z').Count -eq 0 -and
-              ($values | Select-Object -Unique).Count -eq 6 -and
+            return $values.Count -eq 8 -and @($values -cnotmatch '\A[A-F0-9]{64}\z').Count -eq 0 -and
+              ($values | Select-Object -Unique).Count -eq 8 -and
               [string]::Equals($First, $Second, [StringComparison]::Ordinal)
           }
 
-          $sample = @(foreach ($letter in 'A','B','C','D','E','F') { $letter * 64 })
+          $sample = @(foreach ($letter in 'A','B','C','D','E','F','1','2') { $letter * 64 })
           $valid = $sample -join ','
-          $missing = $sample[0,1,3,4] -join ','
+          $missing = $sample[0,1,3,4,6,7] -join ','
           $empty = $valid.Substring(64)
-          $swapped = $sample[0,1,5,3,4,2] -join ','
+          $swapped = $sample[0,1,5,3,4,2,6,7] -join ','
+          $unpacked = $sample[0..5] -join ','
+          $reversed = $sample[0,1,2,3,4,5,7,6] -join ','
           if (!(Test-DepotBuildMatch $valid $valid) -or (Test-DepotBuildMatch $missing $missing) -or
-              (Test-DepotBuildMatch $empty $empty) -or (Test-DepotBuildMatch $valid $swapped)) {
+              (Test-DepotBuildMatch $empty $empty) -or (Test-DepotBuildMatch $valid $swapped) -or
+              (Test-DepotBuildMatch $unpacked $unpacked) -or (Test-DepotBuildMatch $valid $reversed)) {
             throw 'Cold build comparison controls failed.'
           }
           if (!(Test-DepotBuildMatch $env:AMD64 $env:REBUILT_AMD64) -or
@@ -551,6 +572,7 @@ jobs:
             throw 'Missing or different cold probe digests.'
           }
           Write-Output 'All six builds match on each independent pair of hosts.'
+          Write-Output 'Both native filesystem archives match on each independent pair of hosts.'
           $amd = $env:AMD64 -csplit ','
           $arm = $env:ARM64 -csplit ','
           $index = 0
