@@ -4,21 +4,12 @@
 //! Custom values in a trusted, record-specific permissions snapshot.
 
 use crate::authority::{Binding, Generation};
-use crate::custom_field::CustomField;
-use crate::field::{Field, Intent};
+use crate::custom_field::{CustomDefinition, CustomField};
+use crate::field::Intent;
 use crate::field_policy::{Disclosure, FieldGrant, FieldPolicy};
 use crate::scope::{Decision, RecordId, RecordKind, RecordRef};
 
 const MAX_CUSTOM_VALUES: usize = 32;
-
-/// A current definition applicable to the target, classified by Depot.
-#[derive(Clone, Copy, Debug)]
-pub struct CustomDefinition {
-    /// Only this version and type may be used.
-    pub field: CustomField,
-    /// Additional field restriction determined by the inventory.
-    pub inherits: Option<Field>,
-}
 
 /// Complete affected groups for a proposed write, excluding omitted patches.
 /// Stored fields come from the server snapshot, including concealed values.
@@ -26,11 +17,16 @@ pub struct CustomDefinition {
 #[non_exhaustive]
 pub enum CustomChange<'a> {
     /// Supply values on a new inventory record.
-    Create(&'a [CustomField]),
+    Create {
+        /// Requested record family.
+        kind: RecordKind,
+        /// Complete initial values.
+        proposed: &'a [CustomField],
+    },
     /// Replace all values of an existing record.
     Replace {
         /// Inventory record being edited.
-        record: RecordId,
+        record: RecordRef,
         /// Values before the edit.
         stored: &'a [CustomField],
         /// Complete replacement.
@@ -39,17 +35,25 @@ pub enum CustomChange<'a> {
     /// Remove all values of an existing record.
     Clear {
         /// Inventory record being edited.
-        record: RecordId,
+        record: RecordRef,
         /// Values before the clear.
         stored: &'a [CustomField],
     },
+}
+
+impl CustomChange<'_> {
+    fn kind(&self) -> RecordKind {
+        match self {
+            Self::Create { kind, .. } => *kind,
+            Self::Replace { record, .. } | Self::Clear { record, .. } => record.kind,
+        }
+    }
 }
 
 /// Paired access to resolved custom values in a single inventory snapshot.
 #[derive(Debug)]
 pub struct CustomPolicy<'a> {
     rights: FieldPolicy<'a>,
-    definitions: &'a [CustomDefinition],
 }
 
 impl<'a> CustomPolicy<'a> {
@@ -57,8 +61,7 @@ impl<'a> CustomPolicy<'a> {
     #[must_use]
     pub fn new(rights: FieldPolicy<'a>, definitions: &'a [CustomDefinition]) -> Self {
         Self {
-            rights,
-            definitions,
+            rights: rights.with_definitions(definitions),
         }
     }
 
@@ -73,7 +76,7 @@ impl<'a> CustomPolicy<'a> {
         if record.kind != RecordKind::Definition || !self.rights.permits(binding, generation) {
             return Disclosure::Withheld;
         }
-        match self.definition(record.id) {
+        match self.rights.definition(record.id) {
             Some(definition) => Disclosure::Visible(definition.field),
             None => Disclosure::Withheld,
         }
@@ -88,7 +91,7 @@ impl<'a> CustomPolicy<'a> {
         field: CustomField,
         lookup: impl FnOnce(RecordId, CustomField) -> T,
     ) -> Disclosure<T> {
-        if !self.rights.permits(binding, generation) {
+        if !self.rights.permits(binding, generation) || !self.rights.permits_record(record) {
             return Disclosure::Withheld;
         }
         let Some(definition) = self.authorised(Intent::Read(record.id), field) else {
@@ -110,21 +113,23 @@ impl<'a> CustomPolicy<'a> {
         generation: Generation,
         change: CustomChange<'_>,
     ) -> Decision {
-        if !self.rights.permits(binding, generation) {
+        if !self.rights.permits(binding, generation) || !change.kind().permits_generic_write() {
             return Decision::Deny;
         }
         let allowed = match change {
-            CustomChange::Create(proposed) => self.can_write(Intent::Create, proposed),
+            CustomChange::Create { proposed, .. } => self.can_write(Intent::Create, proposed),
             CustomChange::Replace {
                 record,
                 stored,
                 proposed,
             } => {
-                let edit = Intent::Edit(record);
+                let edit = Intent::Edit(record.id);
                 self.can_write(edit, proposed)
                     && (stored.is_empty() || self.can_write(edit, stored))
             }
-            CustomChange::Clear { record, stored } => self.can_write(Intent::Edit(record), stored),
+            CustomChange::Clear { record, stored } => {
+                self.can_write(Intent::Edit(record.id), stored)
+            }
         };
         if allowed {
             Decision::Allow
@@ -140,24 +145,11 @@ impl<'a> CustomPolicy<'a> {
                 .all(|&field| self.authorised(intent, field).is_some())
     }
 
-    fn definition(&self, id: RecordId) -> Option<&CustomDefinition> {
-        let mut applicable = self.definitions.iter().filter(|d| d.field.definition == id);
-        let definition = applicable.next()?;
-        if applicable.next().is_some()
-            || !self
-                .rights
-                .granted(FieldGrant::Definition(definition.field))
-        {
-            return None;
-        }
-        Some(definition)
-    }
-
     fn authorised(&self, intent: Intent, field: CustomField) -> Option<&CustomDefinition> {
         if !self.rights.granted(FieldGrant::Custom { intent, field }) {
             return None;
         }
-        let definition = self.definition(field.definition)?;
+        let definition = self.rights.definition(field.definition)?;
         if definition.field != field
             || definition
                 .inherits

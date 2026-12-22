@@ -427,6 +427,42 @@ The trial uses resolved records in memory. Confirm the trusted source of
 each kind and the handling of explicit clears in the service adapter
 before the first exchange.
 
+### Restricted record descriptions
+
+Corrected 2026-12-22. Basic field grants alone could reveal a location
+name. Custom value grants could also expose a value on a restricted
+record. The [draft field matrix](https://github.com/Spurwerk-HQ/Spurwerk/blob/eb083790008791e73a2fcca6b18577038b7b7b548609e78b07574663485e690c/docs/spec/depot/0.1.0-draft.2/fields.md)
+requires access to the record as well as each requested field.
+
+In the [field trial](../crates/inventory-policy/src/field_policy.rs),
+check both member and installation grants before calling a lookup.
+For a location require access to that specific location record.
+Knowledge of an object's storage position grants no access to the
+location's description. For a definition check its ID, current version
+and value type against a single declaration from the same snapshot.
+Without that declaration withhold its fields. Apply both restrictions
+to [custom values](../crates/inventory-policy/src/custom_policy.rs)
+independently of the grant on the value's own definition.
+
+Resolve the kind before the specialised lookups too. Check the
+[warranty provider](../crates/inventory-policy/src/warranty.rs) through
+the same read policy. The [vehicle measurement trial](../crates/inventory-policy/src/device_grant.rs)
+takes only articles and individual objects. The [description review](../crates/inventory-policy/src/description_edit.rs)
+refuses generic edits of locations and definitions before reading either
+field. The turnout trial supplies the kind of its physical drive.
+Apply the [same restriction](../crates/inventory-policy/src/scope.rs)
+when creating, replacing or clearing custom values. Resolve existing
+targets from the trusted snapshot even when the caller can read the
+location or definition and has all the requested field grants.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test custom --test dimensions --test description_edit --test warranty`.
+The [cases](../crates/inventory-policy/tests/custom/definition.rs) compare
+64 decisions on names and cleared notes and 32 on custom values.
+They also cover unrelated records, stale versions, mismatched types and
+missing or ambiguous declarations. These decisions govern field lookups
+in the isolated trial. Check search, listings and the actual service
+against the published contract before exchange.
+
 ### Distributed lot visibility
 
 The [placement trial](../crates/inventory-policy/tests/placements.rs)

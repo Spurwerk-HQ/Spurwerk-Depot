@@ -11,7 +11,7 @@ use crate::field::Intent;
 use crate::field_policy::FieldPolicy;
 use crate::pairing_activity::{PairingActivity, PairingError};
 use crate::proof_history::{ProofHistory, ProofRefusal, Sender, SignerId, VerifiedProof};
-use crate::scope::{Decision, RecordId};
+use crate::scope::{Decision, RecordId, RecordRef};
 
 /// Positive whole-second validity for one access issue.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -244,14 +244,14 @@ impl DeviceGrant {
         issue: GrantIssue,
         policy: &FieldPolicy<'_>,
         elapsed: Duration,
-        record: RecordId,
+        record: RecordRef,
         lookup: impl FnOnce(RecordId) -> Result<T, E>,
     ) -> Result<T, PairingError<E>> {
         let current = policy
             .dimension_reader(issue.binding, issue.generation, record)
             .ok_or(PairingError::Denied)?;
-        self.inventory(issue, current, elapsed, Intent::Read(record), || {
-            lookup(record)
+        self.inventory(issue, current, elapsed, Intent::Read(record.id), || {
+            lookup(record.id)
         })
     }
 

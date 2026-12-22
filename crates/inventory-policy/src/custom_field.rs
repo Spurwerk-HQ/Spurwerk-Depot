@@ -3,7 +3,17 @@
 
 //! Identity and declared type of an already resolved custom value.
 
+use crate::field::Field;
 use crate::scope::RecordId;
+
+/// A current definition applicable to the target, classified by Depot.
+#[derive(Clone, Copy, Debug)]
+pub struct CustomDefinition {
+    /// Only this version and type may be used.
+    pub field: CustomField,
+    /// Additional field restriction determined by the inventory.
+    pub inherits: Option<Field>,
+}
 
 /// Opaque synthetic revision of a definition.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

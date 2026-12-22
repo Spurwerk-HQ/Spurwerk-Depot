@@ -31,6 +31,15 @@ pub enum RecordKind {
     Definition,
 }
 
+impl RecordKind {
+    pub(crate) fn permits_generic_write(self) -> bool {
+        match self {
+            Self::Article | Self::Object | Self::Lot => true,
+            Self::Location | Self::Definition => false,
+        }
+    }
+}
+
 /// Record identity supplied to the current access policy.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct RecordRef {

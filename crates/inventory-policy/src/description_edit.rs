@@ -9,7 +9,7 @@ use crate::authority::{Binding, Generation};
 use crate::field::{Field, Intent};
 use crate::field_policy::FieldPolicy;
 use crate::replay::Revision;
-use crate::scope::{Decision, RecordId};
+use crate::scope::{Decision, RecordId, RecordKind};
 
 /// A fully visible description. An absent note here means an explicit clear.
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -119,13 +119,17 @@ pub enum DescriptionReview {
 
 impl DescriptionEdit<'_> {
     /// Compares the original, local and current descriptions without committing a change.
-    /// Both callbacks must use the same authorised record snapshot as the policy.
+    /// Resolve the kind and both callbacks from the same trusted snapshot as the policy.
     pub fn review<'snapshot>(
         &self,
+        kind: RecordKind,
         policy: &FieldPolicy<'_>,
         lookup: impl FnOnce(RecordId) -> DescriptionHead<'snapshot>,
         validate: impl FnOnce(Description<'_>) -> Decision,
     ) -> DescriptionReview {
+        if !kind.permits_generic_write() {
+            return DescriptionReview::Denied;
+        }
         let name = self.local.name != self.base.name;
         let notes = self.local.notes != self.base.notes;
         let Some(changed) = DescriptionFields::select(name, notes) else {

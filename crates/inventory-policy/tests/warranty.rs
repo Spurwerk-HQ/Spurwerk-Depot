@@ -17,6 +17,10 @@ use spwk_depot_inventory_policy::api::{
 };
 
 const OBJECT: RecordId = RecordId(17);
+const TARGET: RecordRef = RecordRef {
+    kind: RecordKind::Object,
+    id: OBJECT,
+};
 const FIELDS: [Field; 5] = [
     Field::WarrantyProvider,
     Field::WarrantyStart,
@@ -24,6 +28,19 @@ const FIELDS: [Field; 5] = [
     Field::WarrantyTerms,
     Field::WarrantyExtension,
 ];
+
+#[test]
+fn warranty_grants_alone_cannot_disclose_protected_records() {
+    let grants = FIELDS.map(|field| FieldGrant::new(Intent::Read(OBJECT), field));
+    let policy = FieldPolicy::new(ACCESS, &grants, &grants);
+    for kind in [RecordKind::Location, RecordKind::Definition] {
+        let target = RecordRef { kind, id: OBJECT };
+        let hidden = policy.read_warranty(LINK, ACCESS.generation, target, |_| {
+            panic!("unexpected warranty provider lookup")
+        });
+        assert!(matches!(hidden, Disclosure::Withheld));
+    }
+}
 
 #[test]
 fn warranty_grants() -> io::Result<()> {
@@ -42,7 +59,7 @@ fn warranty_grants() -> io::Result<()> {
         for (installation, client) in grants.iter().enumerate() {
             let shared = member & installation;
             let policy = FieldPolicy::new(ACCESS, rights, client);
-            let projected = policy.read_warranty(LINK, ACCESS.generation, OBJECT, |id| {
+            let projected = policy.read_warranty(LINK, ACCESS.generation, TARGET, |id| {
                 assert_ne!(shared & 1, 0, "unauthorised provider lookup");
                 assert_eq!(id, OBJECT);
                 Some("Sample")
@@ -81,16 +98,13 @@ fn missing_provider_omits_the_group_without_hiding_separate_files() {
     for rights in [&all[..], &[file]] {
         let policy = FieldPolicy::new(ACCESS, rights, &all);
         for provider in [None, Some("")] {
-            let offer = policy.read_warranty(LINK, ACCESS.generation, OBJECT, |_| provider);
+            let offer = policy.read_warranty(LINK, ACCESS.generation, TARGET, |_| provider);
             assert!(matches!(offer, Disclosure::Withheld));
         }
         let reference = policy.read(
             LINK,
             ACCESS.generation,
-            RecordRef {
-                kind: RecordKind::Object,
-                id: OBJECT,
-            },
+            TARGET,
             Field::WarrantyFile,
             |_, _| (),
         );
@@ -107,7 +121,9 @@ fn a_different_record_generation_or_grant_cannot_trigger_a_lookup() {
         (LINK, Generation(7), OBJECT),
         (common::other_grant(), ACCESS.generation, OBJECT),
     ] {
-        let offer = policy.read_warranty(binding, generation, id, |_| panic!("unexpected lookup"));
+        let offer = policy.read_warranty(binding, generation, RecordRef { id, ..TARGET }, |_| {
+            panic!("unexpected lookup")
+        });
         assert!(matches!(offer, Disclosure::Withheld));
     }
 }

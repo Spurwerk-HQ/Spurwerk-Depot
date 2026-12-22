@@ -9,7 +9,7 @@ use std::collections::btree_map::Entry;
 use spwk_depot_equipment::api::Measurement;
 use spwk_depot_inventory_policy::api::{
     ArticleId, Decision, Description, DescriptionEdit, DescriptionHead, DescriptionReview,
-    FieldPolicy, Generation, InstanceId, InventoryId, RecordId, Revision,
+    FieldPolicy, Generation, InstanceId, InventoryId, RecordId, RecordKind, Revision,
 };
 
 /// Catalogue contents independent of the current installation.
@@ -166,6 +166,7 @@ impl<'a> TurnoutStock<'a> {
             return Fitment::Refused;
         }
         let review = edit.review(
+            RecordKind::Object,
             policy,
             |id| match self.drive(id) {
                 Some(drive) if drive.revision == edit.revision => DescriptionHead::Present {

@@ -8,7 +8,7 @@ use core::fmt;
 use crate::authority::{Binding, Generation};
 use crate::field::{Field, Intent};
 use crate::field_policy::{Disclosure, FieldPolicy};
-use crate::scope::{Decision, RecordId};
+use crate::scope::{Decision, RecordId, RecordRef};
 
 /// A visible provider and the permitted optional fields of the same warranty.
 /// An allowed field can still be absent from the source record.
@@ -39,16 +39,19 @@ impl FieldPolicy<'_> {
         &self,
         binding: Binding,
         generation: Generation,
-        record: RecordId,
+        record: RecordRef,
         provider: impl FnOnce(RecordId) -> Option<&'a str>,
     ) -> Disclosure<WarrantyOffer<'a>> {
-        let read = |field| self.check(binding, generation, Intent::Read(record), &[field]);
-        if read(Field::WarrantyProvider) == Decision::Deny {
-            return Disclosure::Withheld;
-        }
-        let Some(name) = provider(record).filter(|name| !name.is_empty()) else {
+        let Disclosure::Visible(Some(name)) = self.read(
+            binding,
+            generation,
+            record,
+            Field::WarrantyProvider,
+            |id, _| provider(id).filter(|name| !name.is_empty()),
+        ) else {
             return Disclosure::Withheld;
         };
+        let read = |field| self.check(binding, generation, Intent::Read(record.id), &[field]);
         Disclosure::Visible(WarrantyOffer {
             provider: name,
             start: read(Field::WarrantyStart),

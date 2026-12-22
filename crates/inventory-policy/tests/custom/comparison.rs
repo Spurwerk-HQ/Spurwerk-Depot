@@ -39,17 +39,23 @@ fn compare(
     expected: [Option<usize>; 4],
 ) {
     let replace = CustomChange::Replace {
-        record: OBJECT,
+        record: TARGET,
         stored: &[INSCRIPTION],
         proposed: &[FAN],
     };
     let clear = CustomChange::Clear {
-        record: OBJECT,
+        record: TARGET,
         stored: &[FAN],
     };
     let operations = [
         (READ, None),
-        (Intent::Create, Some(CustomChange::Create(&[FAN]))),
+        (
+            Intent::Create,
+            Some(CustomChange::Create {
+                kind: TARGET.kind,
+                proposed: &[FAN],
+            }),
+        ),
         (EDIT, Some(replace)),
         (EDIT, Some(clear)),
     ];

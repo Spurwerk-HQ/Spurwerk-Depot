@@ -10,7 +10,7 @@ mod common;
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
     Decision, Description, DescriptionEdit, DescriptionFields, DescriptionHead, DescriptionReview,
-    Field, FieldGrant, FieldPolicy, Generation, Intent, RecordId, Revision,
+    Field, FieldGrant, FieldPolicy, Generation, Intent, RecordId, RecordKind, Revision,
 };
 
 const WAGON: RecordId = RecordId(3);
@@ -60,6 +60,7 @@ fn an_independent_clear_preserves_the_phone_rename_without_asking_to_write_it() 
     let [read_name, read_notes, _, edit_notes] = grants();
     let rights = [read_name, read_notes, edit_notes];
     let decision = edit.review(
+        RecordKind::Object,
         &FieldPolicy::new(ACCESS, &rights, &rights),
         |id| {
             assert_eq!(id, WAGON);
@@ -99,6 +100,7 @@ fn a_concurrent_note_change_blocks_the_entire_edit() {
     let policy = FieldPolicy::new(ACCESS, &rights, &rights);
     assert_eq!(
         edit.review(
+            RecordKind::Object,
             &policy,
             |_| current(remote),
             |_| panic!("validated a partial edit")
@@ -125,6 +127,7 @@ fn current_permissions_cover_each_read_and_each_local_edit_before_lookup() {
             let policy = FieldPolicy::new(ACCESS, member, device);
             assert_eq!(
                 edit.review(
+                    RecordKind::Object,
                     &policy,
                     |_| panic!("read after withdrawal"),
                     |_| panic!("validated")
@@ -150,6 +153,7 @@ fn current_permissions_cover_each_read_and_each_local_edit_before_lookup() {
     ] {
         assert_eq!(
             wrong.review(
+                RecordKind::Object,
                 &policy,
                 |_| panic!("foreign lookup"),
                 |_| panic!("validated")
@@ -182,7 +186,12 @@ fn withheld_archived_and_inconsistent_heads_cannot_supply_a_replacement() {
         ),
     ] {
         assert_eq!(
-            edit.review(&policy, |_| head, |_| panic!("validated absent data")),
+            edit.review(
+                RecordKind::Object,
+                &policy,
+                |_| head,
+                |_| panic!("validated absent data")
+            ),
             expected
         );
     }
@@ -202,6 +211,7 @@ fn an_invalid_combination_requires_review_even_when_both_edits_are_valid_alone()
     let policy = FieldPolicy::new(ACCESS, &rights, &rights);
     let mut calls = 0;
     let result = edit.review(
+        RecordKind::Object,
         &policy,
         |_| current(remote),
         |candidate| {
@@ -253,6 +263,7 @@ fn compare(
         .map(|(name, notes)| Description { name, notes });
     let mut checked = false;
     let actual = edit.review(
+        RecordKind::Object,
         policy,
         |_| current(remote),
         |value| {
@@ -340,6 +351,25 @@ fn all_name_and_note_triples_preserve_remote_only_values_and_reject_partial_merg
 }
 
 #[test]
+fn generic_edits_cannot_read_or_change_a_location_or_definition() {
+    let edit = saved(Description {
+        notes: None,
+        ..BASE
+    });
+    let rights = grants();
+    let policy = FieldPolicy::new(ACCESS, &rights, &rights);
+    for kind in [RecordKind::Location, RecordKind::Definition] {
+        let result = edit.review(
+            kind,
+            &policy,
+            |_| panic!("unexpected description lookup on {kind:?}"),
+            |_| panic!("unexpected validation"),
+        );
+        assert_eq!(result, DescriptionReview::Denied);
+    }
+}
+
+#[test]
 fn the_workshop_move_alone_does_not_invalidate_an_independent_note() {
     let edit = saved(Description {
         notes: Some("New lighting"),
@@ -350,6 +380,7 @@ fn the_workshop_move_alone_does_not_invalidate_an_independent_note() {
     for revision in [edit.revision, CURRENT] {
         assert_eq!(
             edit.review(
+                RecordKind::Object,
                 &policy,
                 |_| DescriptionHead::Present {
                     revision,

@@ -139,7 +139,7 @@ fn stale_versions_wrong_types_and_ambiguous_definitions_never_pass() {
                 LINK,
                 ACCESS.generation,
                 CustomChange::Replace {
-                    record: OBJECT,
+                    record: TARGET,
                     stored: &[],
                     proposed: &[field],
                 }
@@ -156,12 +156,12 @@ fn a_replacement_checks_removed_fields_and_never_uses_creation_or_read_rights() 
     let full = [first, second, third, fourth];
     let stored = [FAN, INSCRIPTION];
     let replace = CustomChange::Replace {
-        record: OBJECT,
+        record: TARGET,
         stored: &stored,
         proposed: &[FAN],
     };
     let clear = CustomChange::Clear {
-        record: OBJECT,
+        record: TARGET,
         stored: &stored,
     };
     for change in [replace, clear] {
@@ -189,11 +189,18 @@ fn a_replacement_checks_removed_fields_and_never_uses_creation_or_read_rights() 
         let rights = policy(&DEFINITIONS, &pair, &pair);
         assert_eq!(allowed(&rights, FAN), intent == READ);
         assert_eq!(
-            rights.change(LINK, ACCESS.generation, CustomChange::Create(&[FAN])) == Decision::Allow,
+            rights.change(
+                LINK,
+                ACCESS.generation,
+                CustomChange::Create {
+                    kind: TARGET.kind,
+                    proposed: &[FAN]
+                }
+            ) == Decision::Allow,
             intent == Intent::Create
         );
         let add = CustomChange::Replace {
-            record: OBJECT,
+            record: TARGET,
             stored: &[],
             proposed: &[FAN],
         };
@@ -229,7 +236,7 @@ fn inherited_fields_keep_their_own_direction_and_restrictions() {
         let [definition, value] = grants(EDIT, FAN);
         let edit = [definition, value, FieldGrant::new(EDIT, inherited)];
         let clear = CustomChange::Clear {
-            record: OBJECT,
+            record: TARGET,
             stored: &[FAN],
         };
         assert_eq!(
@@ -277,9 +284,12 @@ fn only_a_nonempty_bounded_group_can_replace_or_create_values() {
     for count in [0, 1, 32, 33] {
         let proposed = &fields[..count];
         for change in [
-            CustomChange::Create(proposed),
+            CustomChange::Create {
+                kind: TARGET.kind,
+                proposed,
+            },
             CustomChange::Replace {
-                record: OBJECT,
+                record: TARGET,
                 stored: &[],
                 proposed,
             },
@@ -331,7 +341,7 @@ fn a_custom_grant_cannot_outlive_membership_pairing_or_generation() {
         );
         assert!(matches!(hidden, Disclosure::Withheld));
         let clear = CustomChange::Clear {
-            record: OBJECT,
+            record: TARGET,
             stored: &[FAN],
         };
         assert_eq!(

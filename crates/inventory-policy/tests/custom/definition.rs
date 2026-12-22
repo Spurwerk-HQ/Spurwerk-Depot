@@ -4,12 +4,185 @@
 //! Definition metadata and inherited placement restrictions.
 
 use spwk_depot_inventory_policy::api::{
-    CustomDefinition, CustomField, DefinitionVersion, Disclosure, Field, FieldGrant, Generation,
-    RecordKind, RecordRef, SlotId, ValueType,
+    CustomDefinition, CustomField, DefinitionVersion, Disclosure, Field, FieldGrant, FieldPolicy,
+    Generation, Intent, RecordKind, RecordRef, SlotId, ValueType,
 };
 
 use super::{DEFINITIONS, FAN, INSCRIPTION, OBJECT, READ, TARGET};
 use crate::common::{self, ACCESS, LINK};
+
+#[test]
+fn basic_grants_alone_do_not_disclose_a_location_or_definition() {
+    for kind in [RecordKind::Location, RecordKind::Definition] {
+        let target = RecordRef { kind, id: OBJECT };
+        for field in [Field::Name, Field::Notes] {
+            let grants = [FieldGrant::new(READ, field)];
+            let policy = FieldPolicy::new(ACCESS, &grants, &grants);
+            let result = policy.read(LINK, ACCESS.generation, target, field, |_, _| ());
+            assert!(matches!(result, Disclosure::Withheld), "{kind:?} {field:?}");
+        }
+    }
+}
+
+#[test]
+fn value_grants_alone_do_not_disclose_a_location_or_definition() {
+    let grants = super::grants(READ, INSCRIPTION);
+    let policy = super::policy(&DEFINITIONS, &grants, &grants);
+    for kind in [RecordKind::Definition, RecordKind::Location] {
+        let target = RecordRef { kind, id: OBJECT };
+        let result = policy.read(LINK, ACCESS.generation, target, INSCRIPTION, |_, _| ());
+        assert!(matches!(result, Disclosure::Withheld), "{kind:?}");
+    }
+}
+
+fn restricted_records() -> [(RecordRef, FieldGrant); 2] {
+    [
+        (
+            RecordRef {
+                kind: RecordKind::Location,
+                id: OBJECT,
+            },
+            FieldGrant::LocationRecord(OBJECT),
+        ),
+        (
+            RecordRef {
+                kind: RecordKind::Definition,
+                id: FAN.definition,
+            },
+            FieldGrant::Definition(FAN),
+        ),
+    ]
+}
+
+#[test]
+fn record_and_field_permissions_must_intersect_before_lookup() {
+    for (record, access) in restricted_records() {
+        let read = Intent::Read(record.id);
+        for field in [Field::Name, Field::Notes] {
+            let value = FieldGrant::new(read, field);
+            let scopes: [&[FieldGrant]; 4] = [&[], &[access], &[value], &[access, value]];
+            for member in scopes {
+                for installation in scopes {
+                    let allowed = member == [access, value] && installation == [access, value];
+                    let policy = FieldPolicy::new(ACCESS, member, installation)
+                        .with_definitions(&DEFINITIONS);
+                    let result = policy.read(LINK, ACCESS.generation, record, field, |id, key| {
+                        assert!(allowed);
+                        assert_eq!((id, key), (record.id, field));
+                        (field == Field::Name).then_some("Sample")
+                    });
+                    assert_eq!(matches!(result, Disclosure::Visible(_)), allowed);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn custom_value_authority_cannot_substitute_for_access_to_its_host_record() {
+    for (record, access) in restricted_records() {
+        let [definition, value] = super::grants(Intent::Read(record.id), INSCRIPTION);
+        let all = [access, definition, value];
+        let scopes: [&[FieldGrant]; 4] = [
+            &all,
+            &[definition, value],
+            &[access, value],
+            &[access, definition],
+        ];
+        for member in scopes {
+            for installation in scopes {
+                let allowed = member == all && installation == all;
+                let policy = super::policy(&DEFINITIONS, member, installation);
+                let result =
+                    policy.read(LINK, ACCESS.generation, record, INSCRIPTION, |id, key| {
+                        assert!(allowed);
+                        assert_eq!((id, key), (record.id, INSCRIPTION));
+                    });
+                assert_eq!(matches!(result, Disclosure::Visible(())), allowed);
+            }
+        }
+    }
+}
+
+#[test]
+fn wrong_record_or_stale_declaration_cannot_expose_descriptions() {
+    for (record, access) in restricted_records() {
+        let read = Intent::Read(record.id);
+        let notes = FieldGrant::new(read, Field::Notes);
+        let correct = [access, notes];
+        for other in [
+            FieldGrant::new(read, Field::Location),
+            FieldGrant::LocationRecord(INSCRIPTION.definition),
+            FieldGrant::Definition(INSCRIPTION),
+            FieldGrant::Definition(CustomField {
+                version: DefinitionVersion(8),
+                ..FAN
+            }),
+            FieldGrant::Definition(CustomField {
+                kind: ValueType::Text,
+                ..FAN
+            }),
+        ] {
+            let wrong = [other, notes];
+            for (member, installation) in [(&correct, &wrong), (&wrong, &correct)] {
+                let policy =
+                    FieldPolicy::new(ACCESS, member, installation).with_definitions(&DEFINITIONS);
+                let hidden = policy.read(LINK, ACCESS.generation, record, Field::Notes, |_, _| {
+                    panic!("unexpected lookup with a different grant")
+                });
+                assert!(matches!(hidden, Disclosure::Withheld));
+            }
+        }
+    }
+}
+
+#[test]
+fn definition_descriptions_require_one_current_declaration() {
+    let [_, (record, access)] = restricted_records();
+    let grants = [
+        access,
+        FieldGrant::new(Intent::Read(record.id), Field::Name),
+    ];
+    for declarations in [&[][..], &[DEFINITIONS[0], DEFINITIONS[0]]] {
+        let policy = FieldPolicy::new(ACCESS, &grants, &grants).with_definitions(declarations);
+        let hidden = policy.read(LINK, ACCESS.generation, record, Field::Name, |_, _| {
+            panic!("unexpected lookup without a unique declaration")
+        });
+        assert!(matches!(hidden, Disclosure::Withheld));
+    }
+}
+
+#[test]
+fn generic_writes_cannot_change_location_or_definition_values() {
+    use spwk_depot_inventory_policy::api::{CustomChange, Decision};
+
+    for (record, access) in restricted_records() {
+        let [definition, edit] = super::grants(Intent::Edit(record.id), INSCRIPTION);
+        let [_, create] = super::grants(Intent::Create, INSCRIPTION);
+        let all = [access, definition, edit, create];
+        let policy = super::policy(&DEFINITIONS, &all, &all);
+        for change in [
+            CustomChange::Create {
+                kind: record.kind,
+                proposed: &[INSCRIPTION],
+            },
+            CustomChange::Replace {
+                record,
+                stored: &[],
+                proposed: &[INSCRIPTION],
+            },
+            CustomChange::Clear {
+                record,
+                stored: &[INSCRIPTION],
+            },
+        ] {
+            assert_eq!(
+                policy.change(LINK, ACCESS.generation, change),
+                Decision::Deny
+            );
+        }
+    }
+}
 
 #[test]
 fn definition_disclosure_requires_the_current_record_and_both_exact_grants() {

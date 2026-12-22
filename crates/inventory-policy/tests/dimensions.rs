@@ -19,6 +19,10 @@ use spwk_depot_inventory_policy::api::{
 use crate::common::{ACCESS, LINK};
 
 const WAGON: RecordId = RecordId(7);
+const TARGET: RecordRef = RecordRef {
+    kind: RecordKind::Object,
+    id: WAGON,
+};
 const READ: Intent = Intent::Read(WAGON);
 const EDIT: Intent = Intent::Edit(WAGON);
 
@@ -176,19 +180,35 @@ fn scalar_access_never_returns_part_of_a_measurement_group() {
     let grants = Dimension::FIELDS.map(|field| FieldGrant::new(READ, field));
     let full = FieldPolicy::new(ACCESS, &grants, &grants);
     for field in Dimension::FIELDS {
-        let read = full.read(
-            LINK,
-            ACCESS.generation,
-            RecordRef {
-                kind: RecordKind::Object,
-                id: WAGON,
-            },
-            field,
-            |_, _| {
-                panic!("a scalar lookup exposed {field:?}");
-            },
-        );
+        let read = full.read(LINK, ACCESS.generation, TARGET, field, |_, _| {
+            panic!("a scalar lookup exposed {field:?}");
+        });
         assert!(matches!(read, Disclosure::Withheld));
+    }
+}
+
+#[test]
+fn non_vehicle_records_cannot_supply_vehicle_measurements() {
+    let grants = Dimension::FIELDS.map(|field| FieldGrant::new(READ, field));
+    let policy = FieldPolicy::new(ACCESS, &grants, &grants);
+    for client in [DeviceClient::Desktop, DeviceClient::Headless] {
+        let (mut grant, issue) =
+            DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
+        for kind in [
+            RecordKind::Location,
+            RecordKind::Definition,
+            RecordKind::Lot,
+        ] {
+            let target = RecordRef { kind, id: WAGON };
+            let result = grant.read_dimensions(
+                issue,
+                &policy,
+                Duration::ZERO,
+                target,
+                |_| -> Result<(), ()> { panic!("unexpected measurement lookup") },
+            );
+            assert_eq!(result, Err(PairingError::Denied));
+        }
     }
 }
 
@@ -235,7 +255,7 @@ fn only_complete_current_access_can_read_a_value_or_an_explicit_clear() {
                     issue,
                     &policy,
                     Duration::ZERO,
-                    WAGON,
+                    TARGET,
                     |_| -> Result<(), ()> {
                         panic!("unauthorised lookup");
                     }
@@ -244,7 +264,7 @@ fn only_complete_current_access_can_read_a_value_or_an_explicit_clear() {
             );
         }
         for saved in [Some(Dimension::FIELDS), None] {
-            let read = grant.read_dimensions(issue, &full, Duration::ZERO, WAGON, |record| {
+            let read = grant.read_dimensions(issue, &full, Duration::ZERO, TARGET, |record| {
                 assert_eq!(record, WAGON);
                 Ok::<_, ()>(saved)
             });
@@ -255,7 +275,7 @@ fn only_complete_current_access_can_read_a_value_or_an_explicit_clear() {
                 issue,
                 &full,
                 Duration::from_mins(5),
-                WAGON,
+                TARGET,
                 |_| -> Result<(), ()> {
                     panic!("expired access reached storage");
                 }
@@ -282,13 +302,13 @@ fn denied_and_failed_dimension_reads_do_not_extend_pairing_activity() {
             panic!("renewal refused before the idle deadline");
         };
         assert_eq!(
-            grant.read_dimensions(fresh, &partial, last, WAGON, |_| -> Result<(), ()> {
+            grant.read_dimensions(fresh, &partial, last, TARGET, |_| -> Result<(), ()> {
                 panic!("partial grant reached storage");
             }),
             Err(PairingError::Denied)
         );
         assert_eq!(
-            grant.read_dimensions(fresh, &full, last, WAGON, |_| Err::<(), _>(())),
+            grant.read_dimensions(fresh, &full, last, TARGET, |_| Err::<(), _>(())),
             Err(PairingError::Operation(()))
         );
         assert_eq!(

@@ -6,9 +6,9 @@
 use core::fmt::{self, Debug, Formatter};
 
 use crate::authority::{Authority, Binding, Generation};
-use crate::custom_field::CustomField;
+use crate::custom_field::{CustomDefinition, CustomField};
 use crate::field::{Dimension, Field, Intent};
-use crate::scope::{Decision, RecordId, RecordRef};
+use crate::scope::{Decision, RecordId, RecordKind, RecordRef};
 
 /// One exact permission within a current pairing.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -21,6 +21,8 @@ pub enum FieldGrant {
         /// Classified field.
         field: Field,
     },
+    /// Access a location record, independently of any object's storage position.
+    LocationRecord(RecordId),
     /// Read the definition with its current version and type.
     Definition(CustomField),
     /// Value permission that also requires a separate definition grant.
@@ -65,6 +67,7 @@ pub struct FieldPolicy<'a> {
     current: Authority,
     member: &'a [FieldGrant],
     installation: &'a [FieldGrant],
+    definitions: &'a [CustomDefinition],
 }
 
 impl<'a> FieldPolicy<'a> {
@@ -79,6 +82,31 @@ impl<'a> FieldPolicy<'a> {
             current,
             member,
             installation,
+            definitions: &[],
+        }
+    }
+
+    /// Resolves definition grants against declarations from this same trusted snapshot.
+    #[must_use]
+    pub fn with_definitions(mut self, definitions: &'a [CustomDefinition]) -> Self {
+        self.definitions = definitions;
+        self
+    }
+
+    pub(crate) fn definition(&self, id: RecordId) -> Option<&CustomDefinition> {
+        let mut applicable = self.definitions.iter().filter(|d| d.field.definition == id);
+        let definition = applicable.next()?;
+        if applicable.next().is_some() || !self.granted(FieldGrant::Definition(definition.field)) {
+            return None;
+        }
+        Some(definition)
+    }
+
+    pub(crate) fn permits_record(&self, record: RecordRef) -> bool {
+        match record.kind {
+            RecordKind::Location => self.granted(FieldGrant::LocationRecord(record.id)),
+            RecordKind::Definition => self.definition(record.id).is_some(),
+            RecordKind::Article | RecordKind::Object | RecordKind::Lot => true,
         }
     }
 
@@ -107,12 +135,15 @@ impl<'a> FieldPolicy<'a> {
         &self,
         binding: Binding,
         generation: Generation,
-        record: RecordId,
+        record: RecordRef,
     ) -> Option<Authority> {
+        if !matches!(record.kind, RecordKind::Article | RecordKind::Object) {
+            return None;
+        }
         match self.check(
             binding,
             generation,
-            Intent::Read(record),
+            Intent::Read(record.id),
             &Dimension::FIELDS,
         ) {
             Decision::Allow => Some(self.current),
@@ -134,8 +165,10 @@ impl<'a> FieldPolicy<'a> {
             return Disclosure::Withheld;
         }
         match self.check(binding, generation, Intent::Read(record.id), &[field]) {
-            Decision::Allow => Disclosure::Visible(lookup(record.id, field)),
-            Decision::Deny => Disclosure::Withheld,
+            Decision::Allow if self.permits_record(record) => {
+                Disclosure::Visible(lookup(record.id, field))
+            }
+            Decision::Allow | Decision::Deny => Disclosure::Withheld,
         }
     }
 
