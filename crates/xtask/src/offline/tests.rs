@@ -134,14 +134,66 @@ fn reports_start_and_removal_failures_and_attempts_both_cleanups() {
 }
 
 #[test]
-fn confines_the_trial_to_approved_hosted_engines() {
+fn confines_the_trial_to_approved_hosts() {
     assert!(super::approved_host("true", "github-hosted"));
     assert!(!super::approved_host("true", "self-hosted"));
     assert!(!super::approved_host("false", "github-hosted"));
-    assert!(Engine::Docker.reviewed("28.0.4"));
-    assert!(Engine::Podman.reviewed("4.9.3"));
-    assert!(!Engine::Docker.reviewed("29.10.2"));
-    assert!(!Engine::Podman.reviewed("6.2.1"));
+}
+
+fn verify_engines_with(replies: &[&str]) -> CheckResult {
+    let mut replies = replies.iter();
+    let result = super::verify_engines(|_| {
+        let reply = replies.next().ok_or("engine unavailable")?;
+        Ok((*reply).to_owned())
+    });
+    assert_eq!(replies.len(), 0);
+    result
+}
+
+#[test]
+fn requires_both_local_engines_before_any_image_access() {
+    let mut queries = Vec::new();
+    let mut replies = ["28.0.4", "4.9.3", "true"].into_iter();
+    super::verify_engines(|command| {
+        let mut words = vec![command.get_program()];
+        words.extend(command.get_args());
+        queries.push(
+            words
+                .iter()
+                .map(|word| word.to_str().unwrap())
+                .collect::<Vec<_>>()
+                .join(" "),
+        );
+        Ok(replies.next().unwrap().to_owned())
+    })
+    .unwrap();
+    assert_eq!(
+        queries,
+        [
+            "docker --host=unix:///var/run/docker.sock version --format {{.Server.Version}}",
+            "podman --remote=false version --format {{.Client.Version}}",
+            "podman --remote=false info --format {{.Host.Security.Rootless}}",
+        ]
+    );
+}
+
+#[test]
+fn missing_engine_or_failed_rootless_query_stops_the_trial() {
+    for replies in [&[][..], &["28.0.4"], &["28.0.4", "4.9.3"]] {
+        assert!(verify_engines_with(replies).is_err());
+    }
+}
+
+#[test]
+fn stops_at_the_first_unapproved_version_or_host_mode() {
+    for replies in [
+        &["29.10.2"][..],
+        &["28.0.4", "6.2.1"],
+        &["28.0.4", "4.9.3", "false"],
+        &["28.0.4", "4.9.3", ""],
+    ] {
+        assert!(verify_engines_with(replies).is_err());
+    }
 }
 
 #[test]

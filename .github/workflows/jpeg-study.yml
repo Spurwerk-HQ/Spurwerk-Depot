@@ -55,15 +55,6 @@ jobs:
               (@{ X64 = 'x86_64'; ARM64 = 'aarch64' })[$env:RUNNER_ARCH] -cne $machine) {
             throw 'Unexpected runner or kernel architecture.'
           }
-          $docker = docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}'
-          if ($LASTEXITCODE -ne 0 -or $docker -cnotin @('29.10.2', '28.0.4')) {
-            throw 'Expected the reviewed local Docker engine.'
-          }
-          $version = podman --remote=false version --format '{{.Client.Version}}'
-          if ($LASTEXITCODE -ne 0 -or $version -cne '4.9.3') { throw 'Review the Podman version.' }
-          $rootless = podman --remote=false info --format '{{.Host.Security.Rootless}}'
-          if ($LASTEXITCODE -ne 0 -or $rootless -cne 'true') { throw 'Require rootless Podman.' }
-          Write-Output "Docker $docker and rootless Podman $version on $machine"
           if ($PSVersionTable.PSVersion -lt [version]'7.4') { throw 'Binary redirection requires PowerShell 7.4.' }
           foreach ($package in 'xz-utils', "liblzma5:$env:PLATFORM") {
             $version = dpkg-query -W '--showformat=${Version}' $package
@@ -91,8 +82,8 @@ jobs:
           $env:RUSTFLAGS = '-D warnings'
           cargo build --locked --offline --target $target -p spwk-depot-jxl-check
           if ($LASTEXITCODE -ne 0) { throw 'Cannot build the JPEG probe.' }
-          cargo build --locked --offline -p spwk-depot-xtask
-          if ($LASTEXITCODE) { throw 'Cannot build the host deadline check.' }
+          cargo run --locked --offline -p spwk-depot-xtask -- check-engines
+          if ($LASTEXITCODE) { throw 'Both reviewed local engines are required.' }
           cargo build --locked --offline --target $target -p spwk-depot-preview-probe
           if ($LASTEXITCODE) { throw 'Cannot build the host enforcement probe.' }
           Copy-Item -LiteralPath "target/$target/debug/spwk-depot-preview-probe" -Destination $env:RUNNER_TEMP

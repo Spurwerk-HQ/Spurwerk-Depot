@@ -190,6 +190,14 @@ before use. Review runner changes and repeat the trial on change. Retire each ex
 when the runner moves to the reference version or I0 ends, whichever comes first.
 Reference and deployment versions remain in the [container plan](i0-containers.md#outstanding-deployment-checks).
 
+The [host check](../crates/xtask/src/offline.rs) runs before the first image access
+in the rendering, PostgreSQL and JPEG jobs. `cargo xtask check-engines` requires
+a matching native Linux runner, the local Docker socket and local rootless Podman.
+It verifies each version before querying the Podman host mode. Missing tools,
+failed queries or a mismatch stop the job. Both database profiles must run on
+both engines. The signed installation repeats the same check before inspecting
+the signing image. Individual supervised previews recheck their selected engine.
+
 The [amd64 inventory](https://github.com/actions/runner-images/blob/869a8c5bac4db14fb1aa56a3a3aa28db5b23e253/images/ubuntu/Ubuntu2404-Readme.md)
 and [arm64 inventory](https://github.com/actions/runner-images/blob/45e98672e23dd58f9289702990981faf4cf9ecb9/images/ubuntu/Ubuntu2404-Arm64-Readme.md)
 list both versions. The [arm64 rollout candidate 20261213.212.1](https://github.com/actions/runner-images/blob/d5dc013e438e1d1ab1aea0b28888875be066469c/images/ubuntu/Ubuntu2404-Arm64-Readme.md)

@@ -334,8 +334,14 @@ jobs:
               }
             }
             $engine = (Get-StableRelease 'moby/moby' 'docker-v').tag_name.Substring('docker-v'.Length)
-            if (!$ci.Contains("`$version -cnotin @('$engine', '28.0.4')")) {
-              $review.Add("Check the Docker reference against $engine and review the hosted exception.")
+            $deployment = Get-Content docs/i0-containers.md -Raw
+            $hosted = Get-Content crates/xtask/src/offline.rs -Raw
+            if (!$deployment.Contains("[Docker Engine $engine](")) {
+              $review.Add("Check the deployment reference against Docker Engine $engine.")
+            }
+            if (!$hosted.Contains('Self::Docker => "28.0.4",') -or
+                !$hosted.Contains('Self::Podman => "4.9.3",')) {
+              $review.Add('Review the hosted Docker and rootless Podman exceptions.')
             }
           }
 

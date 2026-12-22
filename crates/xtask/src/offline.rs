@@ -42,36 +42,39 @@ impl Engine {
         }
     }
 
-    fn verify(self) -> CheckResult {
-        let version = match self {
-            Self::Docker => checked(docker().args(["version", "--format", "{{.Server.Version}}"]))?,
-            Self::Podman => {
-                let rootless = checked(self.command().args([
-                    "info",
-                    "--format",
-                    "{{.Host.Security.Rootless}}",
-                ]))?;
-                if rootless != "true" {
-                    return Err("expected rootless Podman".into());
-                }
-                checked(
-                    self.command()
-                        .args(["version", "--format", "{{.Client.Version}}"]),
-                )?
-            }
+    fn version(self) -> &'static str {
+        match self {
+            Self::Docker => "28.0.4",
+            Self::Podman => "4.9.3",
+        }
+    }
+
+    fn verify(self, mut query: impl FnMut(&mut Command) -> CheckResult<String>) -> CheckResult {
+        let field = match self {
+            Self::Docker => "{{.Server.Version}}",
+            Self::Podman => "{{.Client.Version}}",
         };
-        if !self.reviewed(&version) {
-            return Err("unreviewed container engine".into());
+        let version = query(self.command().args(["version", "--format", field]))?;
+        if version != self.version() {
+            return Err(format!("unreviewed {self:?} version").into());
+        }
+        if self == Self::Podman {
+            let rootless =
+                query(
+                    self.command()
+                        .args(["info", "--format", "{{.Host.Security.Rootless}}"]),
+                )?;
+            if rootless != "true" {
+                return Err("expected rootless Podman".into());
+            }
         }
         Ok(())
     }
+}
 
-    fn reviewed(self, version: &str) -> bool {
-        matches!(
-            (self, version),
-            (Self::Docker, "28.0.4") | (Self::Podman, "4.9.3")
-        )
-    }
+fn verify_engines(mut query: impl FnMut(&mut Command) -> CheckResult<String>) -> CheckResult {
+    Engine::Docker.verify(&mut query)?;
+    Engine::Podman.verify(query)
 }
 
 fn clear_proxies(command: &mut Command) {
@@ -134,7 +137,7 @@ fn approved_host(actions: &str, environment: &str) -> bool {
     actions == "true" && environment == "github-hosted"
 }
 
-fn require_host(engine: Engine) -> CheckResult {
+fn hosted_platform() -> CheckResult<&'static str> {
     if !cfg!(target_os = "linux")
         || !approved_host(
             &env::var("GITHUB_ACTIONS")?,
@@ -143,13 +146,29 @@ fn require_host(engine: Engine) -> CheckResult {
     {
         return Err("isolated containers require the approved Linux CI hosts".into());
     }
-    engine.verify()
+    platform()
+}
+
+fn require_host(engine: Engine) -> CheckResult {
+    hosted_platform()?;
+    engine.verify(checked)
+}
+
+pub(super) fn check_engines() -> CheckResult {
+    let host = hosted_platform()?;
+    verify_engines(checked)?;
+    writeln!(
+        io::stdout().lock(),
+        "Verified {host} with Docker {} and rootless Podman {}",
+        Engine::Docker.version(),
+        Engine::Podman.version(),
+    )?;
+    Ok(())
 }
 
 pub(super) fn run() -> CheckResult {
-    require_host(Engine::Docker)?;
+    check_engines()?;
     let source = runner_temp()?;
-    Engine::Podman.verify()?;
     let actual = checked(docker().args([
         "image",
         "inspect",

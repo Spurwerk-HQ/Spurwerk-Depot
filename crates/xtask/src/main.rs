@@ -56,10 +56,11 @@ fn main() -> CheckResult {
         (Some(command), None) if command == OsStr::new("check-apps") => {
             verify_applications(&metadata()?)
         }
+        (Some(command), None) if command == OsStr::new("check-engines") => offline::check_engines(),
         (Some(command), None) if command == OsStr::new("offline-images") => offline::run(),
         _ => Err(concat!(
             "usage: cargo xtask check | check-apps | sbom | probe-sbom | deployment-sbom | ",
-            "offline-images | watch-preview <docker|podman> <image> <program> [case]"
+            "check-engines | offline-images | watch-preview <docker|podman> <image> <program> [case]"
         )
         .into()),
     }

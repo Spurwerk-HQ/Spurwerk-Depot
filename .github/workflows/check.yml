@@ -205,12 +205,6 @@ jobs:
         name: Check both native image inputs
         env: *probe-options
         run: |
-          $version = docker --host unix:///var/run/docker.sock version --format '{{.Server.Version}}'
-          if ($LASTEXITCODE -ne 0) { throw 'Local Docker engine unavailable.' }
-          if ($version -cnotin @('29.10.2', '28.0.4')) {
-            throw 'Review the hosted Docker version and rerun compatibility checks.'
-          }
-          Write-Output "Docker compatibility target: $version"
           $machine = @{ X64 = 'x86_64'; ARM64 = 'aarch64' }[$env:RUNNER_ARCH]
           $target = "$machine-unknown-linux-musl"
           $arch = @{ X64 = 'amd64'; ARM64 = 'arm64' }[$env:RUNNER_ARCH]
@@ -258,6 +252,8 @@ jobs:
       - &check-scratch
         name: Test isolated rendering and worker limits on Docker and rootless Podman
         run: |
+          cargo run --locked --offline -p spwk-depot-xtask -- check-engines
+          if ($LASTEXITCODE) { throw 'Both reviewed local engines are required.' }
           function Test-DepotWorkerLimits($Engine, $Connection, $Options, $Image, $Binary) {
             if ($Engine -ceq 'podman') { $Options += '--annotation=run.oci.systemd.subgroup=' }
             $absent = & $Engine $Connection run @Options $Image $Binary --limits-trial 2>&1
@@ -343,17 +339,6 @@ jobs:
           foreach ($part in 'gallery', 'preview-probe') {
             Test-DepotImage docker '--host=unix:///var/run/docker.sock' $part
           }
-          if (!(Get-Command podman -CommandType Application -ErrorAction SilentlyContinue)) {
-            Write-Warning 'Podman unavailable on this runner. Rootless support remains unverified.'
-            return
-          }
-          $version = podman --remote=false version --format '{{.Client.Version}}'
-          if ($LASTEXITCODE -ne 0 -or $version -cnotin @('6.2.1', '4.9.3')) {
-            throw 'Review the hosted Podman version before use.'
-          }
-          $rootless = podman --remote=false info --format '{{.Host.Security.Rootless}}'
-          if ($LASTEXITCODE -ne 0 -or $rootless -cne 'true') { throw 'Expected rootless Podman.' }
-          Write-Output "Rootless Podman compatibility target: $version"
           foreach ($part in 'gallery', 'preview-probe') {
             Test-DepotImage podman '--remote=false' $part
           }
@@ -361,6 +346,8 @@ jobs:
       - &check-postgres
         name: Check PostgreSQL profiles, transactions, recovery and TLS inside the isolated container
         run: |
+          cargo run --locked --offline -p spwk-depot-xtask -- check-engines
+          if ($LASTEXITCODE) { throw 'Both reviewed local engines are required.' }
           $image = (Get-Content crates/postgres-check/postgres-image.txt -Raw).Trim()
           if ($image -cnotmatch '^docker\.io/library/postgres:19\.0-trixie@sha256:[0-9a-f]{64}$') {
             throw 'Expected the approved PostgreSQL image with a full digest.'
@@ -446,10 +433,6 @@ jobs:
             if ($LASTEXITCODE) { throw 'PostgreSQL reference or Rust TLS trial failed.' }
           }
           Test-Cluster docker
-          if (!(Get-Command podman -CommandType Application -ErrorAction SilentlyContinue)) {
-            Write-Warning 'Podman unavailable. PostgreSQL coverage is limited to Docker.'
-            return
-          }
           $archive = Join-Path $env:RUNNER_TEMP 'postgres-trial.tar'
           try {
             docker --host $engine image save --platform $expected --output $archive $image

@@ -54,6 +54,9 @@ against the following primary sources. The trial used the actual SHA-256 checkou
 - [Docker Engine 29.10.2](https://github.com/moby/moby/releases/tag/docker-v29.10.2)
   matched the reference. Review the [hosted compatibility exception](i0-ci.md#hosted-evidence)
   separately when the runner moves off 28.0.4 or I0 ends. The job never accesses Docker.
+  The daily check compares the upstream release with the [deployment reference](i0-containers.md#outstanding-deployment-checks)
+  and checks both hosted exceptions against the [Rust version checks](../crates/xtask/src/offline.rs).
+  A change to the reference cannot expand the hosted trial.
   Docker Hub reported the [pinned PostgreSQL index](../crates/postgres-check/postgres-image.txt)
   for both [19.0-trixie](https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/19.0-trixie)
   and [latest](https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/latest)
