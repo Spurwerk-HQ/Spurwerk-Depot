@@ -93,10 +93,12 @@ impl IdentityPolicy {
         })
     }
 
+    pub(crate) fn require_issuer(&self, issuer: Issuer) -> Result<(), Refused> {
+        self.issuers.contains(&issuer).then_some(()).ok_or(Refused)
+    }
+
     fn binding(&self, identity: Identity) -> Result<Option<AccountId>, Refused> {
-        if !self.issuers.contains(&identity.issuer) {
-            return Err(Refused);
-        }
+        self.require_issuer(identity.issuer)?;
         match self.links.get(&identity) {
             None => Ok(None),
             Some(Binding::Active(id)) if self.active.contains_key(id) => Ok(Some(*id)),

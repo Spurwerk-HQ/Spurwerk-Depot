@@ -993,6 +993,35 @@ Competing confirmations run in sequence in memory. Issuer configuration, protoco
 freshness, invitations, database uniqueness, durable revocation and role enforcement still
 need their own checks. No external provider, real address or credential is used.
 
+### Provider binding trial
+
+Run `cargo test --locked --offline -p spwk-depot-identity-policy --test provider_binding`
+for the [T07 cases](../crates/identity-policy/tests/provider_binding.rs).
+Two synthetic issuers share a return address, a subject number and a verified address.
+Each needs a separate confirmation through an existing method on the same local account.
+Return two attempts from one browser in reverse order. A response for the second
+cannot complete the first and remains usable for its own attempt.
+
+The [two steps](../crates/identity-policy/src/sign_in_attempt.rs) consume their inputs
+by value. Neither pending step can be copied or cloned. Use fresh state and nonce markers
+for each start within one fixture. Read the current registration from trusted local
+settings at each step. No response selects an endpoint.
+
+1. Before code exchange, compare the browser, state, response issuer and exact return
+   address. Reject a disabled issuer or a change to the issuer, client, return address,
+   authorisation endpoint, token endpoint or signing key source.
+2. After independent verification, compare the registration again, check the client and
+   nonce, then let the account policy check the intended issuer and current binding.
+   A disabled issuer cannot finish. Other providers and the local method remain available.
+
+Reviewed [RFC 9700 §4.4.2](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.4.2)
+and [OpenID Connect Core 1.0 §3.1.3.7, errata set 2](https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation)
+on 22 December 2026. This fixture uses issuer identification in the return response.
+The markers represent equality only. I1 still needs approved destinations, HTTPS and
+metadata validation, browser binding, random single-use values, PKCE, signature and
+audience validation, freshness, key rotation and atomic consumption across requests.
+No provider is contacted and no credential or browser session is created.
+
 ### Browser session trial
 
 Run `cargo test --locked --offline -p spwk-depot-identity-policy --test sessions`

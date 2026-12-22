@@ -1,6 +1,6 @@
 # Spurwerk Depot | Security and deployment
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-21.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-22.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -48,7 +48,8 @@ has separate lifetimes and activity rules.
 trusted issuer independently, including its client registration, permitted HTTPS endpoints
 and exact return address. Use the authorisation code flow with PKCE. Bind each sign-in to
 its intended issuer, state and nonce. Verify the issuer, audience, signature, nonce and time
-constraints before creating a local session.
+constraints before creating a local session. The [I0 provider binding trial](../i0-trust.md#provider-binding-trial)
+checks both sides of the simulated code exchange with synthetic identifiers.
 
 **One account per e-mail address.** An invitation creates at most one Depot account for
 a verified address. If another provider reports that same verified address, hold the new

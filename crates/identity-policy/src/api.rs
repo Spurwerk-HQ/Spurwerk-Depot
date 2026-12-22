@@ -9,3 +9,7 @@ pub use crate::evidence::{
 };
 pub use crate::identity_policy::{Decision, IdentityPolicy, Proposal, SetupError};
 pub use crate::session_book::{Activity, SessionId, SessionLimits};
+pub use crate::sign_in_attempt::{
+    BrowserId, Callback, ClientId, CodeExchange, Endpoint, Nonce, Registration, SignInAttempt,
+    SignInState, VerifiedSignIn,
+};

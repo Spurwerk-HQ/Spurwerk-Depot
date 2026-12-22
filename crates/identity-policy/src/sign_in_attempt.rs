@@ -1,0 +1,155 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Two single-use steps for the synthetic provider-binding trial.
+
+use crate::evidence::{Claim, Evidence, Identity, Issuer, Refused};
+use crate::identity_policy::{Decision, IdentityPolicy};
+
+/// An exact client identifier within an issuer.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ClientId(pub u32);
+
+/// An exact HTTPS address after independent validation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Endpoint(pub u32);
+
+/// A synthetic browser context independent of an authenticated session.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct BrowserId(pub u32);
+
+/// An equality marker for the state returned to the browser.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SignInState(pub u32);
+
+/// An equality marker for the nonce in a verified identity response.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Nonce(pub u32);
+
+/// Trusted local settings for one provider in the fixture.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Registration {
+    /// The configured issuer.
+    pub issuer: Issuer,
+    /// The registered Depot client.
+    pub client: ClientId,
+    /// The exact Depot return address.
+    pub redirect: Endpoint,
+    /// The permitted authorisation address.
+    pub authorisation: Endpoint,
+    /// The permitted code exchange address.
+    pub token: Endpoint,
+    /// The permitted signing key source.
+    pub keys: Endpoint,
+}
+
+/// Observations at the return address before any code exchange.
+#[derive(Clone, Copy, Debug)]
+pub struct Callback {
+    /// The browser presenting the response.
+    pub browser: BrowserId,
+    /// The observed state.
+    pub state: SignInState,
+    /// The issuer identified in the authorisation response.
+    pub issuer: Issuer,
+    /// The address that received the response.
+    pub redirect: Endpoint,
+}
+
+/// Synthetic verifier output after signature, audience and time checks.
+#[derive(Clone, Copy, Debug)]
+pub struct VerifiedSignIn {
+    /// The validated issuer and subject.
+    pub identity: Identity,
+    /// Address evidence for a potential link.
+    pub address: Claim,
+    /// The client for which the verifier accepted the response.
+    pub client: ClientId,
+    /// The nonce observed by the verifier.
+    pub nonce: Nonce,
+}
+
+/// A browser return outstanding for one provider in a single policy fixture.
+#[derive(Debug)]
+pub struct SignInAttempt {
+    browser: BrowserId,
+    state: SignInState,
+    exchange: CodeExchange,
+}
+
+/// A single accepted return awaiting verified identity evidence.
+#[derive(Debug)]
+pub struct CodeExchange {
+    provider: Registration,
+    nonce: Nonce,
+}
+
+impl SignInAttempt {
+    /// Binds fresh state and nonce markers to one locally configured provider.
+    ///
+    /// # Errors
+    ///
+    /// Refuses a disabled or unknown issuer.
+    pub fn begin(
+        policy: &IdentityPolicy,
+        provider: Registration,
+        browser: BrowserId,
+        state: SignInState,
+        nonce: Nonce,
+    ) -> Result<Self, Refused> {
+        policy.require_issuer(provider.issuer)?;
+        Ok(Self {
+            browser,
+            state,
+            exchange: CodeExchange { provider, nonce },
+        })
+    }
+
+    /// Consumes the attempt before allowing the simulated code exchange.
+    /// Supply the current local registration independently of the callback.
+    ///
+    /// # Errors
+    ///
+    /// Refuses a changed or disabled provider or a mismatched return.
+    pub fn accept(
+        self,
+        policy: &IdentityPolicy,
+        current: Registration,
+        callback: Callback,
+    ) -> Result<CodeExchange, Refused> {
+        policy.require_issuer(current.issuer)?;
+        if self.exchange.provider != current
+            || self.browser != callback.browser
+            || self.state != callback.state
+            || current.issuer != callback.issuer
+            || current.redirect != callback.redirect
+        {
+            return Err(Refused);
+        }
+        Ok(self.exchange)
+    }
+}
+
+impl CodeExchange {
+    /// Consumes the exchange and checks the binding before resolving a local account.
+    /// Supply the current local registration independently of the verifier output.
+    #[must_use]
+    pub fn finish(
+        self,
+        policy: &IdentityPolicy,
+        current: Registration,
+        verified: VerifiedSignIn,
+    ) -> Decision {
+        if self.provider != current
+            || current.client != verified.client
+            || self.nonce != verified.nonce
+        {
+            return Decision::Denied;
+        }
+        policy.decide(Evidence {
+            intended: self.provider.issuer,
+            identity: verified.identity,
+            address: verified.address,
+        })
+    }
+}
