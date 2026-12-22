@@ -49,6 +49,43 @@ fn uses_separate_required_images_and_fixed_probe_arguments() {
     }
 }
 
+const PROXY_NAMES: [&str; 5] = [
+    "http_proxy",
+    "https_proxy",
+    "ftp_proxy",
+    "all_proxy",
+    "no_proxy",
+];
+
+fn clears_only_proxies(settings: &Value) -> bool {
+    let Some(entries) = settings.as_object() else {
+        return false;
+    };
+    entries.len() == PROXY_NAMES.len() * 2
+        && PROXY_NAMES.iter().all(|name| {
+            let empty = |key: &str| entries.get(key).and_then(Value::as_str) == Some("");
+            empty(name) && empty(&name.to_ascii_uppercase())
+        })
+}
+
+#[test]
+fn neither_service_can_inherit_proxy_settings() {
+    let roles = services().expect("two isolated services");
+    for role in ["gallery", "worker"] {
+        let settings = &roles[role]["environment"];
+        assert!(clears_only_proxies(settings), "{role}");
+        for key in settings.as_object().unwrap().keys() {
+            let mut altered = settings.clone();
+            altered.as_object_mut().unwrap().remove(key);
+            assert!(!clears_only_proxies(&altered));
+            for value in [Value::Null, json!("inherited")] {
+                altered[key] = value;
+                assert!(!clears_only_proxies(&altered));
+            }
+        }
+    }
+}
+
 #[test]
 fn both_probes_require_the_reviewed_offline_limits() {
     for service in services()
@@ -60,6 +97,7 @@ fn both_probes_require_the_reviewed_offline_limits() {
         let settings = service.as_object_mut().unwrap();
         settings.remove("image").unwrap();
         settings.remove("command").unwrap();
+        settings.remove("environment").unwrap();
         assert_eq!(
             *service,
             json!({

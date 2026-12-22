@@ -6,6 +6,18 @@
         "--render",
         "de-DE-fitted.html"
       ],
+      "environment": {
+        "HTTP_PROXY": "",
+        "http_proxy": "",
+        "HTTPS_PROXY": "",
+        "https_proxy": "",
+        "FTP_PROXY": "",
+        "ftp_proxy": "",
+        "ALL_PROXY": "",
+        "all_proxy": "",
+        "NO_PROXY": "",
+        "no_proxy": ""
+      },
       "pull_policy": "never",
       "restart": "no",
       "network_mode": "none",
@@ -32,6 +44,18 @@
         "67108864",
         "16"
       ],
+      "environment": {
+        "HTTP_PROXY": "",
+        "http_proxy": "",
+        "HTTPS_PROXY": "",
+        "https_proxy": "",
+        "FTP_PROXY": "",
+        "ftp_proxy": "",
+        "ALL_PROXY": "",
+        "all_proxy": "",
+        "NO_PROXY": "",
+        "no_proxy": ""
+      },
       "pull_policy": "never",
       "restart": "no",
       "network_mode": "none",

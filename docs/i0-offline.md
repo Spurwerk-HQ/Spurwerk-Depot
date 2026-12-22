@@ -133,8 +133,24 @@ checked on 17 December 2026. PowerShell `Test-Json` accepted this file against t
 [Compose schema](https://github.com/compose-spec/compose-spec/blob/2109aa20513b6aa60c40c994b7b1496911734187/schema/compose-spec.json)
 with SHA-256 `49eb9a1e1de41315949f302f8e6221bb42acd6038977f7c0974e38596ec4cdf6`.
 It rejected an unknown pull policy and an invalid cgroup namespace separately.
-[Two Rust tests](../crates/xtask/tests/offline.rs) require the fixed commands, mandatory
+[Three Rust tests](../crates/xtask/tests/offline.rs) require the fixed commands, mandatory
 image references, resource limits and isolation settings. No Compose provider ran.
+
+### Proxy settings for both probes
+
+Corrected 2026-12-22. A clean shell still allows the [Docker client configuration](https://docs.docker.com/engine/cli/proxy/)
+to supply proxy settings to new containers. [Compose 5.8.1](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/pkg/compose/create.go)
+applies the service environment over those defaults. Checked both sources
+on 22 December 2026. Like the [direct Docker trial](../crates/xtask/src/offline.rs),
+both services set the HTTP, HTTPS, FTP, ALL and NO proxy variables to empty
+strings in upper and lower case. Keep the network disabled independently.
+Never print the host configuration or container environment.
+
+PowerShell 7.6.9 accepted the revised example against the pinned schema.
+It also accepted all 60 changes obtained by removing, nulling or filling
+one of the ten entries in one service at a time. The Rust check rejected
+all 60 and requires exactly those ten keys. These are configuration checks.
+The provider trial remains open.
 
 ### Restart settings for both probes
 
