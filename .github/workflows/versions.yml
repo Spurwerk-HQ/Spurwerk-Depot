@@ -114,7 +114,20 @@ jobs:
             return @{}
           }
 
+          function Get-TrackedLocks {
+            $entries = @(git ls-files --stage -- ':(top,glob)**/Cargo.lock')
+            if ($LASTEXITCODE -ne 0 -or !$entries.Count) { throw 'Cannot list tracked Cargo locks.' }
+            $locks = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+            foreach ($entry in $entries) {
+              if ($entry -cnotmatch '\A100(?:644|755) [0-9a-f]{64} 0\t(.+)\z' -or !$locks.Add($Matches[1])) {
+                throw 'Expected unique regular Cargo locks in the index.'
+              }
+            }
+            return ,$locks
+          }
+
           function Test-LockedPackages($Path, $TrialName, $Digest, $TrialExceptions) {
+            if (!$remainingLocks.Remove($Path)) { throw "Repeated or untracked Cargo lock at $Path." }
             $main = $Path -ceq 'Cargo.lock'
             if (!$main -and (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -cne $Digest) {
               throw "$Path has changed. Review the graph and exceptions."
@@ -241,6 +254,7 @@ jobs:
           }
 
           function Test-Registry {
+            $remainingLocks = Get-TrackedLocks
             Test-LockedPackages 'Cargo.lock'
             $cameraLock = 'crates/label-check/browser/Cargo.lock'
             $cameraDigest = 'FA953423454AFD0E69E96A57CD71B58D079106890FEECCF52006548D113ABEF0'
@@ -262,6 +276,7 @@ jobs:
               'compcol@0.6.11' = '0.8.3'
             }
             Test-PreviewRegistry
+            if ($remainingLocks.Count) { throw 'Not all tracked Cargo locks were reviewed.' }
           }
 
           function Get-ActionCommit([string]$Repo) {

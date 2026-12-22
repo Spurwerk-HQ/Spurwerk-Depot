@@ -299,6 +299,34 @@ After the refresh the same step passed all 321 registry pins in the ten
 locks, the stable Rust channel, workflow inputs, experiment tools and
 PostgreSQL index checks. This local run did not dispatch a GitHub workflow.
 
+## Tracked lockfiles
+
+Corrected 2026-12-22. Dropping the preview checks left seven successful
+reviews and three unexamined locks. The [daily step](../.github/workflows/versions.yml)
+now reads the SHA-256 index with [git ls-files --stage](https://git-scm.com/docs/git-ls-files).
+The [rooted glob](https://git-scm.com/docs/gitglossary) `:(top,glob)**/Cargo.lock`
+includes the workspace root. Require a successful listing and a non-empty
+set of unique regular files at stage zero. Each registered review consumes
+its exact path once. Stop on duplicate, unknown or remaining paths. A
+new lock still needs an explicit review of its packages and exceptions.
+
+To repeat offline, keep the index and trial digest checks. In a temporary
+copy of the step replace package lookups with a count of visited paths,
+skip the scanner archive lookup and run only `Test-Registry`. With
+PowerShell 7.7.1 and Git 2.56.1.windows.2 all ten paths passed. The
+following 37 controls each stopped at the expected guard.
+
+- Skip, repeat or change the case of each of the ten paths individually.
+- Skip all three preview checks together or add one unregistered index path.
+- Substitute a symlink mode or merge stage, duplicate a row, empty the
+  listing or simulate a failed Git command.
+
+The full local step checked 321 registry pins. It independently flagged
+the [PostgreSQL index](https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/19.0-trixie)
+for both reviewed tags. The two Linux manifests and their SPDX inventories
+still matched the [approved digests](i0-containers.md#postgresql-base-refresh-on-20-december-2026).
+No scheduled run or change to a version exception formed part of this test.
+
 ## Outstanding evidence
 
 Confirm scheduled and manual execution after the workflow reaches main. Keep the checks
