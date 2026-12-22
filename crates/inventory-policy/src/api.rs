@@ -32,4 +32,5 @@ pub use crate::replay::{
 pub use crate::scope::{
     AccountId, Action, ArticleId, Decision, InventoryId, Member, RecordId, Role, SlotId,
 };
+pub use crate::stock_grant::{StockAction, StockGrant};
 pub use crate::warranty::WarrantyOffer;

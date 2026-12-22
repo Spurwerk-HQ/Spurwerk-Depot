@@ -36,7 +36,7 @@ pub struct OperationKey {
 }
 
 impl OperationKey {
-    fn check(self, authority: Authority) -> Result<(), OutcomeRefusal> {
+    pub(crate) fn check(self, authority: Authority) -> Result<(), OutcomeRefusal> {
         if !authority.permits(self.binding) {
             return Err(OutcomeRefusal::Denied);
         }

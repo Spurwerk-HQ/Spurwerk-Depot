@@ -329,6 +329,33 @@ changes before replacing local work. This synthetic projection checks
 the grant boundary before serialisation. It cannot prove the behaviour
 of a JSON encoder, persistent Collection or deployed adapter.
 
+### Stock action permissions
+
+For T08, SYNC-01 and SEC-02 run
+`cargo test --locked --offline -p spwk-depot-inventory-policy --test stock`.
+The [isolated check](../crates/inventory-policy/src/stock_grant.rs) applies
+the [stock field rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/2b9b5994713001509f2c7351b69b093cfd1de24b59a5c62570e20e516981ae85/docs/spec/depot/0.1.0-draft.2/fields.md)
+to a decoded request. Depot resolves the affected record IDs and both sets
+of permissions from one trusted inventory snapshot. These synthetic scopes
+describe the result of that resolution. They add no permission field to D7.
+
+- Require current membership and installation access for the original
+  pairing and generation. Withhold permission after a restore or withdrawal.
+- Match the stock record and action together. For a move include the source
+  and destination in order. For an allocation include the destination.
+  A split and an archive require separate grants. Never combine endpoints
+  from different authorised routes.
+- An approved action still requires valid quantity, stock, placement and
+  revision checks where applicable. This trial performs no write and grants
+  no access to the resulting history or the new ID of a split lot.
+
+On 22 December 2026 the [stock tests](../crates/inventory-policy/tests/stock.rs)
+compared twelve requests with thirteen member and thirteen installation
+choices each, including no grant. Only the twelve exact pairs passed in the
+2,028 decisions on the `stock-grants-v1` line. Also check each request with
+all grants, each of four invalid authorities and either side missing just
+that permission.
+
 ### Distributed lot visibility
 
 The [placement trial](../crates/inventory-policy/tests/placements.rs)
