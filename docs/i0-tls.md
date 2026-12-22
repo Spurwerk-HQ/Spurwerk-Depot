@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 TLS negotiation and identity checks
 
-> **Doc type:** Living reference — isolated CLI trial verified. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — isolated CLI trial and offline report checks. Last reviewed: 2026-12-22.
 
 [I0 evidence](i0.md) · [Transport policy](plan/03-security-and-deployment.md#62-post-quantum-migration-and-compatibility) · [T10](plan/04-roadmap.md)
 
@@ -164,6 +164,29 @@ both builds. Browser proxy evidence cannot qualify the adapter. Corrected 2026-1
 Spurwerk accepted ADR-0029 and decided O-14 and O-54 on 21 December 2026.
 T10 must distinguish [system trust and pinning](plan/02-spurwerk-interface.md#spurwerk-transport-and-trust).
 These CLI trials exercise neither the Spurwerk provider nor operating-system fetches.
+
+## Offline report checks on 2026-12-22
+
+Corrected 2026-12-22. A synthetic report with both TLS 1.3 and TLS 1.2
+passed the success check. Repeated certificate errors also counted as
+one specific rejection. Require exactly one protocol, verification result,
+peer name, session, group and early data record for success. Check that
+the listener reports establishment followed by closure. For rejection
+require one failure and distinguish a group mismatch from a single
+certificate error.
+
+The five offline tests exercise the classifier without a socket.
+The two regression cases failed before the correction. The client and
+server sources below and the [OpenSSL 4.1.1 reporting functions](https://github.com/openssl/openssl/blob/openssl-4.1.1/apps/lib/s_cb.c)
+were checked again on 22 December 2026. The ten live observations above
+remain dated 17 December. Repeat them with the reviewed package before
+claiming a new live result.
+
+The [MSYS2 package record](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-openssl)
+listed UCRT64 4.1.1-3 on 22 December 2026. The existing test approval
+covers 4.1.1-2 only. The package revision cannot be inferred from the
+OpenSSL version string. Verify the approved archive and extracted files
+before any new run.
 
 ## Primary references checked on 2026-12-17
 

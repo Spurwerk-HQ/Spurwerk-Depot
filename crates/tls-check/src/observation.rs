@@ -44,65 +44,81 @@ pub(crate) fn classify(
     client_error: &str,
     server_error: &str,
 ) -> Option<Observation> {
-    let listener = |record| server_error.lines().any(|line| line == record);
+    let listener = server_error
+        .lines()
+        .filter(|line| line.starts_with("CONNECTION "));
+    let mut errors = client_error
+        .lines()
+        .filter(|line| line.starts_with("verify error:"));
+    let key_share = server_error.contains("no suitable key share");
+    let certificate = client_error.contains("certificate verify failed");
     match status? {
-        0 if listener("CONNECTION ESTABLISHED") && listener("CONNECTION CLOSED") => {
+        0 => {
+            if key_share
+                || certificate
+                || errors.next().is_some()
+                || !listener.eq(["CONNECTION ESTABLISHED", "CONNECTION CLOSED"])
+            {
+                return None;
+            }
             fresh_exchange(report).map(Observation::Fresh)
         }
-        1 if listener("CONNECTION FAILURE")
-            && server_error.contains("no suitable key share")
-            && client_error.contains("alert handshake failure") =>
-        {
-            Some(Observation::NoCommonGroup)
-        }
-        1 if listener("CONNECTION FAILURE")
-            && client_error.contains("certificate verify failed") =>
-        {
-            for (reason, outcome) in [
-                (
-                    "verify error:num=62:hostname mismatch",
-                    Observation::WrongName,
-                ),
-                (
-                    "verify error:num=18:self-signed certificate",
-                    Observation::Untrusted,
-                ),
-                (
-                    "verify error:num=10:certificate has expired",
-                    Observation::Expired,
-                ),
-            ] {
-                if client_error.lines().any(|line| line == reason) {
-                    return Some(outcome);
-                }
+        1 => {
+            if !listener.eq(["CONNECTION FAILURE"]) || fresh_exchange(report).is_some() {
+                return None;
             }
-            None
+            if key_share {
+                return (!certificate
+                    && client_error.contains("alert handshake failure")
+                    && errors.next().is_none())
+                .then_some(Observation::NoCommonGroup);
+            }
+            if !certificate {
+                return None;
+            }
+            match single(errors)? {
+                "verify error:num=62:hostname mismatch" => Some(Observation::WrongName),
+                "verify error:num=18:self-signed certificate" => Some(Observation::Untrusted),
+                "verify error:num=10:certificate has expired" => Some(Observation::Expired),
+                _ => None,
+            }
         }
         _ => None,
     }
 }
 
+fn single<T>(mut records: impl Iterator<Item = T>) -> Option<T> {
+    let first = records.next()?;
+    records.next().is_none().then_some(first)
+}
+
 fn fresh_exchange(report: &str) -> Option<Group> {
-    let required = [
-        "Protocol: TLSv1.3",
-        "Verification: OK",
-        "Verified peername: depot.invalid",
-        "Early data was not sent",
-    ];
-    if !required
-        .iter()
-        .all(|item| report.lines().any(|line| line == *item))
-        || !report
+    for (prefix, expected) in [
+        ("Protocol:", "Protocol: TLSv1.3"),
+        ("Verification:", "Verification: OK"),
+        ("Verified peername:", "Verified peername: depot.invalid"),
+        ("Early data was ", "Early data was not sent"),
+    ] {
+        if single(report.lines().filter(|line| line.starts_with(prefix)))? != expected {
+            return None;
+        }
+    }
+    let session = single(
+        report
             .lines()
-            .any(|line| line.starts_with("New, TLSv1.3, Cipher is "))
-    {
+            .filter(|line| line.starts_with("New,") || line.starts_with("Reused,")),
+    )?;
+    if !session.starts_with("New, TLSv1.3, Cipher is ") {
         return None;
     }
-    report.lines().find_map(|line| match line {
+    let groups = report.lines().filter(|line| {
+        line.starts_with("Negotiated TLS1.3 group") || line.starts_with("Peer Temp Key:")
+    });
+    match single(groups)? {
         "Negotiated TLS1.3 group: X25519MLKEM768" => Some(Group::Hybrid),
         "Peer Temp Key: ECDH, secp384r1, 384 bits" => Some(Group::Classical),
         _ => None,
-    })
+    }
 }
 
 #[cfg(test)]
@@ -140,6 +156,77 @@ mod tests {
         ] {
             assert_eq!(super::classify(Some(0), &changed, "", SERVER), None);
         }
+    }
+
+    #[test]
+    fn contradictory_reports_cannot_prove_a_fresh_exchange() {
+        for extra in [
+            "Protocol: TLSv1.2",
+            "Verification: OK",
+            "Verification: failed",
+            "Verified peername: other.invalid",
+            "Early data was accepted",
+            "Reused, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384",
+            "Peer Temp Key: ECDH, secp384r1, 384 bits",
+            "Negotiated TLS1.3 group: X25519",
+        ] {
+            for report in [format!("{HYBRID}{extra}\n"), format!("{extra}\n{HYBRID}")] {
+                assert_eq!(
+                    super::classify(Some(0), &report, "", SERVER),
+                    None,
+                    "{extra}"
+                );
+            }
+        }
+        let failed = "verify error:num=62:hostname mismatch";
+        assert_eq!(super::classify(Some(0), HYBRID, failed, SERVER), None);
+        for records in [
+            "CONNECTION CLOSED\nCONNECTION ESTABLISHED",
+            "CONNECTION ESTABLISHED\nCONNECTION FAILURE\nCONNECTION CLOSED",
+        ] {
+            assert_eq!(super::classify(Some(0), HYBRID, "", records), None);
+        }
+    }
+
+    #[test]
+    fn a_rejected_exchange_needs_one_unambiguous_reason() {
+        let server = "CONNECTION FAILURE\n";
+        let rejected = |error: &str| {
+            let client = format!("{error}\ncertificate verify failed");
+            super::classify(Some(1), "", &client, server)
+        };
+        for (error, expected) in [
+            (
+                "verify error:num=62:hostname mismatch",
+                Observation::WrongName,
+            ),
+            (
+                "verify error:num=18:self-signed certificate",
+                Observation::Untrusted,
+            ),
+            (
+                "verify error:num=10:certificate has expired",
+                Observation::Expired,
+            ),
+        ] {
+            assert_eq!(rejected(error), Some(expected));
+            for extra in [
+                error,
+                "verify error:num=62:hostname mismatch",
+                "verify error:num=9:certificate is not yet valid",
+            ] {
+                assert_eq!(rejected(&format!("{error}\n{extra}")), None);
+            }
+        }
+        let client = "alert handshake failure";
+        let group = format!("{server}no suitable key share");
+        assert_eq!(
+            super::classify(Some(1), "", client, &group),
+            Some(Observation::NoCommonGroup)
+        );
+        let both = format!("{client}\nverify error:num=10:certificate has expired");
+        assert_eq!(super::classify(Some(1), "", &both, &group), None);
+        assert_eq!(super::classify(Some(1), HYBRID, client, &group), None);
     }
 
     #[test]
