@@ -106,10 +106,10 @@ search results and changes against the published contract on both builds.
 Use the separate [file checks](#file-transfer-trial) for attachment bytes.
 
 The [field tests](../crates/inventory-policy/tests/fields.rs) compare all
-144 pairs of twelve protected fields. A grant for the purchase price
+225 pairs of fifteen protected fields. A grant for the purchase price
 does not authorise a discount, shipping charge, purchase quantity or
 supplier reference. The reference is separate from the receipt file.
-All twelve fields reject both creation and editing through Spurwerk.
+All fifteen fields reject both creation and editing through Spurwerk.
 Check [exact amounts](i0-data.md#price-precision-for-exchange) only
 after authorisation.
 
@@ -129,6 +129,29 @@ per pair. Expect `V` for a visible field and `-` for omission without lookup.
 The 1,024 decisions carry no values. Compare both clients before checking
 deliberate local import and removal. This covers representative field grants.
 File contents, actual storage and the Project boundary need separate tests.
+
+### Warranty projection
+
+For SYNC-01 and T08, the [exchange schema](https://github.com/Spurwerk-HQ/Spurwerk/blob/08253ef89c505dfbee6baf061362a9adba508d05abaae03cb14c803f7277438e/docs/spec/depot/0.1.0-draft.2/exchange.json)
+requires a provider whenever a warranty is present. Use
+[the group check](../crates/inventory-policy/src/warranty.rs) before reading
+individual warranty values for a response. Both grants must cover the provider
+on this record. Check the pairing and generation before looking it up. Omit
+the warranty if the provider is missing, empty or withheld. Do not invent a
+provider, send an empty object or clear an earlier import.
+
+With a visible provider, check start, end, terms and extensions independently.
+A permitted optional value may still be absent. Read it only from the same
+snapshot. Keep [date checks](i0-data.md#purchase-date-precision) separate.
+A warranty file has its own permission even if the group is absent.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test warranty`.
+The [comparison](../crates/inventory-policy/tests/warranty.rs) selects provider,
+start, end, terms and extensions from the lowest bit upwards. For each member
+mask from 0 to 31, vary the installation mask from 0 to 31. Compare the
+`warranty-grants-v1` line with the independent Spurwerk trial. Each pair
+contributes two lower-case hexadecimal digits for the permitted fields of
+a fully populated warranty. Zero means omission. No field value enters the trace.
 
 ### Vehicle dimension permissions
 

@@ -25,3 +25,4 @@ mod proof_history;
 mod record_retry;
 mod replay;
 mod scope;
+mod warranty;

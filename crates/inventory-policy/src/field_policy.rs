@@ -153,6 +153,12 @@ pub enum Field {
     Dealer,
     /// Complete date of purchase.
     PurchaseDate,
+    /// Provider required to offer a warranty.
+    WarrantyProvider,
+    /// First day of cover.
+    WarrantyStart,
+    /// Last day of cover.
+    WarrantyEnd,
     /// Terms of cover.
     WarrantyTerms,
     /// Additional period of cover.
@@ -226,6 +232,9 @@ impl Field {
             | Self::PurchaseReference
             | Self::Dealer
             | Self::PurchaseDate
+            | Self::WarrantyProvider
+            | Self::WarrantyStart
+            | Self::WarrantyEnd
             | Self::WarrantyTerms
             | Self::WarrantyExtension
             | Self::Receipt

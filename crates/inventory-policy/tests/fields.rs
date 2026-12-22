@@ -17,7 +17,7 @@ const WAGON: RecordId = RecordId(7);
 const OTHER: RecordId = RecordId(8);
 const READ: Intent = Intent::Read(WAGON);
 const EDIT: Intent = Intent::Edit(WAGON);
-const PROTECTED: [Field; 12] = [
+const PROTECTED: [Field; 15] = [
     Field::Price,
     Field::Discount,
     Field::Shipping,
@@ -26,6 +26,9 @@ const PROTECTED: [Field; 12] = [
     Field::Dealer,
     Field::PurchaseDate,
     Field::ServiceCost,
+    Field::WarrantyProvider,
+    Field::WarrantyStart,
+    Field::WarrantyEnd,
     Field::WarrantyTerms,
     Field::WarrantyExtension,
     Field::Receipt,
