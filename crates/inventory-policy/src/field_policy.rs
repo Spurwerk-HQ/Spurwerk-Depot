@@ -141,6 +141,14 @@ pub enum Field {
     ServiceCost,
     /// Purchase price.
     Price,
+    /// Discount on the purchase.
+    Discount,
+    /// Shipping charge.
+    Shipping,
+    /// Quantity originally bought.
+    PurchaseQuantity,
+    /// Supplier reference for the purchase.
+    PurchaseReference,
     /// Purchase supplier.
     Dealer,
     /// Complete date of purchase.
@@ -212,6 +220,10 @@ impl Field {
             | Self::MaintenanceWork => true,
             Self::ServiceCost
             | Self::Price
+            | Self::Discount
+            | Self::Shipping
+            | Self::PurchaseQuantity
+            | Self::PurchaseReference
             | Self::Dealer
             | Self::PurchaseDate
             | Self::WarrantyTerms

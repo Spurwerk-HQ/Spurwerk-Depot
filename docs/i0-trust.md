@@ -105,6 +105,14 @@ by replacement. Check actual classification, custom fields, omitted values,
 search results and changes against the published contract on both builds.
 Use the separate [file checks](#file-transfer-trial) for attachment bytes.
 
+The [field tests](../crates/inventory-policy/tests/fields.rs) compare all
+144 pairs of twelve protected fields. A grant for the purchase price
+does not authorise a discount, shipping charge, purchase quantity or
+supplier reference. The reference is separate from the receipt file.
+All twelve fields reject both creation and editing through Spurwerk.
+Check [exact amounts](i0-data.md#price-precision-for-exchange) only
+after authorisation.
+
 ### Private read projections
 
 For SYNC-01 and T08, run

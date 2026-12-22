@@ -17,8 +17,12 @@ const WAGON: RecordId = RecordId(7);
 const OTHER: RecordId = RecordId(8);
 const READ: Intent = Intent::Read(WAGON);
 const EDIT: Intent = Intent::Edit(WAGON);
-const PROTECTED: [Field; 8] = [
+const PROTECTED: [Field; 12] = [
     Field::Price,
+    Field::Discount,
+    Field::Shipping,
+    Field::PurchaseQuantity,
+    Field::PurchaseReference,
     Field::Dealer,
     Field::PurchaseDate,
     Field::ServiceCost,

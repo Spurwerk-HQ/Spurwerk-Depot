@@ -302,6 +302,31 @@ the rounded-down and rounded-up proportional values and the shares always
 summed to the original. The example currencies and integer widths are test
 choices. Storage, receipt entry and currency validation remain outside this trial.
 
+### Price precision for exchange
+
+For SYNC-01 and INV-05, run
+`cargo test --locked --offline -p spwk-depot-purchase --test exchange_price`.
+The [isolated check](../crates/purchase/src/exchange_price.rs) takes an
+authorised, decoded amount. Preserve the currency, coefficient and scale.
+Require at most nine integral and three fractional digits before conversion.
+Calculate minor units using integers. Extra fractional digits must all be
+zero. Thus EUR 1.200 retains three recorded places and equals 120 cents.
+Refuse EUR 1.201, even when rounding would give the same displayed price.
+This test does not alter the separate allocation calculation.
+
+Checked [SIX ISO 4217 List One](https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml)
+dated 17 September 2026 on 22 December 2026. Use EUR and CHF at two
+places, JPY at zero and KWD at three. XXX has no applicable minor unit.
+Block import if the precision is unknown, even for zero. These are isolated
+examples. A maintained currency catalogue and storage checks remain separate.
+
+The [comparison](../crates/purchase/tests/exchange_price.rs) emits
+`price-precision-v1` for the five codes above in order. For each use
+`0`, `1`, `1.0`, `1.20`, `1.200`, `1.201`, `125.50`, `999999999.999`,
+`999999999.990` and `999999999.000`. Each result is a count of minor
+units, `X` for a fractional minor unit or `U` for unknown precision.
+Only the synthetic trial prints these values.
+
 ## Technical records
 
 Use the [RAIL-01–10 model](plan/01-product-and-inventory.md#32-railway-details-functions-and-compatibility)

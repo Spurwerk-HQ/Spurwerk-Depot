@@ -5,5 +5,6 @@
 
 pub mod api;
 
+mod exchange_price;
 mod purchase_date;
 mod warranty_period;

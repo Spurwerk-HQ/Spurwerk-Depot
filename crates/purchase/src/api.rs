@@ -8,6 +8,7 @@ use core::error::Error;
 use core::fmt;
 use std::collections::BTreeMap;
 
+pub use crate::exchange_price::{ExchangePrice, PriceError};
 pub use crate::purchase_date::{CalendarDay, CalendarMonth, CalendarYear, DateError, PurchaseDate};
 pub use crate::warranty_period::WarrantyPeriod;
 
@@ -19,6 +20,10 @@ pub enum Currency {
     Euro,
     /// CHF.
     SwissFranc,
+    /// JPY.
+    Yen,
+    /// KWD.
+    KuwaitiDinar,
 }
 
 /// An exact price of `coefficient × 10^(-scale)` in one currency.
