@@ -6,8 +6,8 @@
 use core::cell::Cell;
 
 use spwk_depot_media_study::api::{
-    FileCategory, UploadDecision, UploadId, UploadInterim, UploadMedia, UploadOperation,
-    UploadPost, UploadReplay, UploadSubmission, UploadVersion,
+    FileCategory, UploadDecision, UploadId, UploadInterim, UploadOperation, UploadPost,
+    UploadReplay, UploadSubmission, UploadVersion,
 };
 
 use super::{
@@ -23,7 +23,6 @@ fn request(length: usize, first: &[u8]) -> UploadPost<'_> {
     UploadPost {
         operation: UploadOperation(7),
         declaration: declaration(length),
-        media: UploadMedia::Pdf,
         bytes: first,
         end: PieceEnd::More,
     }

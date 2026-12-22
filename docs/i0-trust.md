@@ -1022,7 +1022,7 @@ Test those boundaries again on both builds with the published validators at M6.
 
 ## Resuming a paired upload
 
-The [nine offline cases](../crates/media-study/tests/upload.rs) exercise
+The [upload tests](../crates/media-study/tests/upload.rs) exercise
 one empty creation followed by append, offset and cancellation requests
 under [SYNC-01](plan/02-spurwerk-interface.md#checks-against-the-approved-design).
 Run `cargo test --locked --offline -p spwk-depot-media-study --test upload`.
@@ -1062,7 +1062,7 @@ the original binding. For a complete request verify the exact length,
 inspected type, document safety and digest before releasing the bytes.
 An interrupted creation at full length still needs explicit completion.
 
-On 22 December 2026 the [five creation tests](../crates/media-study/tests/upload/creation.rs)
+On 22 December 2026 the [creation tests](../crates/media-study/tests/upload/creation.rs)
 passed on Windows x86-64. The eight-byte document resumed after each
 of nine prefixes for both deliberate continuation and interruption.
 The caller supplied only the remaining bytes. A complete 1 MiB body
@@ -1077,6 +1077,29 @@ on that date. These checks use decoded requests, synthetic bytes and
 supplied inspection results. Verify the actual HTTP framing, binding
 to the confirmed origin and persistence separately. An incomplete creation
 response must never confirm a stored file.
+
+### Upload media agreement
+
+Corrected 2026-12-22. The creation journal compared the declared media
+type on a retry, but the final check accepted any permitted format in
+the same category. A declared PDF could pass as a different document
+both on creation and after interruption.
+
+Bind the original media type to the size, digest and target. Check both
+grants before rejecting a declaration outside its category. Report no
+progress for that refusal. On completion require an independent
+inspection that identifies the declared format and excludes active or
+unverified documents. A mismatch releases no bytes. A failed initial
+submission creates no receipt. A failed append leaves the upload closed.
+
+Run `cargo test --locked --offline -p spwk-depot-media-study --test upload media::`.
+The [synthetic cases](../crates/media-study/tests/upload/media.rs) compare
+all four photo and five document formats within each category. For each
+of direct and resumed completion, nine matches pass and 32 substitutions
+fail even with matching digest evidence. Each of the nine types in the
+wrong category fails before progress or inspection. Without the pairing
+grant all nine return only an access refusal. The inspector supplies
+synthetic observations. Actual byte inspection remains a separate check.
 
 ### Interim upload replies
 

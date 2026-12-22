@@ -20,12 +20,7 @@ const COMPLETE: &[u8] = b"secret-fixture";
 fn post() -> UploadPost<'static> {
     UploadPost {
         operation: UploadOperation(10),
-        declaration: UploadDeclaration {
-            request: DOCUMENT,
-            length: size(COMPLETE.len()),
-            digest: INSPECTED.digest,
-        },
-        media: UploadMedia::Pdf,
+        declaration: super::creation::declaration(COMPLETE.len()),
         bytes: COMPLETE,
         end: PieceEnd::Complete,
     }
@@ -112,7 +107,10 @@ fn the_same_operation_must_match_the_entire_creation() {
     let declaration = request.declaration;
     for changed in [
         UploadPost {
-            media: UploadMedia::Odt,
+            declaration: UploadDeclaration {
+                media: UploadMedia::Odt,
+                ..declaration
+            },
             ..request
         },
         UploadPost {

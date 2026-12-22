@@ -78,22 +78,56 @@ pub enum FileFormat {
     Other,
 }
 
-impl FileFormat {
-    fn supports(self, category: FileCategory) -> bool {
+/// Media type of an exchange attachment without inspection evidence.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum UploadMedia {
+    /// JPEG image.
+    Jpeg,
+    /// PNG image.
+    Png,
+    /// WebP image.
+    WebP,
+    /// HEIC image.
+    Heic,
+    /// PDF document.
+    Pdf,
+    /// Word document.
+    Docx,
+    /// Excel spreadsheet.
+    Xlsx,
+    /// `OpenDocument` text.
+    Odt,
+    /// `OpenDocument` spreadsheet.
+    Ods,
+}
+
+impl UploadMedia {
+    pub(crate) fn supports(self, category: FileCategory) -> bool {
         match self {
             Self::Jpeg | Self::Png | Self::WebP | Self::Heic => category == FileCategory::Photo,
-            Self::Pdf(check)
-            | Self::Docx(check)
-            | Self::Xlsx(check)
-            | Self::Odt(check)
-            | Self::Ods(check) => {
-                check == DocumentCheck::Clear
-                    && matches!(
-                        category,
-                        FileCategory::Document | FileCategory::Receipt | FileCategory::WarrantyFile
-                    )
-            }
-            Self::Other => false,
+            Self::Pdf | Self::Docx | Self::Xlsx | Self::Odt | Self::Ods => matches!(
+                category,
+                FileCategory::Document | FileCategory::Receipt | FileCategory::WarrantyFile
+            ),
+        }
+    }
+}
+
+impl FileFormat {
+    fn inspected_media(self) -> Option<UploadMedia> {
+        let document = |check, media| (check == DocumentCheck::Clear).then_some(media);
+        match self {
+            Self::Jpeg => Some(UploadMedia::Jpeg),
+            Self::Png => Some(UploadMedia::Png),
+            Self::WebP => Some(UploadMedia::WebP),
+            Self::Heic => Some(UploadMedia::Heic),
+            Self::Pdf(check) => document(check, UploadMedia::Pdf),
+            Self::Docx(check) => document(check, UploadMedia::Docx),
+            Self::Xlsx(check) => document(check, UploadMedia::Xlsx),
+            Self::Odt(check) => document(check, UploadMedia::Odt),
+            Self::Ods(check) => document(check, UploadMedia::Ods),
+            Self::Other => None,
         }
     }
 }
@@ -168,13 +202,25 @@ impl FileGrants<'_> {
 
     /// Checks one request against the current rights and independent classification.
     pub fn check(&self, request: FileTransfer, file: &ClassifiedFile) -> TransferDecision {
+        self.check_media(request, file, None)
+    }
+
+    pub(crate) fn check_media(
+        &self,
+        request: FileTransfer,
+        file: &ClassifiedFile,
+        declared: Option<UploadMedia>,
+    ) -> TransferDecision {
         if request.reference != file.reference
             || request.category != file.category
             || !self.allows(request)
         {
             return TransferDecision::Deny;
         }
-        if !file.format.supports(file.category) {
+        let Some(media) = file.format.inspected_media() else {
+            return TransferDecision::Unsupported;
+        };
+        if !media.supports(file.category) || declared.is_some_and(|expected| media != expected) {
             return TransferDecision::Unsupported;
         }
         if !file.category.accepts_length(file.size) {

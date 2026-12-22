@@ -9,6 +9,8 @@
 mod creation;
 #[path = "upload/interim.rs"]
 mod interim;
+#[path = "upload/media.rs"]
+mod media;
 #[path = "upload/replay.rs"]
 mod replay;
 
@@ -17,7 +19,7 @@ use core::time::Duration;
 use spwk_depot_media_study::api::{
     AttachmentId, Bytes, Direction, DocumentCheck, FileCategory, FileFormat, FileGrants,
     FileTransfer, Inspection, InventoryId, PieceEnd, Reference, RepresentationDigest, Upload,
-    UploadAccess, UploadAction, UploadDecision, UploadOwner, UploadRefusal,
+    UploadAccess, UploadAction, UploadDecision, UploadDeclaration, UploadOwner, UploadRefusal,
 };
 
 const MIB: usize = 1024 * 1024;
@@ -46,7 +48,9 @@ fn access() -> UploadAccess<'static> {
 }
 
 fn upload(length: usize) -> Upload {
-    Upload::begin(access(), DOCUMENT, size(length), INSPECTED.digest).expect("permitted document")
+    creation::declaration(length)
+        .begin(access())
+        .expect("permitted document")
 }
 
 fn size(length: usize) -> Bytes {
@@ -309,52 +313,6 @@ fn partial_progress_cannot_extend_the_original_day() {
 }
 
 #[test]
-fn creation_checks_rights_before_size_even_for_read_only_evidence() {
-    for request in [
-        FileTransfer {
-            direction: Direction::Download,
-            ..DOCUMENT
-        },
-        FileTransfer {
-            category: FileCategory::Receipt,
-            ..DOCUMENT
-        },
-        FileTransfer {
-            category: FileCategory::WarrantyFile,
-            ..DOCUMENT
-        },
-    ] {
-        let grants = FileGrants {
-            member: &[request],
-            pairing: &[request],
-        };
-        let auth = UploadAccess { grants, ..access() };
-        assert_eq!(
-            Upload::begin(auth, request, Bytes(0), INSPECTED.digest).unwrap_err(),
-            UploadRefusal::Denied
-        );
-    }
-    let photo = FileTransfer {
-        category: FileCategory::Photo,
-        ..DOCUMENT
-    };
-    let grants = FileGrants {
-        member: &[photo],
-        pairing: &[photo],
-    };
-    let auth = UploadAccess { grants, ..access() };
-    assert!(Upload::begin(auth, photo, size(20 * MIB), INSPECTED.digest).is_ok());
-    assert_eq!(
-        Upload::begin(auth, photo, size(20 * MIB + 1), INSPECTED.digest).unwrap_err(),
-        UploadRefusal::InvalidSize
-    );
-    assert_eq!(
-        Upload::begin(access(), photo, Bytes(1), INSPECTED.digest).unwrap_err(),
-        UploadRefusal::Denied
-    );
-}
-
-#[test]
 fn a_dropped_piece_preserves_only_the_contiguous_prefix() {
     let mut session = upload(5);
     let partial = piece(0, b"abc", PieceEnd::Interrupted);
@@ -383,7 +341,14 @@ fn a_dropped_piece_preserves_only_the_contiguous_prefix() {
 #[test]
 fn reject_invalid_sizes_before_allocating_or_advancing() {
     for size in [Bytes(0), size(50 * MIB + 1), Bytes(u64::MAX)] {
-        assert!(Upload::begin(access(), DOCUMENT, size, INSPECTED.digest).is_err());
+        assert!(
+            UploadDeclaration {
+                length: size,
+                ..creation::declaration(0)
+            }
+            .begin(access())
+            .is_err()
+        );
     }
     let mut session = upload(2 * MIB);
     let large = vec![1; MIB + 1];

@@ -10,8 +10,8 @@ use core::time::Duration;
 use spwk_depot_media_study::api::{
     self, AttachmentId, Bytes, ClassifiedFile, Direction, DocumentCheck, Download,
     DownloadDecision, FileCategory, FileFormat, FileGrants, FileTransfer, Inspection, InventoryId,
-    PieceEnd, Reference, RepresentationDigest, ResumeRange, StrongTag, Upload, UploadAccess,
-    UploadAction, UploadDecision, UploadOwner,
+    PieceEnd, Reference, RepresentationDigest, ResumeRange, StrongTag, UploadAccess, UploadAction,
+    UploadDecision, UploadDeclaration, UploadMedia, UploadOwner,
 };
 
 const REQUEST: FileTransfer = FileTransfer {
@@ -202,7 +202,14 @@ fn the_approved_upload_can_resume_in_reverse_only_with_a_separate_read_grant() {
         age: Duration::ZERO,
     };
     let length = Bytes(u64::try_from(source.len()).expect("document length"));
-    let mut session = Upload::begin(access, write, length, SOURCE.digest).expect("permitted");
+    let mut session = UploadDeclaration {
+        request: write,
+        media: UploadMedia::Pdf,
+        length,
+        digest: SOURCE.digest,
+    }
+    .begin(access)
+    .expect("permitted");
     let action = UploadAction::Append {
         offset: Bytes(0),
         bytes: source,

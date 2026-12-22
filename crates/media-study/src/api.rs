@@ -10,7 +10,7 @@ pub use crate::delivery::{
 pub use crate::download::{Download, DownloadDecision, ResumeRange, StrongTag, download};
 pub use crate::file_transfer::{
     ClassifiedFile, Direction, DocumentCheck, FileCategory, FileFormat, FileGrants, FileTransfer,
-    RepresentationDigest, TransferDecision,
+    RepresentationDigest, TransferDecision, UploadMedia,
 };
 pub use crate::report::{Report, Totals};
 pub use crate::resources::{Measurements, Resources};
@@ -18,8 +18,7 @@ pub use crate::study::{FixtureId, InventoryId, Limits, Sample, evaluate};
 pub use crate::study_error::StudyError;
 pub use crate::upload::interim::{UploadInterim, UploadVersion};
 pub use crate::upload::replay::{
-    UploadId, UploadKey, UploadMedia, UploadOperation, UploadPost, UploadRecord, UploadReplay,
-    UploadSubmission,
+    UploadId, UploadKey, UploadOperation, UploadPost, UploadRecord, UploadReplay, UploadSubmission,
 };
 pub use crate::upload::{
     Inspection, PieceEnd, Upload, UploadAccess, UploadAction, UploadDecision, UploadDeclaration,

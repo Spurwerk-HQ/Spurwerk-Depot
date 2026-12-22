@@ -33,30 +33,6 @@ pub struct UploadKey {
     pub operation: UploadOperation,
 }
 
-/// Declared media type for request comparison, independent of content inspection.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum UploadMedia {
-    /// JPEG image.
-    Jpeg,
-    /// PNG image.
-    Png,
-    /// WebP image.
-    WebP,
-    /// HEIC image.
-    Heic,
-    /// PDF document.
-    Pdf,
-    /// Word document.
-    Docx,
-    /// Excel spreadsheet.
-    Xlsx,
-    /// `OpenDocument` text.
-    Odt,
-    /// `OpenDocument` spreadsheet.
-    Ods,
-}
-
 /// Original decoded creation request, borrowing only its first body.
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub struct UploadPost<'a> {
@@ -64,8 +40,6 @@ pub struct UploadPost<'a> {
     pub operation: UploadOperation,
     /// Target and whole-file commitments.
     pub declaration: UploadDeclaration,
-    /// Validated request media type.
-    pub media: UploadMedia,
     /// Exact initial piece, independent of any later appends.
     pub bytes: &'a [u8],
     /// Completion state of the initial body.
@@ -140,7 +114,7 @@ impl<'a> UploadPost<'a> {
     ///
     /// # Errors
     ///
-    /// Refuses an unauthorised declaration, invalid initial time origin or invalid total size.
+    /// Returns the same refusals as [`UploadDeclaration::begin`].
     pub fn submit(
         self,
         access: UploadAccess<'_>,

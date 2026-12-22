@@ -14,7 +14,7 @@ use interim::{UploadInterim, UploadVersion};
 use crate::attempt::Bytes;
 use crate::file_transfer::{
     ClassifiedFile, Direction, FileFormat, FileGrants, FileTransfer, MEBIBYTE,
-    RepresentationDigest, TransferDecision,
+    RepresentationDigest, TransferDecision, UploadMedia,
 };
 
 const LIFETIME: Duration = Duration::from_hours(24);
@@ -92,6 +92,8 @@ impl fmt::Debug for UploadAction<'_> {
 pub enum UploadRefusal {
     /// Creation requires current upload rights and a fresh time origin.
     Denied,
+    /// The declared media type is outside the authorised category.
+    Unsupported,
     /// The declared size is empty or outside the exchange limits.
     InvalidSize,
 }
@@ -100,6 +102,7 @@ impl fmt::Display for UploadRefusal {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
             Self::Denied => "upload creation denied",
+            Self::Unsupported => "unsupported upload type",
             Self::InvalidSize => "invalid declared upload size",
         })
     }
@@ -165,6 +168,8 @@ impl fmt::Debug for UploadDecision {
 pub struct UploadDeclaration {
     /// Target attachment and asserted upload category.
     pub request: FileTransfer,
+    /// Original media type to compare with the whole-file inspection.
+    pub media: UploadMedia,
     /// Declared length of the entire representation.
     pub length: Bytes,
     /// Expected digest of the entire representation.
@@ -181,12 +186,39 @@ impl fmt::Debug for UploadDeclaration {
 }
 
 impl UploadDeclaration {
+    /// Creates an empty upload for this representation.
+    ///
+    /// # Errors
+    ///
+    /// Refuses missing rights, an invalid time origin, incompatible media or an invalid size.
+    pub fn begin(self, access: UploadAccess<'_>) -> Result<Upload, UploadRefusal> {
+        let request = self.request;
+        if request.direction != Direction::Upload
+            || !access.age.is_zero()
+            || !access.grants.allows(request)
+        {
+            return Err(UploadRefusal::Denied);
+        }
+        if !self.media.supports(request.category) {
+            return Err(UploadRefusal::Unsupported);
+        }
+        if !request.category.accepts_length(self.length) {
+            return Err(UploadRefusal::InvalidSize);
+        }
+        Ok(Upload {
+            owner: access.owner,
+            declaration: self,
+            age: Duration::ZERO,
+            staged: Some(Vec::new()),
+        })
+    }
+
     /// Checks the initial body under the same byte and inspection limits as an append.
     /// Only a pending decision carries a resource for subsequent requests.
     ///
     /// # Errors
     ///
-    /// Refuses an unauthorised declaration, invalid time origin or invalid total size.
+    /// Returns the same refusals as [`Self::begin`].
     pub fn receive(
         self,
         access: UploadAccess<'_>,
@@ -205,7 +237,7 @@ impl UploadDeclaration {
         progress: impl FnOnce(Bytes),
         inspect: impl FnOnce(&[u8]) -> Inspection,
     ) -> Result<(UploadDecision, Option<Upload>), UploadRefusal> {
-        let mut upload = Upload::begin(access, self.request, self.length, self.digest)?;
+        let mut upload = self.begin(access)?;
         let decision = upload.append(access.grants, bytes, end, progress, inspect);
         let resource = matches!(decision, UploadDecision::Pending(_)).then_some(upload);
         Ok((decision, resource))
@@ -230,38 +262,6 @@ impl fmt::Debug for Upload {
 }
 
 impl Upload {
-    /// Creates an empty upload for a declared representation.
-    ///
-    /// # Errors
-    ///
-    /// Refuses missing rights, an invalid time origin or an invalid size.
-    pub fn begin(
-        access: UploadAccess<'_>,
-        request: FileTransfer,
-        length: Bytes,
-        digest: RepresentationDigest,
-    ) -> Result<Self, UploadRefusal> {
-        if request.direction != Direction::Upload
-            || !access.age.is_zero()
-            || !access.grants.allows(request)
-        {
-            return Err(UploadRefusal::Denied);
-        }
-        if !request.category.accepts_length(length) {
-            return Err(UploadRefusal::InvalidSize);
-        }
-        Ok(Self {
-            owner: access.owner,
-            declaration: UploadDeclaration {
-                request,
-                length,
-                digest,
-            },
-            age: Duration::ZERO,
-            staged: Some(Vec::new()),
-        })
-    }
-
     /// Rechecks access before revealing progress or accepting a piece.
     ///
     /// The inspector receives only complete representations of the declared length.
@@ -361,7 +361,11 @@ impl Upload {
             format: evidence.format,
             size: next,
         };
-        match grants.check(self.declaration.request, &file) {
+        match grants.check_media(
+            self.declaration.request,
+            &file,
+            Some(self.declaration.media),
+        ) {
             TransferDecision::Deny => UploadDecision::Denied,
             TransferDecision::InvalidSize => UploadDecision::LengthMismatch,
             TransferDecision::Unsupported => UploadDecision::Unsupported,

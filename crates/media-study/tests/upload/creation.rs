@@ -4,7 +4,8 @@
 //! Creation requests can already carry part or all of an attachment.
 
 use spwk_depot_media_study::api::{
-    DocumentCheck, FileFormat, Inspection, UploadDecision, UploadDeclaration,
+    Direction, DocumentCheck, FileCategory, FileFormat, FileGrants, FileTransfer, Inspection,
+    UploadAccess, UploadDecision, UploadDeclaration, UploadMedia,
 };
 
 use super::{
@@ -15,9 +16,63 @@ use super::{
 pub(super) fn declaration(length: usize) -> UploadDeclaration {
     UploadDeclaration {
         request: DOCUMENT,
+        media: UploadMedia::Pdf,
         length: size(length),
         digest: INSPECTED.digest,
     }
+}
+
+#[test]
+fn creation_checks_rights_before_size_even_for_read_only_evidence() {
+    for request in [
+        FileTransfer {
+            direction: Direction::Download,
+            ..DOCUMENT
+        },
+        FileTransfer {
+            category: FileCategory::Receipt,
+            ..DOCUMENT
+        },
+        FileTransfer {
+            category: FileCategory::WarrantyFile,
+            ..DOCUMENT
+        },
+    ] {
+        let grants = FileGrants {
+            member: &[request],
+            pairing: &[request],
+        };
+        let auth = UploadAccess { grants, ..access() };
+        assert_eq!(
+            UploadDeclaration {
+                request,
+                ..declaration(0)
+            }
+            .begin(auth)
+            .unwrap_err(),
+            UploadRefusal::Denied
+        );
+    }
+    let photo = FileTransfer {
+        category: FileCategory::Photo,
+        ..DOCUMENT
+    };
+    let grants = FileGrants {
+        member: &[photo],
+        pairing: &[photo],
+    };
+    let auth = UploadAccess { grants, ..access() };
+    let photo = |length| UploadDeclaration {
+        request: photo,
+        media: UploadMedia::Heic,
+        ..declaration(length)
+    };
+    assert!(photo(20 * MIB).begin(auth).is_ok());
+    assert_eq!(
+        photo(20 * MIB + 1).begin(auth).unwrap_err(),
+        UploadRefusal::InvalidSize
+    );
+    assert_eq!(photo(1).begin(access()).unwrap_err(), UploadRefusal::Denied);
 }
 
 #[test]
