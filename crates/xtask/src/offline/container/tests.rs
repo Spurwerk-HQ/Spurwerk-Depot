@@ -44,6 +44,25 @@ fn requires_positive_evidence_of_a_fresh_matching_command() {
 }
 
 #[test]
+fn projects_cpu_before_command_and_namespaces_on_both_engines() {
+    for (engine, _) in ENGINES {
+        let template = super::projection(engine, GALLERY).unwrap();
+        let cpu = match engine {
+            Engine::Docker => "{{.HostConfig.NanoCPUs}}|",
+            Engine::Podman => "{{.HostConfig.NanoCpus}}|",
+        };
+        let expected = format!("{{{{.HostConfig.PidsLimit}}}}|{cpu}{{{{if and (eq .State.Status");
+        assert!(
+            template.contains(&expected),
+            "{engine:?} CPU field is out of order"
+        );
+        assert!(
+            template.contains("ready{{else}}unexpected{{end}}|{{if and (eq .HostConfig.Cgroup")
+        );
+    }
+}
+
+#[test]
 fn checks_created_state_and_ordered_arguments_without_printing_them() {
     for (engine, _) in ENGINES {
         let template = super::projection(engine, GALLERY).unwrap();

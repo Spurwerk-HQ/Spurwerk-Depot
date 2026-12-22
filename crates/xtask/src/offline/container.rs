@@ -107,9 +107,12 @@ const SETTINGS: &str = concat!(
 const TMPFS: &str = "{{range $path, $options := .HostConfig.Tmpfs}}{{$path}}:{{$options}};{{end}}";
 
 fn projection(engine: Engine, launch: Launch) -> CheckResult<String> {
+    let cpu = match engine {
+        Engine::Docker => "{{.HostConfig.NanoCPUs}}|",
+        Engine::Podman => "{{.HostConfig.NanoCpus}}|",
+    };
     let confinement = match engine {
         Engine::Docker => concat!(
-            "{{.HostConfig.NanoCPUs}}|",
             r#"{{if and (eq .HostConfig.CgroupnsMode "private") (eq .HostConfig.PidMode "") "#,
             r#"(eq .HostConfig.IpcMode "none") (eq .HostConfig.UTSMode "")}}"#,
             "private{{else}}unexpected{{end}}|",
@@ -117,7 +120,6 @@ fn projection(engine: Engine, launch: Launch) -> CheckResult<String> {
             "{{if .HostConfig.DeviceRequests}}extra{{else}}none{{end}}|",
         ),
         Engine::Podman => concat!(
-            "{{.HostConfig.NanoCpus}}|",
             r#"{{if and (eq .HostConfig.CgroupMode "private") (eq .HostConfig.PidMode "private") "#,
             r#"(eq .HostConfig.IpcMode "none") (eq .HostConfig.UTSMode "private")}}"#,
             "private{{else}}unexpected{{end}}|",
@@ -126,7 +128,7 @@ fn projection(engine: Engine, launch: Launch) -> CheckResult<String> {
     };
     let condition = launch.condition(engine)?;
     Ok(format!(
-        "{SETTINGS}{{{{if and {condition}}}}}ready{{{{else}}}}unexpected{{{{end}}}}|{confinement}{TMPFS}"
+        "{SETTINGS}{cpu}{{{{if and {condition}}}}}ready{{{{else}}}}unexpected{{{{end}}}}|{confinement}{TMPFS}"
     ))
 }
 

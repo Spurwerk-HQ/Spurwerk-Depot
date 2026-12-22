@@ -322,6 +322,13 @@ Exercise both installed roles and each supervised job on the native runners.
 This check concerns the stopped container before its first start. The
 worker still checks its own effective isolation during execution.
 
+Corrected 2026-12-22. The [first native run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50941057602)
+rejected both reports at the CPU check. The template placed the new command
+decision before the CPU field while the reader and synthetic reports placed it
+afterwards. Emit the process limit, CPU limit, command decision and namespace
+decision in that order. Check both rendered templates against that sequence
+as well as checking synthetic results. Keep every numeric limit unchanged.
+
 ### Engine exit confirmation
 
 Corrected 2026-12-22. The two installed probes relied on the attached
