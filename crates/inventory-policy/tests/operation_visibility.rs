@@ -7,11 +7,13 @@
 
 mod common;
 
+use std::io::{self, Write as _};
+
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
     AccountId, Authority, Binding, Decision, Disclosure, Field, FieldGrant, FieldPolicy,
-    Generation, InstallationId, InstanceId, Intent, InventoryId, OperationId, OperationKey,
-    RecordId,
+    Generation, GrantId, InstallationId, InstanceId, Intent, InventoryId, OperationId,
+    OperationKey, RecordId,
 };
 
 const ORIGINAL: OperationKey = OperationKey {
@@ -120,4 +122,67 @@ fn movement_visibility_and_operation_visibility_are_independent() {
         |_, _| panic!("no access to the movements"),
     );
     assert!(matches!(denied, Disclosure::Withheld));
+}
+
+fn operation_marker(change: Option<OperationKey>, reader: Authority) -> u8 {
+    match change.map(|key| key.disclose(reader)) {
+        Some(Disclosure::Visible(OperationId(17))) => b'I',
+        None | Some(Disclosure::Withheld) => b'-',
+        _ => panic!("unexpected operation in the mixed history"),
+    }
+}
+
+#[test]
+fn mixed_history() -> io::Result<()> {
+    let wagon = RecordId(17);
+    let read = FieldGrant::new(Intent::Read(wagon), Field::MovementHistory);
+    let grants: [&[FieldGrant]; 2] = [&[], &[read]];
+    let third = Binding {
+        grant: GrantId(7),
+        ..LINK
+    };
+    let mut trace = Vec::new();
+    for origin in [Some(other()), None] {
+        for (binding, expected) in [(LINK, b"I-"), (other().binding, b"-I"), (third, b"--")] {
+            let reader = Authority { binding, ..ACCESS };
+            let own_item = origin.is_some() && binding == other().binding;
+            for member in grants {
+                for installation in grants {
+                    let item = operation_marker(origin, reader);
+                    assert_eq!(item, if own_item { b'I' } else { b'-' });
+                    trace.push(item);
+
+                    let visible = member.contains(&read) && installation.contains(&read);
+                    let rights = FieldPolicy::new(reader, member, installation);
+                    let history = rights.read(
+                        binding,
+                        reader.generation,
+                        wagon,
+                        Field::MovementHistory,
+                        |record, field| {
+                            assert!(visible, "read movements after withdrawal");
+                            assert_eq!((record, field), (wagon, Field::MovementHistory));
+                            [ORIGINAL, other()].map(|key| operation_marker(Some(key), reader))
+                        },
+                    );
+                    match history {
+                        Disclosure::Visible(markers) => {
+                            assert!(visible);
+                            assert_eq!(&markers, expected);
+                            trace.extend_from_slice(&markers);
+                        }
+                        Disclosure::Withheld => {
+                            assert!(!visible);
+                            trace.extend_from_slice(b"xx");
+                        }
+                        _ => panic!("unexpected movement visibility"),
+                    }
+                }
+            }
+        }
+    }
+    let mut output = io::stdout().lock();
+    output.write_all(b"mixed-history-v1 ")?;
+    output.write_all(&trace)?;
+    writeln!(output)
 }

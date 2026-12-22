@@ -600,7 +600,7 @@ independently. The trial adds no proof fields to D7.
 
 On 21 December 2026 the owner limited operation IDs to the original pairing.
 Run `cargo test --locked -p spwk-depot-inventory-policy --test operation_visibility`
-for the [three synthetic cases](../crates/inventory-policy/tests/operation_visibility.rs).
+for the [synthetic cases](../crates/inventory-policy/tests/operation_visibility.rs).
 
 Start with a change the reader may see. Apply the [operation check](../crates/inventory-policy/src/replay.rs)
 to the item and separately to every authorised movement. Only the original
@@ -613,6 +613,29 @@ The trial uses a trusted origin for each entry. It checks the projection in
 memory, including reused numbers on independent grants. Verify response
 serialisation and matching of receipts after a lost reply on both clients
 under [T09](plan/04-roadmap.md#9-verification-plan).
+
+### Mixed movement history
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test operation_visibility`.
+Use the [shared example](https://github.com/Spurwerk-HQ/Spurwerk/blob/9960fba1c22152a0e7e05a4e5afa62f57626dd4fc5a17b2b44bbfa1f799d0c70/docs/spec/depot/0.1.0-draft.2/examples/mixed-history.json)
+and [visibility rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/9960fba1c22152a0e7e05a4e5afa62f57626dd4fc5a17b2b44bbfa1f799d0c70/docs/spec/depot/0.1.0-draft.2/fields.md#operation-visibility)
+for SYNC-01 and T09. Two pairings reuse operation 17 on consecutive
+movements of one wagon. Start with the second pairing as the origin of
+the current item. Repeat after a local change with no pairing.
+
+The [mixed history test](../crates/inventory-policy/tests/operation_visibility.rs)
+emits `mixed-history-v1` for the offline comparison. In each pass visit the
+first, second and third pairing in order. For each reader with item access
+vary movement history rights for the member and the installation independently.
+Try neither grant, installation only, member only and finally both.
+Without both grants the test fails if the movement lookup runs.
+
+Each of the 24 views contains three test markers for the current item,
+the first movement and the second movement. `I` denotes the visible ID,
+`-` an omitted ID and `xx` withheld history. These markers stay out of
+the contract. Only the second reader in the first pass sees the item ID.
+Showing either movement ID cannot establish who made the current change.
+Repeat the receipt check for each client and subscription independently.
 
 ## Lost reply trial
 
