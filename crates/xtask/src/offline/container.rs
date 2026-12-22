@@ -119,6 +119,25 @@ const SETTINGS: &str = concat!(
 );
 const TMPFS: &str = "{{range $path, $options := .HostConfig.Tmpfs}}{{$path}}:{{$options}};{{end}}";
 
+/// Checks the stopped process environment without exporting keys or values.
+fn proxy_checks() -> String {
+    let names = super::PROXY_NAMES.map(|name| format!("{name:?}")).join(" ");
+    let verdict = |source: &str| {
+        [
+            "{{$blocked := false}}{{range ",
+            source,
+            r#"}}{{$key := index (split . "=") 0}}{{if and (eq (upper $key) "#,
+            &names,
+            r#") (ne . (print $key "="))}}{{$blocked = true}}{{end}}{{end}}"#,
+            "{{if $blocked}}blocked{{else}}clear{{end}}|",
+        ]
+        .concat()
+    };
+    // Empty entries on either side must not hide a mixed-case assignment.
+    let control = r#"(split "HTTP_PROXY=|Http_Proxy=synthetic=value|http_proxy=" "|")"#;
+    verdict(".Config.Env") + &verdict(control)
+}
+
 fn projection(engine: Engine, launch: Launch) -> CheckResult<String> {
     let cpu = match engine {
         Engine::Docker => "{{.HostConfig.NanoCPUs}}|",
@@ -140,13 +159,16 @@ fn projection(engine: Engine, launch: Launch) -> CheckResult<String> {
         ),
     };
     let condition = launch.condition(engine)?;
+    let proxies = proxy_checks();
     Ok(format!(
-        "{SINGLE_RUN}{SETTINGS}{cpu}{{{{if and {condition}}}}}ready{{{{else}}}}unexpected{{{{end}}}}|{confinement}{TMPFS}"
+        "{SINGLE_RUN}{proxies}{SETTINGS}{cpu}{{{{if and {condition}}}}}ready{{{{else}}}}unexpected{{{{end}}}}|{confinement}{TMPFS}"
     ))
 }
 
 fn verify(engine: Engine, id: &str, image: &str, profile: Profile, report: &str) -> CheckResult {
     let line = require_single_run(report)?
+        .strip_prefix("clear|blocked|")
+        .ok_or("unexpected proxy settings or failed proxy control")?
         .strip_suffix('\n')
         .ok_or("incomplete container inspection")?;
     let mut fields = line.split('|');

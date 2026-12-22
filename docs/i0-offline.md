@@ -151,7 +151,8 @@ PowerShell 7.6.9 accepted the revised example against the pinned schema.
 It also accepted all 60 changes obtained by removing, nulling or filling
 one of the ten entries in one service at a time. The Rust check rejected
 all 60 and requires exactly those ten keys. These are configuration checks.
-The provider trial remains open.
+Require the [proxy checks before start](i0-native-install.md#proxy-checks-before-start)
+for both stopped containers. The provider trial remains open.
 
 ### Restart settings for both probes
 

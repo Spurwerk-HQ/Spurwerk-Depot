@@ -76,14 +76,16 @@ fn verify_engines(mut query: impl FnMut(&mut Command) -> CheckResult<String>) ->
     Engine::Podman.verify(query)
 }
 
+const PROXY_NAMES: [&str; 5] = [
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "FTP_PROXY",
+    "ALL_PROXY",
+    "NO_PROXY",
+];
+
 fn clear_proxies(command: &mut Command) {
-    for proxy in [
-        "HTTP_PROXY",
-        "HTTPS_PROXY",
-        "FTP_PROXY",
-        "ALL_PROXY",
-        "NO_PROXY",
-    ] {
+    for proxy in PROXY_NAMES {
         command.arg(format!("--env={proxy}="));
         command.arg(format!("--env={}=", proxy.to_ascii_lowercase()));
     }
