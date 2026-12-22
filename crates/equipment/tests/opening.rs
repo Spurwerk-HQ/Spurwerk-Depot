@@ -5,7 +5,9 @@
 
 #![cfg(test)]
 
-use spwk_depot_equipment::api::{self, Offset, OpeningError, OpeningSection};
+use spwk_depot_equipment::api::{
+    self, AllowanceStatus, Bend, CurveAllowances, Offset, OpeningError, OpeningSection,
+};
 
 fn section(height: u64, left: u64, right: u64, width: u64) -> OpeningSection {
     OpeningSection {
@@ -14,6 +16,132 @@ fn section(height: u64, left: u64, right: u64, width: u64) -> OpeningSection {
         right: Offset::from_micrometres(right),
         width: Offset::from_micrometres(width),
     }
+}
+
+fn curve(status: AllowanceStatus) -> CurveAllowances {
+    CurveAllowances {
+        inward: Offset::from_micrometres(4_000),
+        outward: Offset::from_micrometres(2_000),
+        status,
+    }
+}
+
+#[test]
+fn the_same_opening_can_report_curve_allowances_separately_or_included() {
+    let source = [section(30_000, 20_000, 20_000, 40_000)];
+    let expected = [section(30_000, 24_000, 22_000, 46_000)];
+    let separate = curve(AllowanceStatus::Separate);
+    let included = curve(AllowanceStatus::Included);
+    assert_eq!(
+        separate
+            .required_sections(Bend::Left, &source)
+            .unwrap()
+            .as_ref(),
+        expected
+    );
+    assert_eq!(
+        included
+            .required_sections(Bend::Left, &expected)
+            .unwrap()
+            .as_ref(),
+        expected
+    );
+    assert_eq!(
+        separate
+            .required_sections(Bend::Right, &source)
+            .unwrap()
+            .as_ref(),
+        [section(30_000, 22_000, 24_000, 46_000)]
+    );
+    assert_eq!(source, [section(30_000, 20_000, 20_000, 40_000)]);
+}
+
+#[test]
+fn refuse_a_bad_recorded_span_or_level_before_applying_allowances() {
+    let base = section(0, 0, 3, 3);
+    for status in [AllowanceStatus::Included, AllowanceStatus::Separate] {
+        let allowance = curve(status);
+        for (next, failure) in [
+            (section(1, 0, 3, 6_003), OpeningError::Width),
+            (base, OpeningError::HeightOrder),
+        ] {
+            assert_eq!(
+                allowance.required_sections(Bend::Left, &[base, next]),
+                Err(failure)
+            );
+        }
+        assert_eq!(
+            allowance.required_sections(Bend::Right, &[]),
+            Err(OpeningError::SectionCount)
+        );
+    }
+}
+
+#[test]
+fn refuse_the_whole_profile_when_one_adjusted_width_overflows() {
+    for left in [0, u64::MAX / 2, u64::MAX] {
+        let profile = [
+            section(0, 0, 0, 0),
+            section(1, left, u64::MAX - left, u64::MAX),
+        ];
+        for bend in [Bend::Left, Bend::Right] {
+            assert_eq!(
+                curve(AllowanceStatus::Separate).required_sections(bend, &profile),
+                Err(OpeningError::Overflow)
+            );
+            assert_eq!(
+                curve(AllowanceStatus::Included)
+                    .required_sections(bend, &profile)
+                    .unwrap()
+                    .as_ref(),
+                profile
+            );
+        }
+    }
+}
+
+#[test]
+fn curve_sections() -> std::io::Result<()> {
+    use std::io::Write as _;
+
+    let measured = [
+        section(0, 0, 1, 1),
+        section(30_000, 20_000, 20_000, 40_000),
+        section(30_001, 18_001, 15_002, 33_003),
+    ];
+    let mut trace = Vec::new();
+    for bend in [Bend::Left, Bend::Right] {
+        for status in [AllowanceStatus::Included, AllowanceStatus::Separate] {
+            for (inward, outward) in [(0, 0), (4_000, 2_000), (1, 0)] {
+                let allowance = CurveAllowances {
+                    inward: Offset::from_micrometres(inward),
+                    outward: Offset::from_micrometres(outward),
+                    status,
+                };
+                let required = allowance.required_sections(bend, &measured).unwrap();
+                assert_eq!(required.len(), measured.len());
+                api::check_opening(&required).unwrap();
+                for (raw, adjusted) in measured.iter().zip(required.iter()) {
+                    assert_eq!(raw.above_rail, adjusted.above_rail);
+                    if status == AllowanceStatus::Included || (inward == 0 && outward == 0) {
+                        assert_eq!(adjusted, raw);
+                    }
+                    for value in [
+                        adjusted.above_rail,
+                        adjusted.left,
+                        adjusted.right,
+                        adjusted.width,
+                    ] {
+                        write!(trace, "{:05}", value.as_micrometres())?;
+                    }
+                }
+            }
+        }
+    }
+    let mut output = std::io::stdout().lock();
+    output.write_all(b"curve-v1 ")?;
+    output.write_all(&trace)?;
+    writeln!(output)
 }
 
 #[test]

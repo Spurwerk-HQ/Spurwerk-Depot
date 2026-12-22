@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 field dictionary and storage lifecycle
 
-> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2026-12-22.
 
 [Inventory requirements](plan/01-product-and-inventory.md) · [Decisions](adr/README.md) · [I0 evidence](i0.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -133,11 +133,36 @@ order. Heights must increase strictly within that opening. Two configurations
 can share the same height. A point on the rail head or centre line has a
 known zero offset. This leaves the positive vehicle length rule unchanged.
 
-Use whole micrometres. At each height the two lateral offsets already
-include allowances. Their exact sum must match the stated width. Reject
+Corrected 2026-12-22. Use whole micrometres. At each height the two
+lateral offsets already include margins. Curve allowances may be separate.
+The exact sum of the reported offsets must match the stated width. Reject
 inconsistencies without sorting the sections or replacing the reported
 value. The trial checks arithmetic after structural validation. It does
 not accept wire input or determine the opening available on a layout.
+
+### Curve allowances
+
+For one recorded radius and viewing direction, first validate the entire
+profile. The [calculation](../crates/equipment/src/opening_section.rs)
+keeps the original sections intact. If allowances are included or both
+are zero, use the validated sections directly. Otherwise add the inward
+throw on the inside and the outward swing on the outside at each level.
+Keep the height. Reject the entire calculation if an offset or the sum
+would overflow. Retain the original inclusion flag and values for exchange.
+
+On 22 December 2026 the [Depot test](../crates/equipment/tests/opening.rs)
+and [Spurwerk comparison](https://github.com/Spurwerk-HQ/Spurwerk/pull/212)
+used separate Rust 1.100.1 builds on Windows x86-64. The shared example
+has a 500 mm left curve, 4 mm inward throw and 2 mm outward swing. The
+included 24 and 22 mm agree with the result from 20 mm on each side
+plus the two separate allowances. A right curve reverses the additions.
+The stored left and right offsets stay on their original sides.
+
+Run `cargo test --locked -p spwk-depot-equipment --test opening` for both
+directions, both inclusion states and three allowance pairs. The 36 sections
+agreed with independent calculations for height, left, right and total
+width. This checks decoded values. Recheck the permission, conversion and
+persistence paths before exchanging actual records.
 
 ### Purchase date precision
 

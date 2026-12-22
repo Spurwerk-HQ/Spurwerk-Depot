@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Cross-sections of one required opening, with allowances already included.
+//! Cross-sections of one required opening, with recorded margins included.
 
 use core::error::Error;
 use core::fmt;
+use std::borrow::Cow;
+
+use crate::lateral_profile::Bend;
 
 const MAX_SECTIONS: usize = 64;
 
@@ -17,6 +20,13 @@ impl Offset {
     #[must_use]
     pub const fn from_micrometres(value: u64) -> Self {
         Self(value)
+    }
+
+    fn add_offset(self, extra: Self) -> Result<Self, OpeningError> {
+        self.0
+            .checked_add(extra.0)
+            .map(Self)
+            .ok_or(OpeningError::Overflow)
     }
 
     /// Returns the distance in whole micrometres.
@@ -39,6 +49,60 @@ pub struct OpeningSection {
     pub width: Offset,
 }
 
+/// Whether the reported offsets already include the curve allowances.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AllowanceStatus {
+    /// The recorded profile already accounts for both movements.
+    Included,
+    /// The two movements must be added to the recorded offsets.
+    Separate,
+}
+
+/// Lateral space for a single recorded radius and viewing direction.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CurveAllowances {
+    /// Additional space for the body on the inside of the curve.
+    pub inward: Offset,
+    /// Additional space for the ends on the outside of the curve.
+    pub outward: Offset,
+    /// How the two offsets relate to the recorded sections.
+    pub status: AllowanceStatus,
+}
+
+impl CurveAllowances {
+    /// Derives the required opening for this curve without changing the reported profile.
+    /// Use the same viewing direction for the bend and the recorded left and right sides.
+    ///
+    /// # Errors
+    /// Rejects invalid reported sections or an adjusted span outside the offset range.
+    pub fn required_sections(
+        self,
+        bend: Bend,
+        sections: &[OpeningSection],
+    ) -> Result<Cow<'_, [OpeningSection]>, OpeningError> {
+        check_opening(sections)?;
+        let (left, right) = match bend {
+            Bend::Left => (self.inward, self.outward),
+            Bend::Right => (self.outward, self.inward),
+        };
+        if self.status == AllowanceStatus::Included || (left.0 == 0 && right.0 == 0) {
+            return Ok(Cow::Borrowed(sections));
+        }
+        let mut adjusted = Vec::with_capacity(sections.len());
+        for section in sections {
+            let left = section.left.add_offset(left)?;
+            let right = section.right.add_offset(right)?;
+            adjusted.push(OpeningSection {
+                above_rail: section.above_rail,
+                left,
+                right,
+                width: left.add_offset(right)?,
+            });
+        }
+        Ok(Cow::Owned(adjusted))
+    }
+}
+
 /// Why an opening cannot be accepted for exchange.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
@@ -49,6 +113,8 @@ pub enum OpeningError {
     HeightOrder,
     /// The reported width differs from the exact sum of the two offsets.
     Width,
+    /// A required offset or total span exceeds the representable range.
+    Overflow,
 }
 
 impl fmt::Display for OpeningError {
@@ -57,6 +123,7 @@ impl fmt::Display for OpeningError {
             Self::SectionCount => "invalid number of opening sections",
             Self::HeightOrder => "opening heights must increase strictly",
             Self::Width => "opening width must equal the sum of the offsets",
+            Self::Overflow => "required curve opening exceeds the offset range",
         })
     }
 }

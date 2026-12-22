@@ -6,7 +6,7 @@
 use crate::clearance::ClearanceError;
 use crate::length::Length;
 
-/// Direction of a curve looking towards the front of the vehicle.
+/// Direction of a curve as seen in the recorded viewing direction.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Bend {
     /// Bends to the left.
@@ -25,7 +25,7 @@ pub enum Track {
     Curve {
         /// Radius measured at the track centre line.
         radius: Length,
-        /// Direction relative to the vehicle.
+        /// Direction looking towards the front of the vehicle.
         direction: Bend,
     },
 }
