@@ -35,6 +35,7 @@ pub(crate) enum Observation {
     NoCommonGroup,
     WrongName,
     Untrusted,
+    ChangedPin(Group),
     Expired,
 }
 

@@ -88,6 +88,22 @@ impl Fixture {
         command
     }
 
+    pub(crate) fn with_peer<T>(
+        &self,
+        pem: &str,
+        inspect: impl FnOnce(&str) -> Trial<T>,
+    ) -> Trial<T> {
+        use std::io::Write;
+
+        const PEER: &str = "received.crt";
+        let path = self.directory.join(PEER);
+        let mut file = fs::File::create_new(&path)?;
+        let write = writeln!(file, "{pem}");
+        drop(file);
+        let result = write.map_err(Into::into).and_then(|()| inspect(PEER));
+        process::finish(result, fs::remove_file(path).map_err(Into::into))
+    }
+
     fn initialise(&self) -> Trial {
         let version = process::complete(self.command().arg("version"))?;
         if !version.status.success() || !version.output.starts_with("OpenSSL 4.1.1 ") {

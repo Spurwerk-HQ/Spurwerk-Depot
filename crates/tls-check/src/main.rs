@@ -5,6 +5,7 @@
 
 mod fixture;
 mod observation;
+mod pin;
 mod process;
 mod scenarios;
 

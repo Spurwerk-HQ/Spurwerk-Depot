@@ -40,6 +40,7 @@ struct Case {
     client: Profile,
     identity: Identity,
     trusted: Identity,
+    pin: Identity,
     verification: Verification,
 }
 
@@ -48,6 +49,7 @@ const STRICT: Case = Case {
     client: Profile::Strict,
     identity: Identity::Initial,
     trusted: Identity::Initial,
+    pin: Identity::Initial,
     verification: Verification::Current,
 };
 
@@ -91,6 +93,7 @@ impl Case {
             "-servername",
             NAME,
             "-verify_return_error",
+            "-showcerts",
             "-CAfile",
             self.trusted.certificate(),
             "-no-CApath",
@@ -112,6 +115,7 @@ impl Case {
             }
         };
         client.args(["-verify_hostname", hostname]);
+        let pin = crate::pin::Fingerprint::select(fixture, self.pin)?;
         let (connection, listener) = process::exchange(&mut server, |port| {
             process::complete(client.arg("-connect").arg(format!("127.0.0.1:{port}")))
         })?;
@@ -121,6 +125,12 @@ impl Case {
             &connection.errors,
             &listener.errors,
         );
+        let observed = match observed {
+            Some(Observation::Fresh(group)) => {
+                Some(crate::pin::check(fixture, &connection.output, &pin, group)?)
+            }
+            other => other,
+        };
         if !listener.status.success() || observed != Some(expected) {
             return Err(format!(
                 "{name}: expected {expected:?}, saw {observed:?} (client {}, server {})",
@@ -176,11 +186,21 @@ pub(crate) fn run(fixture: &Fixture) -> Trial {
         ..STRICT
     };
     replacement.check(fixture, "Unknown replacement", Untrusted)?;
-    Case {
+    let verified_replacement = Case {
         trusted: Rotated,
         ..replacement
+    };
+    verified_replacement.check(fixture, "Previous pin", Observation::ChangedPin(Hybrid))?;
+    Case {
+        pin: Rotated,
+        ..verified_replacement
     }
     .check(fixture, "Rotation", Fresh(Hybrid))?;
+    Case {
+        pin: Rotated,
+        ..STRICT
+    }
+    .check(fixture, "Retired pin", Observation::ChangedPin(Hybrid))?;
     Case {
         trusted: Rotated,
         ..STRICT

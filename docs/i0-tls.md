@@ -2,19 +2,48 @@
 
 > **Doc type:** Living reference — isolated CLI trial and offline report checks. Last reviewed: 2026-12-22.
 
-[I0 evidence](i0.md) · [Transport policy](plan/03-security-and-deployment.md#62-post-quantum-migration-and-compatibility) · [T10](plan/04-roadmap.md)
+[I0 evidence](i0.md) · [Report review](security-reviews/i0-tls.md) · [Transport policy](plan/03-security-and-deployment.md#62-post-quantum-migration-and-compatibility) · [T10](plan/04-roadmap.md)
 
 ## Scope
 
 The [trial](../crates/tls-check/src/main.rs) exercises the proposed TLS 1.3 group and
 identity policies between two temporary OpenSSL processes on Windows x86-64.
 The [native-code register](i0.md#native-code-register) and [data-flow register](i0-trust.md#data-flows-and-approvals)
-limit this run to OpenSSL 4.1.1 from MSYS2 UCRT64 4.1.1-2, synthetic credentials and IPv4
+limit this run to OpenSSL 4.1.1 from MSYS2 UCRT64 4.1.1-3, synthetic credentials and IPv4
 loopback. No web server, browser, adapter, inventory, external service or hardware takes part.
+
+## TLS package verification
+
+On 22 December 2026 the owner approved the [UCRT64 4.1.1-3 archive](https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-openssl-4.1.1-3-any.pkg.tar.zst)
+only for this isolated TLS trial. The local SHA-256 matched the
+[MSYS2 record](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-openssl)
+at `1359ca71bb15cabd8104a0421eaf88af72e3fbaec56c8789fcb28678908e9a12`.
+The [recipe](https://github.com/msys2/MINGW-packages/blob/a02d69b0364ac64faaa811c79979afeb2e2d2a04/mingw-w64-openssl/PKGBUILD)
+matched the signed build record at
+`9240cebd0b4638f8969df2f63cc377c0e5a373e87ca01ea8a40f381d4d407c08`.
+Its source digest matched the upstream 4.1.1 release.
+
+Repeat the [signature procedure](i0-signatures.md#package-signature)
+with the [revision 3 signature](https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-openssl-4.1.1-3-any.pkg.tar.zst.sig).
+The public keyring digest, three active roots, valid certifications and
+asserted signer matched. GnuPG reported full trust for the signature
+dated 19 December 2026. Follow the [extraction procedure](i0-signatures.md#extraction)
+with these five files. All three binaries reported 4.1.1. The configuration
+and Apache-2.0 licence matched revision 2 byte for byte. Revision 3 lists
+a CA package dependency for installation. Install neither package. Supply
+only the synthetic trust file and disable the default CA directory and store.
+
+| Path within `ucrt64` | SHA-256 |
+|---|---|
+| `bin/openssl.exe` | `1317810271a06b879c1c78d5d1dd74bf568fc33a7c077df62d6a7a5473e69a2d` |
+| `bin/libcrypto-4-x64.dll` | `650a87d86fd91240dcb6582837a7c3751ee1500fd101e38fa722547364071f6c` |
+| `bin/libssl-4-x64.dll` | `1af1aa851e3cce8a2358b7aee5254992025deb76ae3f2f935241e3903878d65d` |
+| `etc/ssl/openssl.cnf` | `d8df1023cd0436d34b3c8c1b03934325a37ab425587a85ff2cbda9b875057068` |
+| `share/licenses/openssl/LICENSE` | `7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a` |
 
 ## Repeat the trial
 
-1. Verify the [package signature and all five extracted file hashes](i0-signatures.md#provenance-checked-on-2026-12-17)
+1. Verify the [package signature and all five extracted file hashes](#tls-package-verification)
    before execution. Keep the staging tree read-only during the test. The tool checks the
    reported version. Package authenticity and the integrity of the directory remain
    prerequisites for the operator to check.
@@ -175,18 +204,47 @@ the listener reports establishment followed by closure. For rejection
 require one failure and distinguish a group mismatch from a single
 certificate error.
 
-The five offline tests exercise the classifier without a socket.
+Five offline tests exercise the classifier without a socket.
 The two regression cases failed before the correction. The client and
 server sources below and the [OpenSSL 4.1.1 reporting functions](https://github.com/openssl/openssl/blob/openssl-4.1.1/apps/lib/s_cb.c)
-were checked again on 22 December 2026. The ten live observations above
-remain dated 17 December. Repeat them with the reviewed package before
-claiming a new live result.
+were checked again on 22 December 2026. The separate [loopback run](#leaf-fingerprint-trial-on-2026-12-22)
+repeated the ten cases with the reviewed package.
 
 The [MSYS2 package record](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-openssl)
-listed UCRT64 4.1.1-3 on 22 December 2026. The existing test approval
-covers 4.1.1-2 only. The package revision cannot be inferred from the
-OpenSSL version string. Verify the approved archive and extracted files
+listed UCRT64 4.1.1-3 on 22 December 2026. The earlier test used 4.1.1-2. The package
+revision cannot be inferred from the OpenSSL version string. Verify the approved archive and extracted files
 before any new run.
+
+## Leaf fingerprint trial on 2026-12-22
+
+All twelve Windows x86-64 loopback cases passed with the verified 4.1.1-3
+package. The ten cases from 17 December passed again, including independent
+host name and expiry failures. The two additional cases isolate the pin
+decision from the ordinary certificate verification result.
+
+1. Before opening the listener, record the selected synthetic certificate's
+   SHA-256 fingerprint. Use the complete DER certificate. Only the expected
+   certificate file is used for this step.
+2. Run the same TLS 1.3 exchange with an explicit synthetic trust file.
+   Require a verified name and current certificate for every successful case.
+   Capture the single peer certificate from [the client report](https://docs.openssl.org/4.1/man1/openssl-s_client/).
+   Ignore the rest of the report for the digest. Reject missing or multiple
+   certificates. Keep only the public PEM block temporarily in `received.crt`.
+3. Compare the [SHA-256 fingerprints](https://docs.openssl.org/4.1/man1/openssl-x509/)
+   with the [local comparison](../crates/tls-check/src/pin.rs). Require a
+   complete 32-byte value from each successful command. Remove the peer file
+   even if the command fails. Both references were checked on 22 December 2026.
+
+Corrected 2026-12-22. With the new certificate explicitly trusted, the
+previous check reported a successful hybrid exchange despite an old pin.
+The trial rejects that pair and the reverse pair. Selecting the replacement
+pin with the replacement certificate succeeds. Both rejected pairs use
+valid names and dates and successfully negotiate the required hybrid group.
+The scratch directory was empty after the trial.
+
+This CLI comparison runs after the handshake. No application data is sent.
+A real adapter must enforce the pin before sending any request or credentials.
+Provider integration, operating-system trust and D9 observations remain separate.
 
 ## Primary references checked on 2026-12-17
 
