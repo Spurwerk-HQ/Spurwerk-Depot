@@ -12,7 +12,8 @@ use std::io::{self, Write as _};
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, Decision, DeviceClient, DeviceGrant, Dimension, Disclosure, Field,
-    FieldGrant, FieldPolicy, Generation, Intent, PairingError, RecordId, Rotation,
+    FieldGrant, FieldPolicy, Generation, Intent, PairingError, RecordId, RecordKind, RecordRef,
+    Rotation,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -175,9 +176,18 @@ fn scalar_access_never_returns_part_of_a_measurement_group() {
     let grants = Dimension::FIELDS.map(|field| FieldGrant::new(READ, field));
     let full = FieldPolicy::new(ACCESS, &grants, &grants);
     for field in Dimension::FIELDS {
-        let read = full.read(LINK, ACCESS.generation, WAGON, field, |_, _| {
-            panic!("a scalar lookup exposed {field:?}");
-        });
+        let read = full.read(
+            LINK,
+            ACCESS.generation,
+            RecordRef {
+                kind: RecordKind::Object,
+                id: WAGON,
+            },
+            field,
+            |_, _| {
+                panic!("a scalar lookup exposed {field:?}");
+            },
+        );
         assert!(matches!(read, Disclosure::Withheld));
     }
 }

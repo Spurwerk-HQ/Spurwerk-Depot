@@ -17,7 +17,7 @@ use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
     self, AccountId, Authority, Binding, Committed, Decision, Generation, GrantId, InstallationId,
     InstanceId, InventoryId, Mutation, OperationId, OperationKey, OperationReceipt, OutcomeRefusal,
-    ReceiptId, ReceiptRecord, RecordId, RecordKind, Replay, Revision, Write,
+    ReceiptId, RecordId, RecordKind, RecordRef, Replay, Revision, Write,
 };
 
 const ORIGINAL: OperationKey = OperationKey {
@@ -28,7 +28,7 @@ const ORIGINAL: OperationKey = OperationKey {
 const COMMIT: OperationReceipt = OperationReceipt {
     key: ORIGINAL,
     reference: ReceiptId(1),
-    record: ReceiptRecord {
+    record: RecordRef {
         kind: RecordKind::Object,
         id: RecordId(17),
     },
@@ -237,8 +237,8 @@ fn outcome_matrix() -> io::Result<()> {
     writeln!(io::stdout().lock(), "outcome-v1 {trace}")
 }
 
-fn object(id: RecordId) -> ReceiptRecord {
-    ReceiptRecord {
+fn object(id: RecordId) -> RecordRef {
+    RecordRef {
         kind: RecordKind::Object,
         id,
     }

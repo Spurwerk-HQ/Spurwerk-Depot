@@ -15,6 +15,31 @@ pub struct InventoryId(pub u32);
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct RecordId(pub u32);
 
+/// Record families in the draft exchange.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum RecordKind {
+    /// Catalogue entry.
+    Article,
+    /// Individual physical item.
+    Object,
+    /// Quantity held as stock.
+    Lot,
+    /// Storage or operating place.
+    Location,
+    /// Custom field declaration.
+    Definition,
+}
+
+/// Record identity supplied to the current access policy.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RecordRef {
+    /// Family of the record in the inventory snapshot.
+    pub kind: RecordKind,
+    /// Permanent identifier in the original inventory.
+    pub id: RecordId,
+}
+
 /// An article within the requested inventory.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ArticleId(pub u32);

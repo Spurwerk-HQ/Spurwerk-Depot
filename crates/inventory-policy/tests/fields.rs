@@ -10,10 +10,14 @@ mod common;
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
     AccountId, Authority, Binding, Decision, Disclosure, Field, FieldGrant, FieldPolicy,
-    Generation, InstallationId, Intent, RecordId,
+    Generation, InstallationId, Intent, RecordId, RecordKind, RecordRef,
 };
 
 const WAGON: RecordId = RecordId(7);
+const TARGET: RecordRef = RecordRef {
+    kind: RecordKind::Object,
+    id: WAGON,
+};
 const OTHER: RecordId = RecordId(8);
 const READ: Intent = Intent::Read(WAGON);
 const EDIT: Intent = Intent::Edit(WAGON);
@@ -54,7 +58,7 @@ fn withdrawn_fields_are_withheld_before_lookup_while_visible_clears_survive() {
         let withheld = policy.read(
             LINK,
             ACCESS.generation,
-            WAGON,
+            TARGET,
             Field::WarrantyTerms,
             |_, _| panic!("read a withdrawn warranty"),
         );
@@ -63,7 +67,7 @@ fn withdrawn_fields_are_withheld_before_lookup_while_visible_clears_survive() {
             let price = policy.read(
                 LINK,
                 ACCESS.generation,
-                WAGON,
+                TARGET,
                 Field::Price,
                 |record, field| {
                     assert_eq!((record, field), (WAGON, Field::Price));
@@ -111,7 +115,7 @@ fn private_reads() -> std::io::Result<()> {
                 let result = policy.read(
                     LINK,
                     ACCESS.generation,
-                    WAGON,
+                    TARGET,
                     field,
                     |record, requested| {
                         assert!(allowed, "looked up a concealed field");
@@ -159,7 +163,7 @@ fn snapshot_notes() -> std::io::Result<()> {
             let disclosure = policy.read(
                 LINK,
                 ACCESS.generation,
-                WAGON,
+                TARGET,
                 Field::Notes,
                 |record, field| {
                     assert_eq!((record, field), (WAGON, Field::Notes));
@@ -208,7 +212,7 @@ fn revoking_one_pairing_leaves_the_other_reader_independent() {
         &grants,
     );
     for (policy, link) in [(&revoked, LINK), (&active, LINK), (&revoked, other)] {
-        let result = policy.read(link, ACCESS.generation, WAGON, Field::Name, |_, _| {
+        let result = policy.read(link, ACCESS.generation, TARGET, Field::Name, |_, _| {
             panic!("read through the wrong pairing")
         });
         assert!(matches!(result, Disclosure::Withheld));
@@ -216,7 +220,7 @@ fn revoking_one_pairing_leaves_the_other_reader_independent() {
     let result = active.read(
         other,
         ACCESS.generation,
-        WAGON,
+        TARGET,
         Field::Name,
         |_, _| "Demo 007",
     );

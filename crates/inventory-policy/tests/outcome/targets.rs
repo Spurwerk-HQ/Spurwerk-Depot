@@ -7,7 +7,7 @@ use std::io::{self, Write as _};
 
 use spwk_depot_inventory_policy::api::{
     self, Authority, Decision, OperationId, OperationKey, OperationReceipt, OutcomeRefusal,
-    ReceiptRecord, RecordId, RecordKind,
+    RecordId, RecordKind, RecordRef,
 };
 
 use super::{ACCESS, COMMIT, ORIGINAL};
@@ -41,7 +41,7 @@ fn the_permission_check_never_receives_a_foreign_target() {
 fn a_split_cannot_reuse_the_source_or_belong_to_an_object() {
     for record in [
         COMMIT.record,
-        ReceiptRecord {
+        RecordRef {
             kind: RecordKind::Lot,
             ..COMMIT.record
         },
@@ -88,7 +88,7 @@ fn observe_target(saved: OperationReceipt, blocked: Option<RecordId>, denial: Au
     if blocked != Some(record.id)
         && let Some(id) = created
     {
-        expected.push(ReceiptRecord {
+        expected.push(RecordRef {
             kind: RecordKind::Lot,
             id,
         });
@@ -116,7 +116,7 @@ fn receipt_targets() -> io::Result<()> {
         (Definition, None),
         (Lot, Some(second)),
     ] {
-        let record = ReceiptRecord {
+        let record = RecordRef {
             kind,
             id: COMMIT.record.id,
         };

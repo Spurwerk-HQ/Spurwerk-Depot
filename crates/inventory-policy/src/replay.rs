@@ -8,7 +8,7 @@ use core::time::Duration;
 
 use crate::authority::{Authority, Binding, Generation};
 use crate::field_policy::Disclosure;
-use crate::scope::RecordId;
+use crate::scope::{RecordId, RecordKind, RecordRef};
 
 const REPLAY_WINDOW: Duration = Duration::from_hours(24);
 
@@ -57,31 +57,6 @@ impl OperationKey {
     }
 }
 
-/// Record families in the draft exchange.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum RecordKind {
-    /// Catalogue entry.
-    Article,
-    /// Individual physical item.
-    Object,
-    /// Quantity held as stock.
-    Lot,
-    /// Storage or operating place.
-    Location,
-    /// Custom field declaration.
-    Definition,
-}
-
-/// Record identity supplied to the current access policy.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct ReceiptRecord {
-    /// Family of the committed record.
-    pub kind: RecordKind,
-    /// Permanent identifier in the original inventory.
-    pub id: RecordId,
-}
-
 /// Original committed result in the synthetic operation journal.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct OperationReceipt {
@@ -90,7 +65,7 @@ pub struct OperationReceipt {
     /// Internal reference shared with automatic replay.
     pub reference: ReceiptId,
     /// Record affected by this operation.
-    pub record: ReceiptRecord,
+    pub record: RecordRef,
     /// Additional lot produced by a split.
     pub created: Option<RecordId>,
     /// Revision at commit, independent of subsequent changes.
@@ -115,7 +90,7 @@ pub enum OutcomeRefusal {
 /// Returns a refusal on lost access, changed generation, missing evidence or a mismatched key.
 pub fn outcome(
     key: OperationKey,
-    mut current: impl FnMut(Option<ReceiptRecord>) -> Authority,
+    mut current: impl FnMut(Option<RecordRef>) -> Authority,
     lookup: impl FnOnce(OperationKey) -> Option<OperationReceipt>,
 ) -> Result<OperationReceipt, OutcomeRefusal> {
     key.check(current(None))?;
@@ -130,7 +105,7 @@ pub fn outcome(
         if receipt.record.kind != RecordKind::Lot || receipt.record.id == id {
             return Err(OutcomeRefusal::Denied);
         }
-        key.check(current(Some(ReceiptRecord {
+        key.check(current(Some(RecordRef {
             kind: RecordKind::Lot,
             id,
         })))?;

@@ -7,7 +7,7 @@ use crate::authority::{Binding, Generation};
 use crate::custom_field::CustomField;
 use crate::field::{Field, Intent};
 use crate::field_policy::{Disclosure, FieldGrant, FieldPolicy};
-use crate::scope::{Decision, RecordId};
+use crate::scope::{Decision, RecordId, RecordKind, RecordRef};
 
 const MAX_CUSTOM_VALUES: usize = 32;
 
@@ -62,21 +62,45 @@ impl<'a> CustomPolicy<'a> {
         }
     }
 
+    /// Discloses the current version and type of one authorised definition.
+    /// A missing or ambiguous definition is withheld and never implies a clear.
+    pub fn read_definition(
+        &self,
+        binding: Binding,
+        generation: Generation,
+        record: RecordRef,
+    ) -> Disclosure<CustomField> {
+        if record.kind != RecordKind::Definition || !self.rights.permits(binding, generation) {
+            return Disclosure::Withheld;
+        }
+        match self.definition(record.id) {
+            Some(definition) => Disclosure::Visible(definition.field),
+            None => Disclosure::Withheld,
+        }
+    }
+
     /// Calls the value lookup only after checking definition, value and inherited rights.
     pub fn read<T>(
         &self,
         binding: Binding,
         generation: Generation,
-        record: RecordId,
+        record: RecordRef,
         field: CustomField,
         lookup: impl FnOnce(RecordId, CustomField) -> T,
     ) -> Disclosure<T> {
-        if self.rights.permits(binding, generation) && self.authorised(Intent::Read(record), field)
-        {
-            Disclosure::Visible(lookup(record, field))
-        } else {
-            Disclosure::Withheld
+        if !self.rights.permits(binding, generation) {
+            return Disclosure::Withheld;
         }
+        let Some(definition) = self.authorised(Intent::Read(record.id), field) else {
+            return Disclosure::Withheld;
+        };
+        if definition
+            .inherits
+            .is_some_and(|field| !field.readable_on(record.kind))
+        {
+            return Disclosure::Withheld;
+        }
+        Disclosure::Visible(lookup(record.id, field))
     }
 
     /// Checks the entire decoded write, including values removed by replacement.
@@ -111,28 +135,36 @@ impl<'a> CustomPolicy<'a> {
 
     fn can_write(&self, intent: Intent, fields: &[CustomField]) -> bool {
         (1..=MAX_CUSTOM_VALUES).contains(&fields.len())
-            && fields.iter().all(|&field| self.authorised(intent, field))
+            && fields
+                .iter()
+                .all(|&field| self.authorised(intent, field).is_some())
     }
 
-    fn authorised(&self, intent: Intent, field: CustomField) -> bool {
-        if !self.rights.granted(FieldGrant::Definition(field))
-            || !self.rights.granted(FieldGrant::Custom { intent, field })
+    fn definition(&self, id: RecordId) -> Option<&CustomDefinition> {
+        let mut applicable = self.definitions.iter().filter(|d| d.field.definition == id);
+        let definition = applicable.next()?;
+        if applicable.next().is_some()
+            || !self
+                .rights
+                .granted(FieldGrant::Definition(definition.field))
         {
-            return false;
+            return None;
         }
-        let mut applicable = self
-            .definitions
-            .iter()
-            .filter(|d| d.field.definition == field.definition);
-        let Some(definition) = applicable.next() else {
-            return false;
-        };
-        if applicable.next().is_some() || definition.field != field {
-            return false;
+        Some(definition)
+    }
+
+    fn authorised(&self, intent: Intent, field: CustomField) -> Option<&CustomDefinition> {
+        if !self.rights.granted(FieldGrant::Custom { intent, field }) {
+            return None;
         }
-        match definition.inherits {
-            None => true,
-            Some(restriction) => self.rights.permits_inherited(intent, restriction),
+        let definition = self.definition(field.definition)?;
+        if definition.field != field
+            || definition
+                .inherits
+                .is_some_and(|restriction| !self.rights.permits_inherited(intent, restriction))
+        {
+            return None;
         }
+        Some(definition)
     }
 }

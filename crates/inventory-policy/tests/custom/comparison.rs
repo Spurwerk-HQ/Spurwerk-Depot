@@ -10,7 +10,7 @@ use spwk_depot_inventory_policy::api::{
     FieldGrant, Intent, ValueType,
 };
 
-use super::{DEFINITIONS, EDIT, FAN, INSCRIPTION, OBJECT, READ};
+use super::{DEFINITIONS, EDIT, FAN, INSCRIPTION, OBJECT, READ, TARGET};
 use crate::common::{ACCESS, LINK};
 
 const FAN_ONLY: usize = 0b0011;
@@ -62,7 +62,7 @@ fn compare(
                 let actual = if let Some(write) = change {
                     rights.change(LINK, ACCESS.generation, write) == Decision::Allow
                 } else {
-                    let value = rights.read(LINK, ACCESS.generation, OBJECT, FAN, |id, field| {
+                    let value = rights.read(LINK, ACCESS.generation, TARGET, FAN, |id, field| {
                         assert!(allowed, "concealed value retrieved");
                         assert_eq!((id, field), (OBJECT, FAN));
                     });

@@ -3,7 +3,7 @@
 
 //! Inventory field classifications, supported directions and whole-group constraints.
 
-use crate::scope::{RecordId, SlotId};
+use crate::scope::{RecordId, RecordKind, SlotId};
 
 /// One complete part of an article or individual vehicle's measurement group.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -206,6 +206,10 @@ pub enum Intent {
 }
 
 impl Field {
+    pub(crate) fn readable_on(self, kind: RecordKind) -> bool {
+        !matches!(self, Self::Placement(_)) || kind == RecordKind::Lot
+    }
+
     pub(crate) fn groups(intent: Intent) -> &'static [&'static [Self]] {
         match intent {
             Intent::Create | Intent::Read(_) => &[&Dimension::FIELDS],

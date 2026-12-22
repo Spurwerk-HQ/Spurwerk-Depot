@@ -11,7 +11,7 @@ use std::io::{self, Write as _};
 
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
-    Decision, Disclosure, Field, FieldGrant, FieldPolicy, Intent, RecordId,
+    Decision, Disclosure, Field, FieldGrant, FieldPolicy, Intent, RecordId, RecordKind, RecordRef,
 };
 
 const HOLDING: RecordId = RecordId(7);
@@ -96,11 +96,19 @@ fn a_read_cannot_reveal_another_field_record_or_pairing() {
         ] {
             for requested in BASIC {
                 let visible = binding == LINK && record == HOLDING && requested == field;
-                let result =
-                    policy.read(binding, ACCESS.generation, record, requested, |id, key| {
+                let result = policy.read(
+                    binding,
+                    ACCESS.generation,
+                    RecordRef {
+                        kind: RecordKind::Object,
+                        id: record,
+                    },
+                    requested,
+                    |id, key| {
                         assert!(visible, "withheld value looked up");
                         assert_eq!((id, key), (HOLDING, field));
-                    });
+                    },
+                );
                 assert_eq!(matches!(result, Disclosure::Visible(())), visible);
             }
         }

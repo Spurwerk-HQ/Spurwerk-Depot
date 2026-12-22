@@ -397,6 +397,36 @@ choices each, including no grant. Only the twelve exact pairs passed in the
 all grants, each of four invalid authorities and either side missing just
 that permission.
 
+### Record kinds on read
+
+Corrected 2026-12-22. Given a valid slot grant, the isolated
+[policy](../crates/inventory-policy/src/field_policy.rs) looked up a
+placement on an article. An ID alone does not establish a lot.
+Resolve the [record kind and ID](../crates/inventory-policy/src/scope.rs)
+from the same trusted snapshot as both grants. Use the same identity
+for receipt checks. A grant check alone cannot authorise disclosure.
+
+Apply the [draft field rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/5d289b7e138232483be77c6da34bb502dabdf2a1f6ff148dec5c95a5c3ab55ce/docs/spec/depot/0.1.0-draft.2/fields.md#presence-and-units)
+to each record before lookup. For a placement, require a lot as well as
+the exact slot permission. Apply this restriction to custom values that
+inherit it. Withhold an unauthorised clear just like a value. The
+[placement cases](../crates/inventory-policy/tests/placements.rs)
+reuse the same ID and permissions across all five kinds.
+
+For definition metadata, require a definition record and exactly one
+current declaration for its ID. Check both definition grants against
+its version and value type before offering those details. A value grant
+alone grants no access to the definition. A missing or ambiguous
+declaration gives no instruction to clear a stored value. The
+[definition tests](../crates/inventory-policy/tests/custom/definition.rs)
+cover 25 member and installation grant pairs, other record kinds, a
+different ID, pairing or restore generation and inherited placement rights.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test placements --test custom`.
+The trial uses resolved records in memory. Confirm the trusted source of
+each kind and the handling of explicit clears in the service adapter
+before the first exchange.
+
 ### Distributed lot visibility
 
 The [placement trial](../crates/inventory-policy/tests/placements.rs)

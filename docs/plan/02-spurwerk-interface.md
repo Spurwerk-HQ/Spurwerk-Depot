@@ -50,6 +50,10 @@ carry full dates only. Retain the [recorded precision](../i0-data.md#purchase-da
 in Depot. Omit dates without a known day. Never invent a day or clear an existing value
 by omission.
 
+On every read [check the record kind](../i0-trust.md#record-kinds-on-read)
+before exposing a position within a lot or the version and type of a
+custom field definition. The same restriction applies to explicit clears.
+
 | Data | Depot to Spurwerk | Spurwerk to Depot | Authority and limits |
 |---|---|---|---|
 | Articles and variants | Read factual details, identifiers and source. | Create and edit permitted factual fields. | Confirm each match. Keep provenance, geometry and licence rules in the Spurwerk Catalogue. No prices in the Catalogue or redistribution of third-party definitions. |

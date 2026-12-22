@@ -13,7 +13,7 @@ use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
     AccountId, Authority, Binding, Decision, Disclosure, Field, FieldGrant, FieldPolicy,
     Generation, GrantId, InstallationId, InstanceId, Intent, InventoryId, OperationId,
-    OperationKey, RecordId,
+    OperationKey, RecordId, RecordKind, RecordRef,
 };
 
 const ORIGINAL: OperationKey = OperationKey {
@@ -105,7 +105,10 @@ fn movement_visibility_and_operation_visibility_are_independent() {
     let entries = history.read(
         LINK,
         ACCESS.generation,
-        wagon,
+        RecordRef {
+            kind: RecordKind::Object,
+            id: wagon,
+        },
         Field::MovementHistory,
         |_, _| [ORIGINAL, other()].map(|key| key.disclose(ACCESS)),
     );
@@ -117,7 +120,10 @@ fn movement_visibility_and_operation_visibility_are_independent() {
     let denied = limited.read(
         LINK,
         ACCESS.generation,
-        wagon,
+        RecordRef {
+            kind: RecordKind::Object,
+            id: wagon,
+        },
         Field::MovementHistory,
         |_, _| panic!("no access to the movements"),
     );
@@ -157,7 +163,10 @@ fn mixed_history() -> io::Result<()> {
                     let history = rights.read(
                         binding,
                         reader.generation,
-                        wagon,
+                        RecordRef {
+                            kind: RecordKind::Object,
+                            id: wagon,
+                        },
                         Field::MovementHistory,
                         |record, field| {
                             assert!(visible, "read movements after withdrawal");

@@ -11,7 +11,8 @@ use std::io::{self, Write as _};
 
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
-    Decision, Dimension, Disclosure, Field, FieldGrant, FieldPolicy, Intent, RecordId, Technical,
+    Decision, Dimension, Disclosure, Field, FieldGrant, FieldPolicy, Intent, RecordId, RecordKind,
+    RecordRef, Technical,
 };
 
 const OBJECT: RecordId = RecordId(12);
@@ -95,11 +96,19 @@ fn single_field_decisions(trace: &mut String, intent: Intent) {
                 let allowed = decision == Decision::Allow;
                 assert_eq!(allowed, requested == granted);
                 if intent == READ {
-                    let result =
-                        policy.read(LINK, ACCESS.generation, OBJECT, requested, |id, field| {
+                    let result = policy.read(
+                        LINK,
+                        ACCESS.generation,
+                        RecordRef {
+                            kind: RecordKind::Object,
+                            id: OBJECT,
+                        },
+                        requested,
+                        |id, field| {
                             assert_eq!((id, field), (OBJECT, granted));
                             assert!(allowed);
-                        });
+                        },
+                    );
                     assert_eq!(matches!(result, Disclosure::Visible(())), allowed);
                 }
                 trace.push(verdict(decision));

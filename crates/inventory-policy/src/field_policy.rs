@@ -8,7 +8,7 @@ use core::fmt::{self, Debug, Formatter};
 use crate::authority::{Authority, Binding, Generation};
 use crate::custom_field::CustomField;
 use crate::field::{Dimension, Field, Intent};
-use crate::scope::{Decision, RecordId};
+use crate::scope::{Decision, RecordId, RecordRef};
 
 /// One exact permission within a current pairing.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -120,23 +120,27 @@ impl<'a> FieldPolicy<'a> {
         }
     }
 
-    /// Reads a permitted value once from the same trusted snapshot as the grants.
+    /// Reads a permitted value once, checking the record kind before lookup.
+    /// Resolve the record and both grant sets from the same trusted snapshot.
     pub fn read<T>(
         &self,
         binding: Binding,
         generation: Generation,
-        record: RecordId,
+        record: RecordRef,
         field: Field,
         lookup: impl FnOnce(RecordId, Field) -> T,
     ) -> Disclosure<T> {
-        match self.check(binding, generation, Intent::Read(record), &[field]) {
-            Decision::Allow => Disclosure::Visible(lookup(record, field)),
+        if !field.readable_on(record.kind) {
+            return Disclosure::Withheld;
+        }
+        match self.check(binding, generation, Intent::Read(record.id), &[field]) {
+            Decision::Allow => Disclosure::Visible(lookup(record.id, field)),
             Decision::Deny => Disclosure::Withheld,
         }
     }
 
     /// Checks complete dimensions on every operation and complete technical rights on replacement.
-    /// The caller resolves the complete affected set, including cleared and replaced children.
+    /// This checks grants only. Use `read` for disclosure after resolving the record kind.
     pub fn check(
         &self,
         binding: Binding,

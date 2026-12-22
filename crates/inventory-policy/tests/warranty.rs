@@ -12,7 +12,8 @@ use std::io::{self, Write as _};
 
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
-    Decision, Disclosure, Field, FieldGrant, FieldPolicy, Generation, Intent, RecordId,
+    Decision, Disclosure, Field, FieldGrant, FieldPolicy, Generation, Intent, RecordId, RecordKind,
+    RecordRef,
 };
 
 const OBJECT: RecordId = RecordId(17);
@@ -86,7 +87,10 @@ fn missing_provider_omits_the_group_without_hiding_separate_files() {
         let reference = policy.read(
             LINK,
             ACCESS.generation,
-            OBJECT,
+            RecordRef {
+                kind: RecordKind::Object,
+                id: OBJECT,
+            },
             Field::WarrantyFile,
             |_, _| (),
         );

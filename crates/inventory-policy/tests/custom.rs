@@ -8,15 +8,21 @@
 mod common;
 #[path = "custom/comparison.rs"]
 mod comparison;
+#[path = "custom/definition.rs"]
+mod definition;
 
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
     Authority, Binding, CustomChange, CustomDefinition, CustomField, CustomPolicy, Decision,
     DefinitionVersion, Dimension, Disclosure, Field, FieldGrant, FieldPolicy, Generation, Intent,
-    InventoryId, RecordId, ValueType,
+    InventoryId, RecordId, RecordKind, RecordRef, ValueType,
 };
 
 const OBJECT: RecordId = RecordId(12);
+const TARGET: RecordRef = RecordRef {
+    kind: RecordKind::Object,
+    id: OBJECT,
+};
 const EDIT: Intent = Intent::Edit(OBJECT);
 const READ: Intent = Intent::Read(OBJECT);
 const FAN: CustomField = CustomField {
@@ -60,7 +66,7 @@ fn allowed(policy: &CustomPolicy<'_>, field: CustomField) -> bool {
         policy.read(
             LINK,
             ACCESS.generation,
-            OBJECT,
+            TARGET,
             field,
             |record, requested| {
                 assert_eq!((record, requested), (OBJECT, field));
@@ -79,7 +85,7 @@ fn definition_and_value_are_independently_required_on_both_sides() {
             let rights = policy(&DEFINITIONS, member, installation);
             let visible = member == both && installation == both;
             let mut reads = 0;
-            let value = rights.read(LINK, ACCESS.generation, OBJECT, FAN, |_, _| {
+            let value = rights.read(LINK, ACCESS.generation, TARGET, FAN, |_, _| {
                 reads += 1;
                 "private"
             });
@@ -319,7 +325,7 @@ fn a_custom_grant_cannot_outlive_membership_pairing_or_generation() {
         let hidden = policy(&DEFINITIONS, &read, &read).read(
             binding,
             generation,
-            OBJECT,
+            TARGET,
             FAN,
             |_, _| -> () { panic!("unauthorised lookup") },
         );

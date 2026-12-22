@@ -29,10 +29,11 @@ pub use crate::proof_history::{
 pub use crate::record_retry::{RecordAction, RecordRetry, RetryMismatch, RevisionEvidence};
 pub use crate::replay::{
     Committed, Mutation, OperationId, OperationKey, OperationReceipt, OutcomeRefusal, ReceiptId,
-    ReceiptRecord, RecordKind, Replay, Revision, Write, outcome, replay,
+    Replay, Revision, Write, outcome, replay,
 };
 pub use crate::scope::{
-    AccountId, Action, ArticleId, Decision, InventoryId, Member, RecordId, Role, SlotId,
+    AccountId, Action, ArticleId, Decision, InventoryId, Member, RecordId, RecordKind, RecordRef,
+    Role, SlotId,
 };
 pub use crate::stock_grant::{StockAction, StockGrant};
 pub use crate::warranty::WarrantyOffer;
