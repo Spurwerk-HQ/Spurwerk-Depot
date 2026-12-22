@@ -75,7 +75,7 @@ pub enum Progress {
     Advance(Checkpoint),
     /// Retain the current position until the entire page is durable.
     Hold,
-    /// Discard a mismatched reply or a cyclic continuation.
+    /// Discard a mismatched, retired or cyclic reply.
     Reject,
     /// Stop before exceeding the page budget or exhausting the local sequence.
     Limit,
@@ -129,6 +129,7 @@ impl Position {
 #[derive(Debug)]
 pub struct Traversal {
     current: Checkpoint,
+    stopped: bool,
     page_limit: NonZeroUsize,
     visited: BTreeSet<Option<u32>>,
 }
@@ -153,31 +154,43 @@ impl Traversal {
                 position: Position::Start,
                 sequence: 0,
             },
+            stopped: false,
             page_limit,
             visited: BTreeSet::new(),
         }
     }
 
-    /// Captures the current checkpoint for dispatch.
+    /// Returns the last durable position, including after this traversal stops.
     #[must_use]
     pub fn checkpoint(&self) -> Checkpoint {
         self.current
     }
 
     /// Advances only for a matching, authorised and fully durable page.
-    /// Stop on a limit and start a new traversal after expiry or reconciliation.
+    /// Stop on a limit. A matching expiry, withdrawal or restore retires this traversal.
+    /// Start a fresh authorised snapshot after resolving the cause.
     pub fn review(&mut self, authority: Authority, requested: Checkpoint, page: Page) -> Progress {
+        let matches = requested == self.current;
         if !authority.permits(self.current.binding) {
+            if matches && authority.binding == self.current.binding {
+                self.stopped = true;
+            }
             return Progress::Denied;
         }
         if authority.generation != self.current.generation {
+            if matches {
+                self.stopped = true;
+            }
             return Progress::Reconcile;
         }
-        if requested != self.current {
+        if self.stopped || !matches {
             return Progress::Reject;
         }
         let (next, changes_after, durability) = match page {
-            Page::Expired => return Progress::Restart,
+            Page::Expired => {
+                self.stopped = true;
+                return Progress::Restart;
+            }
             Page::Received {
                 next,
                 changes_after,

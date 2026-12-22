@@ -6,6 +6,8 @@
 #![cfg(test)]
 
 mod common;
+#[path = "checkpoint/recovery.rs"]
+mod recovery;
 
 use core::num::NonZeroUsize;
 

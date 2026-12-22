@@ -791,7 +791,7 @@ and platform evidence required at M2, M6 and M9.
 ## Page progress trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test checkpoint`
-for the [ten offline cases](../crates/inventory-policy/tests/checkpoint.rs).
+for the [eleven offline cases](../crates/inventory-policy/tests/checkpoint.rs).
 On 21 December 2026 the trial used the [draft.2 recovery rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/README.md)
 and synthetic markers. A [checkpoint](../crates/inventory-policy/src/checkpoint.rs)
 identifies the next read after the last durable page. A late reply cannot
@@ -822,6 +822,27 @@ It performs no parsing, storage, network traffic or client integration.
 Persist the traversal history and sequence atomically with progress before
 testing real restarts. Measure the operational budget and verify suppression
 of echoed edits with both products at [T09](plan/04-roadmap.md#9-verification-plan).
+
+### Late pages after a stop
+
+Corrected 2026-12-22. A late successful reply could move an expired snapshot
+to its change watermark. The [recovery test](../crates/inventory-policy/tests/checkpoint/recovery.rs)
+now submits successive replies to the **same** reader. Keep its last durable
+checkpoint for review. Once a matching read expires, loses either permission
+or observes a restore, discard further pages even if they carry the original
+authority again. Follow the recovery decision with a new traversal.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test checkpoint -- recovery::stopped_pages --exact --quiet`.
+The `stopped-pages-v1` line carries 26 outcomes for snapshot page three and
+the same 26 for change page three. Use a fresh reader for each sequence.
+
+- Expiry, member withdrawal, installation withdrawal and restore produce
+  `X`, `D`, `D` and `G` respectively. After each decision, submit a saved final
+  page, a saved continuation, a recorded conflict and another expiry.
+  All four must be discarded (`R`) without moving the checkpoint.
+- A foreign grant cannot retire this reader (`D`). Repeat the four triggering
+  conditions against an earlier dispatch (`RDDG`). Only the current authorised
+  reply may then advance to the original change watermark (`B`).
 
 ### Comparing page decisions
 

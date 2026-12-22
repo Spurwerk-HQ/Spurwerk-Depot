@@ -160,7 +160,9 @@ requires fresh review. Finish the snapshot before advancing from its fixed water
 Exercise [page progress](../i0-trust.md#page-progress-trial) separately from a lost write receipt.
 Test cyclic continuations, budget exhaustion and delayed replies when a refresh
 retains its cursor. Compare [each page decision](../i0-trust.md#comparing-page-decisions)
-against the independent Spurwerk trial. Keep traversal bookkeeping local to the reader.
+against the independent Spurwerk trial. Compare [successive replies after a stop](../i0-trust.md#late-pages-after-a-stop)
+on the same traversal. Treat its last durable checkpoint as read-only after expiry,
+withdrawal or restore. Keep traversal bookkeeping local to the reader.
 
 Keep the following **exchange** limits separate from Depot's own upload and original
 retention rules. Check actual content and server-side classification, including on reuse.
