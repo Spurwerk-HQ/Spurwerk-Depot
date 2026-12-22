@@ -93,58 +93,74 @@ fn only_the_driver_file_is_exposed_and_only_for_reading() {
     }
 }
 
+fn report(name: &str) -> String {
+    format!(
+        "running 1 test\ntest {name} ... ok\n\n\
+         test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; \
+         10 filtered out; finished in 0.02s\n"
+    )
+}
+
 #[test]
-fn each_tls_phase_requires_its_own_successful_test() {
-    for (case, expected) in [
+fn each_phase_requires_its_own_successful_test() {
+    let phases = [
+        (Case::PeerTransactions, "trial::peer_transactions"),
+        (Case::LostReply, "trial::lost_reply"),
         (Case::Initial, "trial::initial"),
         (Case::TlsLostReply, "trial::tls_lost_reply"),
         (Case::Expired, "trial::expired"),
         (Case::Renewed, "trial::renewed"),
-    ] {
-        for name in [
-            "trial::peer_transactions",
-            "trial::initial",
-            "trial::lost_reply",
-            "trial::tls_lost_reply",
-            "trial::expired",
-            "trial::renewed",
-        ] {
-            let output = format!(
-                "running 1 test\ntest {name} ... ok\n\n\
-                 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out\n"
-            );
-            assert_eq!(case.check_output(&output).is_ok(), name == expected);
+    ];
+    for (case, expected) in phases {
+        for (_, name) in phases {
+            assert_eq!(case.check_output(&report(name)).is_ok(), name == expected);
         }
     }
 }
 
 #[test]
-fn the_socket_trial_requires_the_commit_loss_case_separately() {
-    let report = "running 1 test\ntest trial::lost_reply ... ok\n";
-    assert!(Case::LostReply.check_output(report).is_ok());
-    assert!(Case::PeerTransactions.check_output(report).is_err());
-    assert!(
-        Case::LostReply
-            .check_output("running 1 test\ntest trial::peer_transactions ... ok\n")
-            .is_err()
-    );
+fn an_incomplete_or_duplicate_summary_does_not_count() {
+    let output = report("trial::lost_reply");
+    let (start, summary) = output.split_once("\n\n").unwrap();
+    for invalid in [
+        start.to_owned(),
+        format!("{output}{summary}"),
+        format!("{summary}{start}"),
+        output.replace("finished in 0.02s", ""),
+        output.replace("10 filtered out", "unknown filtered out"),
+        output.replace("0.02s", "0.02s extraneous"),
+    ] {
+        assert!(Case::LostReply.check_output(&invalid).is_err());
+    }
 }
 
 #[test]
-fn a_successful_exit_without_the_expected_test_does_not_count() {
-    let pass = "test trial::peer_transactions ... ok";
-    assert!(
-        Case::PeerTransactions
-            .check_output(&format!("running 1 test\n{pass}\n"))
-            .is_ok()
-    );
-    for output in [
-        "running 0 tests",
-        "running 1 test\ntest trial::peer_transactions ... ok\ntest trial::other ... ok",
-        "running 1 test\ntest trial::peer_transactions ... ignored",
-        "running 1 test\ntest trial::other ... ok",
-        "running 2 tests\ntest trial::peer_transactions ... ok",
+fn a_contradictory_summary_does_not_count() {
+    let output = report("trial::initial");
+    for (field, wrong) in [
+        ("ok.", "FAILED."),
+        ("1 passed", "0 passed"),
+        ("1 passed", "2 passed"),
+        ("0 failed", "1 failed"),
+        ("0 ignored", "1 ignored"),
+        ("0 measured", "1 measured"),
     ] {
-        assert!(Case::PeerTransactions.check_output(output).is_err());
+        let invalid = output.replace(field, wrong);
+        assert!(Case::Initial.check_output(&invalid).is_err(), "{field}");
+    }
+}
+
+#[test]
+fn a_successful_summary_without_the_expected_test_does_not_count() {
+    let output = report("trial::peer_transactions");
+    for (field, wrong) in [
+        ("running 1 test", "running 0 tests"),
+        ("running 1 test", "running 2 tests"),
+        (" ... ok\n", " ... ignored\n"),
+        (" ... ok\n", " ... ok\ntest trial::other ... ok\n"),
+        ("trial::peer_transactions", "trial::other"),
+    ] {
+        let invalid = output.replace(field, wrong);
+        assert!(Case::PeerTransactions.check_output(&invalid).is_err());
     }
 }

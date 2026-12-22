@@ -1,6 +1,6 @@
 # I0 PostgreSQL driver trial
 
-> **Doc type:** Living reference — isolated socket trials. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — isolated socket trials. Last reviewed: 2026-12-23.
 
 [PostgreSQL test tools](i0.md#postgresql-test-tools) · [Database trials](i0-postgres.md) ·
 [BUILD-01–04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
@@ -204,6 +204,23 @@ Docker Desktop Engine 29.10.2 on amd64. With networking disabled this kernel exp
 disabled tunnel devices and a bonding control alongside loopback. Before opening
 the socket, verify [interface flags](../crates/postgres-check/driver/src/isolation.rs)
 and require exactly one enabled loopback, no other enabled device and complete data.
+
+### Driver test reports
+
+Corrected 2026-12-23. The launcher discarded every result summary. Two
+[regression tests](../crates/postgres-check/src/driver/tests.rs) reproduced
+acceptance of an incomplete report and a contradictory outcome. For each
+socket or TLS phase require a successful process exit, exactly one named
+pass and one final summary with one pass and no failures, ignored tests or
+measurements. Require a filtered count and elapsed time, which vary with
+the test binary and run. Reject extra output without logging its contents.
+The independent SQL checks still apply.
+
+Checked the [libtest options](https://doc.rust-lang.org/rustc/tests/index.html#cli-arguments)
+and observed the summary with Rust 1.100.1 on 23 December 2026. Recheck
+the output on compiler changes. Run
+`cargo test --locked --offline -p spwk-depot-postgres-check driver::tests`
+for both harnesses without a database.
 
 ## Disconnect at commit
 

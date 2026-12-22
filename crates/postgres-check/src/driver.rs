@@ -153,12 +153,30 @@ impl Case {
     fn check_output(self, output: &str) -> Trial {
         let name = self.name();
         let success = format!("test {name} ... ok");
-        let report = output
-            .lines()
-            .filter(|line| !line.is_empty() && !line.starts_with("test result: "));
-        if report.eq(["running 1 test", &success]) {
+        let mut lines = output.lines().filter(|line| !line.is_empty());
+        if lines.next() == Some("running 1 test")
+            && lines.next() == Some(success.as_str())
+            && lines.next().is_some_and(successful_summary)
+            && lines.next().is_none()
+        {
             return Ok(());
         }
         Err(format!("expected exactly one successful {name} test").into())
     }
+}
+
+fn successful_summary(line: &str) -> bool {
+    const OUTCOME: &str = "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; ";
+    let Some((filtered, elapsed)) = line
+        .strip_prefix(OUTCOME)
+        .and_then(|tail| tail.strip_suffix('s'))
+        .and_then(|tail| tail.split_once(" filtered out; finished in "))
+    else {
+        return false;
+    };
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|byte| byte.is_ascii_digit());
+    digits(filtered)
+        && elapsed
+            .split_once('.')
+            .is_some_and(|(seconds, fraction)| digits(seconds) && digits(fraction))
 }

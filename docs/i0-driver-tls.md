@@ -1,6 +1,6 @@
 # I0 PostgreSQL TLS client in Rust
 
-> **Doc type:** Living reference — isolated certificate and stock trials. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — isolated certificate and stock trials. Last reviewed: 2026-12-23.
 
 [Transport reference](i0-postgres-tls.md) · [Socket driver](i0-driver.md) ·
 [Data flow](i0-trust.md#data-flows-and-approvals) · [T09 and T11](plan/04-roadmap.md#9-verification-plan)
@@ -23,6 +23,10 @@ and build the ignored tests with Cargo. Mount just the selected Cargo test
 executable read-only for the `--tls <test>` run. The server and all client
 processes in that run share one disposable network namespace. The socket
 transactions and the default profile tests retain their separate clusters.
+
+Apply the [driver report checks](i0-driver.md#driver-test-reports) separately
+to the initial session, lost commit reply, expired certificate and renewed
+certificate. A successful phase cannot stand in for another.
 
 ## Transport and session checks
 
