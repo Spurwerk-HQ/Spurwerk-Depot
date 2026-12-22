@@ -7,8 +7,8 @@
 
 use spwk_depot_identity_policy::api::{
     AccountId, AddressId, BrowserId, Callback, Claim, ClientId, Decision, Endpoint, ExistingMethod,
-    Identity, IdentityPolicy, Issuer, LocalAccount, Nonce, Refused, Registration, SignInAttempt,
-    SignInState, Subject, VerifiedSignIn,
+    Identity, IdentityPolicy, Issuer, KeyMaterial, LocalAccount, Nonce, Refused, Registration,
+    SignInAttempt, SignInState, SigningKey, Subject, VerifiedSignIn,
 };
 
 const ACCOUNT: LocalAccount = LocalAccount {
@@ -33,6 +33,79 @@ const SECOND: Registration = Registration {
     keys: Endpoint(7),
 };
 
+const fn initial_key(provider: Registration) -> SigningKey {
+    SigningKey {
+        issuer: provider.issuer,
+        source: provider.keys,
+        material: KeyMaterial(1),
+    }
+}
+
+const OLD: SigningKey = initial_key(FIRST);
+const NEW: SigningKey = SigningKey {
+    material: KeyMaterial(2),
+    ..OLD
+};
+const OTHER: SigningKey = initial_key(SECOND);
+const INITIAL: &[SigningKey] = &[OLD, OTHER];
+
+fn with_key(
+    policy: &IdentityPolicy,
+    id: u32,
+    signer: SigningKey,
+    trusted: &[SigningKey],
+) -> Decision {
+    let observation = VerifiedSignIn {
+        signer,
+        ..verified(FIRST, id)
+    };
+    finish_attempt(policy, FIRST, id, trusted, observation)
+}
+
+#[test]
+fn rotation_preserves_the_link_and_rejects_retired_keys() {
+    let mut policy = policy();
+    assert_eq!(with_key(&policy, 1, NEW, INITIAL), Decision::Denied);
+    let Decision::Pending(proposal) = with_key(&policy, 2, OLD, INITIAL) else {
+        panic!("initial confirmation required");
+    };
+    policy.confirm(proposal, LOCAL).expect("confirmed link");
+    let known = Decision::Recognised(ACCOUNT.id);
+    let overlap = &[NEW, OTHER, OLD];
+    assert_eq!(with_key(&policy, 3, OLD, overlap), known);
+    assert_eq!(with_key(&policy, 4, NEW, overlap), known);
+    let rotated = &[NEW, OTHER];
+    assert_eq!(with_key(&policy, 5, OLD, rotated), Decision::Denied);
+    assert_eq!(with_key(&policy, 6, NEW, rotated), known);
+    assert_eq!(with_key(&policy, 7, NEW, &[]), Decision::Denied);
+    assert_eq!(policy.existing_account(LOCAL), Ok(ACCOUNT.id));
+    let other = finish_attempt(&policy, SECOND, 8, rotated, verified(SECOND, 8));
+    assert!(matches!(other, Decision::Pending(_)));
+}
+
+#[test]
+fn matching_material_cannot_cross_the_issuer_or_key_source_boundary() {
+    let policy = policy();
+    let wrong_issuer = SigningKey {
+        issuer: SECOND.issuer,
+        ..OLD
+    };
+    let wrong_source = SigningKey {
+        source: SECOND.keys,
+        ..OLD
+    };
+    let mismatched = &[NEW, OTHER, wrong_issuer, wrong_source];
+    assert_eq!(with_key(&policy, 1, OLD, mismatched), Decision::Denied);
+    let mixed = &[OLD, OTHER, wrong_issuer, wrong_source];
+    for (id, signer) in [(2, wrong_issuer), (3, wrong_source), (4, OTHER)] {
+        assert_eq!(with_key(&policy, id, signer, mixed), Decision::Denied);
+    }
+    assert!(matches!(
+        with_key(&policy, 5, OLD, mixed),
+        Decision::Pending(_)
+    ));
+}
+
 fn policy() -> IdentityPolicy {
     IdentityPolicy::new(&[FIRST.issuer, SECOND.issuer], &[ACCOUNT]).expect("distinct issuers")
 }
@@ -52,6 +125,7 @@ fn verified(provider: Registration, id: u32) -> VerifiedSignIn {
             issuer: provider.issuer,
             subject: Subject(7),
         },
+        signer: initial_key(provider),
         address: Claim::Verified(ACCOUNT.address),
         client: provider.client,
         nonce: Nonce(id),
@@ -64,10 +138,20 @@ fn start(policy: &IdentityPolicy, provider: Registration, id: u32) -> SignInAtte
 }
 
 fn sign_in(policy: &IdentityPolicy, provider: Registration, id: u32) -> Decision {
+    finish_attempt(policy, provider, id, INITIAL, verified(provider, id))
+}
+
+fn finish_attempt(
+    policy: &IdentityPolicy,
+    provider: Registration,
+    id: u32,
+    trusted: &[SigningKey],
+    observation: VerifiedSignIn,
+) -> Decision {
     start(policy, provider, id)
         .accept(policy, provider, callback(provider, id))
         .expect("matching callback")
-        .finish(policy, provider, verified(provider, id))
+        .finish(policy, provider, trusted, observation)
 }
 
 #[test]
@@ -148,13 +232,17 @@ fn pending_sign_ins_cannot_switch_registrations() {
             start(&policy, FIRST, 1).accept(&policy, current, incoming),
             Err(Refused)
         ));
-        let exchange = start(&policy, FIRST, 2)
-            .accept(&policy, FIRST, callback(FIRST, 2))
-            .expect("original registration");
-        assert_eq!(
-            exchange.finish(&policy, current, verified(FIRST, 2)),
-            Decision::Denied
-        );
+        for (id, provider) in [(2, FIRST), (3, current)] {
+            let exchange = start(&policy, FIRST, id)
+                .accept(&policy, FIRST, callback(FIRST, id))
+                .expect("original registration");
+            let observation = verified(provider, id);
+            let trusted = [initial_key(provider)];
+            assert_eq!(
+                exchange.finish(&policy, current, &trusted, observation),
+                Decision::Denied
+            );
+        }
     }
 }
 
@@ -184,7 +272,7 @@ fn another_attempt_cannot_complete_a_known_link() {
             .accept(&policy, FIRST, callback(FIRST, 2))
             .expect("matching callback");
         assert_eq!(
-            exchange.finish(&policy, FIRST, observation),
+            exchange.finish(&policy, FIRST, INITIAL, observation),
             Decision::Denied
         );
         assert_eq!(sign_in(&policy, FIRST, 3), Decision::Recognised(ACCOUNT.id));
@@ -204,11 +292,11 @@ fn parallel_returns_in_one_browser_keep_their_own_nonce() {
         .expect("first return");
     let observation = verified(FIRST, 2);
     assert_eq!(
-        earlier.finish(&policy, FIRST, observation),
+        earlier.finish(&policy, FIRST, INITIAL, observation),
         Decision::Denied
     );
     assert!(matches!(
-        later.finish(&policy, FIRST, observation),
+        later.finish(&policy, FIRST, INITIAL, observation),
         Decision::Pending(_)
     ));
 }
@@ -230,7 +318,7 @@ fn provider_withdrawal_stops_both_stages() {
         Err(Refused)
     ));
     assert_eq!(
-        exchange.finish(&policy, FIRST, verified(FIRST, 2)),
+        exchange.finish(&policy, FIRST, INITIAL, verified(FIRST, 2)),
         Decision::Denied
     );
     assert_eq!(policy.existing_account(LOCAL), Ok(ACCOUNT.id));
@@ -261,7 +349,7 @@ fn restore_cancels_a_verified_return_even_for_an_existing_link() {
         .expect("matching callback");
     policy.invalidate_on_restore();
     assert_eq!(
-        exchange.finish(&policy, FIRST, verified(FIRST, 2)),
+        exchange.finish(&policy, FIRST, INITIAL, verified(FIRST, 2)),
         Decision::Denied
     );
     assert_eq!(sign_in(&policy, FIRST, 3), Decision::Recognised(ACCOUNT.id));
@@ -297,7 +385,7 @@ fn identical_provider_settings_do_not_transfer_authority() {
         Err(Refused)
     ));
     assert_eq!(
-        exchange.finish(&other, FIRST, verified(FIRST, 2)),
+        exchange.finish(&other, FIRST, INITIAL, verified(FIRST, 2)),
         Decision::Denied
     );
     assert_eq!(other.confirm(proposal, LOCAL), Err(Refused));

@@ -44,6 +44,12 @@ pub struct Registration {
     pub keys: Endpoint,
 }
 
+impl Registration {
+    fn accepts(self, signer: SigningKey, trusted: &[SigningKey]) -> bool {
+        signer.issuer == self.issuer && signer.source == self.keys && trusted.contains(&signer)
+    }
+}
+
 /// Observations at the return address before any code exchange.
 #[derive(Clone, Copy, Debug)]
 pub struct Callback {
@@ -57,9 +63,26 @@ pub struct Callback {
     pub redirect: Endpoint,
 }
 
+/// A fixture marker for the exact public key material, independent of its short label.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct KeyMaterial(pub u32);
+
+/// An independently verified signing key and its provenance.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SigningKey {
+    /// The issuer whose key set supplied the key.
+    pub issuer: Issuer,
+    /// The registered source of the trusted key set.
+    pub source: Endpoint,
+    /// The public key used for verification.
+    pub material: KeyMaterial,
+}
+
 /// Synthetic verifier output after signature, audience and time checks.
 #[derive(Clone, Copy, Debug)]
 pub struct VerifiedSignIn {
+    /// The key that verified this response.
+    pub signer: SigningKey,
     /// The validated issuer and subject.
     pub identity: Identity,
     /// Address evidence for a potential link.
@@ -142,15 +165,17 @@ impl CodeExchange {
     }
 
     /// Consumes the exchange and checks the binding before resolving a local account.
-    /// Supply the current local registration independently of the verifier output.
+    /// Supply the current registration and trusted keys independently of the verifier output.
     #[must_use]
     pub fn finish(
         self,
         policy: &IdentityPolicy,
         current: Registration,
+        trusted: &[SigningKey],
         verified: VerifiedSignIn,
     ) -> Decision {
         if !self.matches(policy, current)
+            || !current.accepts(verified.signer, trusted)
             || current.client != verified.client
             || self.nonce != verified.nonce
         {

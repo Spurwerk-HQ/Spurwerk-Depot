@@ -1531,8 +1531,38 @@ and [OpenID Connect Core 1.0 §3.1.3.7, errata set 2](https://openid.net/specs/o
 on 22 December 2026. This fixture uses issuer identification in the return response.
 The markers represent equality only. I1 still needs approved destinations, HTTPS and
 metadata validation, browser binding, random single-use values, PKCE, signature and
-audience validation, freshness, key rotation and atomic consumption across requests.
+audience validation, freshness, live key rotation and atomic consumption across requests.
 No provider is contacted and no credential or browser session is created.
+
+### Signing key rotation trial
+
+On 22 December 2026 the [provider tests](../crates/identity-policy/tests/provider_binding.rs)
+reproduced a gap in the in-memory comparison. A stable key source alone
+could not distinguish a new key from a retired one. The
+[exchange](../crates/identity-policy/src/sign_in_attempt.rs) now checks the
+verifier's issuer, source and exact public key marker against the current
+trusted entries before looking up an account. Supply those entries
+independently of the sign-in result. The marker represents the material
+that verified the response. A short key label cannot establish this match.
+
+1. Refuse the new marker before it appears in the trusted entries. Confirm
+   the initial link once through the local method.
+2. During overlap both markers identify the original account. Once the old
+   entry is withdrawn, refuse that marker even if another provider retains
+   the same material. The new entry still works without another link.
+3. Refuse an empty set and a mismatch in either issuer or source, including
+   mismatches between the verifier and the trusted set. The local method
+   and the second provider remain available.
+
+Reviewed [OpenID Connect Core 1.0 §10.1.1, errata set 2](https://openid.net/specs/openid-connect-core-1_0.html#RotateSigKeys)
+and [RFC 8725 §3.8](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8)
+on 22 December 2026. The exercise uses synthetic identifiers only. It
+does not fetch or parse a key set, verify a signature, define a cache
+lifetime or change the data-flow register. Check the original registration
+even if a replacement would accept the evidence. A link proposal already
+issued contains no key marker. Confirmation rechecks account and issuer
+status only for this aspect of trust. Review pending proposals during key
+withdrawal with the approved verifier and configured providers in I1.
 
 ### Sign-in isolation on restore
 
