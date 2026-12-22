@@ -97,6 +97,8 @@ pub(super) enum Response {
     Serialisation,
     UniqueViolation,
     PermissionDenied,
+    WrongSchema,
+    CheckViolation,
 }
 
 impl Session {
@@ -105,7 +107,9 @@ impl Session {
             Response::Rows(rows) => Ok(rows),
             failure @ (Response::Serialisation
             | Response::UniqueViolation
-            | Response::PermissionDenied) => {
+            | Response::PermissionDenied
+            | Response::WrongSchema
+            | Response::CheckViolation) => {
                 Err(format!("unexpected database result: {failure:?}").into())
             }
         }
@@ -123,6 +127,8 @@ impl Session {
                 Some("40001") => return Ok(Response::Serialisation),
                 Some("23505") => return Ok(Response::UniqueViolation),
                 Some("42501") => return Ok(Response::PermissionDenied),
+                Some("55000") => return Ok(Response::WrongSchema),
+                Some("23514") => return Ok(Response::CheckViolation),
                 _ => {}
             }
         }

@@ -3,6 +3,8 @@
 
 //! Migration and recovery of bundled and pre-provisioned disposable databases.
 
+mod migration;
+
 use super::cluster::{Cluster, Profile, ServerAction};
 use super::session::{Login, Response, Session};
 use super::{Trial, roles};
@@ -56,8 +58,11 @@ fn migrate(cluster: &Cluster, database: &str) -> Trial {
              INSERT INTO depot.event (inventory, operation) VALUES (8, 1);",
         )?;
     }
-    migration.write(include_str!("../sql/002-pairing.sql"))?;
-    verify_schema(migration)?;
+    migration.finish()?;
+    migration::check_rollback(cluster, database)?;
+    let mut upgrade = cluster.login(database, Login::Migration)?;
+    upgrade.write(migration::PAIRING)?;
+    verify_schema(upgrade)?;
     verify_runtime_permissions(cluster, database)?;
     roles::restricted(cluster, database)
 }

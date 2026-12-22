@@ -1,5 +1,15 @@
 BEGIN;
 
+LOCK TABLE depot.schema_version IN SHARE ROW EXCLUSIVE MODE;
+DO $migration$
+BEGIN
+    IF NOT (SELECT count(*) = 1 AND min(version) = 1 FROM depot.schema_version) THEN
+        RAISE EXCEPTION 'Expected only schema version 1'
+            USING ERRCODE = 'object_not_in_prerequisite_state';
+    END IF;
+END;
+$migration$;
+
 -- Scope (0, 0) preserves unpaired history outside the range of issued grants.
 ALTER TABLE depot.movement
     ADD COLUMN generation integer NOT NULL DEFAULT 0,

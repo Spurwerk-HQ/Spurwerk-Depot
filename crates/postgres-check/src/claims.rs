@@ -131,6 +131,11 @@ impl Claim {
                 Response::Serialisation => continue,
                 Response::UniqueViolation => Outcome::UniqueConflict,
                 Response::PermissionDenied => return Err("runtime lacks table privileges".into()),
+                Response::WrongSchema | Response::CheckViolation => {
+                    return Err(
+                        "unexpected database state or failed check during stock claim".into(),
+                    );
+                }
                 Response::Rows(rows) => self.check_receipt(&rows)?,
             };
             return Ok((result, attempt));

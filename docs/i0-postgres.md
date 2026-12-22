@@ -251,6 +251,45 @@ passed both profiles on native amd64 and arm64 with Docker and rootless Podman.
 They used a single operating-system peer in each container. Independent client
 credentials and server authentication require separate tests.
 
+### Migration entry and rollback
+
+Corrected 2026-12-22. With the version row missing, the second migration
+committed its table changes and reported success. The separate ownership
+check could only detect the missing version after commit. The
+[pairing migration](../crates/postgres-check/sql/002-pairing.sql) now
+takes a `SHARE ROW EXCLUSIVE` lock on the version table inside its
+transaction. Require exactly one row with version 1 before changing the
+stock tables. Keep the lock through the final version update and commit.
+
+Run the [failure cases](../crates/postgres-check/src/profiles/migration.rs)
+as the restricted migration login on both disposable profiles. Use a
+fresh peer session to observe the result of each attempt.
+
+- Remove the version, set it to 2 or 3, then try versions 1 and 3 together
+  in a fourth case. Require SQLSTATE `55000` on each attempt.
+- With version 1 present, add a temporary check constraint to reject the
+  last update to version 2. Require SQLSTATE `23514`. This failure occurs
+  after the movement and event keys, pairing tables and grants have changed.
+- Compare version rows, Depot relation and constraint identities, movement
+  and event column names and positions, lots, movements and events with
+  the pre-attempt snapshot. Remove each injected condition and require
+  the original snapshot again. Run the normal upgrade and check version 2,
+  ownership, legacy history and runtime restrictions.
+
+Checked the PostgreSQL 19 [lock modes](https://www.postgresql.org/docs/19/explicit-locking.html#LOCKING-TABLES),
+[exception conditions](https://www.postgresql.org/docs/19/plpgsql-errors-and-messages.html),
+[SQLSTATE codes](https://www.postgresql.org/docs/19/errcodes-appendix.html)
+and [rollback behaviour](https://www.postgresql.org/docs/19/tutorial-transactions.html)
+on 22 December 2026. Local Docker 29.10.2 on Linux amd64 passed all ten
+refusals and both subsequent upgrades with PostgreSQL 19.0. The regular
+trial prints `Migration version and rollback checks passed on both profiles.`
+after success. In a separate temporary copy, committing the DDL before
+the final update still produced the expected check violation. The new
+session detected the partial upgrade and stopped the run.
+These checks cover transactional failure in the two test
+schemas. Recovery from a failed release upgrade with a matching safety
+copy remains a separate OPS-05 requirement.
+
 ### Installation role checks
 
 Corrected 2026-12-22. A disposable runtime login could belong to an
