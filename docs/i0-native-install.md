@@ -359,6 +359,24 @@ afterwards. Emit the process limit, CPU limit, command decision and namespace
 decision in that order. Check both rendered templates against that sequence
 as well as checking synthetic results. Keep every numeric limit unchanged.
 
+### Automatic restarts
+
+Corrected 2026-12-22. A clean final exit alone could hide an automatic retry.
+Create each probe with `--restart=no`. Before starting it and after it exits,
+require the engine to report policy `no`, zero retry allowance, disabled
+automatic removal and a zero restart count. Keep the stopped container
+available for the second inspection and remove it explicitly. Reject a
+missing, repeated or negative decision even when the expected output and
+exit status match. These checks cover engine-managed retries in the isolated
+trial. They do not prove exclusive control of the host.
+
+Checked on 22 December 2026 against Docker 28.0.4
+[policy fields](https://github.com/moby/moby/blob/v28.0.4/api/types/container/hostconfig.go)
+and [restart count](https://github.com/moby/moby/blob/v28.0.4/daemon/inspect.go),
+and rootless Podman 4.9.3
+[policy selection](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/options.go)
+and [container inspection](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go).
+
 ### Engine exit confirmation
 
 Corrected 2026-12-22. The two installed probes relied on the attached

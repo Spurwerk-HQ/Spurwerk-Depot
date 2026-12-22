@@ -11,17 +11,47 @@ const GALLERY: Launch = Launch::Entrypoint {
 };
 
 const DOCKER: &str = concat!(
-    "container|image|65532:65532|false|none|false|true|false|no-new-privileges,|none|",
+    "single|container|image|65532:65532|false|none|false|true|false|no-new-privileges,|none|",
     "67108864|67108864|16|100000000|ready|private|ALL,|none|\n",
 );
 const PODMAN: &str = concat!(
-    "container|image|65532:65532|false|none|false|true|false|no-new-privileges:true,|none|",
+    "single|container|image|65532:65532|false|none|false|true|false|no-new-privileges:true,|none|",
     "67108864|67108864|16|100000000|ready|private|none|\n",
 );
 const ENGINES: [(Engine, &str); 2] = [(Engine::Docker, DOCKER), (Engine::Podman, PODMAN)];
 
 fn accepted(engine: Engine, profile: Profile, report: &str) -> bool {
     super::verify(engine, "container", "image", profile, report).is_ok()
+}
+
+#[test]
+fn requires_a_single_run_before_start_and_after_exit() {
+    for (engine, report) in ENGINES {
+        let template = super::projection(engine, GALLERY).unwrap();
+        for condition in [
+            r#"(eq .HostConfig.RestartPolicy.Name "no")"#,
+            "(eq .HostConfig.RestartPolicy.MaximumRetryCount 0)",
+            "(eq .HostConfig.AutoRemove false)",
+            "(eq .RestartCount 0)",
+        ] {
+            assert!(template.contains(condition), "{engine:?} lacks {condition}");
+        }
+        let settings = report.strip_prefix("single|").unwrap();
+        for prefix in ["", "unexpected|", "single|single|"] {
+            let altered = format!("{prefix}{settings}");
+            assert!(!accepted(engine, Profile::Small, &altered));
+        }
+    }
+    for (expected, state) in [
+        (super::Completion::Clean, "exited:0:false"),
+        (super::Completion::ChildLimit, "exited:0:true"),
+        (super::Completion::ForcedStop, "exited:137:false"),
+    ] {
+        assert!(expected.verify(&format!("single|{state}")).is_ok());
+        for prefix in ["", "unexpected|", "single|single|"] {
+            assert!(expected.verify(&format!("{prefix}{state}")).is_err());
+        }
+    }
 }
 
 #[test]
@@ -223,6 +253,7 @@ fn rejects_missing_or_changed_engine_evidence() {
     for (engine, report) in ENGINES {
         let fields: Vec<_> = report.trim_end().split('|').collect();
         let replacements = [
+            "unexpected",
             "wrong-id",
             "other",
             "0:0",

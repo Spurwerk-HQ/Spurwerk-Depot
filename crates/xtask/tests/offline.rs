@@ -64,6 +64,7 @@ fn both_probes_require_the_reviewed_offline_limits() {
             *service,
             json!({
                 "pull_policy": "never",
+                "restart": "no",
                 "network_mode": "none",
                 "ipc": "none",
                 "user": "65532:65532",

@@ -135,6 +135,19 @@ It rejected an unknown pull policy and an invalid cgroup namespace separately.
 [Two Rust tests](../crates/xtask/tests/offline.rs) require the fixed commands, mandatory
 image references, resource limits and isolation settings. No Compose provider ran.
 
+### Restart settings for both probes
+
+Require `restart: "no"` explicitly for each short-lived service. The
+[native inspections](i0-native-install.md#automatic-restarts) also require
+the disabled policy and a zero restart count after exit. Checked the
+[Docker Compose 5.8.1 policy mapping](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/pkg/compose/create.go)
+on 22 December 2026. This is a trial setting only.
+
+PowerShell 7.6.9 verified the pinned schema and the example on 22 December
+2026. For each role separately, the schema refused a numeric policy but
+accepted `always`. The Rust check requires the exact string `no` for both
+roles. Running the example with a Compose provider remains open.
+
 ### IPC settings for both probes
 
 Corrected 2026-12-22. The example omitted the [IPC setting](i0-native-install.md#ipc-and-hostname-checks)

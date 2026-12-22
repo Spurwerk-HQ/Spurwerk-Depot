@@ -7,6 +7,7 @@
         "de-DE-fitted.html"
       ],
       "pull_policy": "never",
+      "restart": "no",
       "network_mode": "none",
       "ipc": "none",
       "user": "65532:65532",
@@ -32,6 +33,7 @@
         "16"
       ],
       "pull_policy": "never",
+      "restart": "no",
       "network_mode": "none",
       "ipc": "none",
       "user": "65532:65532",

@@ -65,6 +65,7 @@ impl Profile {
                 "create",
                 "--network=none",
                 "--pull=never",
+                "--restart=no",
                 "--read-only",
                 "--cap-drop=ALL",
                 "--security-opt=no-new-privileges",
@@ -94,6 +95,18 @@ impl Profile {
         }
         command
     }
+}
+
+const SINGLE_RUN: &str = concat!(
+    r#"{{if and (eq .HostConfig.RestartPolicy.Name "no") "#,
+    "(eq .HostConfig.RestartPolicy.MaximumRetryCount 0) ",
+    "(eq .HostConfig.AutoRemove false) (eq .RestartCount 0)}}single{{else}}unexpected{{end}}|",
+);
+
+fn require_single_run(report: &str) -> CheckResult<&str> {
+    report.strip_prefix("single|").ok_or_else(|| {
+        "container may restart, has restarted or may be removed automatically".into()
+    })
 }
 
 const SETTINGS: &str = concat!(
@@ -128,12 +141,12 @@ fn projection(engine: Engine, launch: Launch) -> CheckResult<String> {
     };
     let condition = launch.condition(engine)?;
     Ok(format!(
-        "{SETTINGS}{cpu}{{{{if and {condition}}}}}ready{{{{else}}}}unexpected{{{{end}}}}|{confinement}{TMPFS}"
+        "{SINGLE_RUN}{SETTINGS}{cpu}{{{{if and {condition}}}}}ready{{{{else}}}}unexpected{{{{end}}}}|{confinement}{TMPFS}"
     ))
 }
 
 fn verify(engine: Engine, id: &str, image: &str, profile: Profile, report: &str) -> CheckResult {
-    let line = report
+    let line = require_single_run(report)?
         .strip_suffix('\n')
         .ok_or("incomplete container inspection")?;
     let mut fields = line.split('|');

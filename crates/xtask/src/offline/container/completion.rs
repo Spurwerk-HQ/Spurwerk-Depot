@@ -3,8 +3,10 @@
 
 //! Expected engine state after a successful trial or a deliberate deadline test.
 
-use super::{Engine, Profile, checked};
+use super::{Engine, Profile, SINGLE_RUN, checked, require_single_run};
 use crate::CheckResult;
+
+const EXIT_STATE: &str = "{{.State.Status}}:{{.State.ExitCode}}:{{.State.OOMKilled}}";
 
 #[derive(Clone, Copy)]
 pub(in crate::offline) enum Completion {
@@ -28,13 +30,14 @@ impl Completion {
             "container",
             "inspect",
             "--format",
-            "{{.State.Status}}:{{.State.ExitCode}}:{{.State.OOMKilled}}",
+            &format!("{SINGLE_RUN}{EXIT_STATE}"),
             id,
         ]))?;
         self.verify(&state)
     }
 
     pub(in crate::offline) fn verify(self, state: &str) -> CheckResult {
+        let state = require_single_run(state)?;
         let valid = match self {
             Self::Clean => state == "exited:0:false",
             // The limit probe separately proves a single child OOM kill from cgroup counters.

@@ -293,6 +293,7 @@ fn keeps_both_roles_isolated_and_runs_by_id_without_an_entrypoint_override() {
             for flag in [
                 "--pull=never",
                 "--network=none",
+                "--restart=no",
                 "--read-only",
                 "--cap-drop=ALL",
                 "--security-opt=no-new-privileges",
@@ -348,20 +349,20 @@ fn installation_requires_success_from_the_engine_after_attach() {
     for role in [Role::Gallery, Role::Preview] {
         let (profile, _) = run::launch(role);
         let expected = profile.completion();
-        assert!(expected.verify("exited:0:false").is_ok());
+        assert!(expected.verify("single|exited:0:false").is_ok());
         assert_eq!(
-            expected.verify("exited:0:true").is_ok(),
+            expected.verify("single|exited:0:true").is_ok(),
             matches!(role, Role::Preview)
         );
         for report in [
             "",
-            "created:0:false",
-            "running:0:false",
-            "exited:1:false",
-            "exited:137:false",
-            "exited:137:true",
-            "exited:0:",
-            "exited:0:false\nexited:0:false",
+            "single|created:0:false",
+            "single|running:0:false",
+            "single|exited:1:false",
+            "single|exited:137:false",
+            "single|exited:137:true",
+            "single|exited:0:",
+            "single|exited:0:false\nsingle|exited:0:false",
         ] {
             assert!(expected.verify(report).is_err(), "{role:?} {report}");
         }
