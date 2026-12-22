@@ -12,6 +12,7 @@ mod isolation;
 mod profiles;
 mod proofs;
 mod renewals;
+mod roles;
 mod scenarios;
 mod session;
 mod tls;
@@ -68,6 +69,7 @@ impl Check {
             Self::Profiles => {
                 scenarios::run(cluster)?;
                 Ok("Disposable PostgreSQL checks passed. \
+                    Restricted login checks and rollback controls passed on both profiles. \
                     Proof contention and restart passed on both profiles. \
                     Slot reclamation and second restart passed on both profiles. \
                     Renewal contention and persistent revocation passed on both profiles.")

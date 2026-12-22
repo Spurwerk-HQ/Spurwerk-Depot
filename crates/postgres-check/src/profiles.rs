@@ -3,9 +3,9 @@
 
 //! Migration and recovery of bundled and pre-provisioned disposable databases.
 
-use super::Trial;
 use super::cluster::{Cluster, Profile, ServerAction};
 use super::session::{Login, Response, Session};
+use super::{Trial, roles};
 
 const PROVIDED: &str = "provided";
 const RECOVERY: &str = Profile::Provided.recovery_target();
@@ -42,6 +42,8 @@ fn provision(cluster: &Cluster, database: &str) -> Trial {
 }
 
 fn migrate(cluster: &Cluster, database: &str) -> Trial {
+    roles::restricted(cluster, database)?;
+    roles::negative_controls(cluster, database)?;
     let mut migration = cluster.login(database, Login::Migration)?;
     migration.write(include_str!("../sql/001-stock.sql"))?;
     if database == PROVIDED {
@@ -55,7 +57,8 @@ fn migrate(cluster: &Cluster, database: &str) -> Trial {
         )?;
     }
     migration.write(include_str!("../sql/002-pairing.sql"))?;
-    verify_schema(cluster, database, migration)
+    verify_schema(cluster, database, migration)?;
+    roles::restricted(cluster, database)
 }
 
 fn verify_schema(cluster: &Cluster, database: &str, mut owner: Session) -> Trial {

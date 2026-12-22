@@ -8,7 +8,7 @@ use std::process::{Command, Output};
 use super::driver::Driver;
 use super::engine::Engine;
 use super::isolation::{self, DriverMount, Phase};
-use super::{Trial, verified};
+use super::{Trial, roles, verified};
 
 const DATA: &str = "/var/lib/postgresql/depot";
 const SOCKET: &str = "/var/run/postgresql";
@@ -160,24 +160,34 @@ impl Cluster {
     /// # Errors
     /// Fails if the process cannot run or the temporary grant cannot be checked or removed.
     pub(super) fn restore(&self, profile: Profile, archive: &str) -> Trial<Output> {
-        const RIGHTS: &str =
-            "SELECT has_database_privilege('depot_owner', current_database(), 'CREATE'),
-                    has_database_privilege('depot_runtime', current_database(), 'CREATE');";
         let database = profile.recovery_target();
-        self.expect(database, RIGHTS, "f|f")?;
-        self.expect(
-            database,
-            &format!("GRANT CREATE ON DATABASE {database} TO depot_owner;"),
-            "",
-        )?;
-        let result = self.restore_command(database, archive).output();
-        self.expect(
-            database,
-            &format!("REVOKE CREATE ON DATABASE {database} FROM depot_owner;"),
-            "",
-        )?;
-        self.expect(database, RIGHTS, "f|f")?;
-        Ok(result?)
+        roles::restricted(self, database)?;
+        let result = self
+            .expect(
+                database,
+                &format!("GRANT CREATE ON DATABASE {database} TO depot_owner;"),
+                "",
+            )
+            .and_then(|()| roles::restoring(self, database))
+            .and_then(|()| {
+                self.restore_command(database, archive)
+                    .output()
+                    .map_err(Into::into)
+            });
+        let cleanup = self
+            .expect(
+                database,
+                &format!("REVOKE CREATE ON DATABASE {database} FROM depot_owner;"),
+                "",
+            )
+            .and_then(|()| roles::restricted(self, database));
+        match (result, cleanup) {
+            (Ok(output), Ok(())) => Ok(output),
+            (Err(error), Err(cleanup)) => {
+                Err(format!("{error}. Grant cleanup failed: {cleanup}").into())
+            }
+            (Err(error), Ok(())) | (Ok(_), Err(error)) => Err(error),
+        }
     }
 
     pub(super) fn initialise(&self) -> Trial {

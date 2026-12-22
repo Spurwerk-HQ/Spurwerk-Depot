@@ -251,6 +251,54 @@ passed both profiles on native amd64 and arm64 with Docker and rootless Podman.
 They used a single operating-system peer in each container. Independent client
 credentials and server authentication require separate tests.
 
+### Installation role checks
+
+Corrected 2026-12-22. A disposable runtime login could belong to an
+additional group and still pass the profile rehearsal. A temporary copy
+with membership of a new, empty `NOLOGIN` role passed the old socket
+trial. With the [profile checks](../crates/postgres-check/src/roles.rs)
+the same change stopped the trial before the first migration.
+
+Require both fixture logins before and after each migration. The
+[catalogue query](../crates/postgres-check/sql/profile-roles.sql)
+rejects a missing login, any explicit group membership, database ownership,
+lack of database `CONNECT`, superuser status, database or role creation,
+replication and row security bypass. Each account needs its own row.
+No membership is a property of these two synthetic accounts. Review the
+actual grants of a managed database separately.
+
+Check database `CREATE` independently of schema ownership. Neither role
+may have it during normal operation. Require it for the migration role
+alone after the temporary grant and before launching `pg_restore`.
+Attempt revocation even on a failed grant check or process launch.
+Recheck both roles after revocation, including the failed restore with a
+missing grant recipient. A cleanup failure fails the trial.
+
+Run four controls per profile on the operator's private socket in a
+transaction. For each login separately, add membership of an empty
+group and disable login in separate cases. Only the unaffected login
+may pass each check. Roll back to the same savepoint between cases.
+Roll back the whole transaction and check both accounts again before
+the migration. No control changes a persistent account.
+
+Checked the PostgreSQL 19 references for [role attributes](https://www.postgresql.org/docs/19/view-pg-roles.html),
+[explicit membership](https://www.postgresql.org/docs/19/catalog-pg-auth-members.html),
+[database ownership](https://www.postgresql.org/docs/19/catalog-pg-database.html),
+[effective privileges](https://www.postgresql.org/docs/19/functions-info.html)
+and [rollback to a savepoint](https://www.postgresql.org/docs/19/sql-rollback-to.html)
+on 22 December 2026.
+
+The socket and TLS trials passed on Linux amd64 under local Docker
+29.10.2 with PostgreSQL 19.0 on 22 December 2026. Each run checked
+both profiles and all eight negative controls. The socket trial also
+covered both recovery targets, the failed restore and 200 metadata
+lookups. A temporary copy injected an error after checking the temporary
+grant and before launching `pg_restore`. An independent query after the
+error confirmed that neither login retained database `CREATE` and that
+the target still lacked the Depot schema. All role controls used disposable
+databases over a private socket. No operator database or external host
+took part.
+
 ### Restricted restore
 
 Corrected 2026-12-20. Earlier checks verified restricted logins after recovery.
