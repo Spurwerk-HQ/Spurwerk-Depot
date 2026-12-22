@@ -10,6 +10,8 @@ use std::process::Command;
 use super::driver::Driver;
 use super::{Trial, verified};
 
+const IDLE_SECONDS: &str = "300";
+
 pub(super) const IMAGE: &str = include_str!("../postgres-image.txt");
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -67,12 +69,11 @@ impl Engine {
         Ok(())
     }
 
-    pub(super) fn launch(self, driver: Option<&Driver>) -> Trial<Command> {
+    pub(super) fn create(self, driver: Option<&Driver>) -> Trial<Command> {
         let mut command = self.command();
         command.args([
-            "run",
+            "create",
             "--pull=never",
-            "--detach",
             "--rm",
             "--network=none",
             "--ipc=private",
@@ -124,7 +125,7 @@ impl Engine {
                 platform(env::consts::ARCH)?.config
             }
         };
-        command.args(["--entrypoint=sleep", image, "300"]);
+        command.args(["--entrypoint=sleep", image, IDLE_SECONDS]);
         Ok(command)
     }
 }
@@ -177,9 +178,30 @@ mod tests {
     }
 
     #[test]
+    fn database_creation_cannot_start_a_process() {
+        for engine in [Engine::Docker, Engine::RootlessPodman] {
+            let cmd = engine.create(None).unwrap();
+            let args = cmd
+                .get_args()
+                .map(|arg| arg.to_str().unwrap())
+                .collect::<Vec<_>>();
+            assert!(
+                args.contains(&"create"),
+                "{engine:?} starts before inspection"
+            );
+            for forbidden in ["run", "--detach", "start"] {
+                assert!(!args.contains(&forbidden));
+            }
+            assert!(args.contains(&"--rm"));
+            assert!(args.contains(&"--entrypoint=sleep"));
+            assert_eq!(args.last(), Some(&"300"));
+        }
+    }
+
+    #[test]
     fn both_engines_keep_the_disposable_database_offline() {
         for engine in [Engine::Docker, Engine::RootlessPodman] {
-            let command = engine.launch(None).unwrap();
+            let command = engine.create(None).unwrap();
             let arguments = command
                 .get_args()
                 .map(|arg| arg.to_str().unwrap())
@@ -232,7 +254,7 @@ mod tests {
             (Engine::Docker, "uid=999,gid=999"),
             (Engine::RootlessPodman, "U"),
         ] {
-            let cmd = engine.launch(None).unwrap();
+            let cmd = engine.create(None).unwrap();
             let args = cmd
                 .get_args()
                 .map(|arg| arg.to_str().unwrap())

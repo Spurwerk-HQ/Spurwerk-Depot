@@ -7,7 +7,7 @@ use std::process::{Command, Output};
 
 use super::driver::Driver;
 use super::engine::Engine;
-use super::isolation::{self, DriverMount};
+use super::isolation::{self, DriverMount, Phase};
 use super::{Trial, verified};
 
 const DATA: &str = "/var/lib/postgresql/depot";
@@ -37,6 +37,23 @@ pub(super) enum ServerAction {
     RestartTls,
 }
 
+#[derive(Clone, Copy, Debug)]
+enum ContainerAction {
+    Start,
+    Stop,
+    Discard,
+}
+
+impl ContainerAction {
+    const fn arguments(self) -> &'static [&'static str] {
+        match self {
+            Self::Start => &["start"],
+            Self::Stop => &["stop", "--timeout", "3"],
+            Self::Discard => &["rm", "--force"],
+        }
+    }
+}
+
 pub(super) struct Cluster {
     engine: Engine,
     id: String,
@@ -46,25 +63,53 @@ pub(super) struct Cluster {
 impl Cluster {
     pub(super) fn start(engine: Engine, driver: Option<&Driver>) -> Trial<Self> {
         engine.check_host()?;
-        let id = verified(engine.launch(driver)?.output()?)?;
-        if id.len() != 64 || !id.bytes().all(|b| b.is_ascii_hexdigit()) {
+        let created = engine.create(driver)?.output()?;
+        if !created.status.success() {
+            return Err("database container creation failed".into());
+        }
+        let id = String::from_utf8(created.stdout)?.trim().to_owned();
+        if id.len() != 64
+            || !id
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        {
             return Err("expected a full container ID".into());
         }
         let driver = match driver {
             Some(_) => DriverMount::ReadOnly,
             None => DriverMount::Absent,
         };
-        Ok(Self { engine, id, driver })
+        let cluster = Self { engine, id, driver };
+        let activation = isolation::check(engine, &cluster.id, driver, Phase::Created)
+            .and_then(|()| cluster.transition(ContainerAction::Start));
+        if let Err(error) = activation {
+            if let Err(cleanup) = cluster.transition(ContainerAction::Discard) {
+                return Err(format!("{error}. Cleanup failed: {cleanup}").into());
+            }
+            return Err(error);
+        }
+        Ok(cluster)
+    }
+
+    fn transition(&self, action: ContainerAction) -> Trial {
+        let output = self
+            .engine
+            .command()
+            .args(action.arguments())
+            .arg(&self.id)
+            .output()?;
+        if !output.status.success() {
+            return Err(format!(
+                "database container action {action:?} failed: {}",
+                output.status
+            )
+            .into());
+        }
+        Ok(())
     }
 
     pub(super) fn stop(self) -> Trial {
-        verified(
-            self.engine
-                .command()
-                .args(["stop", "--timeout", "3", &self.id])
-                .output()?,
-        )?;
-        Ok(())
+        self.transition(ContainerAction::Stop)
     }
 
     pub(super) fn command(&self, name: &str) -> Command {
@@ -136,7 +181,7 @@ impl Cluster {
     }
 
     pub(super) fn initialise(&self) -> Trial {
-        isolation::check(self.engine, &self.id, self.driver)?;
+        isolation::check(self.engine, &self.id, self.driver, Phase::Running)?;
         verified(
             self.command("initdb")
                 .args(["-D", DATA, "--auth-local=peer", "--auth-host=reject"])

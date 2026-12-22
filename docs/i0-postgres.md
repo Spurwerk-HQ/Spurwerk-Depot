@@ -58,16 +58,28 @@ Linux CI runners. The regular profiles run without it.
 
 ## Checks before database initialisation
 
-For OPS-03 and T11 the [harness](../crates/postgres-check/src/cluster.rs) starts
-only `sleep` and [inspects the running container](../crates/postgres-check/src/isolation.rs)
-before `initdb` in every mode. A failed inspection or a mismatch stops the trial.
-The cleanup path still stops the new container by its full ID. Request selected
+Corrected 2026-12-22. Inspecting only a running container left the first
+process unchecked at launch. For OPS-03 and T11 the
+[harness](../crates/postgres-check/src/cluster.rs) creates a stopped container
+with automatic removal on [Docker](https://docs.docker.com/reference/cli/docker/container/create/)
+and [rootless Podman](https://docs.podman.io/en/v4.9.3/markdown/podman-create.1.html).
+It [checks isolation twice](../crates/postgres-check/src/isolation.rs) in every
+mode, before starting `sleep 300` and again before `initdb`. Require the exact
+command and automatic removal at both points. Only the combined verdict leaves
+the inspection template. A failed first check or start triggers removal by
+full container ID. After a successful start the harness stops that container
+even if the second check fails. Report any cleanup failure.
+
+Request selected
 fields with [Docker](https://docs.docker.com/reference/cli/docker/container/inspect/)
 or [rootless Podman](https://docs.podman.io/en/v4.9.3/markdown/podman-container-inspect.1.html).
-Keep environment variables and host source paths out of the report. Never print
-raw inspection output on failure. Sources checked 20 December 2026.
+Keep environment variables, arguments and host source paths out of the report.
+Never print raw inspection output on failure. Sources checked 22 December 2026.
 
-- Match the full ID, running state and [native configuration](#hosted-platforms).
+- Match the full ID and [native configuration](#hosted-platforms). Require
+  `created` with a false running flag, then `running` with a true flag.
+  [Podman 4.9.3](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/define/containerstate.go)
+  reports its configured state as `created`.
   [Docker 28.0.4](https://github.com/moby/moby/blob/v28.0.4/daemon/inspect.go)
   and [29.10.2](https://github.com/moby/moby/blob/docker-v29.10.2/daemon/inspect.go)
   can also supply a manifest descriptor. Check any reported manifest against
@@ -89,7 +101,11 @@ raw inspection output on failure. Sources checked 20 December 2026.
   UTS (empty on Docker, `private` on [Podman 4.9.3](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect_linux.go)).
   Require `private` for both IPC and cgroup. Emit only four booleans for these
   checks. A missing or false value stops the trial. Sources checked 22 December 2026.
-- Require only the two private tmpfs mounts with UID and GID 999, mode 0700,
+- Require UID and GID 999 on both private tmpfs mounts at both checks on
+  Docker. Podman 4.9.3 retains the [configured option](https://github.com/podman-container-tools/podman/blob/v4.9.3/pkg/util/mountOpts.go#L167-L198)
+  `U` before start and [resolves the owner](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_internal_common.go#L327-L357)
+  at start. Require `U` before start and UID and GID 999 afterwards.
+  At both stages require mode 0700,
   `noexec`, `nosuid`, `nodev` and their exact sizes. Check 64 MiB of shared
   memory via Docker's size field or Podman's additional `/dev/shm` tmpfs.
   Use the [image's socket directory](https://github.com/docker-library/postgres/blob/5f4fd2610c1a678ef1bc7ec2962e39f32d895387/19/trixie/Dockerfile)
@@ -107,9 +123,18 @@ and certificate rotation. The [native repeat](i0-driver.md#native-linux-executio
 at `07dedad` passed inspection with and without a mounted driver on amd64 and
 arm64 under Docker and rootless Podman.
 
+On 22 December 2026 two local negative controls used Docker 29.10.2 on Linux
+amd64 under Docker Desktop. In a disposable copy of the harness, require an
+impossible status at one checkpoint at a time and record the engine actions.
+Refusing the created state removed the container without starting it. Refusing
+the running state started and stopped only the bounded command. Neither run
+reached `initdb`. Listing all containers filtered by each full ID returned no
+match after cleanup. The image and container settings were unchanged.
+
 The [synthetic tests](../crates/postgres-check/src/isolation/tests.rs) exercise
 both engine reports, including the wrong platform, changed permissions, missing
-limits and extra mounts. This checks the engine's settings at one instant.
+limits, extra mounts, interchanged states and unresolved ownership. These
+are two observations of the engine's settings.
 Kernel enforcement, independent verification of the mounted file contents and
 the final deployment remain separate checks.
 

@@ -75,7 +75,7 @@ fn only_the_driver_file_is_exposed_and_only_for_reading() {
         (Check::Tls(Some(Driver(tls.to_owned()))), tls),
     ] {
         for engine in [Engine::Docker, Engine::RootlessPodman] {
-            let command = engine.launch(check.mount()).unwrap();
+            let command = engine.create(check.mount()).unwrap();
             let args = command.get_args().collect::<Vec<_>>();
             let mounts = args
                 .windows(2)

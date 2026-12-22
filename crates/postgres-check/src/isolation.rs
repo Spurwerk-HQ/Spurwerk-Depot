@@ -17,6 +17,12 @@ pub(super) enum DriverMount {
     ReadOnly,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Phase {
+    Created,
+    Running,
+}
+
 const MEMORY_BYTES: &str = "536870912";
 const PROCESS_LIMIT: &str = "64";
 const ONE_CPU_IN_NANO_CPUS: &str = "1000000000";
@@ -25,7 +31,10 @@ const SHARED_MEMORY_BYTES: &str = "67108864";
 const IDENTITY: &str = "{{.ID}}|{{.Image}}|";
 const IPC: &str = r#"|{{eq .HostConfig.IpcMode "private"}}|"#;
 const SETTINGS: &str = concat!(
-    "|{{.Config.User}}|{{.State.Running}}|{{.HostConfig.NetworkMode}}|",
+    "|{{.Config.User}}|{{.State.Status}}|{{.State.Running}}|",
+    r#"{{if and .HostConfig.AutoRemove (eq .Path "sleep") "#,
+    r#"(eq (len .Args) 1) (eq (index .Args 0) "300")}}bounded{{else}}unexpected{{end}}|"#,
+    "{{.HostConfig.NetworkMode}}|",
     "{{.HostConfig.Privileged}}|{{.HostConfig.ReadonlyRootfs}}|{{.HostConfig.PublishAllPorts}}|",
     "{{range .HostConfig.SecurityOpt}}{{.}},{{end}}|",
     "{{if or .HostConfig.CapAdd .HostConfig.Devices .HostConfig.PortBindings}}extra{{end}}|",
@@ -63,7 +72,7 @@ fn projection(engine: Engine) -> String {
     format!("{IDENTITY}{manifest}{IPC}{namespaces}{SETTINGS}{cpu}{MOUNTS}{limits}")
 }
 
-pub(super) fn check(engine: Engine, id: &str, driver: DriverMount) -> Trial {
+pub(super) fn check(engine: Engine, id: &str, driver: DriverMount, phase: Phase) -> Trial {
     let output = engine
         .command()
         .args(["container", "inspect", "--format", &projection(engine), id])
@@ -71,10 +80,10 @@ pub(super) fn check(engine: Engine, id: &str, driver: DriverMount) -> Trial {
     if !output.status.success() {
         return Err("database container inspection failed".into());
     }
-    verify(engine, id, driver, str::from_utf8(&output.stdout)?)
+    verify(engine, id, driver, phase, str::from_utf8(&output.stdout)?)
 }
 
-fn verify(engine: Engine, id: &str, driver: DriverMount, report: &str) -> Trial {
+fn verify(engine: Engine, id: &str, driver: DriverMount, phase: Phase, report: &str) -> Trial {
     let line = report
         .strip_suffix('\n')
         .ok_or("incomplete database inspection")?;
@@ -85,13 +94,19 @@ fn verify(engine: Engine, id: &str, driver: DriverMount, report: &str) -> Trial 
     let image = fields.next().ok_or("missing database image ID")?;
     let manifest = fields.next().ok_or("missing database manifest field")?;
     verify_image(engine, image, manifest)?;
+    let (status, running) = match phase {
+        Phase::Created => ("created", "false"),
+        Phase::Running => ("running", "true"),
+    };
     for (expected, name) in [
         ("true", "private IPC namespace"),
         ("true", "private PID namespace"),
         ("true", "private UTS namespace"),
         ("true", "private cgroup namespace"),
         ("postgres", "user"),
-        ("true", "running state"),
+        (status, "lifecycle state"),
+        (running, "running state"),
+        ("bounded", "command or automatic removal"),
         ("none", "network mode"),
         ("false", "privileged mode"),
         ("true", "read-only root"),
@@ -120,12 +135,13 @@ fn verify(engine: Engine, id: &str, driver: DriverMount, report: &str) -> Trial 
             return Err(format!("unexpected database {name} limit").into());
         }
     }
-    verify_storage(engine, driver, fields)
+    verify_storage(engine, driver, phase, fields)
 }
 
 fn verify_storage<'a>(
     engine: Engine,
     driver: DriverMount,
+    phase: Phase,
     mut fields: impl Iterator<Item = &'a str>,
 ) -> Trial {
     let mount = fields.next().ok_or("missing database mount report")?;
@@ -141,7 +157,7 @@ fn verify_storage<'a>(
     if !permitted {
         return Err("unexpected database bind mounts or volumes".into());
     }
-    if fields.next() != Some(tmpfs(engine).as_str()) {
+    if fields.next() != Some(tmpfs(engine, phase).as_str()) {
         return Err("unexpected database tmpfs layout".into());
     }
     let confined = match engine {
@@ -154,7 +170,7 @@ fn verify_storage<'a>(
     Ok(())
 }
 
-fn tmpfs(engine: Engine) -> String {
+fn tmpfs(engine: Engine, phase: Phase) -> String {
     let (shared, defaults) = match engine {
         Engine::Docker => ("", ""),
         Engine::RootlessPodman => (
@@ -162,9 +178,13 @@ fn tmpfs(engine: Engine) -> String {
             ",rprivate,tmpcopyup",
         ),
     };
+    let owner = match (engine, phase) {
+        (Engine::RootlessPodman, Phase::Created) => "U",
+        (Engine::Docker, _) | (Engine::RootlessPodman, Phase::Running) => "uid=999,gid=999",
+    };
     format!(
-        "{shared}/run/postgresql:rw,noexec,nosuid,nodev,size=1m,uid=999,gid=999,mode=0700{defaults};\
-         /var/lib/postgresql:rw,noexec,nosuid,nodev,size=192m,uid=999,gid=999,mode=0700{defaults};"
+        "{shared}/run/postgresql:rw,noexec,nosuid,nodev,size=1m,{owner},mode=0700{defaults};\
+         /var/lib/postgresql:rw,noexec,nosuid,nodev,size=192m,{owner},mode=0700{defaults};"
     )
 }
 
