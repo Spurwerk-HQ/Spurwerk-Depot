@@ -64,13 +64,14 @@ pub(super) fn observe(
     for _ in 0..MAX_WINDOWS {
         let current = next()?;
         // Never accept a counter reset between two partial observations.
-        current.progress(previous)?;
-        if current.progress(before)?.is_some() {
+        current.delta(previous)?;
+        if current.delta(before)?.confirmed() {
             return Ok(current);
         }
         previous = current;
     }
-    Err("no new CPU throttling demonstrated within the observation budget".into())
+    let delta = previous.delta(before)?;
+    Err(format!("incomplete CPU evidence after {MAX_WINDOWS} windows: {delta}").into())
 }
 
 pub(super) fn read_control(path: &str) -> ProbeResult<String> {
@@ -108,12 +109,7 @@ pub(super) fn report(
         "cpu.max={} {} memory.max={} pids.max={}",
         caps.cpu.budget_micros, caps.cpu.period_micros, caps.memory.0, caps.processes.0
     )?;
-    writeln!(
-        output,
-        "nr_throttled_delta={} throttled_usec_delta={}",
-        delta.periods,
-        delta.duration.as_micros()
-    )?;
+    writeln!(output, "{delta}")?;
     writeln!(
         output,
         "memory.current_before={} memory.current_after={}",

@@ -157,6 +157,25 @@ fn accepts_delayed_throttling_only_after_both_counters_advance() {
 }
 
 #[test]
+fn exhaustion_reports_only_the_observed_deltas_without_admitting_the_worker() {
+    let before = Sample::capture(EXPECTED, fixture).unwrap();
+    for (stats, periods, micros) in [
+        (CPU_BEFORE, 0, 0),
+        ("nr_throttled 5\nthrottled_usec 500", 2, 0),
+        ("nr_throttled 3\nthrottled_usec 819", 0, 319),
+    ] {
+        let last = with_override("/sys/fs/cgroup/cpu.stat", stats).unwrap();
+        let error = probe::observe(before, || Ok(last)).unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!(
+                "incomplete CPU evidence after 8 windows: nr_throttled_delta={periods} throttled_usec_delta={micros}"
+            )
+        );
+    }
+}
+
+#[test]
 fn stale_observations_are_bounded_and_do_not_hide_a_reset() {
     const WINDOWS: usize = 8;
     let before = Sample::capture(EXPECTED, fixture).unwrap();

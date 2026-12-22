@@ -3,6 +3,7 @@
 
 //! Read-only snapshots of an isolated cgroup v2 namespace.
 
+use std::fmt;
 use std::time::Duration;
 
 use spwk_depot_preview_policy::api::{Bytes, Processes};
@@ -13,13 +14,31 @@ use crate::caps::{self, Caps};
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Sample {
     pub(super) memory: Bytes,
-    throttling: Throttling,
+    throttled_periods: u64,
+    throttled_time: Duration,
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Throttling {
+pub(super) struct ThrottlingDelta {
     pub(super) periods: u64,
     pub(super) duration: Duration,
+}
+
+impl ThrottlingDelta {
+    pub(super) fn confirmed(self) -> bool {
+        self.periods > 0 && !self.duration.is_zero()
+    }
+}
+
+impl fmt::Display for ThrottlingDelta {
+    fn fmt(&self, output: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            output,
+            "nr_throttled_delta={} throttled_usec_delta={}",
+            self.periods,
+            self.duration.as_micros()
+        )
+    }
 }
 
 impl Sample {
@@ -65,33 +84,29 @@ impl Sample {
         let stats = read("/sys/fs/cgroup/cpu.stat")?;
         Ok(Self {
             memory,
-            throttling: Throttling {
-                periods: counter(&stats, "nr_throttled")?,
-                duration: Duration::from_micros(counter(&stats, "throttled_usec")?),
-            },
+            throttled_periods: counter(&stats, "nr_throttled")?,
+            throttled_time: Duration::from_micros(counter(&stats, "throttled_usec")?),
         })
     }
 
-    pub(super) fn since(self, before: Self) -> ProbeResult<Throttling> {
-        self.progress(before)?
+    pub(super) fn since(self, before: Self) -> ProbeResult<ThrottlingDelta> {
+        let delta = self.delta(before)?;
+        delta
+            .confirmed()
+            .then_some(delta)
             .ok_or_else(|| "no new CPU throttling demonstrated during this sample".into())
     }
 
-    pub(super) fn progress(self, before: Self) -> ProbeResult<Option<Throttling>> {
-        let start = before.throttling;
-        let end = self.throttling;
-        let periods = end
-            .periods
-            .checked_sub(start.periods)
+    pub(super) fn delta(self, before: Self) -> ProbeResult<ThrottlingDelta> {
+        let periods = self
+            .throttled_periods
+            .checked_sub(before.throttled_periods)
             .ok_or("nr_throttled reset")?;
-        let duration = end
-            .duration
-            .checked_sub(start.duration)
+        let duration = self
+            .throttled_time
+            .checked_sub(before.throttled_time)
             .ok_or("throttled_usec reset")?;
-        if periods == 0 || duration.is_zero() {
-            return Ok(None);
-        }
-        Ok(Some(Throttling { periods, duration }))
+        Ok(ThrottlingDelta { periods, duration })
     }
 }
 

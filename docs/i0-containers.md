@@ -89,6 +89,14 @@ Accept only when both [cgroup v2 counters](https://docs.kernel.org/admin-guide/c
 failure, changed cap, counter decrease or exhausted budget fails the trial.
 The budget bounds the number of windows, not the host's scheduling delay.
 
+On 22 December 2026 the [rootless Podman trial on amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/51101987645/job/157799302625)
+exhausted all eight windows. The failure did not identify which counter
+failed to advance. On exhaustion report the window count and both deltas
+from the initial sample on the error path. Zero for either counter still
+blocks the worker. Never combine these deltas with those from a later run.
+The [synthetic test](../crates/preview-probe/src/tests.rs) covers no change,
+periods alone and duration alone.
+
 [Regression tests](../crates/preview-probe/src/tests.rs) reproduce an unchanged
 window followed by partial and then complete evidence. They also reject stale
 samples and a reset between observations. On local Docker 29.10.2 the probe
