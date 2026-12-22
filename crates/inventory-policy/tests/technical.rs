@@ -7,6 +7,8 @@
 
 mod common;
 
+use std::io::{self, Write as _};
+
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
     Decision, Dimension, Disclosure, Field, FieldGrant, FieldPolicy, Intent, RecordId, Technical,
@@ -43,30 +45,102 @@ fn replacing_or_clearing_equipment_requires_all_affected_children() {
     }
 }
 
-#[test]
-fn reading_and_creating_check_only_requested_equipment_without_implying_sibling_rights() {
-    for &visible in &Technical::FIELDS {
-        for intent in [READ, Intent::Create] {
-            let grants = [FieldGrant::new(intent, visible)];
-            for &requested in &Technical::FIELDS {
-                let allowed = requested == visible;
-                assert_eq!(
-                    check(&[requested], &grants, intent) == Decision::Allow,
-                    allowed
-                );
+const COLUMNS: [(Technical, &str); 22] = [
+    (Technical::Prototype, "prototype"),
+    (Technical::Railway, "railway"),
+    (Technical::Era, "era"),
+    (Technical::Class, "class"),
+    (Technical::RunningNumber, "runningNumber"),
+    (Technical::Scale, "scale"),
+    (Technical::NominalSize, "nominalSize"),
+    (Technical::Gauge, "gaugeMm"),
+    (Technical::System, "system"),
+    (Technical::MinimumRadius, "minimumRadiusMm"),
+    (Technical::Mass, "massG"),
+    (Technical::Current, "currentMa"),
+    (Technical::Axles, "axles"),
+    (Technical::Bogies, "bogies"),
+    (Technical::TractionTyres, "tractionTyres"),
+    (Technical::Traction, "traction"),
+    (Technical::Wheelsets, "wheelsets"),
+    (Technical::Standards, "standards"),
+    (Technical::PantographDrive, "drive"),
+    (Technical::Functions, "functions"),
+    (Technical::Protocols, "protocols"),
+    (Technical::MobileDecoder, "decoder"),
+];
+
+fn verdict(decision: Decision) -> char {
+    if decision == Decision::Allow {
+        'A'
+    } else {
+        'D'
+    }
+}
+
+fn single_field_decisions(trace: &mut String, intent: Intent) {
+    let full = Technical::FIELDS.map(|field| FieldGrant::new(intent, field));
+    for requested in Technical::FIELDS {
+        let unrelated = [FieldGrant::new(intent, requested)];
+        assert_eq!(check(&Technical::FIELDS, &unrelated, EDIT), Decision::Deny);
+        for granted in Technical::FIELDS {
+            let one = [FieldGrant::new(intent, granted)];
+            assert_eq!(
+                check(&[requested], &one, intent) == Decision::Allow,
+                requested == granted
+            );
+            for (member, installation) in [(&full[..], &one[..]), (&one[..], &full[..])] {
+                let policy = FieldPolicy::new(ACCESS, member, installation);
+                let decision = policy.check(LINK, ACCESS.generation, intent, &[requested]);
+                let allowed = decision == Decision::Allow;
+                assert_eq!(allowed, requested == granted);
                 if intent == READ {
-                    let policy = FieldPolicy::new(ACCESS, &grants, &grants);
                     let result =
                         policy.read(LINK, ACCESS.generation, OBJECT, requested, |id, field| {
-                            assert_eq!((id, field), (OBJECT, visible));
+                            assert_eq!((id, field), (OBJECT, granted));
                             assert!(allowed);
                         });
                     assert_eq!(matches!(result, Disclosure::Visible(())), allowed);
                 }
+                trace.push(verdict(decision));
             }
-            assert_eq!(check(&Technical::FIELDS, &grants, EDIT), Decision::Deny);
         }
     }
+}
+
+#[test]
+fn technical_grants() -> io::Result<()> {
+    assert_eq!(
+        COLUMNS.map(|(key, _)| Field::Technical(key)),
+        Technical::FIELDS
+    );
+    let mut trace = COLUMNS.map(|(_, name)| name).join(",");
+    trace.push(':');
+    for intent in [READ, Intent::Create] {
+        single_field_decisions(&mut trace, intent);
+    }
+    let full: Vec<_> = [READ, EDIT]
+        .into_iter()
+        .flat_map(|intent| Technical::FIELDS.map(|field| FieldGrant::new(intent, field)))
+        .collect();
+    for field in Technical::FIELDS {
+        let missing = FieldGrant::new(EDIT, field);
+        let limited: Vec<_> = full
+            .iter()
+            .copied()
+            .filter(|grant| *grant != missing)
+            .collect();
+        for (member, installation) in [(&full, &limited), (&limited, &full)] {
+            let policy = FieldPolicy::new(ACCESS, member, installation);
+            let decision = policy.check(LINK, ACCESS.generation, EDIT, &Technical::FIELDS);
+            assert_eq!(decision, Decision::Deny);
+            trace.push(verdict(decision));
+        }
+    }
+    let decision = check(&Technical::FIELDS, &full, EDIT);
+    assert_eq!(decision, Decision::Allow);
+    trace.push(verdict(decision));
+    writeln!(io::stdout().lock(), "technical-grants-v1 {trace}")
 }
 
 #[test]

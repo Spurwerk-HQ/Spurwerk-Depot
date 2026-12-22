@@ -260,6 +260,26 @@ do not establish permission. The [policy](../crates/inventory-policy/src/field_p
 assumes trusted classification. Validate actual replacements, partial
 visibility and the handling of unknown fields separately before deployment.
 
+#### Joint technical comparison
+
+For the isolated [Spurwerk comparison](https://github.com/Spurwerk-HQ/Spurwerk/pull/212)
+run `cargo test --locked --offline -p spwk-depot-inventory-policy --test technical -- technical_grants --exact --quiet`.
+The `technical-grants-v1` line contains the ordered 22 schema names and
+a colon before the decisions. No inventory value enters the result.
+
+For read then creation, request each field in order and vary the single
+grant in the same order. First restrict the installation and then the
+member, keeping the other side complete. Exactly 88 of the 1,936 pairs
+permit the requested value. A denied read must skip the lookup.
+
+With full read access, remove each edit permission in turn, first from
+the installation and then the member. All 44 cases deny the affected
+group. Restoring both complete edit grants allows it. The same group
+covers a replacement and a clear. On 22 December 2026 all 1,981 decisions
+matched an independent positional reference on Windows x86-64.
+The comparison covers trusted field classifications. It cannot certify
+an actual update or the behaviour of partially visible stored records.
+
 ### Custom field permissions
 
 Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test custom`.
