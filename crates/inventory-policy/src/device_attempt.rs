@@ -8,6 +8,7 @@ use core::time::Duration;
 use crate::authority::{Authority, Binding, DeviceClient, Generation, InstallationId, InstanceId};
 use crate::device_grant::{AccessLifetime, DeviceGrant, GrantIssue};
 use crate::proof_history::{ProofHistory, ProofRefusal, Sender, SignerId, VerifiedProof};
+use crate::proof_window::NonceRole;
 use crate::scope::{AccountId, Decision, InventoryId};
 
 const POLL_STEP: Duration = Duration::from_secs(DeviceAttempt::INITIAL_INTERVAL_SECONDS);
@@ -170,7 +171,7 @@ impl DeviceAttempt {
         lookup: impl FnOnce(Binding) -> Authority,
     ) -> Result<PairingPoll, ProofRefusal> {
         let sender = self.sender().ok_or(ProofRefusal::Unbound)?;
-        history.dispatch(sender, Some(proof), now, || {
+        history.dispatch(NonceRole::Authorisation, sender, Some(proof), now, || {
             self.collect(elapsed, now, lookup)
         })
     }

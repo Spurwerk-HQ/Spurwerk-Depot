@@ -12,8 +12,8 @@ use std::io::{self, Write as _};
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, Decision, DeviceClient, DeviceGrant, Dimension, Disclosure, Field,
-    FieldGrant, FieldPolicy, Generation, Intent, KeyStatus, PairingError, ProofHistory, ProofId,
-    RecordId, RecordKind, RecordRef, Rotation, Sender, SignerId, VerifiedProof,
+    FieldGrant, FieldPolicy, Generation, Intent, KeyStatus, NonceRole, PairingError, ProofHistory,
+    ProofId, RecordId, RecordKind, RecordRef, Rotation, Sender, SignerId, VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -230,7 +230,7 @@ fn bound_dimension_reads_require_a_fresh_proof_even_with_all_fields() {
                 sender,
                 id: ProofId(id),
                 status: KeyStatus::Paired,
-                valid_until: Duration::from_secs(60),
+                deadline: NonceRole::Inventory.until(Duration::from_secs(60)),
             })
         };
         let denied = |_| -> Result<(), ()> { panic!("no access to measurements") };
@@ -239,14 +239,14 @@ fn bound_dimension_reads_require_a_fresh_proof_even_with_all_fields() {
             Err(PairingError::Denied)
         );
         let first = grant
-            .authenticate(&mut history, proof(1), Duration::ZERO)
+            .authenticate_inventory(&mut history, proof(1), Duration::ZERO)
             .unwrap();
         assert_eq!(
             first.read_dimensions(issue, &partial, TARGET, denied),
             Err(PairingError::Denied)
         );
         let fresh = grant
-            .authenticate(&mut history, proof(2), Duration::ZERO)
+            .authenticate_inventory(&mut history, proof(2), Duration::ZERO)
             .unwrap();
         assert_eq!(
             fresh.read_dimensions(issue, &full, TARGET, Ok::<_, ()>),

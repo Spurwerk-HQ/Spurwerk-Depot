@@ -48,7 +48,7 @@ fn request(sender: Sender, id: ProofId, issued: Duration, now: Duration) -> Veri
         sender,
         status: KeyStatus::Unpaired,
         id,
-        valid_until: window.deadline(now, Some(nonce)).expect("live nonce"),
+        deadline: window.deadline(now, Some(nonce)).expect("live nonce"),
     }
 }
 
@@ -108,10 +108,10 @@ fn existing_pairings_can_read(history: &mut ProofHistory, now: Duration) {
             sender,
             status: KeyStatus::Paired,
             id: ProofId(1),
-            valid_until: now + MINUTE,
+            deadline: NonceRole::Inventory.until(now + MINUTE),
         };
         let read = grant
-            .authenticate(history, Some(proof), now)
+            .authenticate_inventory(history, Some(proof), now)
             .expect("unpaired limit must leave paired access available");
         assert_eq!(
             read.inventory(

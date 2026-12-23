@@ -469,7 +469,8 @@ on the verification page. The client keeps the polling code private.
   service or backoff. The [capacity comparison](../i0-trust.md#polling-with-proof-reservations)
   retains the five-second load case. The ten-minute deadline stays fixed.
 - **Time and retries.** Keep the latest authorisation and inventory nonces
-  separate. Require a fresh service nonce after expiry. Each unpredictable
+  separate. Retain the [nonce role through admission](../i0-trust.md#nonce-roles-at-admission)
+  and share the replay history across roles. Require a fresh service nonce after expiry. Each unpredictable
   nonce carries service time, lasts 60 seconds and bounds the reservation
   independently of the five-minute tolerance either side of the client's
   issue time. Allow at most two retries on `use_dpop_nonce` alone. At the

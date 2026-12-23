@@ -6,11 +6,11 @@
 use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
-    AccessLifetime, Authority, Decision, DeviceGrant, Generation, Intent, ProofHistory, RecordId,
-    RevocationReply, Rotation, Sender,
+    AccessLifetime, Authority, Decision, DeviceGrant, Generation, Intent, NonceRole, ProofHistory,
+    RecordId, RevocationReply, Rotation, Sender,
 };
 
-use super::{ACCESS, CLIENTS, LINK, NOW, ONE, TWO, common, counterpart, proof};
+use super::{ACCESS, CLIENTS, LINK, NOW, ONE, TWO, common, counterpart, inventory_proof, proof};
 
 #[test]
 fn only_fresh_evidence_from_the_original_pairing_can_revoke() {
@@ -24,15 +24,15 @@ fn only_fresh_evidence_from_the_original_pairing_can_revoke() {
         let mut history = ProofHistory::new(6);
         let used = Some(proof(sender, 1));
         let Ok(Rotation::Issued(next)) = grant
-            .authenticate(&mut history, used, NOW)
+            .authenticate_renewal(&mut history, used, NOW)
             .map(|request| request.renew(original, ACCESS, AccessLifetime::MAX))
         else {
             panic!("renewal refused");
         };
         let mut expired = proof(sender, 2);
-        expired.valid_until = NOW;
+        expired.deadline = NonceRole::Authorisation.until(NOW);
         let mut impossible = proof(sender, 2);
-        impossible.valid_until = Duration::MAX;
+        impossible.deadline = NonceRole::Authorisation.until(Duration::MAX);
         for evidence in [None, Some(expired), Some(impossible), used] {
             assert_eq!(
                 DeviceGrant::revoke_from_device(&mut history, evidence, NOW, || panic!(
@@ -61,7 +61,7 @@ fn only_fresh_evidence_from_the_original_pairing_can_revoke() {
         let read = Intent::Read(RecordId(7));
         assert_eq!(
             grant
-                .authenticate(&mut history, Some(proof(sender, 4)), NOW)
+                .authenticate_inventory(&mut history, Some(inventory_proof(sender, 4)), NOW)
                 .unwrap()
                 .inventory(next, ACCESS, read, || Ok::<_, ()>(())),
             Ok(())
@@ -73,7 +73,7 @@ fn only_fresh_evidence_from_the_original_pairing_can_revoke() {
         );
         assert_eq!(
             grant
-                .authenticate(&mut history, Some(proof(sender, 5)), NOW)
+                .authenticate_renewal(&mut history, Some(proof(sender, 5)), NOW)
                 .unwrap()
                 .renew(next, ACCESS, AccessLifetime::MAX),
             Rotation::Revoked
@@ -120,7 +120,7 @@ fn the_request_cannot_supply_or_replace_the_recorded_signer() {
         );
         assert!(matches!(
             grant
-                .authenticate(&mut history, Some(proof(sender, 3)), NOW)
+                .authenticate_renewal(&mut history, Some(proof(sender, 3)), NOW)
                 .unwrap()
                 .renew(issue, ACCESS, AccessLifetime::MAX),
             Rotation::Issued(_)
@@ -151,7 +151,7 @@ fn unknown_matched_and_retired_issues_share_one_response_and_replay_policy() {
                 Ok(RevocationReply::InvalidProof)
             );
             let visible = grant
-                .authenticate(&mut history, Some(proof(sender, id + 3)), NOW)
+                .authenticate_inventory(&mut history, Some(inventory_proof(sender, id + 3)), NOW)
                 .unwrap()
                 .inventory(issue, ACCESS, Intent::Read(RecordId(7)), || Ok::<_, ()>(()));
             assert_eq!(visible.is_ok(), id == 1);
@@ -195,7 +195,7 @@ fn key_loss_requires_the_authenticated_owner_of_the_same_pairing() {
         let read = Intent::Read(RecordId(7));
         assert_eq!(
             grant
-                .authenticate(&mut available, Some(proof(sender, 2)), NOW)
+                .authenticate_inventory(&mut available, Some(inventory_proof(sender, 2)), NOW)
                 .unwrap()
                 .inventory(issue, ACCESS, read, || Ok::<_, ()>(())),
             Ok(())
@@ -207,7 +207,7 @@ fn key_loss_requires_the_authenticated_owner_of_the_same_pairing() {
         assert_eq!(grant.revoke_in_depot(owner), Decision::Allow);
         assert_eq!(
             grant
-                .authenticate(&mut available, Some(proof(sender, 3)), NOW)
+                .authenticate_renewal(&mut available, Some(proof(sender, 3)), NOW)
                 .unwrap()
                 .renew(issue, ACCESS, AccessLifetime::MAX),
             Rotation::Revoked

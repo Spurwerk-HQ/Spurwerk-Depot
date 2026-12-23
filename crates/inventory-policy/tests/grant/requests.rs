@@ -5,7 +5,8 @@
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, DeviceClient, DeviceGrant, GrantIssue, GrantRequest, KeyStatus,
-    PairingError, ProofHistory, ProofId, ProofRefusal, RevocationReply, Rotation, VerifiedProof,
+    NonceRole, PairingError, ProofHistory, ProofId, ProofRefusal, RenewalRequest, RevocationReply,
+    Rotation, VerifiedProof,
 };
 
 use super::{ACCESS, READ, SECOND, WAGON, sender};
@@ -25,13 +26,13 @@ impl Requests {
         }
     }
 
-    fn next(&mut self, client: DeviceClient) -> VerifiedProof {
+    fn next(&mut self, role: NonceRole, client: DeviceClient) -> VerifiedProof {
         self.sequence += 1;
         VerifiedProof {
             sender: sender(client),
             id: ProofId(self.sequence),
             status: KeyStatus::Paired,
-            valid_until: SECOND * 60,
+            deadline: role.until(SECOND * 60),
         }
     }
 
@@ -44,12 +45,19 @@ impl Requests {
         grant: &'a mut DeviceGrant,
         client: DeviceClient,
     ) -> Result<GrantRequest<'a>, ProofRefusal> {
-        let evidence = self.next(client);
-        grant.authenticate(&mut self.history, Some(evidence), SECOND)
+        let evidence = self.next(NonceRole::Inventory, client);
+        grant.authenticate_inventory(&mut self.history, Some(evidence), SECOND)
+    }
+
+    pub(super) fn renewal<'a>(&'a mut self, grant: &'a mut DeviceGrant) -> RenewalRequest<'a> {
+        let evidence = self.next(NonceRole::Authorisation, self.client);
+        grant
+            .authenticate_renewal(&mut self.history, Some(evidence), SECOND)
+            .expect("matched sender")
     }
 
     pub(super) fn rotate(&mut self, grant: &mut DeviceGrant, old: GrantIssue) -> GrantIssue {
-        let Rotation::Issued(next) = self.admit(grant).renew(old, ACCESS, AccessLifetime::MAX)
+        let Rotation::Issued(next) = self.renewal(grant).renew(old, ACCESS, AccessLifetime::MAX)
         else {
             panic!("rotation refused");
         };
@@ -91,7 +99,7 @@ impl Requests {
         client: DeviceClient,
         issue: GrantIssue,
     ) {
-        let evidence = self.next(client);
+        let evidence = self.next(NonceRole::Authorisation, client);
         assert_eq!(
             DeviceGrant::revoke_from_device(&mut self.history, Some(evidence), SECOND, || {
                 Some((grant, issue))

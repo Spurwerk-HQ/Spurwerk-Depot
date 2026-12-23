@@ -7,9 +7,9 @@ use core::time::Duration;
 use std::io::{self, Write as _};
 
 use spwk_depot_inventory_policy::api::{
-    AccessLifetime, DeviceClient, DeviceGrant, Intent, KeyStatus, NonceRole, ProofHistory, ProofId,
-    ProofRefusal, ProofWindow, RecordId, ReservationEpoch, Rotation, Sender, ServiceNonce,
-    TimingRefusal, VerifiedProof,
+    AccessLifetime, DeviceClient, DeviceGrant, Intent, KeyStatus, NonceRole, ProofDeadline,
+    ProofHistory, ProofId, ProofRefusal, ProofWindow, RecordId, ReservationEpoch, Rotation, Sender,
+    ServiceNonce, TimingRefusal, VerifiedProof,
 };
 
 use super::{ACCESS, CLIENTS, LINK, ONE, TWO};
@@ -37,10 +37,10 @@ enum Request {
 }
 
 impl Request {
-    fn proof(self, first: VerifiedProof, valid_until: Duration) -> VerifiedProof {
+    fn proof(self, first: VerifiedProof, deadline: ProofDeadline) -> VerifiedProof {
         let mut candidate = VerifiedProof {
             id: ProofId(2),
-            valid_until,
+            deadline,
             ..first
         };
         if matches!(self, Self::Foreign) {
@@ -52,7 +52,7 @@ impl Request {
         candidate
     }
 
-    fn deadline(self, signed: Duration) -> Result<Duration, TimingRefusal> {
+    fn deadline(self, signed: Duration) -> Result<ProofDeadline, TimingRefusal> {
         let mut nonce = ServiceNonce {
             role: WINDOW.role,
             epoch: WINDOW.epoch,
@@ -89,7 +89,7 @@ fn observe(client: DeviceClient, request: Request, signed: Duration) -> char {
         sender,
         status: KeyStatus::Paired,
         id: ProofId(1),
-        valid_until: Request::Current.deadline(NOW).expect("initial proof"),
+        deadline: Request::Current.deadline(NOW).expect("initial proof"),
     };
     let rotated = matches!(
         request,
@@ -98,7 +98,7 @@ fn observe(client: DeviceClient, request: Request, signed: Duration) -> char {
     let mut active = initial;
     if rotated {
         let result = grant
-            .authenticate(&mut history, Some(first), NOW)
+            .authenticate_renewal(&mut history, Some(first), NOW)
             .map(|admitted| admitted.renew(initial, ACCESS, AccessLifetime::MAX));
         let Ok(Rotation::Issued(next)) = result else {
             panic!("initial rotation failed");
@@ -110,10 +110,10 @@ fn observe(client: DeviceClient, request: Request, signed: Duration) -> char {
         Err(TimingRefusal::Challenge) => 'C',
         Err(TimingRefusal::InvalidProof) => 'P',
         Err(reason) => panic!("unexpected timing refusal {reason:?}"),
-        Ok(valid_until) => {
-            let proof = request.proof(first, valid_until);
+        Ok(deadline) => {
+            let proof = request.proof(first, deadline);
             match grant
-                .authenticate(&mut history, Some(proof), NOW)
+                .authenticate_renewal(&mut history, Some(proof), NOW)
                 .map(|admitted| admitted.renew(initial, ACCESS, AccessLifetime::MAX))
             {
                 Ok(Rotation::Issued(next)) => {
@@ -131,17 +131,21 @@ fn observe(client: DeviceClient, request: Request, signed: Duration) -> char {
             }
         }
     };
-    let after_expiry = first.valid_until;
-    let follow_up = |id| {
+    let after_expiry = first.deadline.end();
+    let follow_up = |role: NonceRole, id| {
         Some(VerifiedProof {
             id: ProofId(id),
-            valid_until: after_expiry + Duration::from_secs(60),
+            deadline: role.until(after_expiry + Duration::from_secs(60)),
             ..first
         })
     };
     if active == initial {
         let Rotation::Issued(next) = grant
-            .authenticate(&mut history, follow_up(3), after_expiry)
+            .authenticate_renewal(
+                &mut history,
+                follow_up(NonceRole::Authorisation, 3),
+                after_expiry,
+            )
             .expect("fresh renewal")
             .renew(initial, ACCESS, AccessLifetime::MAX)
         else {
@@ -150,7 +154,11 @@ fn observe(client: DeviceClient, request: Request, signed: Duration) -> char {
         active = next;
     }
     let access = grant
-        .authenticate(&mut history, follow_up(4), after_expiry)
+        .authenticate_inventory(
+            &mut history,
+            follow_up(NonceRole::Inventory, 4),
+            after_expiry,
+        )
         .expect("fresh read")
         .inventory(
             active,

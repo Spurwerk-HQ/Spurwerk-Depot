@@ -32,7 +32,7 @@ pub(super) fn inventory_proof(client: DeviceClient, id: ProofId, now: Duration) 
         },
         id,
         status: KeyStatus::Paired,
-        valid_until: window.deadline(now, Some(nonce)).expect("current nonce"),
+        deadline: window.deadline(now, Some(nonce)).expect("current nonce"),
     }
 }
 
@@ -49,7 +49,13 @@ fn receipts(client: DeviceClient, age: Duration, generation: Generation, trace: 
     let first = inventory_proof(client, ProofId(1), Duration::ZERO);
     let mut history = ProofHistory::new(3);
     history
-        .dispatch(first.sender, Some(first), Duration::ZERO, || ())
+        .dispatch(
+            NonceRole::Inventory,
+            first.sender,
+            Some(first),
+            Duration::ZERO,
+            || (),
+        )
         .expect("original request");
 
     let refusal = if age < Duration::from_secs(60) {
@@ -58,20 +64,27 @@ fn receipts(client: DeviceClient, age: Duration, generation: Generation, trace: 
         ProofRefusal::Expired
     };
     assert_eq!(
-        history.dispatch(first.sender, Some(first), age, || panic!("reused original")),
+        history.dispatch(
+            NonceRole::Inventory,
+            first.sender,
+            Some(first),
+            age,
+            || panic!("reused original")
+        ),
         Err::<(), _>(refusal)
     );
 
     for id in [ProofId(2), ProofId(3)] {
         let fresh = inventory_proof(client, id, age);
         let mut consulted = false;
-        let verdict = history.dispatch(first.sender, Some(fresh), age, || {
-            api::replay(authority, EDIT, |key| {
-                assert_eq!(key, KEY);
-                consulted = true;
-                Some(saved)
-            })
-        });
+        let verdict =
+            history.dispatch(NonceRole::Inventory, first.sender, Some(fresh), age, || {
+                api::replay(authority, EDIT, |key| {
+                    assert_eq!(key, KEY);
+                    consulted = true;
+                    Some(saved)
+                })
+            });
         let result = match (verdict, consulted) {
             (Ok(Replay::Confirmed(receipt)), true) if receipt == SAVED.receipt => 'C',
             (Ok(Replay::Reconcile), false) => 'G',
@@ -80,9 +93,13 @@ fn receipts(client: DeviceClient, age: Duration, generation: Generation, trace: 
         };
         trace.push(result);
         assert_eq!(
-            history.dispatch(first.sender, Some(fresh), age, || panic!(
-                "duplicate reached lookup"
-            )),
+            history.dispatch(
+                NonceRole::Inventory,
+                first.sender,
+                Some(fresh),
+                age,
+                || panic!("duplicate reached lookup")
+            ),
             Err::<(), _>(ProofRefusal::Repeated)
         );
         trace.push('D');

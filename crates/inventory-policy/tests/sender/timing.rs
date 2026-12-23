@@ -33,7 +33,10 @@ fn neither_client_clock_nor_request_time_extends_the_nonce() {
                 issued,
             };
             for signed in [earliest, NOW, NOW + SKEW] {
-                assert_eq!(window.deadline(signed, Some(nonce)), Ok(issued + LIFE));
+                assert_eq!(
+                    window.deadline(signed, Some(nonce)),
+                    Ok(role.until(issued + LIFE))
+                );
             }
             for signed in [too_early, NOW + SKEW + TICK, Duration::MAX] {
                 assert_eq!(

@@ -12,6 +12,7 @@ use crate::authority::{Authority, Binding, DeviceClient, Generation, Installatio
 use crate::code_attempts::CodeAttempts;
 use crate::device_attempt::{DeviceAttempt, LIFETIME, PairingPoll};
 use crate::proof_history::{ProofHistory, ProofRefusal, VerifiedProof};
+use crate::proof_window::NonceRole;
 use crate::retry_after;
 use crate::scope::{AccountId, Decision, InventoryId};
 
@@ -137,7 +138,7 @@ impl PairingPool {
             Err(refusal) => return Ok(refusal),
         };
         // Exclusive access keeps the slot available through reservation and insertion.
-        history.reserve(proof, now)?;
+        history.reserve(NonceRole::Authorisation, proof, now)?;
         let attempt = DeviceAttempt::bound(
             proof.sender,
             self.instance,

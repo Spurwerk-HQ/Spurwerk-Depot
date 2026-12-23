@@ -1127,6 +1127,39 @@ These checks assume verified synthetic evidence and a single service
 history. Signature, request target, nonce and access hash verification
 remain separate from the grant decision.
 
+### Nonce roles at admission
+
+Corrected 2026-12-23. The simulated verifier checked the nonce role but
+passed only an expiry time to the service. An inventory deadline could
+then start a device attempt. The [window](../crates/inventory-policy/src/proof_window.rs)
+retains the role with the deadline. The [history](../crates/inventory-policy/src/proof_history.rs)
+compares it with the role required by the requested operation before
+checking replay or capacity. Never derive that requirement from the proof.
+
+Device starts, polls, renewals and device revocations use authorisation
+nonces. Inventory operations use inventory nonces. The two
+[admissions](../crates/inventory-policy/src/device_grant/request.rs)
+expose different actions and each consumes its reservation once. A wrong
+role cannot reserve a number, consume approval or look up a revocation
+target. After admission the signer and proof number remain reserved
+across both roles, even after a denied read. Check the
+[draft.3 profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/0e26c87a8d7a88c3b0c3b8caa826a089649f423d1d4b9e9aa2bb606097e69688/docs/spec/depot/0.1.0-draft.3/README.md#nonces-and-reservations)
+and [RFC 9449 §§8–9](https://www.rfc-editor.org/rfc/rfc9449.html#section-8),
+reviewed on 23 December 2026.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test bound_pairing`.
+The [five cases](../crates/inventory-policy/tests/bound_pairing/nonce_role.rs)
+exercise both clients, including wrong-role requests with a repeated or
+fresh ID at capacity. The late collection case checks a denied read
+followed by renewal with the same ID. A separate static review of
+the window at Git blob `109a83f`, history at `b10322e` and grant at
+`7ede2e9` identified two missing assertions. The follow-up on `ca863e4`
+and `3b6bf91` found both covered. On Windows x86-64 all twelve altered
+copies failed their intended assertions. The unchanged tests passed
+before and after the trial. The trial assumes trusted synthetic nonce
+metadata. Actual signature checks, request binding and durable
+storage remain separate.
+
 ### Proof time and renewal
 
 The [service window](../crates/inventory-policy/src/proof_window.rs)

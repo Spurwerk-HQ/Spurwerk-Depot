@@ -6,7 +6,7 @@
 use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
-    KeyStatus, ProofHistory, ProofRefusal, Sender, VerifiedProof,
+    KeyStatus, NonceRole, ProofHistory, ProofRefusal, Sender, VerifiedProof,
 };
 
 use super::{CLIENTS, NOW, ONE, TWO};
@@ -24,10 +24,13 @@ fn reserve_group(
     for id in first..first + HALF {
         let evidence = VerifiedProof {
             status,
-            valid_until: NOW + lifetime,
+            deadline: NonceRole::Authorisation.until(NOW + lifetime),
             ..super::proof(sender, id)
         };
-        assert_eq!(history.dispatch(sender, Some(evidence), NOW, || ()), Ok(()));
+        assert_eq!(
+            history.dispatch(NonceRole::Authorisation, sender, Some(evidence), NOW, || ()),
+            Ok(())
+        );
     }
 }
 
@@ -45,18 +48,24 @@ fn an_impossible_deadline_cannot_reserve_the_last_slot() {
         for now in [Duration::ZERO, NOW, last_start] {
             let mut history = ProofHistory::new(1);
             let fresh = VerifiedProof {
-                valid_until: now + maximum,
+                deadline: NonceRole::Authorisation.until(now + maximum),
                 ..super::proof(sender, 1)
             };
             let invalid = VerifiedProof {
-                valid_until: fresh.valid_until + TICK,
+                deadline: NonceRole::Authorisation.until(fresh.deadline.end() + TICK),
                 ..fresh
             };
             let mut called = false;
-            let result = history.dispatch(sender, Some(invalid), now, || called = true);
+            let result =
+                history.dispatch(NonceRole::Authorisation, sender, Some(invalid), now, || {
+                    called = true;
+                });
             assert!(!called, "impossible deadline reached the operation");
             assert_eq!(result, Err(ProofRefusal::InvalidDeadline));
-            assert_eq!(history.dispatch(sender, Some(fresh), now, || ()), Ok(()));
+            assert_eq!(
+                history.dispatch(NonceRole::Authorisation, sender, Some(fresh), now, || ()),
+                Ok(())
+            );
         }
     }
 }
@@ -96,16 +105,34 @@ fn wait_for_every_exhausted_budget_before_retrying() {
                 (long.saturating_sub(TICK), 1),
             ] {
                 assert_eq!(
-                    history.dispatch(sender, Some(fresh), NOW + elapsed, || panic!("too early")),
+                    history.dispatch(
+                        NonceRole::Authorisation,
+                        sender,
+                        Some(fresh),
+                        NOW + elapsed,
+                        || panic!("too early")
+                    ),
                     Err::<(), _>(super::full(expected))
                 );
             }
             assert_eq!(
-                history.dispatch(sender, Some(fresh), NOW + long, || ()),
+                history.dispatch(
+                    NonceRole::Authorisation,
+                    sender,
+                    Some(fresh),
+                    NOW + long,
+                    || ()
+                ),
                 Ok(())
             );
             assert_eq!(
-                history.dispatch(sender, Some(fresh), NOW + long, || ()),
+                history.dispatch(
+                    NonceRole::Authorisation,
+                    sender,
+                    Some(fresh),
+                    NOW + long,
+                    || ()
+                ),
                 Err(ProofRefusal::Repeated)
             );
         }
@@ -122,27 +149,48 @@ fn service_delay_uses_the_first_expiry_even_when_inserted_last() {
         let mut history = ProofHistory::new(2);
         let first = super::proof(sender, 1);
         let earlier = VerifiedProof {
-            valid_until: NOW + Duration::from_secs(1) + TICK,
+            deadline: NonceRole::Authorisation.until(NOW + Duration::from_secs(1) + TICK),
             ..super::proof(sender, 2)
         };
         for request in [first, earlier] {
-            assert_eq!(history.dispatch(sender, Some(request), NOW, || ()), Ok(()));
+            assert_eq!(
+                history.dispatch(NonceRole::Authorisation, sender, Some(request), NOW, || ()),
+                Ok(())
+            );
         }
         let fresh = super::proof(sender, 3);
         assert_eq!(
-            history.dispatch(sender, Some(fresh), NOW, || ()),
+            history.dispatch(NonceRole::Authorisation, sender, Some(fresh), NOW, || ()),
             Err(super::full(2))
         );
         assert_eq!(
-            history.dispatch(sender, Some(fresh), NOW + TICK, || ()),
+            history.dispatch(
+                NonceRole::Authorisation,
+                sender,
+                Some(fresh),
+                NOW + TICK,
+                || ()
+            ),
             Err(super::full(1))
         );
         assert_eq!(
-            history.dispatch(sender, Some(fresh), earlier.valid_until, || ()),
+            history.dispatch(
+                NonceRole::Authorisation,
+                sender,
+                Some(fresh),
+                earlier.deadline.end(),
+                || ()
+            ),
             Ok(())
         );
         assert_eq!(
-            history.dispatch(sender, Some(first), earlier.valid_until, || ()),
+            history.dispatch(
+                NonceRole::Authorisation,
+                sender,
+                Some(first),
+                earlier.deadline.end(),
+                || ()
+            ),
             Err(ProofRefusal::Repeated)
         );
     }

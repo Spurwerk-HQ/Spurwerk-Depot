@@ -8,7 +8,7 @@ use core::time::Duration;
 use std::collections::BTreeMap;
 
 use crate::authority::DeviceClient;
-use crate::proof_window::NONCE_LIFETIME;
+use crate::proof_window::{NONCE_LIFETIME, NonceRole, ProofDeadline};
 use crate::retry_after;
 
 const SERVICE_LIMIT: usize = 10_000;
@@ -50,8 +50,8 @@ pub struct VerifiedProof {
     pub status: KeyStatus,
     /// Identifier of this request's proof.
     pub id: ProofId,
-    /// Exclusive end of the entire acceptance period on the history clock.
-    pub valid_until: Duration,
+    /// Nonce role and exclusive end on the service clock.
+    pub deadline: ProofDeadline,
 }
 
 /// Internal reason for stopping before the requested action.
@@ -60,6 +60,8 @@ pub struct VerifiedProof {
 pub enum ProofRefusal {
     /// Evidence is missing or belongs to a different sender.
     Unbound,
+    /// A nonce checked for the other endpoint family cannot authorise this action.
+    WrongRole,
     /// The history clock moved backwards.
     ClockRegression,
     /// The proof has left its acceptance period.
@@ -106,10 +108,11 @@ impl ProofHistory {
     ///
     /// # Errors
     ///
-    /// Rejects unbound, expired or repeated proofs, impossible deadlines,
+    /// Rejects unbound, wrong-role, expired or repeated proofs, impossible deadlines,
     /// clock regression and exhaustion.
     pub fn dispatch<T>(
         &mut self,
+        role: NonceRole,
         expected: Sender,
         evidence: Option<VerifiedProof>,
         now: Duration,
@@ -118,20 +121,24 @@ impl ProofHistory {
         let proof = evidence
             .filter(|p| p.sender == expected)
             .ok_or(ProofRefusal::Unbound)?;
-        self.reserve(proof, now)?;
+        self.reserve(role, proof, now)?;
         Ok(operation())
     }
 
     pub(crate) fn reserve(
         &mut self,
+        role: NonceRole,
         proof: VerifiedProof,
         now: Duration,
     ) -> Result<(), ProofRefusal> {
+        if proof.deadline.role != role {
+            return Err(ProofRefusal::WrongRole);
+        }
         if now < self.observed {
             return Err(ProofRefusal::ClockRegression);
         }
         self.observed = now;
-        let remaining = proof.valid_until.saturating_sub(now);
+        let remaining = proof.deadline.end().saturating_sub(now);
         if remaining.is_zero() {
             return Err(ProofRefusal::Expired);
         }
@@ -153,7 +160,7 @@ impl ProofHistory {
             key,
             Reservation {
                 status: proof.status,
-                end: proof.valid_until,
+                end: proof.deadline.end(),
             },
         );
         Ok(())
@@ -162,7 +169,7 @@ impl ProofHistory {
     fn blocked_until(&self, proof: &VerifiedProof, now: Duration) -> Option<Duration> {
         if self.capacity == 0 {
             // A disabled fixture has no slot deadline. Wait out this proof instead.
-            return Some(proof.valid_until);
+            return Some(proof.deadline.end());
         }
         let mut release = None;
         if self.entries.len() >= SIGNER_LIMIT {

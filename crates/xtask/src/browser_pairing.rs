@@ -11,8 +11,9 @@ use spwk_depot_identity_policy::api::{
 };
 use spwk_depot_inventory_policy::api::{
     self as inventory, Admission, AttemptId, Authority, Binding, Decision, DeviceClient,
-    Generation, GrantId, InstallationId, InstanceId, InventoryId, KeyStatus, PairingPoll,
-    PairingPool, PairingReview, ProofHistory, ProofId, Sender, SignerId, VerifiedProof,
+    Generation, GrantId, InstallationId, InstanceId, InventoryId, KeyStatus, NonceRole,
+    PairingPoll, PairingPool, PairingReview, ProofHistory, ProofId, Sender, SignerId,
+    VerifiedProof,
 };
 
 const OWNER: LocalAccount = LocalAccount {
@@ -57,7 +58,7 @@ fn proof(client: DeviceClient, id: ProofId) -> VerifiedProof {
         },
         status: KeyStatus::Unpaired,
         id,
-        valid_until: Duration::from_mins(1),
+        deadline: NonceRole::Authorisation.until(Duration::from_mins(1)),
     }
 }
 

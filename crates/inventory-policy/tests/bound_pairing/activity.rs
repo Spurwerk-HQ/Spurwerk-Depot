@@ -8,8 +8,8 @@ use std::io::{self, Write as _};
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, Decision, DeviceClient, DeviceGrant, GrantIssue, GrantRequest,
-    Intent, KeyStatus, PairingError, PairingPoll, ProofHistory, ProofRefusal, RecordId, Rotation,
-    VerifiedProof,
+    Intent, KeyStatus, NonceRole, PairingError, PairingPoll, ProofHistory, ProofRefusal, RecordId,
+    Rotation, VerifiedProof,
 };
 
 use super::{ACCESS, CLIENTS, POLL, Service, evidence};
@@ -34,9 +34,10 @@ fn second_before(deadline: Duration) -> Duration {
     deadline.checked_sub(SECOND).expect("positive deadline")
 }
 
-fn paired(client: DeviceClient, id: u32, at: Duration) -> VerifiedProof {
+fn paired(role: NonceRole, client: DeviceClient, id: u32, at: Duration) -> VerifiedProof {
     VerifiedProof {
         status: KeyStatus::Paired,
+        deadline: role.until(at + super::MINUTE),
         ..evidence(client, id, at)
     }
 }
@@ -59,14 +60,18 @@ fn observe(client: DeviceClient, action: Activity, probe: Duration) -> char {
     let read_at = second_before(collected + IDLE);
     let renewal = second_before(read_at);
     let prior = grant
-        .authenticate(history, Some(paired(client, 3, renewal)), renewal)
+        .authenticate_renewal(
+            history,
+            Some(paired(NonceRole::Authorisation, client, 3, renewal)),
+            renewal,
+        )
         .expect("initial proof");
     let Rotation::Issued(previous) = prior.renew(issue, ACCESS, AccessLifetime::MAX) else {
         panic!("initial renewal refused");
     };
-    let proof = Some(paired(client, 4, renewal));
+    let proof = Some(paired(NonceRole::Authorisation, client, 4, renewal));
     let request = grant
-        .authenticate(history, proof, renewal)
+        .authenticate_renewal(history, proof, renewal)
         .expect("replacement proof");
     let Rotation::Issued(current) = request.renew(previous, ACCESS, AccessLifetime::MAX) else {
         panic!("renewal before inactivity deadline refused");
@@ -74,7 +79,13 @@ fn observe(client: DeviceClient, action: Activity, probe: Duration) -> char {
     match action {
         Activity::RenewalOnly => {}
         Activity::Replay => assert_eq!(
-            grant.authenticate(history, proof, read_at).unwrap_err(),
+            grant
+                .authenticate_inventory(
+                    history,
+                    Some(paired(NonceRole::Inventory, client, 4, renewal)),
+                    read_at
+                )
+                .unwrap_err(),
             ProofRefusal::Repeated
         ),
         Activity::Manual
@@ -83,7 +94,11 @@ fn observe(client: DeviceClient, action: Activity, probe: Duration) -> char {
         | Activity::Suspended
         | Activity::Superseded => {
             let request = grant
-                .authenticate(history, Some(paired(client, 5, read_at)), read_at)
+                .authenticate_inventory(
+                    history,
+                    Some(paired(NonceRole::Inventory, client, 5, read_at)),
+                    read_at,
+                )
                 .expect("inventory proof");
             action.read(request, previous, current);
         }
@@ -99,11 +114,19 @@ fn probe_renewal(
     probe: Duration,
 ) -> char {
     let request = grant
-        .authenticate(history, Some(paired(client, 6, probe)), probe)
+        .authenticate_renewal(
+            history,
+            Some(paired(NonceRole::Authorisation, client, 6, probe)),
+            probe,
+        )
         .expect("probe proof");
     let result = request.renew(current, ACCESS, AccessLifetime::MAX);
     let check = grant
-        .authenticate(history, Some(paired(client, 7, probe)), probe)
+        .authenticate_inventory(
+            history,
+            Some(paired(NonceRole::Inventory, client, 7, probe)),
+            probe,
+        )
         .expect("confirmation proof");
     match result {
         Rotation::Issued(next) => {

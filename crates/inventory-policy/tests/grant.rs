@@ -124,7 +124,7 @@ fn an_unissued_marker_cannot_revoke_or_renew_a_grant() {
         let unknown = requests.rotate(&mut future, start);
         assert_eq!(
             requests
-                .admit(&mut current)
+                .renewal(&mut current)
                 .renew(unknown, ACCESS, AccessLifetime::MAX),
             Rotation::Denied
         );
@@ -227,7 +227,7 @@ fn revocation_and_reuse_affect_only_the_matching_pairing() {
         );
         assert_eq!(
             requests
-                .admit(&mut grant)
+                .renewal(&mut grant)
                 .renew(foreign, ACCESS, AccessLifetime::MAX),
             Rotation::Denied
         );
@@ -273,7 +273,7 @@ fn current_authority_is_required_for_reads_and_renewals() {
             requests.denied(&mut grant, issue, invalid);
             assert_eq!(
                 requests
-                    .admit(&mut grant)
+                    .renewal(&mut grant)
                     .renew(issue, invalid, AccessLifetime::MAX),
                 Rotation::Denied
             );

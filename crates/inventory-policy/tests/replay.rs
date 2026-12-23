@@ -18,9 +18,9 @@ use common::{ACCESS, LINK};
 
 use spwk_depot_inventory_policy::api::{
     self, AccountId, Authority, Binding, Committed, Decision, DeviceClient, Generation,
-    InstallationId, InstanceId, InventoryId, Mutation, OperationId, OperationKey, ProofHistory,
-    ProofId, ProofRefusal, ReceiptId, RecordId, Replay, Revision, Sender, SignerId, VerifiedProof,
-    Write,
+    InstallationId, InstanceId, InventoryId, Mutation, NonceRole, OperationId, OperationKey,
+    ProofHistory, ProofId, ProofRefusal, ReceiptId, RecordId, Replay, Revision, Sender, SignerId,
+    VerifiedProof, Write,
 };
 
 const KEY: OperationKey = OperationKey {
@@ -289,14 +289,26 @@ fn a_retry_needs_new_sender_evidence_for_the_original_stock_operation() {
         };
         let mut history = ProofHistory::new(1 + RETRIES.len());
         let original = history
-            .dispatch(sender, Some(proof), Duration::ZERO, || CHANGE)
+            .dispatch(
+                NonceRole::Inventory,
+                sender,
+                Some(proof),
+                Duration::ZERO,
+                || CHANGE,
+            )
             .expect("committed movement in the synthetic store");
 
         let before = elapsed
             .checked_sub(Duration::from_nanos(1))
             .expect("positive age");
         assert_eq!(
-            history.dispatch(sender, Some(proof), before, || panic!("duplicate movement")),
+            history.dispatch(
+                NonceRole::Inventory,
+                sender,
+                Some(proof),
+                before,
+                || panic!("duplicate movement")
+            ),
             Err::<(), _>(ProofRefusal::Repeated)
         );
         for (evidence, reason) in [
@@ -305,24 +317,29 @@ fn a_retry_needs_new_sender_evidence_for_the_original_stock_operation() {
             (Some(proof), ProofRefusal::Expired),
         ] {
             assert_eq!(
-                history.dispatch(sender, evidence, elapsed, || panic!(
+                history.dispatch(NonceRole::Inventory, sender, evidence, elapsed, || panic!(
                     "invalid proof reached operation"
                 )),
                 Err::<Replay, _>(reason)
             );
         }
         for retry in [first, second] {
-            let response = history.dispatch(sender, Some(retry), elapsed, || {
-                api::replay(ACCESS, CHANGE, |key| {
-                    assert_eq!(key, KEY);
-                    Some(Committed { original, ..SAVED })
-                })
-            });
+            let response =
+                history.dispatch(NonceRole::Inventory, sender, Some(retry), elapsed, || {
+                    api::replay(ACCESS, CHANGE, |key| {
+                        assert_eq!(key, KEY);
+                        Some(Committed { original, ..SAVED })
+                    })
+                });
             assert_eq!(response, Ok(Replay::Confirmed(SAVED.receipt)));
             assert_eq!(
-                history.dispatch(sender, Some(retry), elapsed, || panic!(
-                    "duplicate confirmation"
-                )),
+                history.dispatch(
+                    NonceRole::Inventory,
+                    sender,
+                    Some(retry),
+                    elapsed,
+                    || panic!("duplicate confirmation")
+                ),
                 Err::<Replay, _>(ProofRefusal::Repeated)
             );
         }
@@ -353,19 +370,24 @@ fn a_new_proof_cannot_override_stock_permissions_or_change_a_committed_move() {
         ] {
             let mut history = ProofHistory::new(1);
             let mut consulted = false;
-            let response = history.dispatch(sender, Some(proof), SAVED.age, || {
-                api::replay(access, request, |key| {
-                    consulted = true;
-                    assert_eq!(key, KEY);
-                    Some(SAVED)
-                })
-            });
+            let response =
+                history.dispatch(NonceRole::Inventory, sender, Some(proof), SAVED.age, || {
+                    api::replay(access, request, |key| {
+                        consulted = true;
+                        assert_eq!(key, KEY);
+                        Some(SAVED)
+                    })
+                });
             assert_eq!(response, Ok(expected));
             assert_eq!(consulted, expected == Replay::KeyReuse);
             assert_eq!(
-                history.dispatch(sender, Some(proof), SAVED.age, || panic!(
-                    "failed replay reused a proof"
-                )),
+                history.dispatch(
+                    NonceRole::Inventory,
+                    sender,
+                    Some(proof),
+                    SAVED.age,
+                    || panic!("failed replay reused a proof")
+                ),
                 Err::<Replay, _>(ProofRefusal::Repeated)
             );
         }

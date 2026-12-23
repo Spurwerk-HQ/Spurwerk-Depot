@@ -12,6 +12,8 @@ mod capacity;
 mod common;
 #[path = "sender/renewal.rs"]
 mod renewal;
+#[path = "sender/reservations.rs"]
+mod reservations;
 #[path = "sender/revocation.rs"]
 mod revocation;
 #[path = "sender/timing.rs"]
@@ -22,8 +24,8 @@ use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Decision, DeviceAttempt, DeviceClient, DeviceGrant, Intent, KeyStatus,
-    PairingPoll, ProofHistory, ProofId, ProofRefusal, RecordId, Rotation, Sender, SignerId,
-    VerifiedProof,
+    NonceRole, PairingPoll, ProofHistory, ProofId, ProofRefusal, RecordId, Rotation, Sender,
+    SignerId, VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -42,12 +44,19 @@ fn counterpart(client: DeviceClient) -> DeviceClient {
     CLIENTS.into_iter().find(|&c| c != client).unwrap()
 }
 
+fn inventory_proof(sender: Sender, id: u32) -> VerifiedProof {
+    VerifiedProof {
+        deadline: NonceRole::Inventory.until(END),
+        ..proof(sender, id)
+    }
+}
+
 fn proof(sender: Sender, id: u32) -> VerifiedProof {
     VerifiedProof {
         sender,
         id: ProofId(id),
         status: KeyStatus::Paired,
-        valid_until: END,
+        deadline: NonceRole::Authorisation.until(END),
     }
 }
 
@@ -77,15 +86,19 @@ fn substitution_cannot_consume_the_confirmed_device_attempt() {
         };
         for evidence in [None, Some(proof(other, 1)), Some(proof(wrong, 1))] {
             assert_eq!(
-                history.dispatch(sender, evidence, NOW, || panic!(
+                history.dispatch(NonceRole::Authorisation, sender, evidence, NOW, || panic!(
                     "unbound poll reached approval"
                 )),
                 Err::<(), _>(ProofRefusal::Unbound)
             );
         }
-        let poll = history.dispatch(sender, Some(proof(sender, 1)), NOW, || {
-            pending.poll(client, NOW, |_| ACCESS)
-        });
+        let poll = history.dispatch(
+            NonceRole::Authorisation,
+            sender,
+            Some(proof(sender, 1)),
+            NOW,
+            || pending.poll(client, NOW, |_| ACCESS),
+        );
         assert!(matches!(poll, Ok(PairingPoll::Issued { .. })));
     }
 }
@@ -105,12 +118,16 @@ fn replay_cannot_revoke_a_fresh_issue_but_a_spent_renewal_can() {
             grant.renew(client, initial, ACCESS, NOW, AccessLifetime::MAX)
         };
         let Ok(Rotation::Issued(next)) =
-            history.dispatch(sender, Some(request), NOW, || renew(&mut grant))
+            history.dispatch(NonceRole::Authorisation, sender, Some(request), NOW, || {
+                renew(&mut grant)
+            })
         else {
             panic!("first renewal failed");
         };
         assert_eq!(
-            history.dispatch(sender, Some(request), NOW, || renew(&mut grant)),
+            history.dispatch(NonceRole::Authorisation, sender, Some(request), NOW, || {
+                renew(&mut grant)
+            }),
             Err(ProofRefusal::Repeated)
         );
         let read = |grant: &mut DeviceGrant| {
@@ -119,217 +136,36 @@ fn replay_cannot_revoke_a_fresh_issue_but_a_spent_renewal_can() {
             })
         };
         assert_eq!(
-            history.dispatch(sender, Some(proof(sender, 2)), NOW, || read(&mut grant)),
+            history.dispatch(
+                NonceRole::Inventory,
+                sender,
+                Some(inventory_proof(sender, 2)),
+                NOW,
+                || read(&mut grant)
+            ),
             Ok(Ok(()))
         );
         assert_eq!(
-            history.dispatch(sender, Some(proof(sender, 3)), NOW, || renew(&mut grant)),
+            history.dispatch(
+                NonceRole::Authorisation,
+                sender,
+                Some(proof(sender, 3)),
+                NOW,
+                || renew(&mut grant)
+            ),
             Ok(Rotation::Revoked)
         );
         assert!(
             history
-                .dispatch(sender, Some(proof(sender, 4)), NOW, || read(&mut grant))
+                .dispatch(
+                    NonceRole::Inventory,
+                    sender,
+                    Some(inventory_proof(sender, 4)),
+                    NOW,
+                    || read(&mut grant)
+                )
                 .unwrap()
                 .is_err()
         );
     }
-}
-
-#[test]
-fn capacity_never_displaces_live_entries_and_failed_work_still_consumes_a_proof() {
-    for client in CLIENTS {
-        let mut history = ProofHistory::new(2);
-        let a = Sender {
-            client,
-            signer: ONE,
-        };
-        let b = Sender {
-            client,
-            signer: TWO,
-        };
-        let request = proof(a, 1);
-        assert_eq!(
-            history.dispatch(a, Some(request), NOW, || Err::<(), _>(Decision::Deny)),
-            Ok(Err(Decision::Deny))
-        );
-        assert_eq!(history.dispatch(b, Some(proof(b, 1)), NOW, || ()), Ok(()));
-        assert_eq!(
-            history.dispatch(a, Some(proof(a, 2)), NOW, || panic!("full history")),
-            Err::<(), _>(full(25))
-        );
-        assert_eq!(
-            history.dispatch(a, Some(request), NOW, || ()),
-            Err(ProofRefusal::Repeated)
-        );
-        let another = Sender {
-            client: counterpart(client),
-            ..a
-        };
-        assert_eq!(
-            history.dispatch(another, Some(proof(another, 1)), NOW, || ()),
-            Err(ProofRefusal::Repeated)
-        );
-    }
-}
-
-#[test]
-fn one_signer_cannot_consume_the_service_budget() {
-    let mut history = ProofHistory::new(10_001);
-    for signer in 1..=10 {
-        let sender = Sender {
-            client: DeviceClient::Desktop,
-            signer: SignerId(signer),
-        };
-        for id in 1..=1_000 {
-            assert_eq!(
-                history.dispatch(sender, Some(proof(sender, id)), NOW, || ()),
-                Ok(())
-            );
-        }
-        let other = Sender {
-            client: DeviceClient::Headless,
-            ..sender
-        };
-        assert_eq!(
-            history.dispatch(other, Some(proof(other, 1_001)), NOW, || panic!(
-                "signer full"
-            )),
-            Err::<(), _>(full(25))
-        );
-    }
-    let next = Sender {
-        client: DeviceClient::Headless,
-        signer: SignerId(11),
-    };
-    assert_eq!(
-        history.dispatch(next, Some(proof(next, 1)), NOW, || panic!("service full")),
-        Err::<(), _>(full(25))
-    );
-
-    let renewed = VerifiedProof {
-        valid_until: END + NOW,
-        ..proof(
-            Sender {
-                signer: SignerId(1),
-                ..next
-            },
-            1_001,
-        )
-    };
-    assert_eq!(
-        history.dispatch(renewed.sender, Some(renewed), END, || ()),
-        Ok(())
-    );
-}
-
-#[test]
-fn unpaired_keys_share_a_budget_until_the_nonce_deadline() {
-    let mut history = ProofHistory::new(10_000);
-    let unpaired = |signer| VerifiedProof {
-        status: KeyStatus::Unpaired,
-        valid_until: Duration::from_secs(60),
-        ..proof(
-            Sender {
-                client: DeviceClient::Desktop,
-                signer: SignerId(signer),
-            },
-            1,
-        )
-    };
-    for signer in 1..=1_000 {
-        let current = unpaired(signer);
-        assert_eq!(
-            history.dispatch(current.sender, Some(current), NOW, || ()),
-            Ok(())
-        );
-    }
-    let next = VerifiedProof {
-        valid_until: Duration::from_secs(61),
-        ..unpaired(1_001)
-    };
-    let before = Duration::from_secs(60) - Duration::from_nanos(1);
-    assert_eq!(
-        history.dispatch(next.sender, Some(next), before, || panic!(
-            "unpaired budget full"
-        )),
-        Err::<(), _>(full(1))
-    );
-    let existing = Sender {
-        client: DeviceClient::Headless,
-        signer: SignerId(1_002),
-    };
-    let paired = VerifiedProof {
-        sender: existing,
-        status: KeyStatus::Paired,
-        ..next
-    };
-    assert_eq!(
-        history.dispatch(existing, Some(paired), before, || ()),
-        Ok(())
-    );
-    assert_eq!(
-        history.dispatch(next.sender, Some(next), Duration::from_secs(60), || ()),
-        Ok(())
-    );
-    assert_eq!(
-        history.dispatch(existing, Some(paired), Duration::from_secs(60), || ()),
-        Err(ProofRefusal::Repeated)
-    );
-}
-
-#[test]
-fn no_history_capacity_denies_even_the_first_request() {
-    let sender = Sender {
-        client: DeviceClient::Headless,
-        signer: ONE,
-    };
-    let mut history = ProofHistory::new(0);
-    assert_eq!(
-        history.dispatch(sender, Some(proof(sender, 1)), NOW, || panic!(
-            "storage reached"
-        )),
-        Err::<(), _>(full(25))
-    );
-}
-
-#[test]
-fn expiry_frees_only_elapsed_entries_and_clock_regression_cannot_reopen_them() {
-    let a = Sender {
-        client: DeviceClient::Desktop,
-        signer: ONE,
-    };
-    let mut history = ProofHistory::new(2);
-    let expired = proof(a, 1);
-    let long = VerifiedProof {
-        valid_until: END + NOW,
-        ..proof(a, 2)
-    };
-    let fresh = VerifiedProof {
-        id: ProofId(3),
-        ..long
-    };
-    assert_eq!(history.dispatch(a, Some(expired), NOW, || ()), Ok(()));
-    assert_eq!(history.dispatch(a, Some(long), NOW, || ()), Ok(()));
-    assert_eq!(
-        history.dispatch(
-            a,
-            Some(fresh),
-            END.checked_sub(Duration::from_nanos(1)).unwrap(),
-            || ()
-        ),
-        Err(full(1))
-    );
-    assert_eq!(
-        history.dispatch(a, Some(expired), END, || ()),
-        Err(ProofRefusal::Expired)
-    );
-    assert_eq!(history.dispatch(a, Some(fresh), END, || ()), Ok(()));
-    assert_eq!(
-        history.dispatch(a, Some(long), END, || ()),
-        Err(ProofRefusal::Repeated)
-    );
-    assert_eq!(
-        history.dispatch(a, Some(expired), NOW, || ()),
-        Err(ProofRefusal::ClockRegression)
-    );
 }

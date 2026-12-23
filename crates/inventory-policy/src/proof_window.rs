@@ -17,6 +17,29 @@ pub enum NonceRole {
     Inventory,
 }
 
+/// Exclusive deadline bound to a single nonce role.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ProofDeadline {
+    pub(crate) role: NonceRole,
+    end: Duration,
+}
+
+impl NonceRole {
+    /// Associates the synthetic deadline with this endpoint family.
+    #[must_use]
+    pub const fn until(self, end: Duration) -> ProofDeadline {
+        ProofDeadline { role: self, end }
+    }
+}
+
+impl ProofDeadline {
+    /// Returns the exclusive end on the service clock.
+    #[must_use]
+    pub const fn end(self) -> Duration {
+        self.end
+    }
+}
+
 /// Service history identity, retained only with complete replay protection.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ReservationEpoch(pub u64);
@@ -66,7 +89,7 @@ impl ProofWindow {
         self,
         signed: Duration,
         nonce: Option<ServiceNonce>,
-    ) -> Result<Duration, TimingRefusal> {
+    ) -> Result<ProofDeadline, TimingRefusal> {
         if self.now.abs_diff(signed) > CLOCK_TOLERANCE {
             return Err(TimingRefusal::InvalidProof);
         }
@@ -83,6 +106,7 @@ impl ProofWindow {
         nonce
             .issued
             .checked_add(NONCE_LIFETIME)
+            .map(|end| nonce.role.until(end))
             .ok_or(TimingRefusal::ClockRange)
     }
 }

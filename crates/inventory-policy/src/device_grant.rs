@@ -3,6 +3,10 @@
 
 //! Serial read-only grant traces using synthetic issue numbers, never credentials.
 
+mod request;
+
+pub use self::request::{GrantRequest, RenewalRequest};
+
 use core::num::NonZeroU64;
 use core::time::Duration;
 
@@ -11,6 +15,7 @@ use crate::field::Intent;
 use crate::field_policy::FieldPolicy;
 use crate::pairing_activity::{PairingActivity, PairingError};
 use crate::proof_history::{ProofHistory, ProofRefusal, Sender, SignerId, VerifiedProof};
+use crate::proof_window::NonceRole;
 use crate::scope::{Decision, RecordId, RecordRef};
 
 /// Positive whole-second validity for one access issue.
@@ -160,7 +165,7 @@ impl DeviceGrant {
     ///
     /// # Errors
     ///
-    /// Stops without a reply decision on clock regression or history exhaustion.
+    /// Stops on the wrong nonce role, clock regression or history exhaustion.
     pub fn revoke_from_device<'a>(
         history: &mut ProofHistory,
         evidence: Option<VerifiedProof>,
@@ -170,7 +175,7 @@ impl DeviceGrant {
         let Some(proof) = evidence else {
             return Ok(RevocationReply::InvalidProof);
         };
-        match history.reserve(proof, now) {
+        match history.reserve(NonceRole::Authorisation, proof, now) {
             Ok(()) => {}
             Err(
                 ProofRefusal::Unbound
@@ -180,7 +185,11 @@ impl DeviceGrant {
             ) => {
                 return Ok(RevocationReply::InvalidProof);
             }
-            Err(error @ (ProofRefusal::ClockRegression | ProofRefusal::Full(_))) => {
+            Err(
+                error @ (ProofRefusal::WrongRole
+                | ProofRefusal::ClockRegression
+                | ProofRefusal::Full(_)),
+            ) => {
                 return Err(error);
             }
         }
@@ -207,14 +216,39 @@ impl DeviceGrant {
         Decision::Allow
     }
 
-    /// Reserves a verified proof for one action on this grant at the service time.
-    /// The caller checks the proof's target, role and credential before admission.
+    /// Reserves an inventory proof for one read on this grant.
+    /// The caller checks the proof's target and credential before admission.
     ///
     /// # Errors
     ///
-    /// Refuses unbound or foreign senders, clock regression and failed reservations.
-    pub fn authenticate<'a>(
+    /// Rejects unbound or foreign senders, wrong roles and failed reservations.
+    pub fn authenticate_inventory<'a>(
         &'a mut self,
+        history: &'a mut ProofHistory,
+        evidence: Option<VerifiedProof>,
+        now: Duration,
+    ) -> Result<GrantRequest<'a>, ProofRefusal> {
+        self.admit(NonceRole::Inventory, history, evidence, now)
+    }
+
+    /// Reserves an authorisation proof for one renewal on this grant.
+    ///
+    /// # Errors
+    ///
+    /// Rejects unbound or foreign senders, wrong roles and failed reservations.
+    pub fn authenticate_renewal<'a>(
+        &'a mut self,
+        history: &'a mut ProofHistory,
+        evidence: Option<VerifiedProof>,
+        now: Duration,
+    ) -> Result<RenewalRequest<'a>, ProofRefusal> {
+        self.admit(NonceRole::Authorisation, history, evidence, now)
+            .map(RenewalRequest)
+    }
+
+    fn admit<'a>(
+        &'a mut self,
+        role: NonceRole,
         history: &'a mut ProofHistory,
         evidence: Option<VerifiedProof>,
         now: Duration,
@@ -226,7 +260,7 @@ impl DeviceGrant {
         let elapsed = now
             .checked_sub(self.paired_at)
             .ok_or(ProofRefusal::ClockRegression)?;
-        history.dispatch(expected, evidence, now, || GrantRequest {
+        history.dispatch(role, expected, evidence, now, || GrantRequest {
             grant: self,
             elapsed,
         })
@@ -254,7 +288,7 @@ impl DeviceGrant {
         let Some(request) = self.unbound(elapsed) else {
             return Rotation::Denied;
         };
-        request.renew(issue, current, lifetime)
+        RenewalRequest(request).renew(issue, current, lifetime)
     }
 
     fn active_since(&mut self, elapsed: Duration) -> Option<Duration> {
@@ -303,95 +337,5 @@ impl DeviceGrant {
         self.unbound(elapsed)
             .ok_or(PairingError::Denied)?
             .inventory(issue, current, intent, read)
-    }
-}
-
-/// A single admitted operation tied to the selected grant and reservation time.
-#[derive(Debug)]
-#[must_use]
-pub struct GrantRequest<'a> {
-    grant: &'a mut DeviceGrant,
-    elapsed: Duration,
-}
-
-impl GrantRequest<'_> {
-    /// Consumes a renewal at most once without recording inventory activity.
-    pub fn renew(
-        self,
-        issue: GrantIssue,
-        current: Authority,
-        lifetime: AccessLifetime,
-    ) -> Rotation {
-        let Self { grant, elapsed } = self;
-        if !issue.belongs_to(grant.latest)
-            || current.binding != issue.binding
-            || current.generation != issue.generation
-        {
-            return Rotation::Denied;
-        }
-        // A matched reuse invalidates the pairing even while its rights are suspended.
-        if issue != grant.latest {
-            return grant.retire();
-        }
-        let Some(start) = grant.active_since(elapsed) else {
-            return Rotation::Revoked;
-        };
-        if elapsed < start || grant.activity.check(current, elapsed) != Decision::Allow {
-            return Rotation::Denied;
-        }
-        let Some(number) = issue.number.checked_add(1) else {
-            return grant.retire();
-        };
-        grant.latest.number = number;
-        grant.issued_at = Some(elapsed);
-        grant.lifetime = lifetime;
-        Rotation::Issued(grant.latest)
-    }
-
-    /// Reads the entire measurement group of an article or individual vehicle.
-    /// The caller identifies the record kind from the same trusted snapshot as the grants.
-    ///
-    /// # Errors
-    ///
-    /// Denies incomplete or expired access before lookup. Preserves lookup failures.
-    pub fn read_dimensions<T, E>(
-        self,
-        issue: GrantIssue,
-        policy: &FieldPolicy<'_>,
-        record: RecordRef,
-        lookup: impl FnOnce(RecordId) -> Result<T, E>,
-    ) -> Result<T, PairingError<E>> {
-        let current = policy
-            .dimension_reader(issue.binding, issue.generation, record)
-            .ok_or(PairingError::Denied)?;
-        self.inventory(issue, current, Intent::Read(record.id), || {
-            lookup(record.id)
-        })
-    }
-
-    /// Runs an authorised read at the synthetic transaction time since pairing.
-    ///
-    /// # Errors
-    ///
-    /// Refuses writes and stale access before lookup. Preserves lookup failures.
-    pub fn inventory<T, E>(
-        self,
-        issue: GrantIssue,
-        current: Authority,
-        intent: Intent,
-        read: impl FnOnce() -> Result<T, E>,
-    ) -> Result<T, PairingError<E>> {
-        if issue != self.grant.latest || !matches!(intent, Intent::Read(_)) {
-            return Err(PairingError::Denied);
-        }
-        let elapsed = self.elapsed;
-        let age = self
-            .grant
-            .active_since(elapsed)
-            .and_then(|start| elapsed.checked_sub(start));
-        if age.is_none_or(|age| age >= self.grant.lifetime.0) {
-            return Err(PairingError::Denied);
-        }
-        self.grant.activity.inventory(current, elapsed, read)
     }
 }

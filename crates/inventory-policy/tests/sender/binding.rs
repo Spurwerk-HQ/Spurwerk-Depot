@@ -11,7 +11,7 @@ use spwk_depot_inventory_policy::api::{
     SignerId, VerifiedProof,
 };
 
-use super::{ACCESS, CLIENTS, NOW, ONE, TWO, common, proof};
+use super::{ACCESS, CLIENTS, NOW, ONE, TWO, common, inventory_proof, proof};
 
 #[derive(Clone, Copy)]
 enum Action {
@@ -62,17 +62,18 @@ impl Pairing {
             }),
             Action::Read => self
                 .grant
-                .authenticate(history, evidence, NOW)
+                .authenticate_inventory(history, evidence, NOW)
                 .map(|request| Self::lookup(request, issue, self.authority)),
-            Action::Renew => self
-                .grant
-                .authenticate(history, evidence, NOW)
-                .map(|request| {
-                    Self::rotate(
-                        request.renew(issue, self.authority, AccessLifetime::MAX),
-                        &mut self.latest,
-                    )
-                }),
+            Action::Renew => {
+                self.grant
+                    .authenticate_renewal(history, evidence, NOW)
+                    .map(|request| {
+                        Self::rotate(
+                            request.renew(issue, self.authority, AccessLifetime::MAX),
+                            &mut self.latest,
+                        )
+                    })
+            }
         };
         match outcome {
             Ok(decision) => decision,
@@ -110,7 +111,12 @@ impl Pairing {
     }
 
     fn read(&mut self, history: &mut ProofHistory, id: u32, issue: GrantIssue) -> char {
-        self.observe(history, Some(proof(self.sender, id)), Action::Read, issue)
+        self.observe(
+            history,
+            Some(inventory_proof(self.sender, id)),
+            Action::Read,
+            issue,
+        )
     }
 }
 
@@ -172,11 +178,15 @@ fn grant_decisions() -> io::Result<()> {
         for capacity in [5, 4] {
             for presented in [Presented::Spent, Presented::Current] {
                 for action in [Action::Read, Action::Renew, Action::Revoke] {
+                    let candidate = match action {
+                        Action::Read => inventory_proof,
+                        Action::Renew | Action::Revoke => proof,
+                    };
                     for evidence in [
                         None,
-                        Some(proof(other, 2)),
-                        Some(proof(sender, 1)),
-                        Some(proof(sender, 2)),
+                        Some(candidate(other, 2)),
+                        Some(candidate(sender, 1)),
+                        Some(candidate(sender, 2)),
                     ] {
                         trace.extend(sequence(client, capacity, presented, action, evidence));
                     }

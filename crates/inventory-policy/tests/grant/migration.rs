@@ -13,7 +13,7 @@ fn reject(requests: &mut Requests, grant: &mut DeviceGrant, foreign: GrantIssue)
     requests.denied(grant, foreign, ACCESS);
     assert_eq!(
         requests
-            .admit(grant)
+            .renewal(grant)
             .renew(foreign, ACCESS, AccessLifetime::MAX),
         Rotation::Denied
     );
