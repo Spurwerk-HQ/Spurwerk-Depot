@@ -82,7 +82,8 @@ distinct.
 Keep the link in the local Collection. It maps the local entry to the Depot instance,
 inventory, record kind and stable ID for the paired installation. Linking sends no local
 Collection ID and makes no write to Depot. Unlinking stops exchange for that link, including
-pending sends, and preserves both records.
+pending sends, and preserves both records. For the isolated comparison,
+[check the selected record](../i0-trust.md#read-a-selected-record) before looking up its fields.
 
 ### 5.2 Contract and release criteria
 

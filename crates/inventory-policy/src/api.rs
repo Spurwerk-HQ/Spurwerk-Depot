@@ -19,7 +19,7 @@ pub use crate::description_edit::{
 pub use crate::device_attempt::{DeviceAttempt, PairingPoll};
 pub use crate::device_grant::{AccessLifetime, DeviceGrant, GrantIssue, RevocationReply, Rotation};
 pub use crate::field::{Dimension, Field, Intent, Technical};
-pub use crate::field_policy::{Disclosure, FieldGrant, FieldPolicy};
+pub use crate::field_policy::{Disclosure, FieldGrant, FieldPolicy, RecordRead};
 pub use crate::inventory::Inventory;
 pub use crate::lot_quantity::{LotQuantity, LotUnit, QuantityError};
 pub use crate::pairing_activity::{PairingActivity, PairingError};

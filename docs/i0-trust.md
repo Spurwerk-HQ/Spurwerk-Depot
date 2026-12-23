@@ -427,6 +427,25 @@ The trial uses resolved records in memory. Confirm the trusted source of
 each kind and the handling of explicit clears in the service adapter
 before the first exchange.
 
+### Read a selected record
+
+For T08 the [selected record trial](../crates/inventory-policy/tests/selected_records.rs)
+checks the two vehicles separately, then a quantity lot. On 23 December
+2026 the field-only check allowed a lot with the requested vehicle's
+number to reach the name lookup. The [scoped read](../crates/inventory-policy/src/field_policy.rs)
+also requires the resolved kind and ID to match. Resolve both from the same
+trusted snapshot as the permissions. The model accepts no local Collection ID
+and makes no stock change.
+
+Vary the service instance, inventory, account, installation, grant, restore
+generation, kind and ID one at a time. Give both parties, either or neither
+the right to read the candidate's name. Of 108 combinations only three
+may reach the lookup. A name grant alone cannot disclose a price or change
+a name. Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test selected_records`.
+The [joint run](https://github.com/Spurwerk-HQ/Spurwerk/pull/212) compares
+these decisions with the local link in each client model. Confirmation,
+storage and removal of the local mapping belong to Spurwerk.
+
 ### Restricted record descriptions
 
 Corrected 2026-12-22. Basic field grants alone could reveal a location

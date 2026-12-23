@@ -61,6 +61,40 @@ impl<T> Debug for Disclosure<T> {
     }
 }
 
+/// Identity of one record requested under a specific pairing and inventory generation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RecordRead {
+    /// Scope of the authorised request.
+    pub binding: Binding,
+    /// Expected restore generation.
+    pub generation: Generation,
+    /// Kind and stable ID selected for this read.
+    pub record: RecordRef,
+}
+
+impl RecordRead {
+    /// Reads one field only if the resolved record still matches the request.
+    /// Resolve the candidate and both grants from the same current inventory snapshot.
+    pub fn read<T>(
+        self,
+        policy: &FieldPolicy<'_>,
+        resolved: RecordRef,
+        field: Field,
+        lookup: impl FnOnce(RecordRef, Field) -> T,
+    ) -> Disclosure<T> {
+        if resolved != self.record {
+            return Disclosure::Withheld;
+        }
+        policy.read(
+            self.binding,
+            self.generation,
+            resolved,
+            field,
+            |_, granted| lookup(resolved, granted),
+        )
+    }
+}
+
 /// Current member and installation permissions for one synthetic pairing.
 #[derive(Debug)]
 pub struct FieldPolicy<'a> {
