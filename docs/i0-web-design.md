@@ -183,6 +183,68 @@ checks. Actual platform high contrast, screen reader output, physical
 devices, form responses outside the export and the other UI-05 browser
 versions need separate testing. Sources checked on 21 December 2026.
 
+### Contrast across the static gallery
+
+On 23 December 2026 Chrome 159.0.8154.59 and Edge 159.0.4402.78 on Windows
+x86-64 produced the same minima on the [62 exported pages](i0.md#offline-control-gallery)
+at `921aeac`. Each browser ran Dark, Light and System with a light device
+preference, then System with a dark preference. Both System runs matched
+the corresponding explicit scheme, including the counts below.
+
+| Colour pair | Samples per browser and setting | Dark | Light |
+|---|---:|---:|---:|
+| Text against its background | 1,634 | 7.24 | 6.12 |
+| Control edge against its surroundings | 114 | 3.87 | 3.78 |
+| Current vehicle indicator against the panel | 6 | 3.89 | 12.49 |
+| Stronger focus tone against the surrounding surface | 570 | 16.51 | 11.34 |
+| Text on the eight results pages after selecting all rows | 192 | 7.79 | 6.12 |
+| Selection bar against the table surface | 32 | 3.89 | 12.49 |
+| Stronger focus tone on those pages after selection | 120 | 13.29 | 10.25 |
+
+To repeat the check, use the [isolated browser setup](i0-wagon-test.md#local-preparation)
+at 320 × 780 CSS pixels. Serve only the export and its stylesheet from
+memory with page scripts and network access disabled.
+
+1. Focus the scheme group and use the arrow keys to select each mode.
+   Check the page width. Read computed sRGB colours for visible text and
+   populated lookup fields. Follow transparent backgrounds to the first
+   opaque surface. Check button, lookup field and choice link borders
+   against their surroundings.
+2. With keyboard focus visible, focus each enabled input, button and link
+   in turn, including each radio. Check the control or enclosing label
+   for a solid outline at least two CSS pixels wide. Compare both the
+   outline and the inner border or shadow against the surrounding surface.
+3. On each results page use Space on all four checkboxes and repeat the
+   measurements. Compare the leading bars with the table surface. For
+   contrast against the row itself see the [row checks](#script-free-vehicle-list).
+4. Calculate [WCAG 2.2 relative luminance](https://www.w3.org/TR/WCAG22/#dfn-relative-luminance)
+   and apply the [text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+   and [non-text](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+   thresholds before rounding. The table rounds down to two decimal places.
+   Sources checked on 23 December 2026.
+
+In a temporary copy of the German results page, matching the text, sort
+button edge, selection bar and language link focus tones to their respective
+backgrounds produced four failures at 1:1 in each of the three modes on both
+browsers.
+
+For the pointer states, use the index and the `results`, `004-locate`,
+`wagon`, `place-short` and `move-layout` pages in both languages. The first
+pointer run stalled during a mouse move in Chrome. The separate style check
+used [forced pseudo-classes](https://chromedevtools.github.io/devtools-protocol/tot/CSS/#method-forcePseudoState)
+on each visible link, button, label, lookup input and table body row.
+Measure text within the target under `:hover`, then under both `:hover`
+and `:active`. Clear the states between targets. Across 178 samples per
+state and scheme, the minimum ratios in both browsers were 5.72 and 5.00
+in Dark and 6.27 and 5.66 in Light, respectively.
+
+A separate browser mouse test reproduced those four minima on the H0-002
+link in both languages and both browsers. Move onto the link, press and
+release in place. All eight activations opened H0-002 at the measurement
+section and marked that vehicle as current. This covers one link. Other
+pointer actions, native checkbox and radio glyphs, Dimmed, the two bundled
+high-contrast themes and actual forced colours need separate checks.
+
 ## Colour scheme
 
 Start in Dark even when the device requests light colours. Use the same labelled
