@@ -8,6 +8,18 @@ use std::collections::BTreeSet;
 
 use crate::authority::{Authority, Binding, Generation};
 
+const MAX_SEARCH_CHARS: usize = 120;
+
+/// Inventory read selected for a decoded page request.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum PageEndpoint {
+    /// Start or continue a snapshot.
+    Records,
+    /// Fetch changes from a saved cursor.
+    Changes,
+}
+
 /// Identity of a filter in the synthetic inventory.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FilterId(pub u32);
@@ -107,6 +119,32 @@ impl Checkpoint {
 }
 
 impl Position {
+    /// Checks a decoded query against this position without retaining the search term.
+    /// The caller validates the cursor scope, access rights and filter independently.
+    #[must_use]
+    pub fn matches_query(
+        self,
+        endpoint: PageEndpoint,
+        search: Option<&str>,
+        cursor: Option<Cursor>,
+    ) -> bool {
+        match self {
+            Self::Start => {
+                endpoint == PageEndpoint::Records
+                    && cursor.is_none()
+                    && search.is_none_or(|term| {
+                        !term.is_empty() && term.chars().nth(MAX_SEARCH_CHARS).is_none()
+                    })
+            }
+            Self::Snapshot { next, .. } => {
+                endpoint == PageEndpoint::Records && search.is_none() && cursor == Some(next)
+            }
+            Self::Changes(after) => {
+                endpoint == PageEndpoint::Changes && search.is_none() && cursor == Some(after)
+            }
+        }
+    }
+
     fn marker(self) -> Option<u32> {
         match self {
             Self::Start => None,

@@ -6,6 +6,8 @@
 #![cfg(test)]
 
 mod common;
+#[path = "checkpoint/query.rs"]
+mod query;
 #[path = "checkpoint/recovery.rs"]
 mod recovery;
 

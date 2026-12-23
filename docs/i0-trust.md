@@ -1209,7 +1209,7 @@ and platform evidence required at M2, M6 and M9.
 ## Page progress trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test checkpoint`
-for the [eleven offline cases](../crates/inventory-policy/tests/checkpoint.rs).
+for the [twelve offline cases](../crates/inventory-policy/tests/checkpoint.rs).
 On 21 December 2026 the trial used the [draft.2 recovery rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/README.md)
 and synthetic markers. A [checkpoint](../crates/inventory-policy/src/checkpoint.rs)
 identifies the next read after the last durable page. A late reply cannot
@@ -1240,6 +1240,24 @@ It performs no parsing, storage, network traffic or client integration.
 Persist the traversal history and sequence atomically with progress before
 testing real restarts. Measure the operational budget and verify suppression
 of echoed edits with both products at [T09](plan/04-roadmap.md#9-verification-plan).
+
+### Search and continuation queries
+
+For SYNC-01, check the [decoded page query](../crates/inventory-policy/src/checkpoint.rs)
+against the position of an authorised subscription. The [draft request rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/6e0ac05956b54a2bd61bc636cd8799483f050f3aa3936bee431a183dc98d4c9f/docs/spec/depot/0.1.0-draft.2/README.md#requests-and-responses)
+allow browsing or searching at the start. Only the matching cursor can
+continue a snapshot or read changes. Never repeat the search on a continuation.
+Use the [OpenAPI limits](https://github.com/Spurwerk-HQ/Spurwerk/blob/6e0ac05956b54a2bd61bc636cd8799483f050f3aa3936bee431a183dc98d4c9f/docs/spec/depot/0.1.0-draft.2/openapi.json)
+on a supplied term. Count at most 121 Unicode scalar values to decide
+whether it fits. The term is neither retained nor logged.
+
+On 23 December 2026 the [query test](../crates/inventory-policy/tests/checkpoint/query.rs)
+matched the two isolated client models in [Spurwerk #212](https://github.com/Spurwerk-HQ/Spurwerk/pull/212)
+on 126 decisions. Four initial reads, one continuation and one change read
+qualified. The other 120 combinations failed. Repeat the test with
+`cargo test --locked --offline -p spwk-depot-inventory-policy --test checkpoint query::page_queries`.
+The fixture supplies decoded markers. The transport must still validate
+raw parameters, current rights and the binding to the original filter.
 
 ### Late pages after a stop
 
