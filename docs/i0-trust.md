@@ -634,6 +634,49 @@ Before deployment verify atomic
 updates across sessions, restart behaviour, expiry, generation of unique
 codes and protection of the confirmation page.
 
+### Confirmation after a code match
+
+The [serial review](../crates/inventory-policy/src/pairing_review.rs)
+connects the account budget, pending request and explicit user decision
+for draft.3. The earlier unbound fixture assumes an already matched code.
+Its direct approval and refusal calls cannot decide a bound request.
+See [RFC 8628 §§3.3 and 5.1](https://www.rfc-editor.org/rfc/rfc8628.html#section-3.3)
+and the [shared device profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/3fc7697b66a8db61dd031b848e046c5ca3c1c7063f456fd101d92f5d750b3fc0/docs/spec/depot/0.1.0-draft.2/authorisation.md)
+checked on 23 December 2026.
+
+1. Supply the signed-in account and its shared failure history. After five
+   failed matches in ten minutes, stop before invoking the code resolver.
+   Match only a waiting bound attempt in the same live pool.
+2. Check permission for the installation and inventory before exposing
+   the read-only request. The review identifies the client, inventory,
+   installation and time left at the original deadline. A successful
+   match grants no access. An unsuccessful permission check after a
+   match leaves the failure budget unchanged.
+3. Consume the review for one approval or refusal. On approval require
+   the same account and grant, plus current membership, installation rights
+   and generation. Only the reviewing account can decline. After either
+   decision, ignore competing reviews. Collection still requires a fresh
+   proof and another permission check.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test bound_pairing`.
+The [eight confirmation cases](../crates/inventory-policy/tests/bound_pairing/confirmation.rs)
+include account changes, two open requests, intervening withdrawal,
+replacement after restore and expiry. A retired match presented at the new
+attempt's deadline must leave the replacement pool's clock and slots
+untouched. The resolver supplies opaque handles in memory. A real
+authenticated session, code generation, durable matching and atomic
+decisions across workers remain separate checks.
+
+Corrected 2026-12-23. Independent review identified that a retired
+handle could advance the replacement pool before the identity check.
+The implementing session reproduced the expiry with separate account
+histories. The follow-up review of the pool at Git blob `40c614e`,
+the review at `b1780bd` and the tests at `61a8323` found no remaining
+blocker in the synthetic flow. On Windows x86-64 all eight cases passed.
+Eight altered copies failed the intended assertions for clock order,
+binding, refusal ownership, stale review, time left, account mismatch,
+failure budget and the direct approval path. The original passed again.
+
 ### Instance admission trial
 
 On 21 December 2026 the owner approved an isolated [admission trial](../crates/inventory-policy/src/pairing_pool.rs)

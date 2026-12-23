@@ -37,19 +37,28 @@ impl CodeAttempts {
         now: Duration,
         verify: impl FnOnce() -> Decision,
     ) -> Decision {
+        match self.try_match(account, now, || (verify() == Decision::Allow).then_some(())) {
+            Some(()) => Decision::Allow,
+            None => Decision::Deny,
+        }
+    }
+
+    pub(crate) fn try_match<T>(
+        &mut self,
+        account: AccountId,
+        now: Duration,
+        verify: impl FnOnce() -> Option<T>,
+    ) -> Option<T> {
         if account != self.account || now < self.latest {
-            return Decision::Deny;
+            return None;
         }
         self.latest = now;
-        let available = self
+        let slot = self
             .failures
             .iter_mut()
-            .find(|slot| slot.is_none_or(|at| now.saturating_sub(at) >= WINDOW));
-        let Some(slot) = available else {
-            return Decision::Deny;
-        };
+            .find(|slot| slot.is_none_or(|at| now.saturating_sub(at) >= WINDOW))?;
         let result = verify();
-        if result == Decision::Deny {
+        if result.is_none() {
             *slot = Some(now);
         }
         result

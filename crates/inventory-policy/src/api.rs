@@ -26,6 +26,7 @@ pub use crate::inventory::Inventory;
 pub use crate::lot_quantity::{LotQuantity, LotUnit, QuantityError};
 pub use crate::pairing_activity::{PairingActivity, PairingError};
 pub use crate::pairing_pool::{Admission, AttemptId, PairingPool};
+pub use crate::pairing_review::PairingReview;
 pub use crate::proof_history::{
     KeyStatus, ProofHistory, ProofId, ProofRefusal, Sender, SignerId, VerifiedProof,
 };

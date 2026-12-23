@@ -9,10 +9,11 @@ use std::collections::{BTreeMap, VecDeque};
 use std::sync::Arc;
 
 use crate::authority::{Authority, Binding, DeviceClient, Generation, InstallationId, InstanceId};
+use crate::code_attempts::CodeAttempts;
 use crate::device_attempt::{DeviceAttempt, LIFETIME, PairingPoll};
 use crate::proof_history::{ProofHistory, ProofRefusal, VerifiedProof};
 use crate::retry_after;
-use crate::scope::{Decision, InventoryId};
+use crate::scope::{AccountId, Decision, InventoryId};
 
 const START_WINDOW: Duration = Duration::from_mins(1);
 const MAX_STARTS: usize = 20;
@@ -52,6 +53,12 @@ pub enum Admission {
 struct Pending {
     started: Duration,
     attempt: DeviceAttempt,
+}
+
+pub(crate) struct PendingMatch<'id, 'pool> {
+    pub(crate) id: &'id AttemptId,
+    pub(crate) attempt: &'pool DeviceAttempt,
+    pub(crate) remaining: Duration,
 }
 
 /// Shares the trial budgets across both clients and all inventories of one instance.
@@ -180,7 +187,34 @@ impl PairingPool {
         })
     }
 
-    /// Applies a confirmed code match without charging another start.
+    pub(crate) fn match_attempt<'a>(
+        &mut self,
+        now: Duration,
+        account: AccountId,
+        codes: &mut CodeAttempts,
+        resolve: impl FnOnce() -> Option<&'a AttemptId>,
+    ) -> Option<PendingMatch<'a, '_>> {
+        if now < self.latest {
+            return None;
+        }
+        let (id, entry) = codes.try_match(account, now, || {
+            let id = resolve()?;
+            if !self.advance_for(id, now) {
+                return None;
+            }
+            let entry = self.pending.get(&id.sequence)?;
+            entry.attempt.waiting_bound().then_some((id, entry))
+        })?;
+        let elapsed = now.checked_sub(entry.started)?;
+        let remaining = LIFETIME.checked_sub(elapsed)?;
+        Some(PendingMatch {
+            id,
+            attempt: &entry.attempt,
+            remaining,
+        })
+    }
+
+    /// Applies a confirmed code match to an unbound fixture.
     pub fn approve(&mut self, now: Duration, id: &AttemptId, current: Authority) -> Decision {
         if !self.advance_for(id, now) {
             return Decision::Deny;
@@ -188,18 +222,24 @@ impl PairingPool {
         let Some(entry) = self.pending.get_mut(&id.sequence) else {
             return Decision::Deny;
         };
+        if entry.attempt.sender().is_some() {
+            return Decision::Deny;
+        }
         entry
             .attempt
             .approve(current, now.saturating_sub(entry.started))
     }
 
-    /// Releases an explicitly refused attempt without refunding the start.
+    /// Releases a refused unbound fixture without refunding the start.
     pub fn deny(&mut self, now: Duration, id: &AttemptId) -> Decision {
-        if self.advance_for(id, now) && self.pending.remove(&id.sequence).is_some() {
+        self.with_attempt(now, id, |attempt, _| {
+            if attempt.sender().is_some() {
+                return Decision::Deny;
+            }
+            attempt.deny();
             Decision::Allow
-        } else {
-            Decision::Deny
-        }
+        })
+        .unwrap_or(Decision::Deny)
     }
 
     /// Checks a matched attempt and releases its slot only when it closes.
@@ -236,7 +276,7 @@ impl PairingPool {
         .unwrap_or(Ok(PairingPoll::Refused))
     }
 
-    fn with_attempt<T>(
+    pub(crate) fn with_attempt<T>(
         &mut self,
         now: Duration,
         id: &AttemptId,

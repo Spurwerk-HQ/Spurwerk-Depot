@@ -8,7 +8,7 @@ use core::time::Duration;
 use crate::authority::{Authority, Binding, DeviceClient, Generation, InstallationId, InstanceId};
 use crate::device_grant::{AccessLifetime, DeviceGrant, GrantIssue};
 use crate::proof_history::{ProofHistory, ProofRefusal, Sender, SignerId, VerifiedProof};
-use crate::scope::{Decision, InventoryId};
+use crate::scope::{AccountId, Decision, InventoryId};
 
 const POLL_STEP: Duration = Duration::from_secs(DeviceAttempt::INITIAL_INTERVAL_SECONDS);
 pub(crate) const LIFETIME: Duration = Duration::from_secs(DeviceAttempt::EXPIRES_IN_SECONDS);
@@ -96,30 +96,47 @@ impl DeviceAttempt {
         }
     }
 
-    fn sender(&self) -> Option<Sender> {
+    pub(crate) fn sender(&self) -> Option<Sender> {
         self.signer.map(|signer| Sender {
             client: self.client,
             signer,
         })
     }
 
-    /// Records explicit approval on the authenticated page after matching the user code.
-    /// Authority covers device pairing and initial read access for this installation.
-    pub fn approve(&mut self, current: Authority, elapsed: Duration) -> Decision {
+    pub(crate) fn waiting_bound(&self) -> bool {
+        self.signer.is_some() && matches!(self.approval, Approval::Waiting)
+    }
+
+    pub(crate) fn reviewed_access(
+        &self,
+        account: AccountId,
+        rights: impl FnOnce(InventoryId, InstallationId) -> Authority,
+    ) -> Option<Binding> {
+        let current = rights(self.inventory, self.installation);
+        if account != current.binding.account || !self.can_confirm(current) {
+            return None;
+        }
+        Some(current.binding)
+    }
+
+    fn can_confirm(&self, current: Authority) -> bool {
         let binding = Binding {
             instance: self.instance,
             inventory: self.inventory,
             installation: self.installation,
             ..current.binding
         };
-        if !self.still_open(elapsed)
-            || !matches!(self.approval, Approval::Waiting)
-            || !self.authorised(current, binding)
-        {
+        matches!(self.approval, Approval::Waiting) && self.authorised(current, binding)
+    }
+
+    /// Records explicit approval on the authenticated page after matching the user code.
+    /// Authority covers device pairing and initial read access for this installation.
+    pub fn approve(&mut self, current: Authority, elapsed: Duration) -> Decision {
+        if !self.still_open(elapsed) || !self.can_confirm(current) {
             return Decision::Deny;
         }
         self.approval = Approval::Confirmed {
-            binding,
+            binding: current.binding,
             at: elapsed,
         };
         Decision::Allow

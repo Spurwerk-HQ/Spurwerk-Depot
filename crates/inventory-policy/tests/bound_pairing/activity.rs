@@ -45,10 +45,7 @@ fn observe(client: DeviceClient, action: Activity, probe: Duration) -> char {
     let mut service = Service::new(7);
     let id = service.begin(START, evidence(client, 1, START));
     let collected = START + POLL;
-    assert_eq!(
-        service.pool.approve(collected, &id, ACCESS),
-        Decision::Allow
-    );
+    assert_eq!(service.confirm(collected, &id), Decision::Allow);
     let history = &mut service.history;
     let Ok(PairingPoll::Issued { mut grant, issue }) = service.pool.poll_bound(
         collected,

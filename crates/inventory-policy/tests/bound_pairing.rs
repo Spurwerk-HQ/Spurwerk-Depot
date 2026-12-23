@@ -8,6 +8,8 @@
 #[path = "bound_pairing/activity.rs"]
 mod activity;
 mod common;
+#[path = "bound_pairing/confirmation.rs"]
+mod confirmation;
 #[path = "bound_pairing/schedule.rs"]
 mod schedule;
 
@@ -16,9 +18,9 @@ use core::time::Duration;
 use std::io::{self, Write as _};
 
 use spwk_depot_inventory_policy::api::{
-    AccessLifetime, Admission, AttemptId, Authority, Decision, DeviceClient, DeviceGrant, Intent,
-    KeyStatus, PairingError, PairingPoll, PairingPool, ProofHistory, ProofId, ProofRefusal,
-    RecordId, RevocationReply, Rotation, Sender, SignerId, VerifiedProof,
+    AccessLifetime, Admission, AttemptId, Authority, CodeAttempts, Decision, DeviceClient,
+    DeviceGrant, Intent, KeyStatus, PairingError, PairingPoll, PairingPool, ProofHistory, ProofId,
+    ProofRefusal, RecordId, RevocationReply, Rotation, Sender, SignerId, VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -44,6 +46,7 @@ fn evidence(client: DeviceClient, number: u32, now: Duration) -> VerifiedProof {
 struct Service {
     pool: PairingPool,
     history: ProofHistory,
+    codes: CodeAttempts,
 }
 
 impl Service {
@@ -51,6 +54,7 @@ impl Service {
         Self {
             pool: PairingPool::new(LINK.instance),
             history: ProofHistory::new(capacity),
+            codes: CodeAttempts::new(LINK.account),
         }
     }
 
@@ -140,7 +144,7 @@ fn pending_capacity_does_not_consume_a_proof_or_block_collection() {
             panic!("expected full pending pool");
         };
         assert_eq!(delay.get(), 300);
-        assert_eq!(service.pool.approve(now, &first, ACCESS), Decision::Allow);
+        assert_eq!(service.confirm(now, &first), Decision::Allow);
         let poll = service.pool.poll_bound(
             now,
             &first,
@@ -167,9 +171,8 @@ fn confirmation_cannot_move_to_another_grant_or_upgrade_an_unbound_attempt() {
         ) else {
             panic!("legacy start")
         };
-        for handle in [&id, &legacy] {
-            assert_eq!(service.pool.approve(POLL, handle, ACCESS), Decision::Allow);
-        }
+        assert_eq!(service.confirm(POLL, &id), Decision::Allow);
+        assert_eq!(service.pool.approve(POLL, &legacy, ACCESS), Decision::Allow);
         let proof = evidence(client, 2, POLL);
         let denied = service
             .pool
@@ -209,7 +212,7 @@ fn a_full_history_preserves_the_approved_attempt_until_a_fresh_poll() {
     for client in CLIENTS {
         let mut service = Service::new(1);
         let id = service.begin(Duration::ZERO, evidence(client, 1, Duration::ZERO));
-        assert_eq!(service.pool.approve(POLL, &id, ACCESS), Decision::Allow);
+        assert_eq!(service.confirm(POLL, &id), Decision::Allow);
         let refused = service.pool.poll_bound(
             POLL,
             &id,
@@ -239,7 +242,7 @@ fn only_the_initial_sender_can_collect_and_revoke() -> io::Result<()> {
         let mut service = Service::new(8);
         let start = evidence(client, 1, Duration::ZERO);
         let id = service.begin(Duration::ZERO, start);
-        assert_eq!(service.pool.approve(POLL, &id, ACCESS), Decision::Allow);
+        assert_eq!(service.confirm(POLL, &id), Decision::Allow);
         assert!(matches!(
             service
                 .pool
@@ -326,10 +329,7 @@ fn one_history_spans_late_collection_reads_and_rotation() {
         let start = MINUTE * 10;
         let id = service.begin(start, evidence(client, 1, start));
         let collected = start + POLL;
-        assert_eq!(
-            service.pool.approve(collected, &id, ACCESS),
-            Decision::Allow
-        );
+        assert_eq!(service.confirm(collected, &id), Decision::Allow);
         let poll = evidence(client, 2, collected);
         let history = &mut service.history;
         let Ok(PairingPoll::Issued { mut grant, issue }) =

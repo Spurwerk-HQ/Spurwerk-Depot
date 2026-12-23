@@ -22,6 +22,7 @@ mod inventory;
 mod lot_quantity;
 mod pairing_activity;
 mod pairing_pool;
+mod pairing_review;
 mod proof_history;
 mod proof_window;
 mod record_retry;
