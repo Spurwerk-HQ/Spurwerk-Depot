@@ -154,6 +154,8 @@ or precondition with the same key. Require a strong `If-Match` on edits and stoc
 Check the [independently supplied request values](../i0-trust.md#record-retry-evidence)
 before the journal lookup. For a [lost creation reply](../i0-trust.md#lost-record-creation-reply)
 compare the original collection target and operation without assuming a record ID.
+Verify [the assigned lot ID after restart](../i0-postgres.md#lost-lot-creation-reply)
+and check current membership before disclosing the receipt.
 On 21 December 2026 the owner restricted [operation visibility](../i0-trust.md#operation-visibility)
 to the originating pairing in the same inventory and generation. Apply the
 rule to each visible item and movement separately. Other authorised readers

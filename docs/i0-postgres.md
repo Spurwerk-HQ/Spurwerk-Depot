@@ -1,6 +1,6 @@
 # I0 PostgreSQL transaction and recovery checks
 
-> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-23.
 
 [Deployment decision](adr/0001-service-and-storage.md) · [Test tool register](i0.md#postgresql-test-tools) · [Transaction rules](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment)
 
@@ -515,6 +515,46 @@ PostgreSQL 19 references checked on 21 December 2026 include
 [composite keys](https://www.postgresql.org/docs/19/ddl-constraints.html),
 [returning rows from modifying statements](https://www.postgresql.org/docs/19/queries-with.html#QUERIES-WITH-MODIFYING)
 and [psql output control](https://www.postgresql.org/docs/19/app-psql.html).
+
+## Lost lot creation reply
+
+Run the [ordinary socket trial](#run-the-experiment) for SYNC-04 and T09.
+The [fixture](../crates/postgres-check/sql/creation-fixture.sql) adds
+isolated tables to each disposable source database after the snapshot.
+It reuses the membership and pairing checks. A separate grant allows
+creation. Movement permission alone cannot create a lot.
+
+The [statement](../crates/postgres-check/sql/create-lot.sql) writes a
+lot, its audit receipt and a change event together. The journal key is
+inventory, generation, pairing and operation. Compare the article and
+the exact UTF-8 bytes of the synthetic quantity before returning the
+original lot ID. The immutable test lot keeps the article identity.
+There is no uniqueness constraint on the article that could mask a
+second creation.
+
+The [scenario](../crates/postgres-check/src/creation.rs) checks each profile
+in this order.
+
+1. Compare a provisional receipt with the inserted ID and roll back.
+   Then force the final event insert to fail with operation zero. Require
+   SQLSTATE `23514` and check all three tables are empty after each case.
+2. Submit operation 7 for twelve pieces of article 4. Discard the result
+   in psql. An independent session checks the exact row counts and joined
+   contents and retains the generated lot ID across both server restarts.
+3. After the first restart require the same ID on replay. Reject thirteen
+   pieces, an extra trailing space or a different article. Deny a different
+   member and a pairing with movement rights only. Return no ID on refusal.
+4. Withdraw membership. After the second restart deny the original request.
+   Require one unchanged lot, one receipt and one event throughout replay.
+
+Checked on 23 December 2026 against PostgreSQL 19
+[data-modifying statements](https://www.postgresql.org/docs/19/queries-with.html#QUERIES-WITH-MODIFYING),
+[INSERT](https://www.postgresql.org/docs/19/sql-insert.html) and
+[psql output redirection](https://www.postgresql.org/docs/19/app-psql.html).
+The test discards the result at the client. It exercises sequential retries
+within the [policy trial's replay window](i0-trust.md#lost-record-creation-reply).
+Concurrent creation, connection loss during creation, full request validation
+and a shared journal across operation types still need service tests.
 
 ## Concurrent renewal
 

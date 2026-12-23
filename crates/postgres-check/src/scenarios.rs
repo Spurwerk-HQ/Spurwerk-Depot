@@ -20,12 +20,15 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
     backup(cluster)?;
     super::proofs::before_restart(cluster)?;
     super::renewals::before_restart(cluster)?;
+    let lots = super::creation::before_restart(cluster)?;
     cluster.control(ServerAction::Restart)?;
     super::proofs::after_restart(cluster)?;
     super::renewals::after_restart(cluster)?;
+    super::creation::after_restart(cluster, lots)?;
     cluster.control(ServerAction::Restart)?;
     super::proofs::check_survivors(cluster)?;
     super::renewals::check_survivors(cluster)?;
+    super::creation::check_survivors(cluster, lots)?;
     verify_restored_snapshot(cluster)?;
     profiles::verify_recovery(cluster, Profile::Bundled)?;
     claims::check_replays(cluster)?;

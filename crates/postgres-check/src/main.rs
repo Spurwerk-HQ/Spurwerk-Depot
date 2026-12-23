@@ -6,6 +6,7 @@
 mod claims;
 mod cluster;
 mod contention;
+mod creation;
 mod driver;
 mod engine;
 mod isolation;
@@ -81,7 +82,8 @@ impl Check {
                     Restricted login checks and rollback controls passed on both profiles. \
                     Proof contention and restart passed on both profiles. \
                     Slot reclamation and second restart passed on both profiles. \
-                    Renewal contention and persistent revocation passed on both profiles.")
+                    Renewal contention and persistent revocation passed on both profiles. \
+                    Lot creation rollback and replay passed on both profiles.")
             }
             Self::Driver(_) => {
                 driver::peer_transactions(cluster)?;
