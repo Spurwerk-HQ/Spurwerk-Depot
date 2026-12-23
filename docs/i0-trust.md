@@ -655,7 +655,9 @@ new attempts only. Keep existing grants and revocation off this path.
 Internal handles are local to the lifetime of the pool. They are never codes
 or proof of identity. Before deployment measure actual load, contention and
 fairness, including repeated unauthenticated starts and excessive polling.
-Confirm production limits, atomic storage and restart behaviour separately.
+ADR-0050 confirmed these starting limits on 23 December 2026.
+A refused start reserves no proof. Verify joint atomic admission and restart
+behaviour separately.
 These figures are test inputs, not service performance measurements.
 
 ### Pending attempts on restore
@@ -832,8 +834,9 @@ signer and proof number once across callers, including when the operation
 fails. A repeat cannot reach renewal. A different proof carrying the spent
 renewal reaches the grant check and revokes that pairing.
 
-Use the whole acceptance window supplied by the verifier, including any
-allowed clock tolerance. Treat its end as exclusive. A full history can
+Use the service nonce deadline supplied by the verifier. Treat its end
+as exclusive. Client clock tolerance cannot extend that deadline.
+A full history can
 reclaim expired entries only. Refuse requests on clock regression and
 when no slot can be reserved. The numbers and times in the fixtures set
 no production limit. See [RFC 9449 §11.1](https://www.rfc-editor.org/rfc/rfc9449.html#section-11.1),
@@ -844,9 +847,30 @@ and a second restart checks the three surviving pairs and the winner.
 Five isolated faults failed as expected. They ignored a key mismatch,
 accepted the deadline, allowed time reversal, cleared live entries or
 dispatched a duplicate. The intact copy passed again. These tests use no
-keys or network. They leave proof verification, clock and nonce policy,
-protected storage, recovery across clock changes and D7 approval open under
-[O-94](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/open-points.md).
+keys or network. Verify actual proof handling, protected storage and
+recovery across clock changes against the [accepted profile](plan/02-spurwerk-interface.md#review-of-the-device-profile).
+
+### Proof budgets
+
+Corrected 2026-12-23 following [ADR-0050 rule 7](https://github.com/Spurwerk-HQ/Spurwerk/blob/9fc8e0cf9cd0089768be6a8195aa420e8325b29dcefa04c1757046e3bc37e984/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).
+Reserve each key thumbprint and proof ID together until nonce expiry.
+Require at least 96 random bits in a real proof ID. The
+[serial trial](../crates/inventory-policy/src/proof_history.rs) uses small integer
+labels and service-supplied pairing status. It stores that status at admission
+and conservatively charges an unpaired reservation until expiry. A request
+cannot select this status. Keep one shared history across both clients.
+
+The [sender tests](../crates/inventory-policy/tests/sender.rs) fill 1,000
+places per signer and 10,000 overall. Switching client cannot bypass the
+signer limit. Before the cap the trial accepted entry 1,001 for one key.
+Unpaired keys share 1,000 of the total. Check one nanosecond before expiry
+and at expiry while a paired reservation remains protected. A full budget
+stops dispatch. Map exhaustion to 503 with `Retry-After` in the next contract.
+
+Test the separate client signing limit of 1,000 in any 60 seconds in Spurwerk.
+After restart reject all earlier nonces unless their replay records survived.
+Verify cross-worker atomicity, proof verification and platform storage separately.
+Measure in M2. Changing these limits requires a new contract version.
 
 ### Grant decisions across two pairings
 
@@ -880,7 +904,7 @@ revocation proof. Check the subsequent
 reads to establish the effect of revocation. These symbols describe
 internal decisions only. Revocation discloses no grant state to a caller.
 Compare with the independent Spurwerk reference under SYNC-01.
-Keep concurrency, real proof verification and D7 approval separate.
+Verify concurrency and real proofs separately under ADR-0050.
 
 ### Revocation from Spurwerk and Depot
 
@@ -910,7 +934,7 @@ After key loss the authenticated owner can still revoke the selected
 pairing in Depot. Require the current member's revocation permission,
 exact binding and generation. A disabled device cannot block this path.
 The trial uses synthetic authority and signer numbers. Actual login,
-signature checks and D7 approval remain separate.
+signature checks and deployment remain separate.
 
 ### Proof challenge limits
 
@@ -1945,7 +1969,7 @@ storage positions and originals. Treat authentication and recovery material as s
 | Web service to private or existing PostgreSQL | Authentication, inventory, history, permissions, session and synchronisation state. Record database, service and migration roles, backup access and secret mounts separately. No public database port. | Planned · OPS-01 |
 | Web service to local originals and job staging, then worker and back | Immutable uploads, bounded job input and candidate preview. Validate output before publication. No worker network, account, database, signing key, engine socket or library access. | Planned · MED-01–05 |
 | Service to host logs, encrypted backups and restore target | Local bounded diagnostics and separately protected history. Scheduled, manual and pre-upgrade copies of the consistent database, referenced originals, configuration and manifest. Review any network backup destination separately. | Planned · SEC-07, OPS-04–06 |
-| Spurwerk desktop or protected headless installation to confirmed Depot | Direct HTTPS only. Device authorisation, authorised refreshes, separately granted attachments and approved changes after successful manual Collection save. No reverse connection, Spurwerk listener, Project data, local Collection ID, operational data or hardware. | Design approved under D7 and O-87 · implementation pending |
+| Spurwerk desktop or protected headless installation to confirmed Depot | Direct HTTPS only. Device authorisation, authorised refreshes, separately granted attachments and approved changes after successful manual Collection save. No reverse connection, Spurwerk listener, Project data, local Collection ID, operational data or hardware. | Design approved under D7, O-87 and O-94 · [proof budgets](#proof-budgets) · implementation pending |
 | Spurwerk operating system during D7 system trust verification | D9 permits certificate and revocation requests to certificate-specified addresses on Windows and macOS and Windows root retrieval via Windows Update. System proxy settings may apply. No such fetch on Linux or with a pin. | Spurwerk only · [ADR-0046](plan/02-spurwerk-interface.md#spurwerk-transport-and-trust) · 21 December 2026 |
 | Depot certificate verifier or dependency to additional hosts | Check for certificate, status or other network requests. Prevent undeclared access or obtain a separate approved row. | No destination approved for Depot |
 
@@ -1958,10 +1982,12 @@ Corrected 2026-12-21. Spurwerk accepted ADR-0029 and decided O-14 and O-54 on 21
 Check both installations
 against the versioned Spurwerk contract. The pre-1.0 deadline remains binding.
 
-The [device profile and DPoP review](plan/02-spurwerk-interface.md#review-of-the-device-profile)
-adds no permitted data flows. Before implementing sender binding, review the
-proposed public key, thumbprint, proofs, replay identifiers and nonces separately.
-Keep private keys on the client and exclude proofs from logs and reports.
+Corrected 2026-12-23. [D7](https://github.com/Spurwerk-HQ/Spurwerk/blob/9fc8e0cf9cd0089768be6a8195aa420e8325b29dcefa04c1757046e3bc37e984/docs/plan/04-architecture.md)
+now includes the [approved proof data](plan/02-spurwerk-interface.md#review-of-the-device-profile)
+only to the confirmed Depot origin. These are the public key, proof ID,
+issue time, algorithm, signature, method, target, nonce and access credential
+hash. Keep private keys on the client. Exclude keys, proofs, thumbprints
+and nonces from logs and reports. I0 sends none of these data.
 
 ## Retention and deletion
 

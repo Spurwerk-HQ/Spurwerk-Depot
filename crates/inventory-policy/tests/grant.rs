@@ -11,8 +11,8 @@ use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, Decision, DeviceClient, DeviceGrant, Generation, GrantIssue, Intent,
-    PairingError, ProofHistory, ProofId, ProofRefusal, RecordId, RevocationReply, Rotation, Sender,
-    SignerId, VerifiedProof,
+    KeyStatus, PairingError, ProofHistory, ProofId, ProofRefusal, RecordId, RevocationReply,
+    Rotation, Sender, SignerId, VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -41,6 +41,7 @@ fn withdraw(
     let proof = VerifiedProof {
         sender: sender(client),
         id: ProofId(id),
+        status: KeyStatus::Paired,
         valid_until: ACCESS_LIMIT,
     };
     DeviceGrant::revoke_from_device(history, Some(proof), SECOND, || Some((grant, issue)))

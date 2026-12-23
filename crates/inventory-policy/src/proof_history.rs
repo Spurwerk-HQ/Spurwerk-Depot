@@ -8,6 +8,10 @@ use std::collections::BTreeMap;
 
 use crate::authority::DeviceClient;
 
+const SERVICE_LIMIT: usize = 10_000;
+const SIGNER_LIMIT: usize = 1_000;
+const UNPAIRED_LIMIT: usize = 1_000;
+
 /// Synthetic label for one pairing key.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct SignerId(pub u32);
@@ -25,11 +29,22 @@ pub struct Sender {
     pub signer: SignerId,
 }
 
+/// Pairing state established by the service at reservation time.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum KeyStatus {
+    /// The service recognises the key of an existing pairing.
+    Paired,
+    /// The key shares the admission budget for unpaired senders.
+    Unpaired,
+}
+
 /// Synthetic evidence supplied by the trial in place of a verifier.
 #[derive(Clone, Copy, Debug)]
 pub struct VerifiedProof {
     /// Sender matched by the simulated verifier.
     pub sender: Sender,
+    /// Service-side classification, independent of the requested operation.
+    pub status: KeyStatus,
     /// Identifier of this request's proof.
     pub id: ProofId,
     /// Exclusive end of the entire acceptance period on the history clock.
@@ -52,20 +67,30 @@ pub enum ProofRefusal {
     Full,
 }
 
+#[derive(Debug)]
+struct Reservation {
+    status: KeyStatus,
+    end: Duration,
+}
+
 /// Bounded synthetic history shared across pairings for one service.
 #[derive(Debug)]
 pub struct ProofHistory {
     capacity: usize,
     observed: Duration,
-    entries: BTreeMap<(SignerId, ProofId), Duration>,
+    entries: BTreeMap<(SignerId, ProofId), Reservation>,
 }
 
 impl ProofHistory {
-    /// Sets the maximum number of live proofs. Zero refuses every reservation.
+    /// Caps live proofs at the smaller of the fixture capacity and the service limit.
     #[must_use]
     pub const fn new(capacity: usize) -> Self {
         Self {
-            capacity,
+            capacity: if capacity < SERVICE_LIMIT {
+                capacity
+            } else {
+                SERVICE_LIMIT
+            },
             observed: Duration::ZERO,
             entries: BTreeMap::new(),
         }
@@ -104,16 +129,45 @@ impl ProofHistory {
             return Err(ProofRefusal::Expired);
         }
         let key = (proof.sender.signer, proof.id);
-        if self.entries.get(&key).is_some_and(|&end| now < end) {
+        if self.entries.get(&key).is_some_and(|entry| now < entry.end) {
             return Err(ProofRefusal::Repeated);
         }
+        if self.at_limit(&proof, now) {
+            return Err(ProofRefusal::Full);
+        }
         if self.entries.len() == self.capacity {
-            self.entries.retain(|_, end| now < *end);
+            self.entries.retain(|_, entry| now < entry.end);
             if self.entries.len() == self.capacity {
                 return Err(ProofRefusal::Full);
             }
         }
-        self.entries.insert(key, proof.valid_until);
+        self.entries.insert(
+            key,
+            Reservation {
+                status: proof.status,
+                end: proof.valid_until,
+            },
+        );
         Ok(())
+    }
+
+    fn at_limit(&self, proof: &VerifiedProof, now: Duration) -> bool {
+        let signer = proof.sender.signer;
+        let signer_range = (signer, ProofId(u32::MIN))..=(signer, ProofId(u32::MAX));
+        let active = self
+            .entries
+            .range(signer_range)
+            .filter(|(_, entry)| now < entry.end);
+        if active.take(SIGNER_LIMIT).count() == SIGNER_LIMIT {
+            return true;
+        }
+        proof.status == KeyStatus::Unpaired
+            && self
+                .entries
+                .values()
+                .filter(|entry| entry.status == KeyStatus::Unpaired && now < entry.end)
+                .take(UNPAIRED_LIMIT)
+                .count()
+                == UNPAIRED_LIMIT
     }
 }

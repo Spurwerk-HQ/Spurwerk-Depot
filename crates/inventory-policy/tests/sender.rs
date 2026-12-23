@@ -14,8 +14,9 @@ mod revocation;
 use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
-    AccessLifetime, Decision, DeviceAttempt, DeviceClient, DeviceGrant, Intent, PairingPoll,
-    ProofHistory, ProofId, ProofRefusal, RecordId, Rotation, Sender, SignerId, VerifiedProof,
+    AccessLifetime, Decision, DeviceAttempt, DeviceClient, DeviceGrant, Intent, KeyStatus,
+    PairingPoll, ProofHistory, ProofId, ProofRefusal, RecordId, Rotation, Sender, SignerId,
+    VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -34,6 +35,7 @@ fn proof(sender: Sender, id: u32) -> VerifiedProof {
     VerifiedProof {
         sender,
         id: ProofId(id),
+        status: KeyStatus::Paired,
         valid_until: END,
     }
 }
@@ -157,6 +159,111 @@ fn capacity_never_displaces_live_entries_and_failed_work_still_consumes_a_proof(
             Err(ProofRefusal::Repeated)
         );
     }
+}
+
+#[test]
+fn one_signer_cannot_consume_the_service_budget() {
+    let mut history = ProofHistory::new(10_001);
+    for signer in 1..=10 {
+        let sender = Sender {
+            client: DeviceClient::Desktop,
+            signer: SignerId(signer),
+        };
+        for id in 1..=1_000 {
+            assert_eq!(
+                history.dispatch(sender, Some(proof(sender, id)), NOW, || ()),
+                Ok(())
+            );
+        }
+        let other = Sender {
+            client: DeviceClient::Headless,
+            ..sender
+        };
+        assert_eq!(
+            history.dispatch(other, Some(proof(other, 1_001)), NOW, || panic!(
+                "signer full"
+            )),
+            Err::<(), _>(ProofRefusal::Full)
+        );
+    }
+    let next = Sender {
+        client: DeviceClient::Headless,
+        signer: SignerId(11),
+    };
+    assert_eq!(
+        history.dispatch(next, Some(proof(next, 1)), NOW, || panic!("service full")),
+        Err::<(), _>(ProofRefusal::Full)
+    );
+
+    let renewed = VerifiedProof {
+        valid_until: END + NOW,
+        ..proof(
+            Sender {
+                signer: SignerId(1),
+                ..next
+            },
+            1_001,
+        )
+    };
+    assert_eq!(
+        history.dispatch(renewed.sender, Some(renewed), END, || ()),
+        Ok(())
+    );
+}
+
+#[test]
+fn unpaired_keys_share_a_budget_until_the_nonce_deadline() {
+    let mut history = ProofHistory::new(10_000);
+    let unpaired = |signer| VerifiedProof {
+        status: KeyStatus::Unpaired,
+        valid_until: Duration::from_secs(60),
+        ..proof(
+            Sender {
+                client: DeviceClient::Desktop,
+                signer: SignerId(signer),
+            },
+            1,
+        )
+    };
+    for signer in 1..=1_000 {
+        let current = unpaired(signer);
+        assert_eq!(
+            history.dispatch(current.sender, Some(current), NOW, || ()),
+            Ok(())
+        );
+    }
+    let next = VerifiedProof {
+        valid_until: Duration::from_secs(61),
+        ..unpaired(1_001)
+    };
+    let before = Duration::from_secs(60) - Duration::from_nanos(1);
+    assert_eq!(
+        history.dispatch(next.sender, Some(next), before, || panic!(
+            "unpaired budget full"
+        )),
+        Err::<(), _>(ProofRefusal::Full)
+    );
+    let existing = Sender {
+        client: DeviceClient::Headless,
+        signer: SignerId(1_002),
+    };
+    let paired = VerifiedProof {
+        sender: existing,
+        status: KeyStatus::Paired,
+        ..next
+    };
+    assert_eq!(
+        history.dispatch(existing, Some(paired), before, || ()),
+        Ok(())
+    );
+    assert_eq!(
+        history.dispatch(next.sender, Some(next), Duration::from_secs(60), || ()),
+        Ok(())
+    );
+    assert_eq!(
+        history.dispatch(existing, Some(paired), Duration::from_secs(60), || ()),
+        Err(ProofRefusal::Repeated)
+    );
 }
 
 #[test]

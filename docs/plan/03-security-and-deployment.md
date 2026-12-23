@@ -85,16 +85,21 @@ authorisation (RFC 8628) without registration, a redirect into Spurwerk or a loc
 listener. Confirm the service, device, inventory, requested operations and expiry in Depot.
 Start read-only. Honour cancellation, polling intervals and expiry. Use short-lived access
 credentials only in the authorisation header. Rotate renewal credentials on every use
-and revoke the grant on reuse. On 21 December 2026 the owner selected the two
-public clients, same-origin paths and provisional lifetimes in the [device profile](02-spurwerk-interface.md#review-of-the-device-profile).
+and revoke the grant on reuse with fresh evidence from the bound key. On 21 December 2026 the owner selected the two
+public clients, same-origin paths and lifetimes in the [device profile](02-spurwerk-interface.md#review-of-the-device-profile).
 Measure inactivity at Depot per pairing. Successful scheduled inventory reads count
 even without changes. Token rotation alone cannot prolong a pairing.
-Review sender binding and final limits before implementation. OpenID Connect sign-in retains its own PKCE flow.
+Corrected 2026-12-23. Apply the [accepted DPoP profile](02-spurwerk-interface.md#review-of-the-device-profile).
+The client signs with a per-pairing P-256 software key inside `store-secrets`.
+The headless service retains the key. Its console never receives it. Test
+platform protection in M2. Review hardware keys after 1.0.
+OpenID Connect sign-in retains its own PKCE flow.
 
-Keep Spurwerk credentials under `store-secrets` in the user's data root, outside settings,
+Keep Spurwerk credentials and private keys under `store-secrets` in the user's data root, outside settings,
 exports, logs, the Collection and backups. Test DPAPI, Keychain, Secret Service and the
 Flatpak secret portal. On Linux without a keyring allow a user-confirmed private file
-(mode 0600) only where protection is enforceable. Refuse persistence on FAT and exFAT.
+(mode 0600) only where protection is enforceable. Warn that copying this file
+gives access to the pairing. Refuse persistence on FAT and exFAT.
 Enforce the [field, save and disconnection rules](02-spurwerk-interface.md) on both builds.
 
 References include [WebAuthn Level 3, 25 August 2026](https://www.w3.org/TR/webauthn-3/), [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/), [Argon2, RFC 9106](https://www.rfc-editor.org/rfc/rfc9106.html), [OAuth security BCP, RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html), [native apps, RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252), [device grant, RFC 8628](https://datatracker.ietf.org/doc/html/rfc8628) and [DPoP, RFC 9449](https://www.rfc-editor.org/rfc/rfc9449.html). Validate the chosen flow on every target. Apply [OWASP ASVS 5.0.0](https://asvs.owasp.org/downloads/), [upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) and [session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).

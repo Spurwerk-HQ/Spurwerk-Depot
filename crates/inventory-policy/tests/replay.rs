@@ -18,9 +18,9 @@ use common::{ACCESS, LINK};
 
 use spwk_depot_inventory_policy::api::{
     self, AccountId, Authority, Binding, Committed, Decision, DeviceClient, Generation,
-    InstallationId, InstanceId, InventoryId, Mutation, OperationId, OperationKey, ProofHistory,
-    ProofId, ProofRefusal, ReceiptId, RecordId, Replay, Revision, Sender, SignerId, VerifiedProof,
-    Write,
+    InstallationId, InstanceId, InventoryId, KeyStatus, Mutation, OperationId, OperationKey,
+    ProofHistory, ProofId, ProofRefusal, ReceiptId, RecordId, Replay, Revision, Sender, SignerId,
+    VerifiedProof, Write,
 };
 
 const KEY: OperationKey = OperationKey {
@@ -278,6 +278,7 @@ fn stock_proof(client: DeviceClient) -> VerifiedProof {
             signer: SignerId(1),
         },
         id: ProofId(1),
+        status: KeyStatus::Paired,
         valid_until: SAVED.age + Duration::from_secs(1),
     }
 }

@@ -25,7 +25,7 @@ pub use crate::lot_quantity::{LotQuantity, LotUnit, QuantityError};
 pub use crate::pairing_activity::{PairingActivity, PairingError};
 pub use crate::pairing_pool::{Admission, AttemptId, PairingPool};
 pub use crate::proof_history::{
-    ProofHistory, ProofId, ProofRefusal, Sender, SignerId, VerifiedProof,
+    KeyStatus, ProofHistory, ProofId, ProofRefusal, Sender, SignerId, VerifiedProof,
 };
 pub use crate::record_retry::{RecordAction, RecordRetry, RetryMismatch, RevisionEvidence};
 pub use crate::replay::{

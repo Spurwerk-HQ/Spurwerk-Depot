@@ -361,8 +361,8 @@ on the verification page. The client keeps the polling code private.
   polling limits](../i0-trust.md#pairing-limits) decided on 21 December 2026.
   Exercise [admission for both clients](../i0-trust.md#instance-admission-trial)
   under load separately from approval and revocation. The [arrival order trial](../i0-trust.md#admission-under-contention)
-  shows that a single participant can occupy all pending slots. Keep the
-  capacity profile provisional until the service has been measured.
+  shows that a single participant can occupy all pending slots. Measure the
+  starting limits of ADR-0050 in M2.
   Check the [delay after a refusal](../i0-trust.md#waiting-after-a-refusal)
   against the [Spurwerk client cases](https://github.com/Spurwerk-HQ/Spurwerk/blob/29ab935d27ce026cc9ce1e33ccae0f285609f107bd8b23313ee4cb8585466991/docs/spec/depot/0.1.0-draft.2/admission-checks.md).
   A refused start leaves existing attempts and their polling rules intact.
@@ -390,26 +390,37 @@ on the verification page. The client keeps the polling code private.
   Failed requests, polling for approval and token renewal alone do not count.
   At the deadline the client must pair again. Activity cannot undo revocation
   or extend the lifetime of an access token.
-- **Before implementation.** Review [O-94](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/open-points.md)
-  and the separate [DPoP proposal](https://github.com/Spurwerk-HQ/Spurwerk/blob/f268f2d1049764f7d3c13f2f0bcf89743fbdce60bb49d7c416c8496812d2832f/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).
-  On 21 December 2026 the owner selected DPoP as the target for both builds
-  after the [platform comparison](https://github.com/Spurwerk-HQ/Spurwerk/pull/209).
-  The [merged O-94 entry](https://github.com/Spurwerk-HQ/Spurwerk/blob/bc7e32f46ca4637f81c18c7eaa23a4674fe3c2b189c4b92b6916c4e1c36a5800/docs/open-points.md)
-  keeps the additional proof fields outside the approved D7 flow.
-  Prefer a hardware signing handle and assess protected software keys too.
-  Without suitable protection refuse persistent pairing. A device trial and
-  the choice of key provider still need separate approval.
-  Compare the [sender decisions](../i0-trust.md#sender-binding-trial) and
-  [lost stock reply cases](../i0-trust.md#retrying-a-stock-operation-with-fresh-evidence) with the
-  [database contention cases](../i0-postgres.md#concurrent-proof-reservations).
-  On 22 December 2026 the owner required a [fresh proof for revocation](../i0-trust.md#revocation-from-spurwerk-and-depot)
-  from either client using the original pairing key. Return an empty 200
-  for valid proof regardless of the issue match. Refuse invalid proof
-  with 400 before lookup. Only a nonce challenge permits a retry. After key loss the
-  authenticated owner can revoke the pairing in Depot. Initial device
-  proofs remain under review. Neither project may treat these proofs as
-  authorised D7 data. Retain the current approved scope until
-  both data-flow registers and the versioned profile have been reviewed.
+- **Sender binding.** Corrected 2026-12-23 following [Spurwerk #219](https://github.com/Spurwerk-HQ/Spurwerk/pull/219).
+  [O-94](https://github.com/Spurwerk-HQ/Spurwerk/blob/9fc8e0cf9cd0089768be6a8195aa420e8325b29dcefa04c1757046e3bc37e984/docs/open-points.md) is decided.
+  [ADR-0050](https://github.com/Spurwerk-HQ/Spurwerk/blob/9fc8e0cf9cd0089768be6a8195aa420e8325b29dcefa04c1757046e3bc37e984/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md)
+  requires DPoP for both builds, without bearer fallback. Draft.2 remains
+  an offline fixture. Publish the profile in a new contract version with
+  OpenAPI, schemas, errors, migration cases and validators. A bearer
+  approval cannot be upgraded. Loss of the key, restore, moving computers
+  or disconnection requires fresh pairing and reconciliation before sending.
+- **Every request.** Bind the attempt at initiation to one ES256 key per
+  pairing. Verify a fresh proof for each poll, renewal, revocation and
+  inventory request. Use the same key for access and renewal. Verify the
+  method, target without query and, for inventory access, credential hash.
+  Check a single proof with the fixed algorithm, type, signature and public
+  key only. Never fetch key material. Keep the approved D7 fields within
+  [the confirmed service](../i0-trust.md#data-flows-and-approvals).
+- **Time and retries.** Keep the latest authorisation and inventory nonces
+  separate. Require a fresh service nonce after expiry. Each unpredictable
+  nonce carries service time, lasts 60 seconds and bounds the reservation
+  independently of the five-minute tolerance either side of the client's
+  issue time. Allow at most two retries on `use_dpop_nonce` alone. At the
+  token endpoint an invalid proof gives `invalid_dpop_proof` and valid
+  evidence from another key gives `invalid_grant`. Stop visibly in both
+  cases without changing approval, attempt or grant. Reuse of a spent
+  renewal with fresh evidence from the bound key revokes that grant.
+- **Capacity and recovery.** Apply [proof budgets](../i0-trust.md#proof-budgets)
+  alongside [admission](../i0-trust.md#instance-admission-trial).
+  Compare [two pairings](../i0-trust.md#sender-binding-trial),
+  [lost stock replies](../i0-trust.md#retrying-a-stock-operation-with-fresh-evidence)
+  and [concurrent reservations](../i0-postgres.md#concurrent-proof-reservations).
+  Require the [original signer on revocation](../i0-trust.md#revocation-from-spurwerk-and-depot).
+  After key loss the authenticated owner can still revoke in Depot.
 
 The schema is an unreleased proposal in Spurwerk. Its checks exercise synthetic
 messages and clocks. Depot imports no draft and opens no endpoint. Include the
@@ -432,7 +443,7 @@ each pair and separate data roots and grants for the two installations (O-70).
 
 | Spurwerk | Depot | Evidence required |
 |---|---|---|
-| Before M2 | I0 · SYNC-01 | Publish the versioned contract and checks in Spurwerk. O-87 and D7 are decided. Review the [device profile](#review-of-the-device-profile) and sender binding. Complete independent validators and executable cross-product state tests. Apply the [version-pair procedure](#evidence-for-a-version-pair) to each candidate. Verify the [accepted trust paths](#spurwerk-transport-and-trust) before connecting. |
+| Before M2 | I0 · SYNC-01 | Publish the versioned contract and checks in Spurwerk. O-87 and D7 are decided. Verify the [device profile](#review-of-the-device-profile) against ADR-0050. Complete independent validators and executable cross-product state tests. Apply the [version-pair procedure](#evidence-for-a-version-pair) to each candidate. Verify the [accepted trust paths](#spurwerk-transport-and-trust) before connecting. |
 | M2 · R-COL-11 | I2 · SYNC-02 | With the adapter off, verify that no adapter thread starts, no connection opens and no Depot controls appear. With the initial read grant, both builds search and preview permitted records, link one of two identical vehicles and reopen the saved link. Verify that linking sends no local Collection ID, no stock changes when linking a lot, no write succeeds and private purchase data stays hidden. |
 | M6 · R-COL-12 and R-COL-13 | I4 · SYNC-03 to SYNC-10 | Complete [T08–T10](04-roadmap.md) on both builds against the same running Depot. Test each permitted direction in §5.1 and deny each forbidden one. Exercise both manual saves with marked and unmarked changes. Verify failed saves and autosave send nothing. Check unlinking, revocation, conflict resolution, restoration and removal of cached previews and credentials. |
 | Before M9 and at M9 · R-COL-13 | I5 | Complete the interface before M9. Repeat M2 and M6 checks with release candidates at M9 and publish the results for the tested versions. A missing or failing result on either build blocks Spurwerk 1.0. |
