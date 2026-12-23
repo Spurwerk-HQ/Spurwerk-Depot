@@ -310,6 +310,34 @@ for ML-DSA-44 verification. Check its reason code, operation and algorithm.
 An extra error or a silent failure stops installation. A successful check
 requires exit code 0, the success line and empty standard error.
 
+### Signing tool isolation
+
+Corrected 2026-12-23. The disposable digest, signing and verification tools
+requested empty proxy settings but ran before confirming them. For each
+tool, [create the container](../crates/xtask/src/offline/tool/launch.rs)
+without starting the idle process. Require the [two proxy verdicts](#proxy-checks-before-start)
+both before start and before copying the package record. Only the local
+Docker client sees environment keys and values.
+
+Require one full lower-case container ID throughout, including the start
+acknowledgement. Require exactly one LF-terminated line for each inspection
+and for the start response. Check `created` with the running flag clear, then
+`running` with the flag set. Both inspections require zero restarts,
+network mode `none`, automatic removal and the bounded `sleep 120` command.
+A failed command or inconsistent reply stops the sequence. Once a valid
+ID is available, remove that exact container on success or error and
+check its absence before continuing. A cleanup failure fails the trial.
+
+Checked the Docker 28.0.4 [creation flags](https://github.com/docker/cli/blob/v28.0.4/cli/command/container/opts.go),
+[create output](https://github.com/docker/cli/blob/v28.0.4/cli/command/container/create.go),
+[start acknowledgement](https://github.com/docker/cli/blob/v28.0.4/cli/command/container/start.go),
+[inspection fields](https://github.com/moby/moby/blob/v28.0.4/api/types/container/container.go)
+and [removal](https://github.com/moby/moby/blob/v28.0.4/daemon/delete.go)
+on 23 December 2026. Offline tests check command arguments for the local
+socket and simulate both inspections. Failures at each command must skip
+package inspection and preserve a concurrent cleanup error. The [native trial](#signing-and-verification)
+uses the same approved tool image and inputs on amd64 and arm64.
+
 ## Offline installation
 
 Before each individual load, reconstruct the listing from the two

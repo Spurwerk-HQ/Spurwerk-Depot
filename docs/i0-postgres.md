@@ -74,8 +74,8 @@ On 23 December 2026 Docker Desktop with Engine 29.10.2 passed the socket and
 TLS reference runs for both disposable profiles on Linux amd64. No test
 container remained. The TLS run used loopback inside the isolated container.
 A separate static review found no outstanding defect in the shared template
-or either database phase. The Docker signing helper only clears assignments
-on launch. Its effective environment was outside these inspections.
+or either database phase. The [signing tool check](i0-native-install.md#signing-tool-isolation)
+applies the same proxy control independently on the two native Linux hosts.
 
 ## Checks before database initialisation
 

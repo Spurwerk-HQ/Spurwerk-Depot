@@ -3,15 +3,15 @@
 
 //! Disposable signer, verifier and digest processes for public synthetic data.
 
+pub(super) mod launch;
+
 use std::fmt::Write as _;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use spwk_depot_container_check::api as container_check;
-
-use super::{checked, docker, finish, runner_temp};
+use super::{Engine, checked, container, docker, finish, images, raw_output, runner_temp};
 use crate::CheckResult;
 
 pub(super) const IMAGE: &str = include_str!("../../../postgres-check/postgres-image.txt");
@@ -23,47 +23,23 @@ const PACKAGE_VERSION: &str = include_str!("../../../postgres-check/openssl-vers
 pub(super) struct Tool(String);
 
 pub(super) fn isolated<T>(trial: impl FnOnce(&Tool) -> CheckResult<T>) -> CheckResult<T> {
-    let tool = start_tool()?;
-    let result = trial(&tool);
-    finish(result, tool.stop())
+    let id = checked(&mut launch::create_command())?;
+    with_started(id, raw_output, container::remove, |tool| {
+        tool.verify_packages()?;
+        trial(tool)
+    })
 }
 
-fn start_tool() -> CheckResult<Tool> {
-    let id = checked(&mut start_command())?;
-    if id.len() != 64 || !id.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return Err("expected a full signing container ID".into());
-    }
+fn with_started<T>(
+    id: String,
+    query: impl FnMut(&mut Command) -> CheckResult<String>,
+    remove: impl FnOnce(Engine, &str) -> CheckResult,
+    run: impl FnOnce(&Tool) -> CheckResult<T>,
+) -> CheckResult<T> {
+    images::validate_id(&id)?;
     let tool = Tool(id);
-    match tool.verify_packages() {
-        Ok(()) => Ok(tool),
-        Err(error) => finish(Err(error), tool.stop()),
-    }
-}
-
-pub(super) fn start_command() -> Command {
-    let mut command = docker();
-    command.args([
-        "run",
-        "--pull=never",
-        "--detach",
-        "--rm",
-        "--network=none",
-        "--user=999:999",
-        "--read-only",
-        "--cap-drop=ALL",
-        "--security-opt=no-new-privileges",
-        "--memory=64m",
-        "--memory-swap=64m",
-        "--cpus=1",
-        "--pids-limit=16",
-        "--tmpfs",
-        "/work:rw,noexec,nosuid,nodev,size=1m,uid=999,gid=999,mode=0700",
-        "--tmpfs",
-        "/var/lib/postgresql:ro,noexec,nosuid,nodev,size=1m",
-    ]);
-    container_check::clear_proxies(&mut command);
-    command.args(["--entrypoint=sleep", IMAGE.trim(), "120"]);
-    command
+    let result = launch::start(&tool.0, query).and_then(|()| run(&tool));
+    finish(result, remove(Engine::Docker, &tool.0))
 }
 
 pub(super) fn approved_packages(status: &str, arch: &str) -> bool {
@@ -126,11 +102,6 @@ impl Tool {
         let mut command = docker();
         command.args(["exec", "-i", &self.0, "/usr/bin/openssl"]);
         command
-    }
-
-    pub(super) fn stop(self) -> CheckResult {
-        checked(docker().args(["stop", "--timeout", "3", &self.0]))?;
-        Ok(())
     }
 
     pub(super) fn write(&self, name: &str, bytes: &[u8]) -> CheckResult {

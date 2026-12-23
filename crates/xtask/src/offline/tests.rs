@@ -6,7 +6,7 @@
 use std::cell::RefCell;
 use std::process::Command;
 
-use super::tool::{approved_packages, public_input, public_output, start_command};
+use super::tool::{approved_packages, launch, public_input, public_output};
 use super::{Case, Engine, TrialImage, checked, verify_inventory};
 use crate::CheckResult;
 
@@ -318,12 +318,15 @@ fn requires_a_matching_package_pair_before_the_first_crypto_command() {
 
 #[test]
 fn the_tool_container_has_no_database_network_key_mount_or_privileges() {
-    let command = start_command();
+    let command = launch::create_command();
     let arguments: Vec<_> = command
         .get_args()
         .map(|arg| arg.to_str().unwrap())
         .collect();
+    assert_eq!(arguments[1], "create");
+    assert!(!arguments.contains(&"--detach"));
     for flag in [
+        "--rm",
         "--network=none",
         "--read-only",
         "--pull=never",

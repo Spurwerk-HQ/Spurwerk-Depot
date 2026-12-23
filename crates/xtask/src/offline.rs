@@ -83,6 +83,10 @@ fn docker() -> Command {
 }
 
 fn checked(command: &mut Command) -> CheckResult<String> {
+    Ok(raw_output(command)?.trim().to_owned())
+}
+
+fn raw_output(command: &mut Command) -> CheckResult<String> {
     let output = command.output()?;
     if !output.status.success() {
         return Err(format!(
@@ -92,7 +96,7 @@ fn checked(command: &mut Command) -> CheckResult<String> {
         )
         .into());
     }
-    Ok(String::from_utf8(output.stdout)?.trim().to_owned())
+    Ok(String::from_utf8(output.stdout)?)
 }
 
 fn finish<T>(result: CheckResult<T>, cleanup: CheckResult) -> CheckResult<T> {

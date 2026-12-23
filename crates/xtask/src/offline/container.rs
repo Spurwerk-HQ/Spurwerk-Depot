@@ -260,7 +260,8 @@ pub(super) fn with_stopped(
     finish(result, remove(engine, &id))
 }
 
-fn remove(engine: Engine, id: &str) -> CheckResult {
+/// Removes a trial container and confirms that the engine no longer lists it.
+pub(super) fn remove(engine: Engine, id: &str) -> CheckResult {
     if checked(engine.command().args(["rm", "--force", id]))? != id {
         return Err("unexpected container removal result".into());
     }
