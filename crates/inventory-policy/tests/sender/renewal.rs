@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Ordered renewal decisions for comparison with the two offline client models.
+
+use core::time::Duration;
+use std::io::{self, Write as _};
+
+use spwk_depot_inventory_policy::api::{
+    AccessLifetime, DeviceClient, DeviceGrant, Intent, KeyStatus, NonceRole, ProofHistory, ProofId,
+    ProofRefusal, ProofWindow, RecordId, ReservationEpoch, Rotation, Sender, ServiceNonce,
+    TimingRefusal, VerifiedProof,
+};
+
+use super::{ACCESS, CLIENTS, LINK, ONE, TWO};
+
+const NOW: Duration = Duration::from_secs(600);
+const WINDOW: ProofWindow = ProofWindow {
+    role: NonceRole::Authorisation,
+    epoch: ReservationEpoch(2),
+    now: NOW,
+};
+
+#[derive(Clone, Copy, Debug)]
+enum Request {
+    Current,
+    LastSecond,
+    Stale,
+    WrongRole,
+    MissingNonce,
+    LostHistory,
+    Invalid,
+    Replay,
+    Foreign,
+    Busy,
+    Spent,
+}
+
+impl Request {
+    fn deadline(self, signed: Duration) -> Result<Duration, TimingRefusal> {
+        let mut nonce = ServiceNonce {
+            role: WINDOW.role,
+            epoch: WINDOW.epoch,
+            issued: NOW,
+        };
+        match self {
+            Self::MissingNonce => return WINDOW.deadline(signed, None),
+            Self::LastSecond => {
+                nonce.issued = NOW.checked_sub(Duration::from_secs(59)).expect("live");
+            }
+            Self::Stale => nonce.issued = NOW.checked_sub(Duration::from_secs(60)).expect("stale"),
+            Self::WrongRole => nonce.role = NonceRole::Inventory,
+            Self::LostHistory => nonce.epoch = ReservationEpoch(1),
+            Self::Current | Self::Replay | Self::Foreign | Self::Busy | Self::Spent => {}
+            Self::Invalid => return Err(TimingRefusal::InvalidProof),
+        }
+        WINDOW.deadline(signed, Some(nonce))
+    }
+}
+
+fn observe(client: DeviceClient, request: Request, signed: Duration) -> char {
+    let sender = Sender {
+        client,
+        signer: ONE,
+    };
+    let (mut grant, initial) =
+        DeviceGrant::issue_bound(sender, LINK, ACCESS.generation, AccessLifetime::MAX);
+    let mut history = ProofHistory::new(if matches!(request, Request::Busy) {
+        1
+    } else {
+        2
+    });
+    let first = VerifiedProof {
+        sender,
+        status: KeyStatus::Paired,
+        id: ProofId(1),
+        valid_until: Request::Current.deadline(NOW).expect("initial proof"),
+    };
+    let rotated = matches!(
+        request,
+        Request::Invalid | Request::Replay | Request::Foreign | Request::Busy | Request::Spent
+    );
+    let mut active = initial;
+    if rotated {
+        let result = history.dispatch(sender, Some(first), NOW, || {
+            grant.renew(client, initial, ACCESS, NOW, AccessLifetime::MAX)
+        });
+        let Ok(Rotation::Issued(next)) = result else {
+            panic!("initial rotation failed");
+        };
+        active = next;
+    }
+
+    let outcome = match request.deadline(signed) {
+        Err(TimingRefusal::Challenge) => 'C',
+        Err(TimingRefusal::InvalidProof) => 'P',
+        Err(reason) => panic!("unexpected timing refusal {reason:?}"),
+        Ok(valid_until) => {
+            let proof = VerifiedProof {
+                sender: if matches!(request, Request::Foreign) {
+                    Sender {
+                        signer: TWO,
+                        ..sender
+                    }
+                } else {
+                    sender
+                },
+                id: if matches!(request, Request::Replay) {
+                    first.id
+                } else {
+                    ProofId(2)
+                },
+                valid_until,
+                ..first
+            };
+            match history.dispatch(sender, Some(proof), NOW, || {
+                grant.renew(client, initial, ACCESS, NOW, AccessLifetime::MAX)
+            }) {
+                Ok(Rotation::Issued(next)) => {
+                    active = next;
+                    'I'
+                }
+                Ok(Rotation::Revoked) => 'R',
+                Err(ProofRefusal::Repeated) => 'P',
+                Err(ProofRefusal::Unbound) => 'G',
+                Err(ProofRefusal::Full) => 'B',
+                other => panic!("unexpected rotation {other:?}"),
+            }
+        }
+    };
+    if active == initial {
+        let Rotation::Issued(next) = grant.renew(client, initial, ACCESS, NOW, AccessLifetime::MAX)
+        else {
+            panic!("refusal consumed the original issue for {request:?}");
+        };
+        active = next;
+    }
+    let access = grant.inventory(active, ACCESS, NOW, Intent::Read(RecordId(7)), || {
+        Ok::<_, ()>(())
+    });
+    assert_eq!(
+        access.is_ok(),
+        !matches!(request, Request::Spent),
+        "{request:?}"
+    );
+    outcome
+}
+
+#[test]
+fn renewal_decisions() -> io::Result<()> {
+    let mut trace = String::new();
+    let skew = Duration::from_secs(300);
+    let outside = skew + Duration::from_secs(1);
+    for client in CLIENTS {
+        for (request, signed) in [
+            (Request::Current, NOW),
+            (
+                Request::LastSecond,
+                NOW.checked_sub(skew).expect("boundary"),
+            ),
+            (Request::LastSecond, NOW + skew),
+            (Request::Stale, NOW),
+            (Request::Current, NOW + outside),
+            (Request::Current, NOW.checked_sub(outside).expect("outside")),
+            (Request::WrongRole, NOW),
+            (Request::Invalid, NOW),
+            (Request::Replay, NOW),
+            (Request::Foreign, NOW),
+            (Request::Busy, NOW),
+            (Request::Spent, NOW),
+            (Request::MissingNonce, NOW),
+            (Request::LostHistory, NOW),
+        ] {
+            trace.push(observe(client, request, signed));
+        }
+    }
+    assert_eq!(trace, "IIICPPCPPGBRCC".repeat(2));
+    writeln!(io::stdout().lock(), "renewal-v3 {trace}")
+}

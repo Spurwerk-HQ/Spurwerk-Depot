@@ -850,6 +850,36 @@ dispatched a duplicate. The intact copy passed again. These tests use no
 keys or network. Verify actual proof handling, protected storage and
 recovery across clock changes against the [accepted profile](plan/02-spurwerk-interface.md#review-of-the-device-profile).
 
+### Proof time and renewal
+
+The [service window](../crates/inventory-policy/src/proof_window.rs)
+applies [draft.3](https://github.com/Spurwerk-HQ/Spurwerk/blob/579a098afb4610e7e757f60dceda97804506657d80e6fafab77872c7d9f066ae/docs/spec/depot/0.1.0-draft.3/README.md#nonces-and-reservations)
+after simulated verification. Use one service timeline for this comparison.
+Trust the nonce metadata only after checking its authenticity and origin.
+Retain the reservation epoch across restart only when the complete proof
+history survives. Change it otherwise. This label is internal to the trial.
+
+Run the sender tests above. [Both endpoint families](../crates/inventory-policy/tests/sender/timing.rs)
+accept either limit of the five-minute clock tolerance. One nanosecond
+further out fails before a challenge. The nonce deadline is always its
+service issue time plus 60 seconds. Refuse an unrepresentable deadline.
+Missing, future, stale, wrong-role and lost-history nonces cannot reach a grant.
+
+The [ordered comparison](../crates/inventory-policy/tests/sender/renewal.rs)
+emits only decisions with the prefix `renewal-v3`. Run
+`cargo test --locked --offline -p spwk-depot-inventory-policy --test sender renewal::renewal_decisions -- --exact --nocapture`.
+Read fourteen positions for desktop then fourteen for headless. Check
+rotation (**I**), challenge (**C**), invalid or repeated proof (**P**),
+foreign key (**G**), capacity refusal (**B**) and retirement (**R**).
+Use a fresh grant for each position. After refusal, prove that the current
+issue remains usable. After a fresh proof carries a spent renewal, require
+the replacement to fail. The client owns the retry count. Compare these
+decisions with Spurwerk separately from the draft.2 observations.
+
+The test supplies synthetic timestamps, signers and history epochs. It
+does not authenticate a nonce or perform a database restart. Check the
+durable history, signature verifier and clock continuity independently.
+
 ### Proof budgets
 
 Corrected 2026-12-23 following [ADR-0050 rule 7](https://github.com/Spurwerk-HQ/Spurwerk/blob/9fc8e0cf9cd0089768be6a8195aa420e8325b29dcefa04c1757046e3bc37e984/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).

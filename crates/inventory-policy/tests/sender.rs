@@ -8,8 +8,12 @@
 #[path = "sender/binding.rs"]
 mod binding;
 mod common;
+#[path = "sender/renewal.rs"]
+mod renewal;
 #[path = "sender/revocation.rs"]
 mod revocation;
+#[path = "sender/timing.rs"]
+mod timing;
 
 use core::time::Duration;
 
