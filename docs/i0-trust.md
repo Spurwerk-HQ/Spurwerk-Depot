@@ -1558,24 +1558,35 @@ marker. Real persistence and restart testing remain part of T09.
 
 ## Inventory role trial
 
-Run `cargo test --locked -p spwk-depot-inventory-policy` for the
-[synthetic T07 cases](../crates/inventory-policy/tests/roles.rs). Each fixture represents
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test roles`
+for the [synthetic T07 cases](../crates/inventory-policy/tests/roles.rs). Each fixture represents
 one inventory within a single instance. A request must match that inventory and a unique
 current member. Instance administration alone gives no inventory access.
 
 - Editors see available quantities only for permitted articles.
-- Storekeepers can check the number, occupancy and expected stock at an assigned slot.
-  Other locations need explicit access. A movement history needs its own grant even at
-  an assigned slot. Location and history grants apply to individual slots.
+- Storekeepers may take stock and move items within assigned slots. Editors also
+  need a separate grant for each action at the relevant slots. A stocktake covers
+  the number, occupancy and expected stock. Neither action grants access to exact
+  locations or movement history. Check those rights independently at each slot.
+- Check both ends of a move against the same current membership. Refuse the whole
+  move if either slot falls outside the assignment or lacks the required permission.
+  These local checks cover slot rights only. The affected item, occupancy, quantity
+  and any [device grant](#stock-action-permissions) need their own checks.
 - Only the inventory owner can define custom fields by default or grant that right
   to a specific member of the same inventory under EXT-01. The recipient cannot pass
-  the right on. Defining a field gives no access to its values.
+  the right on. Defining a field gives no access to its values. Revoking a delegation
+  takes effect immediately in the trial. Other delegations and stocktake rights survive.
 
-The six tests vary membership, record, inventory and grant independently. They include
-ambiguous membership, a different inventory with the same record number and a fresh
-snapshot without a previous grant. The trial makes decisions in memory. I1 still needs
-trusted membership loading, live revocation, per-field checks on returned values and
-enforcement across all service routes. Device restrictions remain separate under SEC-05.
+The [movement matrix](../crates/inventory-policy/tests/roles/storage.rs) covers 392
+cases across four roles, seven assignments, seven movement grants and two directions.
+Repeat every case against another inventory, a non-member, a duplicate membership
+and a removed membership. The eleven role tests passed on Windows x86-64 on
+23 December 2026. A separate copy rejected thirteen changes to slot checks, grant
+selection, delegation and membership. The original passed again.
+
+The trial makes decisions in memory. I1 still needs trusted membership loading,
+revocation across requests, per-field checks on returned values and enforcement
+across all service routes. Device restrictions remain separate under SEC-05.
 
 ## File transfer trial
 

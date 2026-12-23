@@ -80,8 +80,12 @@ pub struct Member<'a> {
     pub role: Role,
     /// Articles whose available quantities the member may check.
     pub articles: &'a [ArticleId],
-    /// Slots assigned for stocktaking as a storekeeper.
+    /// Slots assigned for local stock work.
     pub assigned_slots: &'a [SlotId],
+    /// Assigned slots where an editor may take stock.
+    pub stocktake_grants: &'a [SlotId],
+    /// Assigned slots where an editor may move stock in or out.
+    pub movement_grants: &'a [SlotId],
     /// Separate permission to see exact locations.
     pub exact_locations: &'a [SlotId],
     /// Separate permission to read movement histories.
@@ -94,6 +98,15 @@ pub struct Member<'a> {
 pub enum Action {
     /// Read the available quantity of an article.
     Availability(ArticleId),
+    /// Take stock at one slot.
+    Stocktake(SlotId),
+    /// Check both slot permissions for a local transfer.
+    Move {
+        /// Slot releasing the stock.
+        from: SlotId,
+        /// Slot receiving the stock.
+        to: SlotId,
+    },
     /// Check a slot's short number during a stocktake.
     Number(SlotId),
     /// Check a slot's occupancy during a stocktake.

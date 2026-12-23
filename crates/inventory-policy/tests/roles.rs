@@ -5,6 +5,9 @@
 
 #![cfg(test)]
 
+#[path = "roles/storage.rs"]
+mod storage;
+
 use spwk_depot_inventory_policy::api::{
     AccountId, Action, ArticleId, Decision, Inventory, InventoryId, Member, Role, SlotId,
 };
@@ -26,13 +29,16 @@ fn member(account: AccountId, role: Role) -> Member<'static> {
         role,
         articles: &[TRAIN],
         assigned_slots: &[ASSIGNED],
+        stocktake_grants: &[],
+        movement_grants: &[],
         exact_locations: &[],
         movement_histories: &[],
     }
 }
 
-fn stocktake(slot: SlotId) -> [Action; 3] {
+fn stocktake(slot: SlotId) -> [Action; 4] {
     [
+        Action::Stocktake(slot),
         Action::Number(slot),
         Action::Occupancy(slot),
         Action::ExpectedStock(slot),
@@ -160,6 +166,40 @@ fn only_an_owner_can_delegate_to_a_specific_current_member() {
     );
     let revoked = Inventory::new(PRIVATE, &members);
     assert_eq!(revoked.check(PRIVATE, MEMBER, define), Decision::Deny);
+}
+
+#[test]
+fn revoking_one_delegation_keeps_stocktake_and_other_grants() {
+    let members = [
+        member(OWNER, Role::Owner),
+        member(MEMBER, Role::Storekeeper),
+        member(VIEWER, Role::Viewer),
+    ];
+    let mut inventory = Inventory::new(PRIVATE, &members);
+    let define = Action::DefineFields;
+    for delegate in [MEMBER, VIEWER] {
+        assert_eq!(
+            inventory.grant_definitions(PRIVATE, OWNER, delegate),
+            Decision::Allow
+        );
+    }
+    for (scope, issuer) in [(CLUB, OWNER), (PRIVATE, SERVER_ADMIN), (PRIVATE, VIEWER)] {
+        assert_eq!(
+            inventory.revoke_definitions(scope, issuer, MEMBER),
+            Decision::Deny
+        );
+        assert_eq!(inventory.check(PRIVATE, MEMBER, define), Decision::Allow);
+    }
+    assert_eq!(
+        inventory.revoke_definitions(PRIVATE, OWNER, MEMBER),
+        Decision::Allow
+    );
+    assert_eq!(inventory.check(PRIVATE, MEMBER, define), Decision::Deny);
+    assert_eq!(inventory.check(PRIVATE, VIEWER, define), Decision::Allow);
+    assert_eq!(inventory.check(PRIVATE, OWNER, define), Decision::Allow);
+    for action in stocktake(ASSIGNED) {
+        assert_eq!(inventory.check(PRIVATE, MEMBER, action), Decision::Allow);
+    }
 }
 
 #[test]
