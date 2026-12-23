@@ -1,6 +1,6 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-23.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
@@ -502,7 +502,9 @@ sends no print job and connects to no railway or Spurwerk installation.
 
 Keep the initial page free of automatic focus. After submission, focus the
 field needing correction and associate its visible message with that field.
-On a successful transition focus the new stage heading. If a length in a
+On a successful transition focus the new stage heading. This includes a
+[language change before choosing a category](i0-wagon-test.md#keyboard-only-walkthrough).
+Only the first visit leaves focus to the browser. If a length in a
 different step prevents a language change, describe the problem on the
 heading when the current name is valid. Do not mark a valid name as invalid.
 Apply the same rules without scripts and with the keyboard module.

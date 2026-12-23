@@ -8,7 +8,7 @@ use std::fmt::Write;
 use spwk_depot_equipment::api::{Measurement, StorageFit, WagonCategory};
 use spwk_depot_label_check::api::NUMBER as BOX_NUMBER;
 
-use super::{Stage, Trial};
+use super::{Feedback, Stage, Trial};
 use crate::catalogue::{Catalogue, Language, Message, escape_html};
 use crate::page::{Destination, MovementReview};
 use crate::{GalleryResult, banner, boxes, length_form, movement, placement, view};
@@ -54,7 +54,7 @@ impl Trial {
             Stage::Review | Stage::Placed => self.position(&mut html, &c)?,
             Stage::Conflict(review) => conflict(&mut html, &c, review)?,
         }
-        if let Some(error) = self.problem {
+        if let Feedback::Correction(error) = self.feedback {
             banner::error(&mut html, &c, error)?;
         }
         let other = match self.language {
@@ -70,19 +70,25 @@ impl Trial {
         Ok(html)
     }
 
+    const fn problem(&self) -> Option<Message> {
+        match self.feedback {
+            Feedback::Initial | Feedback::Accepted => None,
+            Feedback::Correction(message) => Some(message),
+        }
+    }
+
     fn heading_focus(&self) -> &'static str {
-        match (self.stage(), self.problem) {
-            (Stage::Create, Some(_)) if !self.name.trim().is_empty() => {
+        match (self.stage(), &self.feedback) {
+            (Stage::Create, Feedback::Correction(_)) if !self.name.trim().is_empty() => {
                 r#" autofocus aria-describedby="result""#
             }
-            (_, Some(_)) => "",
-            (Stage::Create, None) if self.category.is_none() => "",
-            (_, None) => " autofocus",
+            (_, Feedback::Initial | Feedback::Correction(_)) => "",
+            (_, Feedback::Accepted) => " autofocus",
         }
     }
 
     fn create_fields(&self, html: &mut String, c: &Catalogue) -> GalleryResult<()> {
-        let error = if self.problem.is_some() && self.name.trim().is_empty() {
+        let error = if self.problem().is_some() && self.name.trim().is_empty() {
             r#" aria-invalid="true" aria-describedby="result" autofocus"#
         } else {
             ""
@@ -124,10 +130,10 @@ impl Trial {
             html,
             c,
             self.length(),
-            self.problem.is_some(),
+            self.problem().is_some(),
             length_form::Form::Wagon,
         )?;
-        if self.problem.is_none()
+        if self.problem().is_none()
             && let Ok(Measurement::Known { length, .. }) = self.measurement()
         {
             write!(
@@ -149,7 +155,7 @@ impl Trial {
 
     fn locate_fields(&self, html: &mut String, c: &Catalogue) -> GalleryResult<()> {
         html.push_str(r#"<div class="lookup">"#);
-        boxes::wagon_field(html, c, &self.box_code, self.problem)?;
+        boxes::wagon_field(html, c, &self.box_code, self.problem())?;
         write!(
             html,
             r#"<p class="hint" id="hint">{}</p></div>"#,

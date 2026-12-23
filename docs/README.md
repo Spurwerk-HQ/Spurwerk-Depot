@@ -1,6 +1,6 @@
 # Spurwerk Depot planning index
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-23.
 
 On 17 December 2026 @greluc selected **Spurwerk Depot**, created this repository and required
 the bidirectional inventory interface before Spurwerk 1.0. The owner confirmed the
@@ -59,7 +59,7 @@ lists technical work and approvals that remain before deployment.
 | [Security and deployment](plan/03-security-and-deployment.md) | §§6–8. Roles, cryptography, Rust, operations, container options and dependency checks | SEC, OPS, BUILD |
 | [Verification and roadmap](plan/04-roadmap.md) | §§9–10. Acceptance scenarios, milestones, release conditions and I0 evidence | T01–T12, I0–I5 |
 | [Development rules](development.md) | Rust, module boundaries, tools, review, CI checks and contributions | BUILD-01–04, T12 |
-| [Decision register](adr/README.md) | Owner review, related requirements and acceptance coverage | Depot ADR-0001 to ADR-0004 |
+| [Decision register](adr/README.md) | Owner review, related requirements and acceptance coverage | Depot ADR-0001 to ADR-0005 |
 
 All 68 requirements are mandatory for the first stable release. Their IDs belong to Depot.
 [Spurwerk PR #122](https://github.com/Spurwerk-HQ/Spurwerk/pull/122) merged the pre-1.0

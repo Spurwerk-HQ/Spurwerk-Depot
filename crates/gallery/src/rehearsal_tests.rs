@@ -230,6 +230,8 @@ fn rejected_entries_focus_the_field_with_the_linked_correction() {
         let mut trial = Trial::new(language);
         assert!(!trial.html().expect("initial form").contains("autofocus"));
         for (command, value, target) in [
+            ("switch", "", "stage"),
+            ("switch", "Draft", "stage"),
             ("coach", "  ", "designation"),
             ("coach", "Demo", "stage"),
             ("locate", "1/3 in", "length"),

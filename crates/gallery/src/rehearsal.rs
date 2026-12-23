@@ -29,6 +29,12 @@ pub(super) enum Stage {
     Conflict(MovementReview),
 }
 
+enum Feedback {
+    Initial,
+    Accepted,
+    Correction(Message),
+}
+
 pub(super) struct Trial {
     language: Language,
     stage: Stage,
@@ -36,7 +42,7 @@ pub(super) struct Trial {
     category: Option<WagonCategory>,
     length: String,
     box_code: String,
-    problem: Option<Message>,
+    feedback: Feedback,
 }
 
 impl Trial {
@@ -48,7 +54,7 @@ impl Trial {
             category: None,
             length: String::new(),
             box_code: String::new(),
-            problem: None,
+            feedback: Feedback::Initial,
         }
     }
 
@@ -75,7 +81,7 @@ impl Trial {
                 value.clone_into(&mut self.length);
                 match self.measurement() {
                     Ok(_) => self.advance(Stage::Locate),
-                    Err(message) => self.problem = Some(message),
+                    Err(message) => self.feedback = Feedback::Correction(message),
                 }
             }
             (Stage::Measure, step) => {
@@ -87,9 +93,11 @@ impl Trial {
                         if !matches!(action, Action::Check) {
                             self.length = self.language.millimetres(length);
                         }
-                        self.problem = None;
+                        self.feedback = Feedback::Accepted;
                     }
-                    Err(reason) => self.problem = Some(length_form::correction(reason)),
+                    Err(reason) => {
+                        self.feedback = Feedback::Correction(length_form::correction(reason));
+                    }
                 }
             }
             (Stage::Locate, "back") => {
@@ -101,7 +109,7 @@ impl Trial {
                 if self.found() {
                     self.advance(Stage::Review);
                 } else {
-                    self.problem = Some(Message::BOX_ERROR);
+                    self.feedback = Feedback::Correction(Message::BOX_ERROR);
                 }
             }
             (_, _) if !value.is_empty() => return Err("unexpected field for this stage".into()),
@@ -148,7 +156,7 @@ impl Trial {
                 );
             }
             Err(problem) => {
-                self.problem = Some(if self.stage == Stage::Create {
+                self.feedback = Feedback::Correction(if self.stage == Stage::Create {
                     Message::TRIAL_DRAFT
                 } else {
                     problem
@@ -158,13 +166,13 @@ impl Trial {
             Ok(_) => {}
         }
         self.language = next;
-        self.problem = None;
+        self.feedback = Feedback::Accepted;
         Ok(())
     }
 
     fn advance(&mut self, stage: Stage) {
         self.stage = stage;
-        self.problem = None;
+        self.feedback = Feedback::Accepted;
     }
 
     fn create(&mut self, value: &str, category: WagonCategory) {
@@ -172,9 +180,11 @@ impl Trial {
         self.category = Some(category);
         if WagonArticle::new(&self.name, category).is_some() {
             self.advance(Stage::Measure);
-            self.problem = self.measurement().err();
+            if let Err(message) = self.measurement() {
+                self.feedback = Feedback::Correction(message);
+            }
         } else {
-            self.problem = Some(Message::TRIAL_BLANK);
+            self.feedback = Feedback::Correction(Message::TRIAL_BLANK);
         }
     }
 

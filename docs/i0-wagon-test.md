@@ -1,6 +1,6 @@
 # Manual wagon test
 
-> **Doc type:** Living reference — I0 offline rehearsal. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — I0 offline rehearsal. Last reviewed: 2026-12-23.
 
 [Web design](i0-web-design.md#connected-wagon-rehearsal) · [Acceptance](plan/04-roadmap.md#9-verification-plan)
 
@@ -78,9 +78,43 @@ if ($LASTEXITCODE) { throw 'Gallery build failed' }
 $fixture = 'crates/gallery/tests/wagon'
 & $node --test "$fixture/trial.test.cjs"
 if ($LASTEXITCODE) { throw 'Form checks failed' }
-& $node "$fixture/launch.cjs" --check de-DE chrome $work
-if ($LASTEXITCODE) { throw 'Browser check failed' }
+foreach ($browser in 'chrome', 'msedge') {
+    foreach ($language in 'de-DE', 'en-GB') {
+        & $node "$fixture/launch.cjs" --check $language $browser $work
+        if ($LASTEXITCODE) { throw "Browser check failed for $browser $language" }
+    }
+}
 ```
+
+## Keyboard-only walkthrough
+
+The [automated walkthrough](../crates/gallery/tests/wagon/walkthrough.cjs)
+uses [Playwright keyboard input](https://playwright.dev/docs/api/class-keyboard)
+for the entire task. At 320 CSS pixels check every forward Tab stop on
+the route and a reverse step from the placement button to Cancel.
+Change the language with an empty form, then with a name alone and
+with a category selected. Each successful submission focuses the stage
+heading. The next Tab reaches the first control in that stage.
+Use arrow keys for the category and Space to activate buttons and
+acknowledge the length warning. Verify both field corrections, undo,
+conflict cancellation and the final destination.
+
+Corrected 2026-12-23. An unselected category could leave focus at the
+start of the document after a language change. The Rust regression test
+found no focus target and the Chrome run timed out waiting for the
+heading. The gallery distinguishes the initial visit, an accepted action
+and a correction explicitly. Check [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html)
+after each response without focusing a control from the test driver.
+
+On Windows x86-64 Chrome 159.0.8154.59 and Edge 159.0.4402.78 passed
+both languages. Repeat in a temporary launcher copy with
+`await page.emulateMedia({ forcedColors: 'active' })` immediately after
+page creation. All eight runs passed. In a separate copy set
+`tabindex="-1"` on the language switch, placement button and conflict
+confirmation in turn. The German Chrome run detected all three missing
+stops and passed again with the original launcher. These checks cover
+browser keyboard interaction. System high contrast and speech output
+still require device tests.
 
 ## Interactive run
 

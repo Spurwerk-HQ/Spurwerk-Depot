@@ -82,6 +82,8 @@ takes H0-005 from name and category through a length check, box lookup,
 confirmation, undo and a simulated conflict. The test adapter keeps the
 draft in memory for one session. It opens no port. The form stacks stage
 actions on narrow screens and separates them from the language switch.
+Switching language focuses the heading even before you choose a category.
+Press Tab to reach the name field.
 When an entry needs correction, the form returns focus to the field and
 links the explanation to it, even with scripts turned off.
 
