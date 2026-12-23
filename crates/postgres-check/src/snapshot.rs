@@ -9,6 +9,10 @@ use crate::cluster::{Cluster, Profile};
 use crate::session::Login;
 use crate::{Trial, verified};
 
+const LINKS: &str = "SELECT string_agg(inventory || '/' || object_id || '/' || storage_id,
+                                       ',' ORDER BY inventory, object_id) FROM depot.original;";
+const SHARED: &str = "1/1/100,1/2/100";
+
 fn with_archive(profile: Profile, script: &str) -> String {
     let path = match profile {
         Profile::Provided => "\\set archive_path /var/lib/postgresql/provided-100.bin",
@@ -42,17 +46,26 @@ pub(super) fn capture(
     let mut observer = cluster.login(database, Login::Migration)?;
     observer.write(
         "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
-         SELECT pg_export_snapshot(); SELECT storage_id FROM depot.original;",
+         SELECT pg_export_snapshot();",
     )?;
     let snapshot = observer.row()?;
-    if observer.row()? != "100" {
-        return Err("snapshot must identify the original attachment".into());
+    observer.write(LINKS)?;
+    if observer.row()? != SHARED {
+        return Err("snapshot must include both links to the shared original".into());
     }
     change(cluster)?;
     cluster.expect(database, include_str!("../sql/replace-original.sql"), "")?;
-    observer.write("SELECT storage_id FROM depot.original;")?;
-    if observer.row()? != "100" {
-        return Err("snapshot reference changed during backup".into());
+    cluster.expect(database, LINKS, "1/1/101,1/2/100")?;
+    cluster.expect(
+        database,
+        "DELETE FROM depot.original WHERE inventory = 1 AND object_id = 2 AND storage_id = 100
+         RETURNING storage_id;",
+        "100",
+    )?;
+    cluster.expect(database, LINKS, "1/1/101")?;
+    observer.write(LINKS)?;
+    if observer.row()? != SHARED {
+        return Err("snapshot links changed during backup".into());
     }
     let copy = with_archive(profile, include_str!("../sql/archive-original.sql"));
     cluster.expect("postgres", &copy, "")?;
@@ -72,8 +85,12 @@ pub(super) fn capture(
 /// Returns an error on missing, stale or inconsistent data.
 pub(super) fn verify(cluster: &Cluster, profile: Profile) -> Trial {
     let sql = with_archive(profile, include_str!("../sql/verify-original.sql"));
-    cluster.expect(profile.source(), &sql, "101|replacement")?;
-    cluster.expect(profile.recovery_target(), &sql, "100|archive")?;
+    cluster.expect(profile.source(), &sql, "1|1|101|replacement")?;
+    cluster.expect(
+        profile.recovery_target(),
+        &sql,
+        "1|1|100|archive\n1|2|100|archive",
+    )?;
     for database in ["postgres", profile.source(), profile.recovery_target()] {
         cluster.expect(
             database,

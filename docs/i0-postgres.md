@@ -711,18 +711,34 @@ schema filter only for the provided database. The operator still prepares
 the fixtures and checks the contents.
 
 1. Stage the two immutable files once. Seed each live database with
-   [reference 100](../crates/postgres-check/sql/seed-original.sql).
+   [two references to file 100](../crates/postgres-check/sql/seed-original.sql).
    Open a read-only repeatable read transaction and
    [export its snapshot](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION).
-2. Commit the stock change and the replacement in other sessions.
-   Require the reader to see 100 again. Copy the file to a separate path
-   per profile using [psql](https://www.postgresql.org/docs/19/app-psql.html).
-   Pass the exported identifier to [pg_dump](https://www.postgresql.org/docs/19/app-pgdump.html)
-   while the reader remains open. PostgreSQL 19 references checked on 22 December 2026.
-3. Before admitting the runtime and again after its rollback, require
-   `101|replacement` on the source and `100|archive` on the recovery
-   target. Compare the bytes and digests and require zero retained large
-   objects. The bundled checks run after two restarts.
+2. Commit the stock change in another session. Point the first article
+   at file 101. Confirm the second still uses file 100, then detach its
+   reference. Require the live database to have just the first article
+   pointing to 101. The open reader must still see both links to 100.
+   Compare the complete inventory, object and storage identifiers in
+   [a deterministic order](https://www.postgresql.org/docs/19/functions-aggregate.html).
+3. Copy file 100 once to a separate path per profile using
+   [psql](https://www.postgresql.org/docs/19/app-psql.html). Pass the
+   exported identifier to [pg_dump](https://www.postgresql.org/docs/19/app-pgdump.html)
+   while the reader remains open. PostgreSQL 19 snapshot and aggregate
+   references checked on 23 December 2026.
+4. [Verify the bytes and digest for every reference](../crates/postgres-check/sql/verify-original.sql)
+   before admitting the runtime and again after its rollback. The source
+   must return only `1|1|101|replacement`. The recovery target must return
+   exactly `1|1|100|archive` and `1|2|100|archive` in order. Require zero
+   retained large objects. The bundled checks run after two restarts.
+
+On 23 December 2026 both profiles passed the shared drawing trial on
+local Docker 29.10.2, Linux amd64. The one-link seed failed before the
+dump. In a separate copy, replacing only the second digest with the
+digest of 101 caused the restored second row to resolve to the replacement.
+The check refused that result even though the first row matched. Both
+source files stay in the disposable file system until teardown. Check
+[retention and overlapping holds](i0-data.md#shared-original-during-backup)
+independently in memory. The database test exercises no file reclamation.
 
 On 22 December 2026 local Docker 29.10.2 passed both profiles. In a separate
 copy, omitting `--snapshot` returned the replacement on the provided

@@ -78,6 +78,7 @@ impl Check {
                 Ok("Disposable PostgreSQL checks passed. \
                     Migration version and rollback checks passed on both profiles. \
                     Binary snapshots passed on both profiles. \
+                    Both original links restored in both profiles. \
                     Runtime isolation during recovery passed on both profiles. \
                     Restricted login checks and rollback controls passed on both profiles. \
                     Proof contention and restart passed on both profiles. \
