@@ -151,6 +151,30 @@ It enforces the [host comparison rules](i0-reproducibility.md#host-architecture)
 and needs no checkout, token permissions, external
 service, build cache or artefact upload.
 
+## Rust minimum across workspaces
+
+Corrected 2026-12-23. Checking the first `rust-version` in each trial
+manifest missed the two nested [fuzz packages](../fuzz/Cargo.toml).
+An isolated copy with Rust 1.99 in `fuzz/entry` passed that check.
+
+Use [Cargo metadata](https://doc.rust-lang.org/cargo/commands/cargo-metadata.html)
+format 1 with `--locked --offline --no-deps`. Compare each member's
+resolved `rust_version` with the minimum the [check tool](../crates/xtask/Cargo.toml)
+inherits from Depot. Cargo reports the latter through
+[`CARGO_PKG_RUST_VERSION`](https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-crates).
+Check the main workspace and each isolated workspace separately.
+All three fuzz packages [inherit](https://doc.rust-lang.org/cargo/reference/workspaces.html#the-package-table)
+their common minimum. The [comparison](../crates/xtask/src/architecture.rs)
+rejects missing and different minima. The separate CI build on a lower
+minimum still applies when the pinned stable compiler is newer.
+
+On 23 December 2026 the stable channel reported Rust 1.100.1.
+[ADR-0004](adr/0004-i0-toolchain.md) still applied. The ten workspaces
+reported 28 packages. In a disposable copy replace inheritance in
+`fuzz/entry` and `fuzz/fields` in turn with 1.99, 1.101 or no declaration.
+All six variants failed the policy test with the affected package name.
+The original manifests passed. No fuzz target runs during this check.
+
 ## Hosted evidence
 
 [Check Depot on f380c5b](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50040567695)

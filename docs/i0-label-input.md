@@ -1,6 +1,6 @@
 # I0 label input checks
 
-> **Doc type:** Living reference — isolated CI trial. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — isolated CI trial. Last reviewed: 2026-12-23.
 
 [Scope and command lines](../fuzz/README.md) · [Trial page](i0-phone.md) ·
 [T05](plan/04-roadmap.md#9-verification-plan) · [Dependency policy](development.md#dependencies-and-trust)
@@ -33,7 +33,8 @@ or on the next compatible update, whichever comes first.
   has archive SHA-256 `a9fd2f41a1cba099f79a0b6b6c35656cf7c03351a7bae8ff0f28f25270f929d2`.
   The manifest declares `(MIT OR Apache-2.0) AND NCSA`. The [licence exception](../fuzz/deny.toml)
   covers NCSA only at this exact version. The [workspace policy tests](../crates/xtask/src/main.rs)
-  compare the full licence policy, compiler floor and lint tables. The label graph
+  compare the full licence policy, [compiler floor of every member](i0-ci.md#rust-minimum-across-workspaces)
+  and lint tables. The label graph
   requires no Unicode-3.0 allowance. All 49 bundled source and header files
   matched [LLVM](https://github.com/llvm/llvm-project/tree/a47b42eb9f9b302167b4fc413e6c92798d65dd0b/compiler-rt/lib/fuzzer)
   and carry Apache-2.0 WITH LLVM-exception. The build compiles 26 bundled C++17

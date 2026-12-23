@@ -2,6 +2,9 @@
 resolver = "3"
 members = ["entry", "fields"]
 
+[workspace.package]
+rust-version = "1.100.1"
+
 [workspace.dependencies]
 libfuzzer-sys = { version = "=0.4.13", default-features = false, features = ["link_libfuzzer"] }
 
@@ -10,7 +13,7 @@ name = "spwk-depot-fuzz"
 description = "Synthetic Depot scanner frame checks"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.100.1"
+rust-version.workspace = true
 license = "GPL-3.0-or-later"
 publish = false
 

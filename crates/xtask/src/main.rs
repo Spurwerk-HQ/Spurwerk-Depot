@@ -223,15 +223,23 @@ fn cargo() -> Command {
 }
 
 fn metadata() -> CheckResult<Graph> {
+    let graph = workspace_members(Path::new("Cargo.toml"))?;
+    graph.validate()?;
+    Ok(graph)
+}
+
+fn workspace_members(manifest: &Path) -> CheckResult<Graph> {
     let output = cargo()
-        .args(["metadata", "--locked", "--no-deps", "--format-version", "1"])
+        .args(["metadata", "--locked", "--offline", "--no-deps"])
+        .args(["--format-version", "1", "--manifest-path"])
+        .arg(manifest)
         .stderr(Stdio::inherit())
         .output()?;
     if !output.status.success() {
-        return Err("cannot read workspace metadata".into());
+        return Err(format!("cannot read metadata for {}", manifest.display()).into());
     }
     let graph: Graph = serde_json::from_slice(&output.stdout)?;
-    graph.validate()?;
+    graph.check_rust_floor()?;
     Ok(graph)
 }
 
@@ -269,23 +277,20 @@ fn both_container_roles_are_in_the_separate_checks() {
 }
 
 #[test]
-fn isolated_trials_share_the_workspace_lints_and_rust_floor() {
-    fn policy(manifest: &str) -> (&str, &str) {
-        let minimum = manifest
-            .lines()
-            .find(|line| line.starts_with("rust-version = "))
-            .unwrap();
-        let (_, lints) = manifest.split_once("[workspace.lints.rust]").unwrap();
-        (minimum, lints.trim())
+fn isolated_trials_share_the_workspace_lints_and_rust_floor() -> CheckResult {
+    fn lints(manifest: &str) -> &str {
+        let (_, tables) = manifest.split_once("[workspace.lints.rust]").unwrap();
+        tables.trim()
     }
     let depot = include_str!("../../../Cargo.toml").replace("\r\n", "\n");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for (manifest, _) in ISOLATED_MANIFESTS {
-        let trial = fs::read_to_string(root.join(manifest))
-            .unwrap()
-            .replace("\r\n", "\n");
-        assert_eq!(policy(&depot), policy(&trial), "{manifest}");
+        let path = root.join(manifest);
+        workspace_members(&path)?;
+        let trial = fs::read_to_string(path)?.replace("\r\n", "\n");
+        assert_eq!(lints(&depot), lints(&trial), "{manifest}");
     }
+    Ok(())
 }
 
 #[test]

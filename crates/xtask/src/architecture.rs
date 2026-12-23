@@ -18,6 +18,7 @@ pub(super) struct Graph {
 #[derive(Deserialize)]
 struct Package {
     name: String,
+    rust_version: Option<String>,
     metadata: Metadata,
     dependencies: Vec<Dependency>,
 }
@@ -96,6 +97,24 @@ impl Graph {
             .iter()
             .filter(|p| p.metadata.spwk.layer <= 2)
             .map(|p| p.name.as_str())
+    }
+
+    pub(super) fn check_rust_floor(&self) -> CheckResult {
+        const EXPECTED: &str = env!("CARGO_PKG_RUST_VERSION");
+        if self.packages.is_empty() || EXPECTED.is_empty() {
+            return Err("missing workspace packages or Depot Rust minimum".into());
+        }
+        for package in &self.packages {
+            let found = package.rust_version.as_deref().unwrap_or("undeclared");
+            if found != EXPECTED {
+                return Err(format!(
+                    "{} requires Rust {found}, expected {EXPECTED}",
+                    package.name
+                )
+                .into());
+            }
+        }
+        Ok(())
     }
 
     pub(super) fn validate(&self) -> CheckResult {
@@ -199,6 +218,23 @@ mod tests {
                 .validate()
                 .is_err()
         );
+    }
+
+    #[test]
+    fn checks_the_resolved_minimum_of_every_member() {
+        assert!(graph(&[]).unwrap().check_rust_floor().is_err());
+        let mut member = package("root", 4, "support", &[]);
+        member["rust_version"] = env!("CARGO_PKG_RUST_VERSION").into();
+        let mut workspace = graph(&[member, package("nested", 4, "support", &[])]).unwrap();
+        assert!(workspace.check_rust_floor().is_err());
+        for version in ["1.99", "2.0"] {
+            workspace.packages[1].rust_version = Some(version.into());
+            let error = workspace.check_rust_floor().unwrap_err().to_string();
+            assert!(error.contains("nested"));
+            assert!(error.contains(version));
+        }
+        workspace.packages[1].rust_version = Some(env!("CARGO_PKG_RUST_VERSION").into());
+        workspace.check_rust_floor().unwrap();
     }
 
     #[test]
