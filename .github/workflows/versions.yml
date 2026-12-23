@@ -378,6 +378,45 @@ jobs:
             }
           }
 
+          function Test-PostgresImages {
+            $pin = (Get-Content crates/postgres-check/postgres-image.txt -Raw).Trim()
+            if ($pin -cnotmatch '^docker\.io/library/postgres:([0-9]+\.[0-9]+-trixie)@(sha256:[0-9a-f]{64})\z') {
+              throw 'Unexpected PostgreSQL image.'
+            }
+            $tags = $Matches[1], 'latest'
+            $index = $Matches[2]
+            $manifests = [ordered]@{}
+            foreach ($arch in 'amd64', 'arm64') {
+              $pin = Get-Content -LiteralPath "crates/postgres-check/postgres-$arch.sha256" -Raw
+              if ($pin -isnot [string] -or $pin -cnotmatch '^[0-9a-f]{64}(?:\r?\n)?\z' -or
+                  "sha256:$($pin.TrimEnd())" -cin $manifests.Values) {
+                throw "Invalid PostgreSQL manifest pin for $arch."
+              }
+              $manifests[$arch] = "sha256:$($pin.TrimEnd())"
+            }
+            foreach ($tag in $tags) {
+              $json = Read-Metadata "https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/$tag"
+              $image = ConvertFrom-Json $json -Depth 20 -NoEnumerate -AsHashtable
+              if ($image -isnot [Collections.IDictionary] -or $image.name -isnot [string] -or
+                  $image.name -cne $tag -or $image.images -isnot [array]) {
+                throw "Unexpected PostgreSQL metadata for $tag."
+              }
+              if ($image.digest -isnot [string] -or $image.digest -cne $index) {
+                $review.Add("Review PostgreSQL $tag index.")
+              }
+              foreach ($arch in $manifests.Keys) {
+                $rows = @($image.images | Where-Object {
+                  $_.os -is [string] -and $_.os -ceq 'linux' -and
+                  $_.architecture -is [string] -and $_.architecture -ceq $arch
+                })
+                if ($rows.Count -ne 1 -or $rows[0].digest -isnot [string] -or
+                    $rows[0].digest -cne $manifests[$arch]) {
+                  $review.Add("Review PostgreSQL $tag Linux $arch manifest.")
+                }
+              }
+            }
+          }
+
           function Test-Experiments {
             $native = Get-Content docs/i0.md -Raw
             $openssl = (Get-StableRelease 'openssl/openssl' 'openssl-').tag_name.Substring('openssl-'.Length)
@@ -387,20 +426,7 @@ jobs:
             if (!$native.Contains("| [OpenSSL $openssl]")) { $review.Add("Review OpenSSL $openssl.") }
             if (!$native.Contains("| [libjxl $jxl]")) { $review.Add("Review libjxl $jxl.") }
 
-            $pin = (Get-Content crates/postgres-check/postgres-image.txt -Raw).Trim()
-            if ($pin -cnotmatch '^docker\.io/library/postgres:([0-9]+\.[0-9]+-trixie)@(sha256:[0-9a-f]{64})\z') {
-              throw 'Unexpected PostgreSQL image.'
-            }
-            $digest = $Matches[2]
-            foreach ($tag in $Matches[1], 'latest') {
-              $json = Read-Metadata "https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/$tag"
-              $image = ConvertFrom-Json $json -Depth 20
-              $linux = @($image.images | Where-Object os -CEQ 'linux' | ForEach-Object architecture)
-              if ($image.name -cne $tag -or $image.digest -cne $digest -or
-                  'amd64' -cnotin $linux -or 'arm64' -cnotin $linux) {
-                $review.Add("Review PostgreSQL $tag, digest and target platforms.")
-              }
-            }
+            Test-PostgresImages
           }
 
           try {

@@ -132,11 +132,11 @@ pub(super) fn platform(arch: &str) -> Trial<Platform> {
     match arch {
         "x86_64" => Ok(Platform {
             config: "aaedd39cfb96d19ad2b279709e36360b25a6e1fd6251e65979eb71d3e96dd021",
-            manifest: "d455254c50c665d80688ad9e17f061fcb1ce9c317a213ef8a3816022f10efd81",
+            manifest: include_str!("../postgres-amd64.sha256").trim_end(),
         }),
         "aarch64" => Ok(Platform {
             config: "a09de41b8d74e956fbfa3e5c426351a472cc319f63e998d0bc783e7ea7c048f6",
-            manifest: "d6722b8662a98955c4eb365a393854d23568af3b2fc2d7ebfbbaaceddb013f12",
+            manifest: include_str!("../postgres-arm64.sha256").trim_end(),
         }),
         _ => Err("expected a reviewed PostgreSQL image platform".into()),
     }
@@ -275,6 +275,18 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn native_manifests_match_the_reviewed_linux_platforms() {
+        assert_eq!(
+            super::platform("x86_64").unwrap().manifest,
+            "d455254c50c665d80688ad9e17f061fcb1ce9c317a213ef8a3816022f10efd81"
+        );
+        assert_eq!(
+            super::platform("aarch64").unwrap().manifest,
+            "d6722b8662a98955c4eb365a393854d23568af3b2fc2d7ebfbbaaceddb013f12"
+        );
     }
 
     #[test]

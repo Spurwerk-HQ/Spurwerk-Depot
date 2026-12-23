@@ -1,6 +1,6 @@
 # I0 daily version review
 
-> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-23.
 
 [BUILD-01 and BUILD-04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [CI](i0-ci.md) · [Dependency review](i0.md#dependency-review)
@@ -327,11 +327,45 @@ for both reviewed tags. The two Linux manifests and their SPDX inventories
 still matched the [approved digests](i0-containers.md#postgresql-base-refresh-on-20-december-2026).
 No scheduled run or change to a version exception formed part of this test.
 
+## PostgreSQL platform manifests
+
+Corrected 2026-12-23. Checking the index and architecture names alone
+accepted exchanged Linux manifests in synthetic replies for both tags.
+The daily review and the [database trial](../crates/postgres-check/src/engine.rs)
+share the [amd64](../crates/postgres-check/postgres-amd64.sha256) and
+[arm64](../crates/postgres-check/postgres-arm64.sha256) SHA-256 values.
+Require one Linux entry per target and compare its digest separately from
+the index. An index change still blocks the review when both platforms match.
+
+To repeat the offline check, extract `Test-PostgresImages` from the workflow.
+Use its empty review list and replace `Read-Metadata` with a fixture returning
+the requested tag, pinned index and both Linux rows plus an unrelated row.
+Change one tag per run and check the exact list of findings for both tags.
+
+- Accept the original and a reordered list.
+- Swap the digests, replace either one, supply an array or null for arm64,
+  change the amd64 OS, change the case of the arm64 architecture, duplicate
+  arm64 or remove it.
+- Replace the index, supply an array for it or change both index and amd64.
+- Reject a null list, a single object in place of the array or a wrong tag.
+
+All 34 cases passed. In a separate copy, the check also rejected an arm64
+pin equal to amd64, upper-case hex, a short value, trailing space and an
+empty file.
+
+On 23 December the complete local step reviewed 321 registry pins. Docker Hub
+reported index `sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8`
+for both [19.0-trixie](https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/19.0-trixie)
+and [latest](https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/latest).
+Both Linux manifests matched on each tag. The review also flagged
+[thiserror and thiserror-impl 2.0.22](https://github.com/dtolnay/thiserror/compare/2.0.21...2.0.22)
+in the workspace and JPEG XL preview locks. No pin changed in this check.
+
 ## Outstanding evidence
 
 Confirm scheduled and manual execution after the workflow reaches main. Keep the checks
 aligned with the generated lockfile layout, CI asset format and Action inventory. Recheck
 native package revisions and signatures, runner changes, Podman, new image bases and
-per-platform digests separately. Repeat the review at every release cut, including
+platform provenance separately. Repeat the review at every release cut, including
 pre-releases, against the exact release commit. Release gates, advisory checks and
 the end of I0 require separate verification.
