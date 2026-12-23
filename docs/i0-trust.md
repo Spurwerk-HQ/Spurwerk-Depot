@@ -998,6 +998,38 @@ with the [independent Spurwerk checks](https://github.com/Spurwerk-HQ/Spurwerk/p
 The trial models decoded values and existing records. It does not parse
 HTTP, apply writes, decide external error responses or assign new IDs.
 
+### Lost record creation reply
+
+Use a committed twelve-piece lot for an independent T09 trial of the
+[creation example](https://github.com/Spurwerk-HQ/Spurwerk/blob/10070e92cf64a6f34f4fc470400f8279e643cae7953320dbb947894e59550451/docs/spec/depot/0.1.0-draft.2/examples/create.json).
+A creation targets the inventory collection. There is no previously
+assigned record or base revision. Check the original operation number
+and inventory before lookup. Compare the saved bytes exactly, including
+whitespace. Never infer permission to create another lot from a retry.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test replay -- requests::creation_retry_matrix --exact`.
+The [test](../crates/inventory-policy/tests/replay/requests.rs) emits
+`creation-retry-v1` with 576 decisions in this order, last dimension fastest.
+
+| Evidence | Values in order |
+|---|---|
+| Inventory | Selected, other |
+| Operation | Original, absent, other |
+| Target | Collection, stock action on a record |
+| Base | Absent, supplied |
+| Saved payload comparison | Identical, thirteen pieces, extra trailing space |
+| Generation | Current, restored |
+| Member access | Current, withdrawn |
+| Age since commit | One second before 24 hours, exactly 24 hours |
+
+Only the first 24 cases agree on the request fields. Of those, six read
+the journal. One confirms the same receipt (`C`), one requires reconciliation
+at expiry (`R`) and four refuse key reuse (`K`). Access loss (`D`),
+restoration (`R` with access) and request mismatch (`X`) prevent lookup.
+The service uses synthetic byte markers. The independent Spurwerk trial
+uses the embedded JSON bytes. Neither trial commits a lot, writes an audit
+event or verifies durable uniqueness. Those checks require the service.
+
 ### Read-only operation outcomes
 
 For T09 run `cargo test --locked --offline -p spwk-depot-inventory-policy --test outcome`.

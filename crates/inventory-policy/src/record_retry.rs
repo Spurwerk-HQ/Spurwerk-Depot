@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Cross-check independently decoded evidence for a retry of an existing record change.
+//! Cross-check independently decoded evidence for a record creation, edit or stock retry.
 
 use crate::authority::Authority;
 use crate::replay::{
@@ -9,14 +9,16 @@ use crate::replay::{
 };
 use crate::scope::{InventoryId, RecordId};
 
-/// Action selected by the caller for an existing record.
+/// Action and target selected independently of the saved request.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum RecordAction {
-    /// Change descriptive fields.
-    Edit,
+    /// Create a record without a preassigned identity.
+    Create,
+    /// Change descriptive fields of this record.
+    Edit(RecordId),
     /// Change stock or placement.
-    Stock,
+    Stock(RecordId),
 }
 
 /// Evidence for the base version supplied separately from the saved change.
@@ -25,7 +27,7 @@ pub enum RecordAction {
 pub enum RevisionEvidence {
     /// A single strongly identified version.
     Exact(Revision),
-    /// No version supplied.
+    /// No version supplied, as required for creation.
     Missing,
     /// Any existing version would qualify.
     Any,
@@ -42,8 +44,6 @@ pub struct RecordRetry {
     pub inventory: InventoryId,
     /// Requested action.
     pub action: RecordAction,
-    /// Target in that inventory.
-    pub record: RecordId,
     /// Supplied operation identity, if present.
     pub operation: Option<OperationId>,
     /// Independently supplied base version.
@@ -60,7 +60,7 @@ pub enum RetryMismatch {
     Target,
     /// The operation identity is absent or different.
     Operation,
-    /// The base version is absent, ambiguous or different.
+    /// The submitted condition does not match the saved operation.
     Basis,
 }
 
@@ -78,18 +78,18 @@ impl RecordRetry {
         if self.inventory != change.key.binding.inventory {
             return Err(RetryMismatch::Inventory);
         }
-        let (action, record, revision) = match change.write {
-            Write::Create => return Err(RetryMismatch::Target),
-            Write::Edit(id, base) => (RecordAction::Edit, id, base),
-            Write::Stock(id, base) => (RecordAction::Stock, id, base),
+        let (action, basis) = match change.write {
+            Write::Create => (RecordAction::Create, RevisionEvidence::Missing),
+            Write::Edit(id, base) => (RecordAction::Edit(id), RevisionEvidence::Exact(base)),
+            Write::Stock(id, base) => (RecordAction::Stock(id), RevisionEvidence::Exact(base)),
         };
-        if self.action != action || self.record != record {
+        if self.action != action {
             return Err(RetryMismatch::Target);
         }
         if self.operation != Some(change.key.operation) {
             return Err(RetryMismatch::Operation);
         }
-        if self.basis != RevisionEvidence::Exact(revision) {
+        if self.basis != basis {
             return Err(RetryMismatch::Basis);
         }
         Ok(replay::replay(authority, change, lookup))

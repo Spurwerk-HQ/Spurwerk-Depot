@@ -1,6 +1,6 @@
 # Spurwerk Depot | Bidirectional inventory exchange
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-22.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-23.
 
 [Planning index](../README.md) · [Security and deployment](03-security-and-deployment.md) · [Acceptance tests](04-roadmap.md)
 
@@ -152,7 +152,8 @@ operation or returning a receipt. A matching retry within 24 hours returns the o
 authorised result even when the base revision has advanced. Reject a changed body, target
 or precondition with the same key. Require a strong `If-Match` on edits and stock actions.
 Check the [independently supplied request values](../i0-trust.md#record-retry-evidence)
-before the journal lookup.
+before the journal lookup. For a [lost creation reply](../i0-trust.md#lost-record-creation-reply)
+compare the original collection target and operation without assuming a record ID.
 On 21 December 2026 the owner restricted [operation visibility](../i0-trust.md#operation-visibility)
 to the originating pairing in the same inventory and generation. Apply the
 rule to each visible item and movement separately. Other authorised readers
