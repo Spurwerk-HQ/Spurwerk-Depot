@@ -69,7 +69,8 @@ Record the endpoints, client identifiers, requested claims, key refresh, retenti
 revocation in the data-flow register before implementation. Request minimal identity claims.
 Never send inventory content to a provider. Isolate provider secrets from images and backups.
 Test two issuers with equal subject values and matching e-mail addresses, removal of one
-issuer, key rotation and complete provider outage. End affected sessions when a provider
+issuer, [key rotation](../i0-trust.md#key-withdrawal-before-link-confirmation) and complete
+provider outage. End affected sessions when a provider
 or its account link is disabled. Local sign-in and independent providers remain usable.
 Test an unconfirmed match, a verified match confirmed once, repeat sign-in, two simultaneous
 link attempts, an unverified or reassigned address and an existing link to a different

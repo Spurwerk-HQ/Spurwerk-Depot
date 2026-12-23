@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Two single-use steps for the synthetic provider-binding trial.
+//! Single-use provider returns, code exchanges and link confirmations.
 
-use crate::evidence::{Claim, Evidence, Identity, Issuer, Refused};
-use crate::identity_policy::{Decision, IdentityPolicy};
+use crate::evidence::{AccountId, Claim, Evidence, ExistingMethod, Identity, Issuer, Refused};
+use crate::identity_policy::{Decision, IdentityPolicy, Proposal};
 use crate::session_book::SignInScope;
 
 /// An exact client identifier within an issuer.
@@ -93,6 +93,35 @@ pub struct VerifiedSignIn {
     pub nonce: Nonce,
 }
 
+/// A single-use link proposal bound to the registration and signer of the verified return.
+#[derive(Debug, Eq, PartialEq)]
+pub struct ProviderProposal {
+    proposal: Proposal,
+    registration: Registration,
+    signer: SigningKey,
+}
+
+impl ProviderProposal {
+    /// Rechecks the registration and signer before linking through an existing method.
+    /// Supply current settings and trusted keys independently of the sign-in result.
+    ///
+    /// # Errors
+    ///
+    /// Refuses a changed registration, withdrawn key, stale proposal or mismatched method.
+    pub fn confirm(
+        self,
+        policy: &mut IdentityPolicy,
+        method: ExistingMethod,
+        current: Registration,
+        trusted: &[SigningKey],
+    ) -> Result<AccountId, Refused> {
+        if current != self.registration || !current.accepts(self.signer, trusted) {
+            return Err(Refused);
+        }
+        policy.confirm(self.proposal, method)
+    }
+}
+
 /// A browser return outstanding for one provider in a single policy fixture.
 #[derive(Debug)]
 pub struct SignInAttempt {
@@ -173,7 +202,7 @@ impl CodeExchange {
         current: Registration,
         trusted: &[SigningKey],
         verified: VerifiedSignIn,
-    ) -> Decision {
+    ) -> Decision<ProviderProposal> {
         if !self.matches(policy, current)
             || !current.accepts(verified.signer, trusted)
             || current.client != verified.client
@@ -181,10 +210,18 @@ impl CodeExchange {
         {
             return Decision::Denied;
         }
-        policy.decide(Evidence {
+        match policy.decide(Evidence {
             intended: self.provider.issuer,
             identity: verified.identity,
             address: verified.address,
-        })
+        }) {
+            Decision::Denied => Decision::Denied,
+            Decision::Recognised(account) => Decision::Recognised(account),
+            Decision::Pending(proposal) => Decision::Pending(ProviderProposal {
+                proposal,
+                registration: self.provider,
+                signer: verified.signer,
+            }),
+        }
     }
 }

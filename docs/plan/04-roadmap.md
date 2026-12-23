@@ -44,7 +44,9 @@ couplings changes. A wagon without a pantograph has no applicable raised height.
 **One account across providers (T07).** Run the [provider binding trial](../i0-trust.md#provider-binding-trial)
 with two issuers sharing a return address. Reject a mismatched browser, state, issuer,
 return address, client or nonce. Change each registration field independently and disable
-the provider both before exchange and before account lookup.
+the provider both before exchange and before account lookup. Recheck the registration
+and [original signer at confirmation](../i0-trust.md#key-withdrawal-before-link-confirmation)
+during overlap and after withdrawal.
 Start with a local account with access to a private
 inventory. A second provider reporting the same verified e-mail address creates no duplicate
 and cannot open the inventory until the existing user confirms the new sign-in method once.

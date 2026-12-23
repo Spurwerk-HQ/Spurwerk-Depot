@@ -24,11 +24,11 @@ pub struct Proposal {
 /// The local interpretation of one validated observation.
 #[derive(Debug, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum Decision {
+pub enum Decision<P = Proposal> {
     /// No active local match is available.
     Denied,
     /// A matching verified address requires an existing sign-in method.
-    Pending(Proposal),
+    Pending(P),
     /// The existing issuer and subject link identifies an active account.
     Recognised(AccountId),
 }

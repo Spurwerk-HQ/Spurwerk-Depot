@@ -1764,7 +1764,7 @@ No provider is contacted and no credential or browser session is created.
 
 ### Signing key rotation trial
 
-On 22 December 2026 the [provider tests](../crates/identity-policy/tests/provider_binding.rs)
+On 22 December 2026 the [provider tests](../crates/identity-policy/tests/provider_binding/confirmation.rs)
 reproduced a gap in the in-memory comparison. A stable key source alone
 could not distinguish a new key from a retired one. The
 [exchange](../crates/identity-policy/src/sign_in_attempt.rs) now checks the
@@ -1787,10 +1787,35 @@ and [RFC 8725 §3.8](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8)
 on 22 December 2026. The exercise uses synthetic identifiers only. It
 does not fetch or parse a key set, verify a signature, define a cache
 lifetime or change the data-flow register. Check the original registration
-even if a replacement would accept the evidence. A link proposal already
-issued contains no key marker. Confirmation rechecks account and issuer
-status only for this aspect of trust. Review pending proposals during key
-withdrawal with the approved verifier and configured providers in I1.
+even if a replacement would accept the evidence.
+
+### Key withdrawal before link confirmation
+
+Corrected 2026-12-23. Three [confirmation tests](../crates/identity-policy/tests/provider_binding/confirmation.rs)
+reproduced acceptance after a change of registration or withdrawal of the
+signing key between the verified return and confirmation.
+
+The [provider proposal](../crates/identity-policy/src/sign_in_attempt.rs)
+keeps the original registration and signer with the pending account decision.
+The caller supplies current local settings and trusted keys for confirmation.
+The provider proposal exposes no separate account proposal. Consume it once.
+
+1. Change each registration field separately. Refuse the link even when both
+   the original and replacement keys are trusted.
+2. Keep the original marker during overlap. Once it is withdrawn, require
+   a fresh sign-in and confirmation for the pending link. Reject an empty
+   set, a different issuer, source or material. A confirmed link survives
+   rotation and works with a fresh observation under the new key.
+3. Recheck the account, issuer, method, restore scope and address revision
+   before recording the link.
+
+Run `cargo test --locked --offline -p spwk-depot-identity-policy --test provider_binding`.
+Rechecked [OIDC Core 1.0 §10.1.1](https://openid.net/specs/openid-connect-core-1_0.html#RotateSigKeys)
+and [RFC 8725 §3.8](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8)
+on 23 December 2026. Rechecking trust at confirmation is an I0 trial rule.
+This compares two snapshots. It cannot detect a temporary withdrawal between
+them. I1 requires the approved verifier, trust refresh policy and atomic
+confirmation against live configuration.
 
 ### Sign-in isolation on restore
 

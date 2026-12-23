@@ -5,10 +5,13 @@
 
 #![cfg(test)]
 
+#[path = "provider_binding/confirmation.rs"]
+mod confirmation;
+
 use spwk_depot_identity_policy::api::{
     AccountId, AddressId, BrowserId, Callback, Claim, ClientId, Decision, Endpoint, ExistingMethod,
-    Identity, IdentityPolicy, Issuer, KeyMaterial, LocalAccount, Nonce, Refused, Registration,
-    SignInAttempt, SignInState, SigningKey, Subject, VerifiedSignIn,
+    Identity, IdentityPolicy, Issuer, KeyMaterial, LocalAccount, Nonce, ProviderProposal, Refused,
+    Registration, SignInAttempt, SignInState, SigningKey, Subject, VerifiedSignIn,
 };
 
 const ACCOUNT: LocalAccount = LocalAccount {
@@ -49,63 +52,6 @@ const NEW: SigningKey = SigningKey {
 const OTHER: SigningKey = initial_key(SECOND);
 const INITIAL: &[SigningKey] = &[OLD, OTHER];
 
-fn with_key(
-    policy: &IdentityPolicy,
-    id: u32,
-    signer: SigningKey,
-    trusted: &[SigningKey],
-) -> Decision {
-    let observation = VerifiedSignIn {
-        signer,
-        ..verified(FIRST, id)
-    };
-    finish_attempt(policy, FIRST, id, trusted, observation)
-}
-
-#[test]
-fn rotation_preserves_the_link_and_rejects_retired_keys() {
-    let mut policy = policy();
-    assert_eq!(with_key(&policy, 1, NEW, INITIAL), Decision::Denied);
-    let Decision::Pending(proposal) = with_key(&policy, 2, OLD, INITIAL) else {
-        panic!("initial confirmation required");
-    };
-    policy.confirm(proposal, LOCAL).expect("confirmed link");
-    let known = Decision::Recognised(ACCOUNT.id);
-    let overlap = &[NEW, OTHER, OLD];
-    assert_eq!(with_key(&policy, 3, OLD, overlap), known);
-    assert_eq!(with_key(&policy, 4, NEW, overlap), known);
-    let rotated = &[NEW, OTHER];
-    assert_eq!(with_key(&policy, 5, OLD, rotated), Decision::Denied);
-    assert_eq!(with_key(&policy, 6, NEW, rotated), known);
-    assert_eq!(with_key(&policy, 7, NEW, &[]), Decision::Denied);
-    assert_eq!(policy.existing_account(LOCAL), Ok(ACCOUNT.id));
-    let other = finish_attempt(&policy, SECOND, 8, rotated, verified(SECOND, 8));
-    assert!(matches!(other, Decision::Pending(_)));
-}
-
-#[test]
-fn matching_material_cannot_cross_the_issuer_or_key_source_boundary() {
-    let policy = policy();
-    let wrong_issuer = SigningKey {
-        issuer: SECOND.issuer,
-        ..OLD
-    };
-    let wrong_source = SigningKey {
-        source: SECOND.keys,
-        ..OLD
-    };
-    let mismatched = &[NEW, OTHER, wrong_issuer, wrong_source];
-    assert_eq!(with_key(&policy, 1, OLD, mismatched), Decision::Denied);
-    let mixed = &[OLD, OTHER, wrong_issuer, wrong_source];
-    for (id, signer) in [(2, wrong_issuer), (3, wrong_source), (4, OTHER)] {
-        assert_eq!(with_key(&policy, id, signer, mixed), Decision::Denied);
-    }
-    assert!(matches!(
-        with_key(&policy, 5, OLD, mixed),
-        Decision::Pending(_)
-    ));
-}
-
 fn policy() -> IdentityPolicy {
     IdentityPolicy::new(&[FIRST.issuer, SECOND.issuer], &[ACCOUNT]).expect("distinct issuers")
 }
@@ -137,7 +83,7 @@ fn start(policy: &IdentityPolicy, provider: Registration, id: u32) -> SignInAtte
         .expect("enabled provider")
 }
 
-fn sign_in(policy: &IdentityPolicy, provider: Registration, id: u32) -> Decision {
+fn sign_in(policy: &IdentityPolicy, provider: Registration, id: u32) -> Decision<ProviderProposal> {
     finish_attempt(policy, provider, id, INITIAL, verified(provider, id))
 }
 
@@ -147,7 +93,7 @@ fn finish_attempt(
     id: u32,
     trusted: &[SigningKey],
     observation: VerifiedSignIn,
-) -> Decision {
+) -> Decision<ProviderProposal> {
     start(policy, provider, id)
         .accept(policy, provider, callback(provider, id))
         .expect("matching callback")
@@ -161,7 +107,10 @@ fn shared_return_address_and_subject_keep_separate_links() {
         let Decision::Pending(proposal) = sign_in(&policy, provider, id) else {
             panic!("each issuer requires its own confirmation");
         };
-        assert_eq!(policy.confirm(proposal, LOCAL), Ok(ACCOUNT.id));
+        assert_eq!(
+            proposal.confirm(&mut policy, LOCAL, provider, INITIAL),
+            Ok(ACCOUNT.id)
+        );
     }
     for (provider, id) in [(FIRST, 3), (SECOND, 4)] {
         assert_eq!(
@@ -197,9 +146,8 @@ fn foreign_callback_cannot_advance_to_exchange() {
     }
 }
 
-#[test]
-fn pending_sign_ins_cannot_switch_registrations() {
-    for current in [
+fn replacements() -> [Registration; 7] {
+    [
         SECOND,
         Registration {
             issuer: SECOND.issuer,
@@ -225,7 +173,12 @@ fn pending_sign_ins_cannot_switch_registrations() {
             keys: SECOND.keys,
             ..FIRST
         },
-    ] {
+    ]
+}
+
+#[test]
+fn pending_sign_ins_cannot_switch_registrations() {
+    for current in replacements() {
         let policy = policy();
         let incoming = callback(FIRST, 1);
         assert!(matches!(
@@ -267,7 +220,9 @@ fn another_attempt_cannot_complete_a_known_link() {
         let Decision::Pending(proposal) = sign_in(&policy, FIRST, 1) else {
             panic!("initial confirmation required");
         };
-        policy.confirm(proposal, LOCAL).expect("confirmed link");
+        proposal
+            .confirm(&mut policy, LOCAL, FIRST, INITIAL)
+            .expect("confirmed link");
         let exchange = start(&policy, FIRST, 2)
             .accept(&policy, FIRST, callback(FIRST, 2))
             .expect("matching callback");
@@ -343,7 +298,9 @@ fn restore_cancels_a_verified_return_even_for_an_existing_link() {
     let Decision::Pending(proposal) = sign_in(&policy, FIRST, 1) else {
         panic!("initial confirmation required");
     };
-    policy.confirm(proposal, LOCAL).expect("confirmed link");
+    proposal
+        .confirm(&mut policy, LOCAL, FIRST, INITIAL)
+        .expect("confirmed link");
     let exchange = start(&policy, FIRST, 2)
         .accept(&policy, FIRST, callback(FIRST, 2))
         .expect("matching callback");
@@ -362,11 +319,17 @@ fn restore_requires_new_evidence_before_confirmation() {
         panic!("initial confirmation required");
     };
     policy.invalidate_on_restore();
-    assert_eq!(policy.confirm(stale, LOCAL), Err(Refused));
+    assert_eq!(
+        stale.confirm(&mut policy, LOCAL, FIRST, INITIAL),
+        Err(Refused)
+    );
     let Decision::Pending(fresh) = sign_in(&policy, FIRST, 2) else {
         panic!("unconfirmed link");
     };
-    assert_eq!(policy.confirm(fresh, LOCAL), Ok(ACCOUNT.id));
+    assert_eq!(
+        fresh.confirm(&mut policy, LOCAL, FIRST, INITIAL),
+        Ok(ACCOUNT.id)
+    );
 }
 
 #[test]
@@ -388,6 +351,9 @@ fn identical_provider_settings_do_not_transfer_authority() {
         exchange.finish(&other, FIRST, INITIAL, verified(FIRST, 2)),
         Decision::Denied
     );
-    assert_eq!(other.confirm(proposal, LOCAL), Err(Refused));
+    assert_eq!(
+        proposal.confirm(&mut other, LOCAL, FIRST, INITIAL),
+        Err(Refused)
+    );
     assert!(matches!(sign_in(&other, FIRST, 4), Decision::Pending(_)));
 }
