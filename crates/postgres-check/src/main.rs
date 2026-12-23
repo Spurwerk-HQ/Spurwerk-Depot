@@ -9,6 +9,7 @@ mod contention;
 mod creation;
 mod driver;
 mod engine;
+mod grants;
 mod isolation;
 mod profiles;
 mod proofs;

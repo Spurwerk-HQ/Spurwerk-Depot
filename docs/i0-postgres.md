@@ -388,6 +388,53 @@ Linux amd64. The stale grant failed as expected, the target could be reused
 and both logins lacked database CREATE after all three attempts. The same
 socket run completed 100 lookups at each of 40,000 and 80,000 photos.
 
+### Object grants before runtime access
+
+Corrected 2026-12-23. In a separate copy of the isolated trial at `cd8e14a`,
+granting the runtime account `DELETE` on `depot.event` immediately before
+readmission passed both recovery checks. Role attributes and the existing
+statement probes did not cover that grant.
+
+Check [object privileges](../crates/postgres-check/sql/object-grants.sql)
+after migration and again while the recovery database still refuses the
+runtime login. Require the migration role to own the Depot schema and its
+eight fixture tables. Compare the explicit grants to other roles in both
+directions, including multiplicity. Require the owner as grantor, the
+runtime login as recipient and no grant option.
+
+| Object | Runtime grant |
+|---|---|
+| Schema `depot` | `USAGE` |
+| `permission`, `pairing` | `SELECT` |
+| `lot` | `SELECT`, plus `UPDATE` limited to `reserved`, `installed` and `revision` |
+| `movement` | `SELECT` and `INSERT` |
+| `event` | `INSERT` |
+| `original`, `schema_version`, `sync_state` | None |
+
+The [nine controls](../crates/postgres-check/src/grants.rs) exercise
+extra and missing grants, public access, delegation, changed ownership
+and an unexpected table. Roll back each control to a savepoint in the
+operator session and recheck the original state after rollback. Keep the
+[account checks](#installation-role-checks) and runtime statement tests.
+This comparison covers the fixed version-two schema, ordinary and
+partitioned tables and live user columns. Other schemas, views, sequences, foreign
+tables, routines, later test objects, future default grants and the owner's
+own grants are outside its scope. The socket trial covers both sources and
+both recovery targets. The TLS setup uses both migrations and the provided
+recovery only.
+
+The same injected grant failed before runtime admission in the revised
+provided recovery test on Windows x86-64 with Docker Desktop Engine 29.10.2.
+The unmodified socket run passed all 18 changes across both profiles,
+both recovery targets and 10,000 lookups in each photo population.
+An independent review found no blocking issue within the fixture scope.
+
+Checked the PostgreSQL 19 references for [schema](https://www.postgresql.org/docs/19/catalog-pg-namespace.html),
+[table](https://www.postgresql.org/docs/19/catalog-pg-class.html) and
+[column](https://www.postgresql.org/docs/19/catalog-pg-attribute.html) access lists,
+[privilege expansion](https://www.postgresql.org/docs/19/functions-info.html#FUNCTIONS-INFO-ACCESS)
+and [grant options](https://www.postgresql.org/docs/19/sql-grant.html) on 23 December 2026.
+
 ### Runtime isolation during recovery
 
 Corrected 2026-12-22. The harness waited for a generation change before

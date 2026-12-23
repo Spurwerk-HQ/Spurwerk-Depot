@@ -7,7 +7,7 @@ mod migration;
 
 use super::cluster::{Cluster, Profile, ServerAction};
 use super::session::{Login, Response, Session};
-use super::{Trial, roles, snapshot};
+use super::{Trial, grants, roles, snapshot};
 
 const PROVIDED: &str = Profile::Provided.source();
 const RECOVERY: &str = Profile::Provided.recovery_target();
@@ -64,6 +64,8 @@ fn migrate(cluster: &Cluster, database: &str) -> Trial {
     let mut upgrade = cluster.login(database, Login::Migration)?;
     upgrade.write(migration::PAIRING)?;
     verify_schema(upgrade)?;
+    grants::check(cluster, database)?;
+    grants::negative_controls(cluster, database)?;
     verify_runtime_permissions(cluster, database)?;
     roles::restricted(cluster, database)
 }

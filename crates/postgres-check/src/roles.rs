@@ -5,6 +5,7 @@
 
 use crate::Trial;
 use crate::cluster::{Cluster, Profile};
+use crate::grants;
 use crate::session::Login;
 
 const REPORT: &str = include_str!("../sql/profile-roles.sql");
@@ -32,6 +33,7 @@ pub(super) fn create_target(cluster: &Cluster, profile: Profile) -> Trial {
 pub(super) fn admit_runtime(cluster: &Cluster, profile: Profile) -> Trial {
     let database = profile.recovery_target();
     require_closed(cluster, database)?;
+    grants::check(cluster, database)?;
     cluster.expect(
         database,
         &format!("GRANT CONNECT ON DATABASE {database} TO depot_runtime;"),
