@@ -69,8 +69,24 @@ jobs:
       - name: Verify and install the Linux x86-64 checks
         run: |
           function Install-DepotCheck($Asset, $Digest, $Member, $Strip = 0) {
-            $archive = Join-Path $env:RUNNER_TEMP 'check.tar.gz'
-            Invoke-WebRequest "https://github.com/$Asset" -OutFile $archive
+            $retryDelays = @(2, 4)
+            for ($attempt = 0; ; $attempt++) {
+              $archive = Join-Path $env:RUNNER_TEMP "$Digest-$attempt.tar.gz"
+              try {
+                Invoke-WebRequest "https://github.com/$Asset" -OutFile $archive `
+                  -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 60 -ErrorAction Stop
+                break
+              } catch [Microsoft.PowerShell.Commands.HttpResponseException] {
+                $response = $_.Exception.Response
+                if ($attempt -ge $retryDelays.Count -or [int]$response.StatusCode -notin 502, 503, 504 -or
+                    $response.Headers.Contains('Retry-After')) {
+                  throw
+                }
+                $delay = $retryDelays[$attempt]
+                Write-Output "HTTP $([int]$response.StatusCode) for $Asset. Retrying in $delay seconds."
+                Start-Sleep -Seconds $delay
+              }
+            }
             if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $Digest) {
               throw "SHA-256 mismatch for $Asset"
             }

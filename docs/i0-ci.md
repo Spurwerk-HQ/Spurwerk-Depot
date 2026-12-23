@@ -1,6 +1,6 @@
 # I0 continuous integration
 
-> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-23.
 
 The [check workflow](../.github/workflows/check.yml) covers pull requests and pushes to
 `main`. Its only permission is read access to repository contents. Checkout fetches full
@@ -33,6 +33,32 @@ label. [rustup](https://rust-lang.github.io/rustup/overrides.html) installs the
 [project toolchain](../rust-toolchain.toml) with Clippy and rustfmt. The toolchain file includes
 `wasm32-unknown-unknown` before running the [locked alias](../.cargo/config.toml).
 [ADR-0004](adr/0004-i0-toolchain.md) limits Rust 1.100.1 to I0 development and tests.
+
+## Release asset retries
+
+On 23 December 2026 the [amd64 check](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/51217711886/job/158199734271)
+stopped before the installation trial when a GitHub release download
+returned HTTP 504. For the four pinned check archives, repeat the same
+GET only on HTTP 502, 503 or 504 without a `Retry-After` header. Wait two
+seconds before the second request and four before the third. Stop on
+any further failure. Stop immediately when the server specifies
+a delay to avoid retrying too early.
+
+Use a separate temporary path per digest and attempt. Require a completed
+request and the existing SHA-256 match before extracting a single member.
+A mismatched digest, transport exception, access denial or extraction
+failure ends setup immediately. Keep the 20-minute job limit. The
+[PowerShell 7.6 request options](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/invoke-webrequest?view=powershell-7.6)
+and [HTTP server errors](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.6)
+were checked on 23 December 2026. No new destination or credentials are required.
+
+For the local check, isolate `Install-DepotCheck` and substitute synthetic
+responses, a delay recorder and an extraction counter. In PowerShell 7.7.1
+the original function stopped on 504 followed by a valid response. All
+15 cases passed with bounded retries. Cover immediate success, recovery
+after one or two errors, exhaustion, a requested delay, wrong digests on
+the first or second response, an I/O failure and seven other HTTP errors.
+Only the three successful cases may reach extraction, each exactly once.
 
 ## Scanner compiler inventory
 
