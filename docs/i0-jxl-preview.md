@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 JPEG XL preview trial
 
-> **Doc type:** Living reference — isolated RGB trial verified. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — isolated RGB trial verified. Last reviewed: 2026-12-23.
 
 [Approvals](i0.md#additional-i0-trial-approvals) · [Reconstruction fixtures](i0-jxl.md#eight-inputs-with-metadata-and-noise) · [MED-02–04](plan/01-product-and-inventory.md#34-media-documents-and-extensibility) · [T06](plan/04-roadmap.md#9-verification-plan)
 
@@ -15,7 +15,7 @@ not extend to deployment, dependency adoption in Depot or distribution.
 | Scoped package | Reason and review condition |
 |---|---|
 | [num-derive 0.4.2](https://github.com/rust-num/num-derive/tree/7cc33515dd2ae0eb43c5795c50ce49c554e8ba02) | [jxl 0.8.0](https://docs.rs/crate/jxl/0.8.0/source/Cargo.toml) requires the 0.4 series. [0.5.1](https://docs.rs/num-derive/0.5.1/num_derive/) falls outside it. Check the decoder manifest again before rerunning. |
-| [syn 2.0.119](https://github.com/dtolnay/syn/tree/3295f9e9841785ac88a5e558c884854d5fb7d67f) | jxl_macros 0.8.0 and num-derive 0.4.2 require the 2.x series. thiserror-impl 2.0.21 uses [syn 3.0.10](https://github.com/dtolnay/syn/tree/97ec37dda8a893a460066da694fd1eb7cb30538a). Keep the duplicate-version warning visible. |
+| [syn 2.0.119](https://github.com/dtolnay/syn/tree/3295f9e9841785ac88a5e558c884854d5fb7d67f) | jxl_macros 0.8.0 and num-derive 0.4.2 require the 2.x series. thiserror-impl 2.0.23 uses [syn 3.0.10](https://github.com/dtolnay/syn/tree/97ec37dda8a893a460066da694fd1eb7cb30538a). Keep the duplicate-version warning visible. |
 
 Only the four packages below have [package-specific licence exceptions](https://embarkstudios.github.io/cargo-deny/checks/licenses/cfg.html)
 in the disposable policy. Use one `[[licenses.exceptions]]` per name with
@@ -45,14 +45,14 @@ advisories, bans, licences and sources with the duplicate syn warning above.
 
 - [num-traits 0.2.19](https://github.com/rust-num/num-traits/tree/7ec3d41d39b28190ec1d42db38021107b3951f3a)
   uses [autocfg 1.5.2](https://github.com/cuviper/autocfg/tree/f6fab9e9151633c787c03d2ad36f27260efd74a8)
-  for a Rust compiler probe. The registered proc-macro2 1.0.107 and thiserror 2.0.21
+  for a Rust compiler probe. The registered proc-macro2 1.0.107 and thiserror 2.0.23
   probes also compile Rust snippets. quote 1.0.47 checks the compiler version.
   No native library, build-time download or independent network client was found.
 - [array-init 2.1.0](https://github.com/Manishearth/array-init/tree/60635047ab2800832319829840c68df03c39945b)
   uses unsafe array initialisation. [byteorder 1.5.1](https://github.com/BurntSushi/byteorder/tree/26fab7072f690578170fec7dc1563d8a7b0e15a6)
   uses slice conversions. Select MIT for byteorder. unicode-ident 1.0.27 carries
   Unicode-3.0 alongside its MIT or Apache-2.0 choice. The remaining packages outside
-  the four exceptions carry MIT or Apache-2.0, including thiserror-impl 2.0.21.
+  the four exceptions carry MIT or Apache-2.0, including thiserror-impl 2.0.23.
 - The decoder uses unsafe buffer, alignment and prediction operations. The
   [ARM module](https://github.com/libjxl/jxl-rs/blob/9a08ca643fd2d01f803dd0be6a5bebc9cc11e597/jxl_simd/src/aarch64/mod.rs)
   gates two inline assembly sites behind `neon`. Before compilation, run
@@ -158,7 +158,9 @@ remain open. The trial leaves originals and Depot's workspace dependencies uncha
 ## Native preview worker
 
 The [repeatable workspace](../crates/preview-probe/jxl/README.md) has its own lock
-with SHA-256 `b95ec6d042d23f3c2df060ed318de2d25cc006f3d8a5a176fc5279d4409bc9bb`.
+with SHA-256 `ab77adad21feb306023d17f148c1b20a8faa4687830bd2c59a6ae044b0475830`
+after the [23 December review](i0-updates.md#compiler-and-maths-package-review) of thiserror and thiserror-impl.
+The 17 December lock had SHA-256 `b95ec6d042d23f3c2df060ed318de2d25cc006f3d8a5a176fc5279d4409bc9bb`.
 On 17 December 2026 all 16 archive checksums and original manifests matched
 the registry and recorded source revisions. Both target graphs had no selected
 features on the four JPEG XL packages. Inspect the compiler input lists for

@@ -1,6 +1,6 @@
 # I0 raster preview trial
 
-> **Doc type:** Living reference — isolated feasibility check. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — isolated feasibility check. Last reviewed: 2026-12-23.
 
 [Additional I0 trial approvals](i0.md#additional-i0-trial-approvals) ·
 [Worker limits](i0-containers.md#worker-limit-experiment) ·
@@ -27,7 +27,7 @@ before changing the input set. The parent dependency constraints exclude the new
 | weezl 0.1.12 | 0.2.1 | GIF and TIFF LZW |
 
 BUILD-02 approval with the same scope and expiry covers the AArch64 assembly in
-[pxfm 0.2.2](https://docs.rs/crate/pxfm/0.2.2/source/src/common.rs) and
+[pxfm 0.2.3](https://github.com/awxkee/pxfm/blob/0f975d73785a3c86b0c27b43d4979246e3f7d237/src/common.rs) and
 [half 2.7.1](https://docs.rs/crate/half/2.7.1/source/src/binary16/arch/aarch64.rs).
 The former contains a compiler barrier and the latter FP16 conversions. Both are excluded
 by target guards on amd64. The approved Rust compiler probes are num-traits 0.2.19
@@ -90,7 +90,9 @@ dependencies are authorised.
 The [unpublished workspace](../crates/preview-probe/raster/README.md) contains the
 [fixture generator](../crates/preview-probe/raster/src/trial/fixture.rs) and
 [preview checks](../crates/preview-probe/raster/src/trial.rs). Its [lock file](../crates/preview-probe/raster/Cargo.lock)
-has SHA-256 `58b6cc955fcc69bb37fc524f171223b7f4f4b9cf7577ab18273b575a6c08b19d`.
+has SHA-256 `00af18157cd9b55dd272cb4daee393127fbfbeb795dd157fc0440b4a7897a628`
+after the [23 December review](i0-updates.md#compiler-and-maths-package-review) of pxfm.
+The 17 December lock had SHA-256 `58b6cc955fcc69bb37fc524f171223b7f4f4b9cf7577ab18273b575a6c08b19d`.
 Restoring the original local package name and sort position reproduced the
 [initial lock digest](#input-verification). Depot's application lock remains separate.
 

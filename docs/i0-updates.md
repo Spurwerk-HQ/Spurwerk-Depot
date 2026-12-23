@@ -138,11 +138,13 @@ against the three isolated preview locks. The [crates.io sparse index](https://d
 confirmed all 57 registry entries, including inactive targets and each locked
 version of `syn` and `miniz_oxide`. All checksums matched and no pin was yanked.
 
+The table includes the [23 December updates](#compiler-and-maths-package-review).
+
 | Preview trial | Registry entries | Scoped BUILD-01 exceptions | Reviewed lock SHA-256 |
 |---|---:|---|---|
 | [HEIC and AVIF](i0-heif.md#combined-ci-trial) | 6 | None | [`ab1baa521df5c83e462a319c18cf1a3d957376c76ec53ffa532eddb1f2555cf2`](i0-heif.md#combined-ci-trial) |
-| [JPEG XL](i0-jxl-preview.md#scope-and-exceptions) | 16 | `num-derive` 0.4.2 and `syn` 2.0.119 | [`b95ec6d042d23f3c2df060ed318de2d25cc006f3d8a5a176fc5279d4409bc9bb`](../crates/preview-probe/jxl/Cargo.lock) |
-| [Six raster formats](i0-raster.md#scope-and-approvals) | 35 | `color_quant` 1.1.0, `fax` 0.2.7, `miniz_oxide` 0.8.9, `moxcms` 0.8.2, `syn` 2.0.119 and `weezl` 0.1.12 | [`58b6cc955fcc69bb37fc524f171223b7f4f4b9cf7577ab18273b575a6c08b19d`](../crates/preview-probe/raster/Cargo.lock) |
+| [JPEG XL](i0-jxl-preview.md#scope-and-exceptions) | 16 | `num-derive` 0.4.2 and `syn` 2.0.119 | [`ab77adad21feb306023d17f148c1b20a8faa4687830bd2c59a6ae044b0475830`](../crates/preview-probe/jxl/Cargo.lock) |
+| [Six raster formats](i0-raster.md#scope-and-approvals) | 35 | `color_quant` 1.1.0, `fax` 0.2.7, `miniz_oxide` 0.8.9, `moxcms` 0.8.2, `syn` 2.0.119 and `weezl` 0.1.12 | [`00af18157cd9b55dd272cb4daee393127fbfbeb795dd157fc0440b4a7897a628`](../crates/preview-probe/raster/Cargo.lock) |
 
 Each exception applies only to its listed graph and the latest stable version
 recorded in that trial. Review any change to the lock or upstream version.
@@ -393,6 +395,33 @@ and [thiserror-impl](https://index.crates.io/th/is/thiserror-impl) 2.0.23 in
 place of 2.0.21 for the workspace and JPEG XL trial, and
 [pxfm](https://index.crates.io/px/fm/pxfm) 0.2.3 in place of 0.2.2 for the
 six-format trial. The review remains open. No version or approval changed.
+
+## Compiler and maths package review
+
+On 23 December 2026 @greluc approved the following BUILD-02 changes for
+the existing isolated I0 checks. Recheck on change and stop at the end of I0.
+All three registry archives matched their SHA-256 values. Each original manifest
+and each changed Rust source file shipped under `src` matched the recorded
+upstream commit. The licence files and native boundaries remain unchanged.
+
+- [thiserror and thiserror-impl 2.0.23](https://github.com/dtolnay/thiserror/tree/b9109a766d2be09d28bba2a87ddad00dfbbddaab)
+  replace 2.0.21 in the workspace and JPEG XL trial. Both retain MIT OR
+  Apache-2.0. The macro adjusts expression and formatting handling.
+  The [compiler probe](https://github.com/dtolnay/thiserror/blob/b9109a766d2be09d28bba2a87ddad00dfbbddaab/build.rs)
+  still checks rustc and compiles Rust to metadata without linking.
+- [pxfm 0.2.3](https://github.com/awxkee/pxfm/tree/0f975d73785a3c86b0c27b43d4979246e3f7d237)
+  replaces 0.2.2 only in the six-format preview trial. Select Apache-2.0.
+  The [AArch64 compiler barrier](https://github.com/awxkee/pxfm/blob/0f975d73785a3c86b0c27b43d4979246e3f7d237/src/common.rs)
+  is unchanged. The updated inverse trigonometric routines include unsafe
+  calls to specialised x86 functions. The runtime selection checks both
+  AVX and FMA before taking the accelerated path. No build script.
+
+The follow-up review checked all 321 registry pins in the ten tracked
+lockfiles. Only the two PostgreSQL index findings above remained. The review
+therefore still fails. Both Linux manifests matched. `cargo deny --locked`
+passed advisories, bans, licences and sources in all three changed graphs.
+The JPEG XL and raster trials retain their duplicate-version warnings for
+`syn` and `miniz_oxide` respectively.
 
 ## Outstanding evidence
 
