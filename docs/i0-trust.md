@@ -675,10 +675,45 @@ Each of the 100 attempts contributes 119 pending results and one expiry.
 Compare all 12,000 positions. Swapping the clients or moving a deadline
 can leave the totals unchanged.
 
+### Polling with proof reservations
+
+Corrected 2026-12-23. The 12,000 ordered decisions above isolate polling
+and expiry. They do not model the [shared limit for unpaired keys](#proof-budgets).
+The [bound trial](../crates/inventory-policy/tests/bound_pairing/schedule.rs)
+uses five waves of 20 distinct keys, ten inventories and a single service
+clock. It uses a fresh proof on each request. The initial nonce is current
+at admission. Each poll uses the nonce from the preceding response, with
+zero simulated latency. Its reservation expires 60 seconds after that
+response. The client stops on a busy reply or before the ten-minute deadline.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test bound_pairing -- schedule::shared_schedule --exact --nocapture`.
+Read the single `capacity-v3` trace in table order. The letter pairs
+`ab`, `cd`, `ef`, `gh` and `ij` identify waves in start order, desktop
+then headless within each pair. A capital letter means the unpaired
+budget refused the poll. The 40,040 positions exclude starts and expiry.
+
+| Poll spacing | Wave order | Pending | Busy | Affected wave |
+|---|---|---:|---:|---|
+| 5 s | Oldest first | 9,620 | 20 | Last |
+| 5 s | Newest first | 10,580 | 20 | First |
+| 6 s | Oldest first | 9,900 | 0 | None |
+| 6 s | Newest first | 9,900 | 0 | None |
+
+At 270 seconds the five-second schedule fills all 1,000 unpaired
+places. Each of the last 20 polls in that tick receives a five-second
+delay. Neither client retries automatically. A bound inventory read
+for each client still succeeds at that instant. On 23 December 2026 @greluc chose
+six seconds as Spurwerk's minimum wait on desktop and headless,
+including the first poll. Keep longer server intervals and all backoff.
+Depot continues to advertise and enforce five seconds initially.
+Measure timing, contention,
+recovery and fairness on actual clients in M2. A fixed synthetic
+ordering cannot predict which requests will fail in service.
+
 ### Bound device attempts
 
 Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test bound_pairing`.
-The [six cases](../crates/inventory-policy/tests/bound_pairing.rs) use a shared
+The [bound cases](../crates/inventory-policy/tests/bound_pairing.rs) use a shared
 reservation history for starts, polls, reads, renewals and revocations. Hold exclusive access
 to both histories. Check the minute, pending capacity and next sequence before
 reserving a proof. A failed reservation consumes neither a start nor a slot.

@@ -463,6 +463,11 @@ on the verification page. The client keeps the polling code private.
   Check a single proof with the fixed algorithm, type, signature and public
   key only. Never fetch key material. Keep the approved D7 fields within
   [the confirmed service](../i0-trust.md#data-flows-and-approvals).
+- **Polling.** On 23 December 2026 @greluc confirmed a five-second initial
+  interval from Depot. Both Spurwerk clients wait at least six seconds
+  before the first poll and between polls, longer when required by the
+  service or backoff. The [capacity comparison](../i0-trust.md#polling-with-proof-reservations)
+  retains the five-second load case. The ten-minute deadline stays fixed.
 - **Time and retries.** Keep the latest authorisation and inventory nonces
   separate. Require a fresh service nonce after expiry. Each unpredictable
   nonce carries service time, lasts 60 seconds and bounds the reservation

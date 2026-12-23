@@ -8,6 +8,8 @@
 #[path = "bound_pairing/activity.rs"]
 mod activity;
 mod common;
+#[path = "bound_pairing/schedule.rs"]
+mod schedule;
 
 use core::num::NonZeroU64;
 use core::time::Duration;
