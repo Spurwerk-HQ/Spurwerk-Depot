@@ -14,6 +14,9 @@ pub use crate::file_transfer::{
 };
 pub use crate::report::{Report, Totals};
 pub use crate::resources::{Measurements, Resources};
+pub use crate::shared_original::{
+    BackupHold, OriginalSnapshot, Reclamation, Recovery, SharedOriginal,
+};
 pub use crate::study::{FixtureId, InventoryId, Limits, Sample, evaluate};
 pub use crate::study_error::StudyError;
 pub use crate::upload::interim::{UploadInterim, UploadVersion};

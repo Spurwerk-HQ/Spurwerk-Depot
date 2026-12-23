@@ -11,6 +11,7 @@ mod download;
 mod file_transfer;
 mod report;
 mod resources;
+mod shared_original;
 mod study;
 mod study_error;
 mod upload;

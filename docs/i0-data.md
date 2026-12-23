@@ -482,6 +482,36 @@ include O-87 and D7, decided on 20 December 2026. Corrected 2026-12-21.
 Spurwerk accepted ADR-0029 and decided O-14 and O-54 on 21 December 2026.
 Verify the [trust paths](plan/02-spurwerk-interface.md#spurwerk-transport-and-trust) before connecting.
 
+### Shared original during backup
+
+The [in-memory trial](../crates/media-study/src/shared_original.rs)
+models one immutable drawing in one inventory. Each article has a distinct
+attachment version. Only a byte-identical drawing in that inventory can
+add a link. The trusted test caller supplies unique original identities
+and monotonic times. No file, database or user record enters this model.
+
+1. Hold the two current links for one backup. Detach the first article
+   and start another backup while the second article still uses the drawing.
+   Each hold captures only the links present at that point.
+2. Detach the final reference. Finish the later backup first. Completing or
+   cancelling one backup cannot release another. A failed byte comparison
+   leaves the hold intact until verification succeeds or the caller cancels.
+3. Reclaim the live drawing only when there are no links or holds, recovery
+   is complete and the retention interval since the last detachment is known
+   and has elapsed. Reattaching starts a new period of use. A repeated
+   detachment cannot extend the interval. Five seconds is a test value only.
+4. Discard the live state and resolve the two original article references
+   against each verified copy. The first copy must return both and the
+   second only the remaining attachment.
+
+Run `cargo test --locked --offline -p spwk-depot-media-study --test shared_original`.
+All [six cases](../crates/media-study/tests/shared_original.rs) passed on Windows
+x86-64 on 23 December 2026. They also cover invalid copies, stale completions,
+cross-inventory isolation, the nanosecond before expiry, a reversed clock,
+duration overflow and redacted diagnostics. The [database trial](i0-postgres.md#consistency-in-both-profiles)
+checks snapshot consistency separately. Durable holds, deletion after a crash,
+an operator policy and encrypted recovery remain separate checks.
+
 ## Worked cases
 
 Use synthetic data and the [acceptance matrix](plan/04-roadmap.md#9-verification-plan).
@@ -514,7 +544,7 @@ The linked trials cover only the stated subsets.
    Otherwise incomplete lengths leave fit unknown. A fit applies only along
    the measured axis. A box scan after moving a vehicle to a layout shows it
    absent from its home compartment.
-5. **Shared file, T06 and T11.** Two articles reference the same drawing in one
+5. **[Shared file](#shared-original-during-backup), T06 and T11.** Two articles reference the same drawing in one
    inventory. Detaching the first reference keeps the bytes. A backup holding
    the drawing prevents collection after the second detachment. A restored copy
    must resolve the references that existed at snapshot time.

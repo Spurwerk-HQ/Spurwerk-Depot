@@ -6,7 +6,7 @@
 use crate::study::InventoryId;
 
 /// An immutable attachment version scoped to one object in a synthetic inventory.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct AttachmentId(pub u64);
 
 /// A reference to a file, independent of any shared storage identity.
