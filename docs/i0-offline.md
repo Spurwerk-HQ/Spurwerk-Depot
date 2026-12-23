@@ -332,9 +332,10 @@ CPUs, 4,160,290,816 bytes of RAM, overlayfs and cgroup v2. Test the probes on on
 native architecture at a time. The example allows 0.1 CPU, 64 MiB with no swap
 and 16 tasks per probe. These budgets exercise controls and do not size a codec.
 The [PostgreSQL check](i0-postgres.md) uses one CPU, 512 MiB of memory, 192 MiB of
-temporary database storage, a 1 MiB socket directory and no network. Ten sessions
-check 100 lookups each at 40,000 and 80,000 photo references across 10,000 objects
-and 100,000 movements. The timings cover metadata and local process streams only.
+temporary database storage, a 1 MiB socket directory and no network. Corrected 2026-12-23. The
+initial ten sessions shared 100 lookups per population. Each session made ten. The [full metadata run](i0-postgres.md#full-metadata-run)
+checks all 10,000 objects and their 100,000 movements at both 40,000 and 80,000
+photo references. The timings cover metadata and local process streams only.
 
 For OPS-07 record physical CPU model and core allocation, available RAM, disk model,
 filesystem, available bytes, database placement, link speed and round-trip latency

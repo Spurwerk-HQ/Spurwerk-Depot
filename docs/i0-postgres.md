@@ -805,9 +805,10 @@ Their results provide no durability evidence.
 The operator fixture uses a transaction-local role switch when preparing the
 synthetic workload tables. Open ten direct runtime sessions, prepare an indexed
 lookup on each and confirm its role.
-In each of ten batches submit one lookup per session before reading the responses.
-Check the returned object and both related counts. Time a batch from the first request
-until all ten responses are checked. The upper median is the sixth ordered duration.
+In the initial sample each of ten batches submitted one lookup per session before
+reading the responses. Each lookup checked the returned object and both related
+counts. Batch timing ran from the first request until all ten responses were
+checked. The upper median was the sixth ordered duration.
 
 | Metadata population | Verified lookups | Upper median batch | Slowest batch |
 |---|---:|---:|---:|
@@ -821,3 +822,28 @@ The timings include the local Docker process streams and exclude connection setu
 Do not compare them with LAN p95 targets. T11 and OPS-07 still require concurrent
 users of the real service, original files, full backups, verified restoration,
 cold and warm measurements and reference hardware.
+
+## Full metadata run
+
+On 23 December 2026 the [coverage test](../crates/postgres-check/src/volume.rs)
+counted 100 of the expected 10,000 lookups in the initial sample. It now sorts
+the scheduled IDs and checks the full sequence from 1 through 10,000 exactly
+once. Each of ten restricted sessions reads its own consecutive range of
+1,000 objects in the bundled fixture. Repeat the same queries after increasing
+the population from four to eight photo references per object. For every
+object verify its identity, ten movements and the expected reference count.
+
+Each batch still includes all ten sessions. Reject an incomplete series.
+Sort the 1,000 batch durations and report the 501st, 950th and last observations
+in microseconds. The timing test supplies the samples in descending order and
+checks the refusal after removing one.
+
+| Photo references | Verified lookups | Upper median batch | Batch p95 | Slowest batch |
+|---|---:|---:|---:|---:|
+| 40,000 | 10,000 | 1,795 µs | 2,576 µs | 37,971 µs |
+| 80,000 | 10,000 | 1,831 µs | 2,946 µs | 37,963 µs |
+
+Measured on 23 December 2026 using the [local Docker configuration](i0-offline.md#reference-workload)
+with Engine 29.10.2, PostgreSQL 19.0 and in-container Unix sockets. These
+observations include local client overhead. They cover database metadata only.
+The OPS-07 service and archive measurements remain separate.
