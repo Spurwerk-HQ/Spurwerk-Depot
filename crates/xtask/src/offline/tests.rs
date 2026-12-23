@@ -7,7 +7,7 @@ use std::cell::RefCell;
 use std::process::Command;
 
 use super::tool::{approved_packages, public_input, public_output, start_command};
-use super::{Engine, TrialImage, checked, verify_inventory};
+use super::{Case, Engine, TrialImage, checked, verify_inventory};
 use crate::CheckResult;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -26,6 +26,13 @@ struct Probe<'a> {
 }
 
 impl Probe<'_> {
+    fn container(&self, case: Case) -> &'static str {
+        match case {
+            Case::Cpu => CPU,
+            Case::Limits | Case::Gallery => self.id,
+        }
+    }
+
     fn record(&self, event: Event) -> CheckResult {
         self.trace.borrow_mut().push(event);
         if self.failure == Some(event) {
@@ -40,16 +47,25 @@ impl TrialImage for Probe<'_> {
         self.record(Event::CheckTag(self.id))
     }
 
-    fn with_stopped(&self, _: Engine, next: impl FnOnce(&str) -> CheckResult) -> CheckResult {
-        let result = self
-            .record(Event::Prepare(self.id))
-            .and_then(|()| next(self.id));
-        super::finish(result, self.record(Event::Remove(self.id)))
+    fn with_loaded(&self, _: Engine, next: impl FnOnce() -> CheckResult) -> CheckResult {
+        next()
     }
 
-    fn start(&self, _: Engine, id: &str) -> CheckResult {
-        assert_eq!(id, self.id);
-        self.record(Event::Start(self.id))
+    fn with_stopped(
+        &self,
+        _: Engine,
+        case: Case,
+        next: impl FnOnce(&str) -> CheckResult,
+    ) -> CheckResult {
+        let id = self.container(case);
+        let result = self.record(Event::Prepare(id)).and_then(|()| next(id));
+        super::finish(result, self.record(Event::Remove(id)))
+    }
+
+    fn start(&self, _: Engine, case: Case, id: &str) -> CheckResult {
+        let expected = self.container(case);
+        assert_eq!(id, expected);
+        self.record(Event::Start(expected))
     }
 }
 
@@ -75,6 +91,7 @@ fn rehearse(
 
 const GALLERY: &str = "gallery";
 const WORKER: &str = "worker";
+const CPU: &str = "cpu";
 const ROLES: [&str; 2] = [GALLERY, WORKER];
 
 #[test]
@@ -123,8 +140,11 @@ fn inspects_both_roles_before_either_start_and_unwinds_in_reverse() {
             Verify,
             CheckTag(WORKER),
             Prepare(WORKER),
+            Prepare(CPU),
             Start(GALLERY),
+            Start(CPU),
             Start(WORKER),
+            Remove(CPU),
             Remove(WORKER),
             Remove(GALLERY),
         ]
@@ -135,7 +155,13 @@ fn inspects_both_roles_before_either_start_and_unwinds_in_reverse() {
 fn refuses_a_bad_second_preflight_or_duplicate_id_before_either_start() {
     use Event::{Prepare, Remove, Start};
 
-    for (ids, failure) in [(ROLES, Some(Prepare(WORKER))), ([GALLERY; 2], None)] {
+    for (ids, failure) in [
+        (ROLES, Some(Prepare(WORKER))),
+        (ROLES, Some(Prepare(CPU))),
+        ([GALLERY; 2], None),
+        ([GALLERY, CPU], None),
+        ([CPU, WORKER], None),
+    ] {
         let (result, events) = rehearse(ids, b"original", failure);
         assert!(result.is_err());
         assert!(!events.iter().any(|event| matches!(event, Start(_))));
@@ -149,16 +175,21 @@ fn reports_start_and_removal_failures_and_attempts_both_cleanups() {
 
     for failure in [
         Start(GALLERY),
+        Start(CPU),
         Start(WORKER),
+        Remove(CPU),
         Remove(WORKER),
         Remove(GALLERY),
     ] {
         let (result, events) = rehearse(ROLES, b"original", Some(failure));
         assert!(result.is_err());
         if failure == Start(GALLERY) {
+            assert!(!events.contains(&Start(CPU)));
+        }
+        if matches!(failure, Start(GALLERY | CPU)) {
             assert!(!events.contains(&Start(WORKER)));
         }
-        assert!(events.ends_with(&[Remove(WORKER), Remove(GALLERY)]));
+        assert!(events.ends_with(&[Remove(CPU), Remove(WORKER), Remove(GALLERY)]));
     }
 }
 

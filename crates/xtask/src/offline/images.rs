@@ -20,6 +20,7 @@ use std::process::{self, ChildStdout, Command, Stdio};
 use std::time::SystemTime;
 
 use identity::{Identity, Members};
+pub(super) use run::Case;
 
 use super::tool::{MAX_MEMBER_BYTES, require_archive};
 use super::{Engine, Tool, TrialImage, checked, container, docker, platform};
@@ -31,7 +32,7 @@ pub(super) fn validate_id(value: &str) -> CheckResult {
 
 pub(super) const USER: &str = "65532:65532";
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Role {
     Gallery,
     Preview,
@@ -87,18 +88,28 @@ impl TrialImage for Archive {
         tags::require_free(engine, &self.identity.tag, checked)
     }
 
-    fn with_stopped(&self, engine: Engine, next: impl FnOnce(&str) -> CheckResult) -> CheckResult {
+    fn with_loaded(&self, engine: Engine, next: impl FnOnce() -> CheckResult) -> CheckResult {
         let host = platform()?;
         let image = self.image_id(engine)?;
         checked(engine.command().args(["load", "--input"]).arg(&self.path))?;
-        tags::with_verified(engine, &self.identity, image, host, checked, || {
-            let (profile, launch) = run::launch(self.identity.role);
-            container::with_stopped(engine, launch, image, profile, next)
-        })
+        tags::with_verified(engine, &self.identity, image, host, checked, next)
     }
 
-    fn start(&self, engine: Engine, id: &str) -> CheckResult {
-        run::exercise(engine, self.identity.role, self.image_id(engine)?, id)
+    fn with_stopped(
+        &self,
+        engine: Engine,
+        case: Case,
+        next: impl FnOnce(&str) -> CheckResult,
+    ) -> CheckResult {
+        if self.identity.role != case.role() {
+            return Err("trial does not match the installed role".into());
+        }
+        let (profile, launch) = run::launch(case);
+        container::with_stopped(engine, launch, self.image_id(engine)?, profile, next)
+    }
+
+    fn start(&self, engine: Engine, case: Case, id: &str) -> CheckResult {
+        run::exercise(engine, case, self.image_id(engine)?, id)
     }
 }
 

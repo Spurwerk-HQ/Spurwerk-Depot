@@ -322,7 +322,8 @@ on both engines. Check the user, entry point, layer, platform
 and tag again. Create by local ID with pulls and networking disabled.
 Require the [stopped container checks](#stopped-container-checks) before attaching.
 [Exercise](../crates/xtask/src/offline/images/run.rs) the fitted-drive filter
-and the entire [limit report](../crates/preview-probe/limits-trial.txt).
+followed by the [CPU-only refusal](#cpu-only-worker) and the entire
+[limit report](../crates/preview-probe/limits-trial.txt).
 Remove the temporary tags, archives and private staging directory.
 
 The two engines install the same archive bytes on each host. Each host builds
@@ -355,6 +356,41 @@ reader stops after the first excess byte for both roles. The
 [direct image test](i0-containers.md#complete-gallery-page) uses the
 same reference before the signed archive trial.
 
+### CPU-only worker
+
+On 23 December 2026 the signed installation trial added a second run
+of the loaded worker image. Use a fresh container without a scratch mount
+for the [Compose worker command](i0-offline.md#isolated-compose-example).
+The [command test](../crates/xtask/src/offline/images/tests.rs) compares
+both small probes with the argument arrays in the checked-in example on
+each engine. The third container exercises the full limit trial separately.
+
+Require the [installed worker](../crates/preview-probe/src/probe.rs) to
+report exactly four LF-terminated lines before the host deadline.
+
+| Line | Required observation |
+|---|---|
+| Limits | CPU quota 10,000 µs per 100,000 µs, 67,108,864 bytes and 16 tasks |
+| Throttling | Both period count and time in microseconds increased |
+| Memory | Both samples are below the configured ceiling |
+| Decision | Previews remain disabled because memory enforcement is unverified |
+
+The [output check](../crates/xtask/src/offline/images/run/cpu.rs)
+accepts only the fixed trial labels and unsigned decimal values without
+signs or leading zeroes. A complete report occupies at most 249 bytes.
+Use a 256-byte budget and read at most one extra byte with
+[Rust's bounded reader](https://doc.rust-lang.org/std/io/trait.Read.html#method.take).
+Require exit code zero and a clear memory kill flag. Discard these
+observations before the full trial. Each worker must establish its own
+[cgroup counters](i0-containers.md#cpu-observation). No input comes from
+a user, file, network endpoint or external image.
+
+Checked the Rust reader and [Linux cgroup v2 CPU interface](https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu-interface-files)
+on 23 December 2026. A separate static review found no blocking issue
+in the trial code. The [output tests](../crates/xtask/src/offline/images/tests/output.rs)
+cover the widest valid fields, changed limits, zero deltas, repeated or
+missing lines, invalid text, overflow, trailing data and a false admission.
+
 ### Host deadlines for installed probes
 
 Corrected 2026-12-22. The signed installation trial read the attached
@@ -362,7 +398,7 @@ output to completion before waiting for the client. A process could keep
 the pipe open after emitting a correct result. Apply the same
 [host supervisor](../crates/xtask/src/offline/deadline.rs) as the
 [preview jobs](i0-ci.md#host-deadline-check). Start a fresh 120-second
-budget for each role immediately before launching the attached client.
+budget for each container immediately before launching the attached client.
 Require successful exit strictly before expiry. On a stall, stop only
 the inspected ID and fail the installation trial. A failed gallery
 prevents worker start. Keep cleanup and the workflow timeout as separate
@@ -440,16 +476,19 @@ stopped the worker but the gallery had already run.
 The [offline installer](../crates/xtask/src/offline.rs) now checks the
 authenticated inventory before each load and keeps the first container
 stopped during the second load. For each engine require both image checks,
-two distinct container IDs and both [stopped inspections](#stopped-container-checks)
-before starting either probe. Repeat each inspection immediately before
-its own start. Only a successful gallery run, including the exit check,
-allows the worker to start. A failure during execution can still leave
-one completed run. The trial makes no persistent changes to user data.
+three distinct container IDs and all [stopped inspections](#stopped-container-checks)
+before starting any probe. Prepare the gallery, the worker with scratch
+space and the CPU-only worker in that order. Recheck each immediately
+before its own start. Run the gallery first, the CPU-only worker second
+and the full worker last. Require output and exit checks to pass at every
+step. A failure stops subsequent starts. The trial makes no persistent
+changes to user data.
 
-Unwind the worker before the gallery. For each created probe attempt
+Remove the CPU-only container first, then the full worker and finally
+the gallery. For each created probe attempt
 container removal before [checking tag ownership](#local-image-ownership), even on failure. Report
 cleanup failures alongside the original error. The [ordering tests](../crates/xtask/src/offline/tests.rs)
-cover a changed second listing, failed second inspection, duplicate IDs,
+cover a changed second listing, failed worker inspections, duplicate IDs,
 failed starts and failed removals. The two native jobs exercise the
 successful path with the same signed archives on both engines.
 
@@ -489,7 +528,7 @@ and [template functions](https://github.com/containers/podman/blob/v4.9.3/vendor
 ## Stopped container checks
 
 The [preflight](../crates/xtask/src/offline/container.rs) checks the engine's
-configuration for the full container ID before either offline trial starts.
+configuration for each full container ID before the first offline trial starts.
 The same check precedes the [supervised preview trials](../crates/xtask/src/offline/watch.rs)
 [on both engines](i0-ci.md#two-engine-preview-checks).
 Use a narrow [Docker](https://docs.docker.com/reference/cli/docker/container/inspect/)
@@ -515,7 +554,7 @@ equal memory and memory-plus-swap limits, and the CPU limit in
 
 | Trial | CPU | Memory |
 |---|---|---|
-| Gallery, worker limit trial and supervised raster cases | 0.1 | 64 MiB |
+| Gallery, both worker trials and supervised raster cases | 0.1 | 64 MiB |
 | Supervised JPEG XL and OxideAV | 1 | 256 MiB |
 | Supervised HEIF cases | 1 | 512 MiB |
 
@@ -642,7 +681,7 @@ checks, independent deadlines and confirmation of forced termination.
 
 | Successful trial | Engine status | Exit code | OOMKilled |
 |---|---|---|---|
-| Gallery or ordinary preview | exited | 0 | false |
+| Gallery, CPU-only worker or ordinary preview | exited | 0 | false |
 | Limit trial with one child killed by the memory controller | exited | 0 | false or true |
 | Deliberate stall after the supervisor confirms its kill | exited | 137 | false |
 

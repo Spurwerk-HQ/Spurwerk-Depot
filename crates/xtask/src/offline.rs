@@ -18,7 +18,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use images::{Role, deployment::Inventory};
+use images::{Case, Role, deployment::Inventory};
 use tool::{Tool, isolated};
 
 use crate::CheckResult;
@@ -246,6 +246,10 @@ fn install(root: &Path, source: &Path, digests: &Tool) -> CheckResult {
             })?;
             writeln!(
                 report,
+                "Verified {engine:?} CPU-only refusal before the full worker trial."
+            )?;
+            writeln!(
+                report,
                 "Offline {engine:?} installation passed for both roles on {}.",
                 platform()?
             )?;
@@ -258,11 +262,19 @@ trait TrialImage {
     /// Fails if loading this archive would reuse a local name.
     fn require_free_tag(&self, engine: Engine) -> CheckResult;
 
-    /// Keeps the verified image and stopped probe available only inside the callback.
-    fn with_stopped(&self, engine: Engine, next: impl FnOnce(&str) -> CheckResult) -> CheckResult;
+    /// Keeps the verified local image available for its trial containers.
+    fn with_loaded(&self, engine: Engine, next: impl FnOnce() -> CheckResult) -> CheckResult;
+
+    /// Inspects the stopped probe and removes it after the callback.
+    fn with_stopped(
+        &self,
+        engine: Engine,
+        case: Case,
+        next: impl FnOnce(&str) -> CheckResult,
+    ) -> CheckResult;
 
     /// Rechecks the prepared container and verifies its output and final state.
-    fn start(&self, engine: Engine, id: &str) -> CheckResult;
+    fn start(&self, engine: Engine, case: Case, id: &str) -> CheckResult;
 }
 
 fn install_pair(
@@ -275,15 +287,33 @@ fn install_pair(
     worker.require_free_tag(engine)?;
     verify_inventory(signed, &inventory()?)?;
     gallery.require_free_tag(engine)?;
-    gallery.with_stopped(engine, |gallery_id| {
-        verify_inventory(signed, &inventory()?)?;
-        worker.require_free_tag(engine)?;
-        worker.with_stopped(engine, |worker_id| {
-            if gallery_id == worker_id {
-                return Err("expected two distinct installation probes".into());
+    gallery.with_loaded(engine, || {
+        gallery.with_stopped(engine, Case::Gallery, |gallery_id| {
+            verify_inventory(signed, &inventory()?)?;
+            worker.require_free_tag(engine)?;
+            worker.with_loaded(engine, || {
+                exercise_workers(engine, worker, gallery_id, || {
+                    gallery.start(engine, Case::Gallery, gallery_id)
+                })
+            })
+        })
+    })
+}
+
+fn exercise_workers(
+    engine: Engine,
+    worker: &impl TrialImage,
+    gallery_id: &str,
+    start_gallery: impl FnOnce() -> CheckResult,
+) -> CheckResult {
+    worker.with_stopped(engine, Case::Limits, |limits| {
+        worker.with_stopped(engine, Case::Cpu, |cpu| {
+            if gallery_id == limits || gallery_id == cpu || cpu == limits {
+                return Err("expected three distinct installation probes".into());
             }
-            gallery.start(engine, gallery_id)?;
-            worker.start(engine, worker_id)
+            start_gallery()?;
+            worker.start(engine, Case::Cpu, cpu)?;
+            worker.start(engine, Case::Limits, limits)
         })
     })
 }

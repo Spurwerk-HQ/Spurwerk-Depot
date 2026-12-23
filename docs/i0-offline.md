@@ -1,6 +1,6 @@
 # Offline installation plan and I0 probe configuration
 
-> **Doc type:** Living plan — isolated example validated, installation pending. Last reviewed: 2026-12-22.
+> **Doc type:** Living plan — isolated example validated, installation pending. Last reviewed: 2026-12-23.
 
 [OPS-01 and OPS-03](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment) ·
 [Internal archive results](i0-oci.md) · [Acceptance matrix](plan/04-roadmap.md#technical-evidence-and-approvals-for-i0)
@@ -106,7 +106,8 @@ if ($containers.gallery -ceq $containers.worker) { throw 'Expected distinct prob
 Check both stopped IDs against the [preflight](i0-native-install.md#stopped-container-checks),
 the two verified image IDs and the example commands. This CPU-only worker
 uses the small profile without a scratch mount. Stop on any discrepancy.
-Follow the [native trial order](i0-native-install.md#preflight-for-both-roles).
+Use just the two services here. The [native trial](i0-native-install.md#preflight-for-both-roles)
+also prepares a third container for the full worker checks.
 After both inspections pass, recheck each container immediately before
 using `docker start --attach` on its checked ID. Run the gallery first.
 A failed gallery check prevents the worker from starting. Check the exit code and the stopped container's
@@ -122,7 +123,9 @@ in Docker Compose 5.8.1 on 22 December 2026.
 Require the [complete German fitted page](i0-native-install.md#complete-gallery-output)
 showing only `H0-001`. The worker should report
 CPU throttling and withhold previews because memory enforcement has yet to be
-demonstrated within that run. Use the [native engine trials](i0-containers.md#worker-limit-experiment)
+demonstrated within that run. Require the complete [CPU-only report](i0-native-install.md#cpu-only-worker).
+The signed trial exercises the same commands directly. Execution through
+a Compose provider remains open. Use the [native engine trials](i0-containers.md#worker-limit-experiment)
 to verify controls independently on rootless Podman and Docker. Never infer effective
 limits from successful configuration parsing.
 

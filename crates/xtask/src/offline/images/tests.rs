@@ -6,7 +6,7 @@
 use serde_json::json;
 
 use super::identity::Identity;
-use super::{Engine, Role, run};
+use super::{Case, Engine, Role, run};
 
 const CONFIG: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const LAYER: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdee";
@@ -238,10 +238,28 @@ mod startup;
 mod tags;
 
 #[test]
+fn the_small_probes_use_the_exact_compose_commands_on_both_engines() {
+    let example: serde_json::Value =
+        serde_json::from_str(include_str!("../../../fixtures/compose.i0.json")).unwrap();
+    for (case, service) in [(Case::Gallery, "gallery"), (Case::Cpu, "worker")] {
+        let expected = &example["services"][service]["command"];
+        let (profile, launch) = run::launch(case);
+        assert!(profile == super::container::Profile::Small);
+        for engine in [Engine::Docker, Engine::Podman] {
+            let cmd = launch.create(engine, CONFIG, profile);
+            let mut args = cmd.get_args();
+            assert!(args.any(|arg| arg == CONFIG));
+            let command: Vec<_> = args.map(|arg| arg.to_str().unwrap()).collect();
+            assert_eq!(json!(command), *expected);
+        }
+    }
+}
+
+#[test]
 fn keeps_both_roles_isolated_and_runs_by_id_without_an_entrypoint_override() {
     for engine in [Engine::Docker, Engine::Podman] {
-        for role in [Role::Gallery, Role::Preview] {
-            let (profile, launch) = run::launch(role);
+        for case in [Case::Gallery, Case::Cpu, Case::Limits] {
+            let (profile, launch) = run::launch(case);
             let cmd = launch.create(engine, CONFIG, profile);
             let args: Vec<_> = cmd.get_args().map(|arg| arg.to_str().unwrap()).collect();
             assert!(args.contains(&"create"));
@@ -264,11 +282,15 @@ fn keeps_both_roles_isolated_and_runs_by_id_without_an_entrypoint_override() {
                 assert!(args.contains(&flag), "{flag}");
             }
             assert!(!args.iter().any(|arg| arg.starts_with("--entrypoint")));
-            match role {
-                Role::Gallery => {
+            match case {
+                Case::Gallery => {
                     assert!(args.ends_with(&[CONFIG, "--render", "de-DE-fitted.html"]));
                 }
-                Role::Preview => {
+                Case::Cpu => {
+                    assert!(args.ends_with(&[CONFIG, "10000", "100000", "67108864", "16"]));
+                    assert!(!args.iter().any(|arg| arg.starts_with("--tmpfs")));
+                }
+                Case::Limits => {
                     assert!(args.ends_with(&[CONFIG, "--limits-trial"]));
                     assert!(
                         args.contains(&"--tmpfs=/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777")
