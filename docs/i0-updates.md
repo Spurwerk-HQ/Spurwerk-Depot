@@ -361,6 +361,39 @@ Both Linux manifests matched on each tag. The review also flagged
 [thiserror and thiserror-impl 2.0.22](https://github.com/dtolnay/thiserror/compare/2.0.21...2.0.22)
 in the workspace and JPEG XL preview locks. No pin changed in this check.
 
+## Compose runner assignments
+
+Corrected 2026-12-23. The daily check accepted exchanged runner names and
+commented-out pins. Verify the complete download URL, the selection by
+`RUNNER_ARCH` and both entries in the [hosted job](../.github/workflows/check.yml).
+Match X64 to `x86_64` and ARM64 to `aarch64`. Each needs one matching Linux
+asset with a string name and SHA-256 digest from the
+[Compose release](https://github.com/docker/compose/releases/tag/v5.8.1).
+A different table layout requires review. This checks the recorded declarations.
+The hosted trial separately checks the actual bytes before execution.
+
+To repeat offline, extract `Test-ComposePins` from the daily workflow.
+Supply the hosted workflow text through a local substitute for `Get-Content`
+and return the two pinned Linux assets from `Get-StableRelease`. Start each
+case with an empty review list. Either a finding or an exception blocks it.
+
+- Accept the original, CRLF, reversed table rows, reversed assets and one
+  unrelated extra asset.
+- Reject exchanged runner names, a commented row, a fixed runner selection,
+  a stale version, a different origin, a repeated workflow, a renamed or
+  extra runner, a commented URL and a second URL assignment.
+- For each platform change the pin, omit or duplicate the asset, supply
+  an array for its name or digest, or supply malformed hex.
+
+All 27 cases passed. On 23 December the [latest release metadata](https://api.github.com/repos/docker/compose/releases/latest)
+matched v5.8.1 and both digests. A second full local review of 321 pins in
+ten lockfiles flagged the same two PostgreSQL index entries and five package
+entries. The registry reported [thiserror](https://index.crates.io/th/is/thiserror)
+and [thiserror-impl](https://index.crates.io/th/is/thiserror-impl) 2.0.23 in
+place of 2.0.21 for the workspace and JPEG XL trial, and
+[pxfm](https://index.crates.io/px/fm/pxfm) 0.2.3 in place of 0.2.2 for the
+six-format trial. The review remains open. No version or approval changed.
+
 ## Outstanding evidence
 
 Confirm scheduled and manual execution after the workflow reaches main. Keep the checks

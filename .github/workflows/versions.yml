@@ -420,15 +420,30 @@ jobs:
           function Test-ComposePins {
             $release = Get-StableRelease 'docker/compose' 'v'
             $workflow = Get-Content .github/workflows/check.yml -Raw
-            if (!$workflow.Contains("docker/compose/releases/download/$($release.tag_name)/docker-compose-linux-`$machine")) {
-              $review.Add("Review Compose $($release.tag_name).")
+            $lines = ($workflow -split '\r?\n').Trim()
+            $url = '$uri = "https://github.com/docker/compose/releases/download/{0}/docker-compose-linux-$machine"' -f $release.tag_name
+            $lookup = '$machine, $digest = $files[$env:RUNNER_ARCH]'
+            $platforms = @{ X64 = 'x86_64'; ARM64 = 'aarch64' }
+            $start = [array]::IndexOf($lines, '$files = @{')
+            $end = $start + $platforms.Count + 1
+            if ($start -lt 0 -or $end -ge $lines.Count -or $lines[$end] -cne '}' -or
+                @($lines -match '\$files\b').Count -ne 2 -or $lines -cnotcontains $lookup -or
+                @($lines -match '^\$uri\s*=').Count -ne 1 -or $lines -cnotcontains $url) {
+              $review.Add("Review Compose runner selection and download URL for $($release.tag_name).")
               return
             }
-            foreach ($machine in 'x86_64', 'aarch64') {
-              $assets = @($release.assets | Where-Object name -CEQ "docker-compose-linux-$machine")
-              if ($assets.Count -ne 1 -or $assets[0].digest -cnotmatch '^sha256:([a-f0-9]{64})\z' -or
-                  !$workflow.Contains("@('$machine', '$($Matches[1])')")) {
-                throw "Review Compose digest for $machine."
+            $pins = $lines[($start + 1)..($end - 1)]
+            foreach ($arch in $platforms.Keys) {
+              $machine = $platforms[$arch]
+              $assets = @($release.assets | Where-Object {
+                $_.name -is [string] -and $_.name -ceq "docker-compose-linux-$machine"
+              })
+              if ($assets.Count -ne 1 -or $assets[0].digest -isnot [string] -or
+                  $assets[0].digest -cnotmatch '^sha256:([a-f0-9]{64})\z') {
+                throw "Invalid Compose asset metadata for $machine."
+              }
+              if ($pins -cnotcontains "$arch = @('$machine', '$($Matches[1])')") {
+                $review.Add("Review Compose digest for $arch at $($release.tag_name).")
               }
             }
           }
