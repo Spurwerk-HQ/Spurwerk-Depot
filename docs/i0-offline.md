@@ -124,10 +124,12 @@ the two verified image IDs and the example commands. This CPU-only worker
 uses the small profile without a scratch mount. Stop on any discrepancy.
 Use just the two services here. The [native trial](i0-native-install.md#preflight-for-both-roles)
 also prepares a third container for the full worker checks.
-After both inspections pass, recheck each container immediately before
-using `docker $engine start --attach` on its checked ID. Run the gallery first.
-A failed gallery check prevents the worker from starting. Check the exit code and the stopped container's
-`State.ExitCode` after each run. Remove the two trial containers by ID
+Require both containers to be newly created immediately before starting the
+gallery. Use `docker $engine start --attach` only with the checked ID of the
+intended role. A failed gallery run or a [failed second inspection](#worker-check-after-gallery-exit)
+prevents the worker from starting. Verify the attached client's exit code, the
+complete output and the [engine exit state](i0-native-install.md#engine-exit-confirmation)
+for each run. Remove the two trial containers by ID
 even on failure. If creation was partial, identify the stopped probes by
 the fresh project and service names before removal. Leave other projects
 and images untouched.
@@ -170,7 +172,7 @@ Require the same two distinct full IDs in either order. For each, compare
 the project and service labels, replica number 1 and ordinary service
 marker inside the client. Reject a hook label even with an empty value.
 Use the [native preflight](i0-native-install.md#stopped-container-checks)
-to verify the configuration ID, exact command, initial state and isolation.
+to verify the configuration ID, exact command, expected state and isolation.
 No label values are logged. These observations cannot exclude concurrent
 changes between calls. Use a private runner and keep the checks before start.
 
@@ -185,6 +187,43 @@ They cover changed membership,
 incorrect identities, failed ownership or isolation checks, incomplete
 reports and command failures. Provider execution and live inspection
 of Compose containers remain open.
+
+### Worker check after gallery exit
+
+Corrected 2026-12-23. Repeating the initial check after a successful gallery
+run rejected the stopped gallery. The [simulated case](../crates/xtask/src/offline/container/compose/tests.rs)
+reproduced this failure before the second check was added.
+
+For a future provider trial, keep the same project, container IDs
+and signed image IDs in `$check`. After the [gallery output](i0-native-install.md#complete-gallery-output)
+and client exit checks pass, run the following read-only check immediately
+before starting the worker. A live provider run still needs separate approval.
+
+```powershell
+Push-Location -LiteralPath $repository -ErrorAction Stop
+try {
+    cargo run --locked --offline -p spwk-depot-xtask -- @check --after-gallery
+    if ($LASTEXITCODE) { throw 'Worker preflight failed' }
+} finally {
+    Pop-Location
+}
+```
+
+| Inspection | Gallery | Worker |
+|---|---|---|
+| Initial, no flag | Created | Created |
+| `--after-gallery` | Exited with code zero and no memory termination | Created |
+
+Keep both membership queries and all command, image, restart and isolation
+checks in both stages. Check the gallery's command and exit fields in one
+inspection. The flag selects the expected observation. It cannot prove the
+first inspection ran or that the caller checked the page. A private runner
+and a single operator must preserve the order and original IDs throughout.
+
+Checked Docker 28.0.4 [inspection fields](https://github.com/moby/moby/blob/v28.0.4/daemon/inspect.go#L134-L152)
+and [process states](https://github.com/moby/moby/blob/v28.0.4/container/state.go#L137-L145)
+on 23 December 2026. Run `cargo test --locked --offline -p spwk-depot-xtask offline::container::compose::tests`
+for both stages with simulated reports and no Docker connection.
 
 ### Proxy settings for both probes
 

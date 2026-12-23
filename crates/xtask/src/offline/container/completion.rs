@@ -8,6 +8,30 @@ use crate::CheckResult;
 
 const EXIT_STATE: &str = "{{.State.Status}}:{{.State.ExitCode}}:{{.State.OOMKilled}}";
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum ExpectedState {
+    Created,
+    CleanExit,
+}
+
+impl ExpectedState {
+    pub(super) fn projection(self, command: &str) -> String {
+        let (guard, result) = match self {
+            Self::Created => (r#"(eq .State.Status "created") "#, "ready"),
+            Self::CleanExit => ("", EXIT_STATE),
+        };
+        format!("{{{{if and {guard}{command}}}}}{result}{{{{else}}}}unexpected{{{{end}}}}|")
+    }
+
+    pub(super) fn verify(self, field: &str) -> CheckResult {
+        match self {
+            Self::Created if field == "ready" => Ok(()),
+            Self::Created => Err("unexpected container command or initial state".into()),
+            Self::CleanExit => Completion::Clean.verify_exit(field),
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(in crate::offline) enum Completion {
     Clean,
@@ -37,7 +61,10 @@ impl Completion {
     }
 
     pub(in crate::offline) fn verify(self, state: &str) -> CheckResult {
-        let state = require_single_run(state)?;
+        self.verify_exit(require_single_run(state)?)
+    }
+
+    fn verify_exit(self, state: &str) -> CheckResult {
         let valid = match self {
             Self::Clean => state == "exited:0:false",
             // The limit probe separately proves a single child OOM kill from cgroup counters.

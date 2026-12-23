@@ -48,7 +48,7 @@ impl Launch {
     pub(super) fn condition(self, engine: Engine) -> Result<String, std::fmt::Error> {
         let (program, arguments) = self.process();
         let path = format!("/{program}");
-        let mut condition = format!(r#"(eq .State.Status "created") (eq .Path {path:?})"#);
+        let mut condition = format!("(eq .Path {path:?})");
         if engine == Engine::Podman && arguments.is_empty() {
             // Podman 4.9.3 keeps argv[0] in Args for a one-word worker command.
             write!(

@@ -22,6 +22,23 @@ an empty hook label. The template checks for the key itself. Tests check
 the generated guard and refusal for either service. The independent
 follow-up found no remaining issue within that scope.
 
+## Inspection after gallery exit
+
+On 23 December 2026 a separate agent session reviewed the read-only
+`--after-gallery` change, the shared process and completion checks and
+the [simulated tests](../../crates/xtask/src/offline/container/compose/tests.rs).
+It found no blocking defect. The inspector retains no state between calls.
+The operator must keep the original IDs, run the checks in order and verify
+the gallery page separately.
+
+All six simulated tests passed on Windows x86-64. In a separate copy
+they detected a permitted memory termination, a hard-coded successful
+exit, each role using the wrong expected state, an inverted flag check
+and acceptance of trailing arguments. The restored copy passed again.
+Seven CLI runs stopped before Docker access. Both valid forms reached
+the platform guard. Duplicated, extra, upper-case, space-suffixed and
+unknown arguments failed the syntax check.
+
 ## Owner checklist
 
 - Check the fixed local socket, hosted Linux guard and version check.
@@ -29,6 +46,10 @@ follow-up found no remaining issue within that scope.
   and after inspection. Verify each role against its own image ID.
 - Check rejection of one-off containers, hook labels, unexpected commands,
   failed isolation checks, malformed reports and CLI failures.
+- Check both [inspection stages](../i0-offline.md#worker-check-after-gallery-exit).
+  Only the second permits an exited gallery. It requires code zero and
+  no memory termination. The worker must be newly created in both.
+  Keep the original IDs and check gallery output separately.
 - Confirm the inspector has no creation, start, stop or removal path.
   Keep provider execution and any change of tool or host under separate review.
 

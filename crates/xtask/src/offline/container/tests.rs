@@ -5,7 +5,7 @@
 
 use spwk_depot_container_check::api as container_check;
 
-use super::{Engine, Launch, Profile};
+use super::{Engine, ExpectedState, Launch, Profile};
 
 const GALLERY: Launch = Launch::Entrypoint {
     program: "spwk-depot-gallery",
@@ -23,13 +23,21 @@ const PODMAN: &str = concat!(
 const ENGINES: [(Engine, &str); 2] = [(Engine::Docker, DOCKER), (Engine::Podman, PODMAN)];
 
 fn accepted(engine: Engine, profile: Profile, report: &str) -> bool {
-    super::verify(engine, "container", "image", profile, report).is_ok()
+    super::verify(
+        engine,
+        "container",
+        "image",
+        profile,
+        ExpectedState::Created,
+        report,
+    )
+    .is_ok()
 }
 
 #[test]
 fn requires_a_single_run_before_start_and_after_exit() {
     for (engine, report) in ENGINES {
-        let template = super::projection(engine, GALLERY).unwrap();
+        let template = super::projection(engine, GALLERY, ExpectedState::Created).unwrap();
         for condition in [
             r#"(eq .HostConfig.RestartPolicy.Name "no")"#,
             "(eq .HostConfig.RestartPolicy.MaximumRetryCount 0)",
@@ -60,7 +68,7 @@ fn requires_a_single_run_before_start_and_after_exit() {
 fn projects_only_proxy_decisions_for_the_environment_and_control() {
     let check = container_check::proxy_projection();
     for (engine, _) in ENGINES {
-        let template = super::projection(engine, GALLERY).unwrap();
+        let template = super::projection(engine, GALLERY, ExpectedState::Created).unwrap();
         assert_eq!(template.matches(&check).count(), 1);
         assert_eq!(template.matches(".Config.Env").count(), 1);
     }
@@ -108,7 +116,7 @@ fn requires_positive_evidence_of_a_fresh_matching_command() {
 #[test]
 fn projects_cpu_before_command_and_namespaces_on_both_engines() {
     for (engine, _) in ENGINES {
-        let template = super::projection(engine, GALLERY).unwrap();
+        let template = super::projection(engine, GALLERY, ExpectedState::Created).unwrap();
         let cpu = match engine {
             Engine::Docker => "{{.HostConfig.NanoCPUs}}|",
             Engine::Podman => "{{.HostConfig.NanoCpus}}|",
@@ -127,7 +135,7 @@ fn projects_cpu_before_command_and_namespaces_on_both_engines() {
 #[test]
 fn checks_created_state_and_ordered_arguments_without_printing_them() {
     for (engine, _) in ENGINES {
-        let template = super::projection(engine, GALLERY).unwrap();
+        let template = super::projection(engine, GALLERY, ExpectedState::Created).unwrap();
         let gallery = concat!(
             r#"{{if and (eq .State.Status "created") (eq .Path "/spwk-depot-gallery") "#,
             r#"(eq (len .Args) 2) (eq (index .Args 0) "--render") "#,
@@ -138,7 +146,7 @@ fn checks_created_state_and_ordered_arguments_without_printing_them() {
             program: "spwk-depot-raster",
             flag: Some("--detail-trial"),
         };
-        let template = super::projection(engine, worker).unwrap();
+        let template = super::projection(engine, worker, ExpectedState::Created).unwrap();
         assert!(template.contains(concat!(
             r#"(eq .Path "/spwk-depot-raster") (eq (len .Args) 1) "#,
             r#"(eq (index .Args 0) "--detail-trial")}}ready"#,
@@ -155,9 +163,9 @@ fn distinguishes_an_argument_free_worker_from_a_repeated_program() {
         program: "spwk-depot-raster",
         flag: None,
     };
-    let docker = super::projection(Engine::Docker, worker).unwrap();
+    let docker = super::projection(Engine::Docker, worker, ExpectedState::Created).unwrap();
     assert!(docker.contains(r#"(eq .Path "/spwk-depot-raster") (eq (len .Args) 0)}}ready"#));
-    let podman = super::projection(Engine::Podman, worker).unwrap();
+    let podman = super::projection(Engine::Podman, worker, ExpectedState::Created).unwrap();
     assert!(podman.contains(concat!(
         r#"(eq .Path "/spwk-depot-raster") (eq (len .Args) 1) "#,
         r#"(eq (index .Args 0) "/spwk-depot-raster") "#,
@@ -196,7 +204,7 @@ fn rejects_missing_or_shared_namespace_evidence() {
 #[test]
 fn requires_isolated_namespaces_without_exporting_paths() {
     for (engine, _) in ENGINES {
-        let template = super::projection(engine, GALLERY).unwrap();
+        let template = super::projection(engine, GALLERY, ExpectedState::Created).unwrap();
         let (cgroup, private_mode) = match engine {
             Engine::Docker => ("CgroupnsMode", ""),
             Engine::Podman => ("CgroupMode", "private"),
@@ -344,7 +352,7 @@ fn rejects_unconfined_or_wrong_engine_reports() {
 #[test]
 fn projects_the_engine_specific_limits_without_host_data() {
     for (engine, _) in ENGINES {
-        let template = super::projection(engine, GALLERY).unwrap();
+        let template = super::projection(engine, GALLERY, ExpectedState::Created).unwrap();
         for field in [
             ".HostConfig.Memory}}",
             ".HostConfig.MemorySwap}}",

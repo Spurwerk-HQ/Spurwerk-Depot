@@ -14,6 +14,7 @@ use std::process::Command;
 use spwk_depot_container_check::api as container_check;
 
 pub(super) use completion::Completion;
+use completion::ExpectedState;
 pub(super) use launch::Launch;
 
 use super::images::{USER, validate_id};
@@ -122,7 +123,7 @@ const SETTINGS: &str = concat!(
 );
 const TMPFS: &str = "{{range $path, $options := .HostConfig.Tmpfs}}{{$path}}:{{$options}};{{end}}";
 
-fn projection(engine: Engine, launch: Launch) -> CheckResult<String> {
+fn projection(engine: Engine, launch: Launch, state: ExpectedState) -> CheckResult<String> {
     let cpu = match engine {
         Engine::Docker => "{{.HostConfig.NanoCPUs}}|",
         Engine::Podman => "{{.HostConfig.NanoCpus}}|",
@@ -142,14 +143,21 @@ fn projection(engine: Engine, launch: Launch) -> CheckResult<String> {
             "{{if or .BoundingCaps .EffectiveCaps}}extra{{else}}none{{end}}|",
         ),
     };
-    let condition = launch.condition(engine)?;
+    let process = state.projection(&launch.condition(engine)?);
     let proxies = container_check::proxy_projection();
     Ok(format!(
-        "{SINGLE_RUN}{proxies}{SETTINGS}{cpu}{{{{if and {condition}}}}}ready{{{{else}}}}unexpected{{{{end}}}}|{confinement}{TMPFS}"
+        "{SINGLE_RUN}{proxies}{SETTINGS}{cpu}{process}{confinement}{TMPFS}"
     ))
 }
 
-fn verify(engine: Engine, id: &str, image: &str, profile: Profile, report: &str) -> CheckResult {
+fn verify(
+    engine: Engine,
+    id: &str,
+    image: &str,
+    profile: Profile,
+    state: ExpectedState,
+    report: &str,
+) -> CheckResult {
     let line = container_check::strip_proxy_clearance(require_single_run(report)?)
         .ok_or("unexpected proxy settings or failed proxy control")?
         .strip_suffix('\n')
@@ -190,9 +198,7 @@ fn verify(engine: Engine, id: &str, image: &str, profile: Profile, report: &str)
             return Err(format!("unexpected container {description} limit").into());
         }
     }
-    if fields.next() != Some("ready") {
-        return Err("unexpected container command or initial state".into());
-    }
+    state.verify(fields.next().ok_or("missing container process state")?)?;
     if fields.next() != Some("private") {
         return Err("unexpected cgroup, PID, IPC or UTS namespace mode".into());
     }
@@ -226,14 +232,21 @@ pub(super) fn inspect(
             "container",
             "inspect",
             "--format",
-            &projection(engine, launch)?,
+            &projection(engine, launch, ExpectedState::Created)?,
             id,
         ])
         .output()?;
     if !output.status.success() {
         return Err(format!("{engine:?} container inspection failed: {}", output.status).into());
     }
-    verify(engine, id, image, profile, str::from_utf8(&output.stdout)?)
+    verify(
+        engine,
+        id,
+        image,
+        profile,
+        ExpectedState::Created,
+        str::from_utf8(&output.stdout)?,
+    )
 }
 
 pub(super) fn exercise(
