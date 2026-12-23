@@ -83,8 +83,8 @@ build context or database access. It requires two distinct verified local image
 references in `SPWK_I0_GALLERY` and `SPWK_I0_WORKER`. Use the image identities
 from the inventory after loading. Both archives must provide their own entry point.
 Run in a private directory with a clean environment and no proxy, implicit override
-or environment files. Resolve the file explicitly. These are instructions for a
-future approved provider trial on the native Linux runners. No provider is
+or environment files. Resolve the file explicitly. The following illustrates the [automated provider trial](#hosted-compose-trial)
+on the native Linux runners. No provider is
 enabled by the read-only check below. Keep `$repository` set to the absolute
 Depot checkout path. Prepare `$galleryImage` and `$workerImage` from the two
 authenticated configuration digests with their `sha256:` prefixes. Never derive
@@ -142,8 +142,8 @@ Require the [complete German fitted page](i0-native-install.md#complete-gallery-
 showing only `H0-001`. The worker should report
 CPU throttling and withhold previews because memory enforcement has yet to be
 demonstrated within that run. Require the complete [CPU-only report](i0-native-install.md#cpu-only-worker).
-The signed trial exercises the same commands directly. Execution through
-a Compose provider remains open. Use the [native engine trials](i0-containers.md#worker-limit-experiment)
+The signed trial exercises the same commands directly and through
+the [staged provider](#hosted-compose-trial). Use the [native engine trials](i0-containers.md#worker-limit-experiment)
 to verify controls independently on rootless Podman and Docker. Never infer effective
 limits from successful configuration parsing.
 
@@ -185,8 +185,7 @@ and [engine filtering](https://github.com/moby/moby/blob/v28.0.4/daemon/list.go)
 The [owner-reviewed checks](security-reviews/i0-compose.md#owner-review) use simulated CLI responses.
 They cover changed membership,
 incorrect identities, failed ownership or isolation checks, incomplete
-reports and command failures. Provider execution and live inspection
-of Compose containers remain open.
+reports and command failures. The [provider trial](#hosted-compose-trial) runs separately.
 
 ### Worker check after gallery exit
 
@@ -194,10 +193,10 @@ Corrected 2026-12-23. Repeating the initial check after a successful gallery
 run rejected the stopped gallery. The [simulated case](../crates/xtask/src/offline/container/compose/tests.rs)
 reproduced this failure before the second check was added.
 
-For a future provider trial, keep the same project, container IDs
+For the provider trial, keep the same project, container IDs
 and signed image IDs in `$check`. After the [gallery output](i0-native-install.md#complete-gallery-output)
 and client exit checks pass, run the following read-only check immediately
-before starting the worker. A live provider run still needs separate approval.
+before starting the worker. Only the [hosted trial](#hosted-compose-trial) has execution approval.
 
 ```powershell
 Push-Location -LiteralPath $repository -ErrorAction Stop
@@ -225,6 +224,54 @@ and [process states](https://github.com/moby/moby/blob/v28.0.4/container/state.g
 on 23 December 2026. Run `cargo test --locked --offline -p spwk-depot-xtask offline::container::compose::tests`
 for both stages with simulated reports and no Docker connection.
 
+### Hosted Compose trial
+
+On 23 December 2026 @greluc separately approved Docker Compose 5.8.1
+with Docker 28.0.4 for these two probes only. The [native register](i0.md#native-code-register)
+limits execution to the two GitHub-hosted Linux architectures in I0.
+
+The [check workflow](../.github/workflows/check.yml) stages a standalone
+client and the fixed JSON file in a new private directory. It compares
+their SHA-256 digests before granting execute permission. It removes both
+files and checks that the directory is empty on exit. On 23 December 2026
+the official [release metadata and checksum files](https://github.com/docker/compose/releases/tag/v5.8.1)
+matched both downloaded executables. Neither ran on Windows.
+
+| Input | Bytes | SHA-256 |
+|---|---:|---|
+| Linux x86-64 | 33,692,701 | `cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359` |
+| Linux arm64 | 31,400,799 | `e169103deb35aa6633a78eca0a2a0658275d573dd689a33c839c71badfa00cce` |
+
+Require `5d851a0312792f48b8a688ce7d81dfe76e92946b9519c09885402f89ecf9732c`
+for the LF-encoded JSON. A changed input requires review before reuse.
+The [version workflow](../.github/workflows/versions.yml) compares the
+latest stable release and both asset digests. The component check detected
+a substituted digest on either platform and a changed tag.
+
+The [Rust trial](../crates/xtask/src/offline/container/compose/trial.rs)
+runs within the lifetime of the two verified archives. Compose receives
+only the two local image tags, a private home and Docker configuration
+path and the switch disabling implicit environment files. Use the local
+socket and a fresh project. Check the configuration and refuse existing
+members before creation. Forbid builds, pulls and recreation.
+
+Resolve one full ID per service through the local engine and verify the
+ownership labels even after partial creation. Use the signed image IDs
+in both [inspection stages](#worker-check-after-gallery-exit). Keep the
+[attached output and deadline checks](i0-native-install.md#host-deadlines-for-installed-probes)
+for both starts. On failure try to remove each identified service by ID,
+report cleanup errors and require an empty project. Leave unrecognised
+members untouched. The [simulations](../crates/xtask/src/offline/container/compose/trial_tests.rs)
+cover interruptions, malformed IDs, ownership and cleanup failures.
+
+Checked the [standalone argument handling](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/cmd/compatibility/convert.go),
+[creation flags](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/cmd/compose/create.go),
+[environment tracing](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/internal/tracing/tracing.go)
+and [Docker context settings](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/internal/tracing/docker_context.go)
+on 23 December 2026. Never inherit a tracing endpoint or Docker Desktop context.
+The provider trial covers the gallery and CPU-only worker. A full service
+installation with persistent data remains separate.
+
 ### Proxy settings for both probes
 
 Corrected 2026-12-22. A clean shell still allows the [Docker client configuration](https://docs.docker.com/engine/cli/proxy/)
@@ -240,7 +287,7 @@ It also accepted all 60 changes obtained by removing, nulling or filling
 one of the ten entries in one service at a time. The Rust check rejected
 all 60 and requires exactly those ten keys. These are configuration checks.
 Require the [proxy checks before start](i0-native-install.md#proxy-checks-before-start)
-for both stopped containers. The provider trial remains open.
+for both stopped containers in the [hosted trial](#hosted-compose-trial).
 
 ### Restart settings for both probes
 
@@ -253,7 +300,7 @@ on 22 December 2026. This is a trial setting only.
 PowerShell 7.6.9 verified the pinned schema and the example on 22 December
 2026. For each role separately, the schema refused a numeric policy but
 accepted `always`. The Rust check requires the exact string `no` for both
-roles. Running the example with a Compose provider remains open.
+roles. Apply the same check in the [hosted trial](#hosted-compose-trial).
 
 ### IPC settings for both probes
 

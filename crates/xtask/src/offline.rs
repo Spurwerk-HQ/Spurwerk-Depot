@@ -77,9 +77,11 @@ fn verify_engines(mut query: impl FnMut(&mut Command) -> CheckResult<String>) ->
     Engine::Podman.verify(query)
 }
 
+const SOCKET: &str = "--host=unix:///var/run/docker.sock";
+
 fn docker() -> Command {
     let mut command = Command::new("docker");
-    command.arg("--host=unix:///var/run/docker.sock");
+    command.arg(SOCKET);
     command
 }
 
@@ -196,8 +198,16 @@ fn install(root: &Path, source: &Path, digests: &Tool) -> CheckResult {
             report,
             "Verified the native deployment SBOM. Rejected omission and all five digest swaps."
         )?;
-        for engine in [Engine::Docker, Engine::Podman] {
-            install_pair(engine, &archives, signed, || {
+        for engine in [Engine::Podman, Engine::Docker] {
+            let provider = || match engine {
+                Engine::Docker => {
+                    container::compose::trial::run(source, &archives)?;
+                    writeln!(report, "Verified both Compose probes on {}.", platform()?)?;
+                    Ok(())
+                }
+                Engine::Podman => Ok(()),
+            };
+            install_pair(engine, &archives, signed, provider, || {
                 Inventory::capture(&archives, source, digests)?.checked_listing(source, digests)
             })?;
             writeln!(
@@ -237,6 +247,7 @@ fn install_pair(
     engine: Engine,
     [gallery, worker]: &[impl TrialImage; 2],
     signed: &[u8],
+    provider: impl FnOnce() -> CheckResult,
     mut inventory: impl FnMut() -> CheckResult<Vec<u8>>,
 ) -> CheckResult {
     gallery.require_free_tag(engine)?;
@@ -250,7 +261,8 @@ fn install_pair(
             worker.with_loaded(engine, || {
                 exercise_workers(engine, worker, gallery_id, || {
                     gallery.start(engine, Case::Gallery, gallery_id)
-                })
+                })?;
+                provider()
             })
         })
     })

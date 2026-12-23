@@ -80,7 +80,11 @@ pub(super) struct Archive {
 }
 
 impl Archive {
-    fn image_id(&self, engine: Engine) -> CheckResult<&str> {
+    pub(super) fn tag(&self) -> &str {
+        &self.identity.tag
+    }
+
+    pub(super) fn image_id(&self, engine: Engine) -> CheckResult<&str> {
         match engine {
             Engine::Docker => Ok(&self.identity.docker_id),
             Engine::Podman => self.identity.config_digest(),

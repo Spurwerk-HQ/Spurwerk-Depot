@@ -191,6 +191,11 @@ exception when the runner moves to the reference version or I0 ends, whichever i
 
 ## Hosted container approval
 
+On 23 December 2026 @greluc extended Docker 28.0.4 on both hosted Linux
+architectures to the [isolated Compose trial](i0-offline.md#hosted-compose-trial).
+The workflow fetches the pinned provider from its official GitHub release
+without credentials. No provider binary or image leaves the runner.
+
 On 17 December 2026 @greluc extended the I0 engine approvals to the
 [native offline installation trial](i0-native-install.md). Run it on both
 architectures after the database tests. Require Docker and rootless Podman

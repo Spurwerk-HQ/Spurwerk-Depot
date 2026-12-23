@@ -472,8 +472,49 @@ jobs:
             $seed = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
             if (!$seed -or $seed -cne $expected[$part]) { throw "Changed $part seed archive." }
           }
-          cargo run --locked --offline -p spwk-depot-xtask -- offline-images
-          if ($LASTEXITCODE -ne 0) { throw 'Offline image verification failed.' }
+          $files = @{
+            X64 = @('x86_64', 'cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359')
+            ARM64 = @('aarch64', 'e169103deb35aa6633a78eca0a2a0658275d573dd689a33c839c71badfa00cce')
+          }
+          if ($env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:RUNNER_OS -cne 'Linux' -or
+              $env:RUNNER_ARCH -cnotin 'X64', 'ARM64') { throw 'Unexpected Compose host.' }
+          $machine, $digest = $files[$env:RUNNER_ARCH]
+          $directory = Join-Path $env:RUNNER_TEMP 'depot-compose'
+          $client = Join-Path $directory 'docker-compose'
+          $config = Join-Path $directory 'compose.i0.json'
+          $uri = "https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-$machine"
+          $failure = $null
+          $private = [IO.UnixFileMode]'UserRead, UserWrite, UserExecute'
+          New-Item -ItemType Directory -Path $directory -ErrorAction Stop | Out-Null
+          try {
+            [IO.File]::SetUnixFileMode($directory, $private)
+            Copy-Item -LiteralPath 'crates/xtask/fixtures/compose.i0.json' -Destination $config
+            Invoke-WebRequest -Uri $uri -OutFile $client -MaximumRedirection 3 -ConnectionTimeoutSeconds 30 -OperationTimeoutSeconds 90
+            if ((Get-FileHash -LiteralPath $client -Algorithm SHA256).Hash -ine $digest -or
+                (Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash -cne '5D851A0312792F48B8A688CE7D81DFE76E92946B9519C09885402F89ECF9732C') {
+              throw 'Unexpected Compose executable or configuration.'
+            }
+            [IO.File]::SetUnixFileMode($client, [IO.UnixFileMode]'UserRead, UserExecute')
+            $env:SPWK_I0_PROJECT = 'depot-i0-' + [guid]::NewGuid().ToString('N')
+            cargo run --locked --offline -p spwk-depot-xtask -- offline-images
+            if ($LASTEXITCODE -ne 0) { throw 'Offline image verification failed.' }
+          } catch {
+            $failure = $_
+          }
+          $cleanup = [Collections.Generic.List[string]]::new()
+          foreach ($file in $client, $config) {
+            try { [IO.File]::Delete($file) } catch { $cleanup.Add([IO.Path]::GetFileName($file)) }
+          }
+          try {
+            $context = Join-Path $directory 'config'
+            if ([IO.Directory]::Exists($context)) { [IO.Directory]::Delete($context) }
+            [IO.Directory]::Delete($directory)
+          } catch { $cleanup.Add('staging directory') }
+          if ($cleanup.Count) {
+            Write-Output "Compose cleanup failed for $($cleanup -join ', ')."
+          }
+          if ($failure) { throw $failure }
+          if ($cleanup.Count) { throw 'Compose cleanup was incomplete.' }
 
   arm64:
     outputs: *probe-digests

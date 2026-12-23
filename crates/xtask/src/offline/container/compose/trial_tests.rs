@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Simulated execution of the isolated Compose project.
+
+use std::path::Path;
+
+use super::tests::{self, PROJECT};
+use super::trial::{self, Project, Step};
+use super::{ExpectedState, Pair};
+use crate::offline::images::Case;
+
+#[test]
+fn starts_each_original_id_only_after_both_inspections_for_that_stage() {
+    let [gallery, web, worker, media] = tests::inputs();
+    let pair = Pair::new(PROJECT, &gallery, &web, &worker, &media).expect("valid test input");
+    let members = format!("{gallery}\n{worker}\n");
+    let ready = tests::report(&gallery, &web);
+    let exited = ready.replace("|ready|", "|exited:0:false|");
+    let waiting = tests::report(&worker, &media);
+    for failure in 0..=4 {
+        let mut calls = Vec::new();
+        let check = |state| {
+            let page = match state {
+                ExpectedState::Created => &ready,
+                ExpectedState::CleanExit => &exited,
+            };
+            let mut replies = [&members, page, &waiting, &members].into_iter();
+            pair.inspect(state, |_| {
+                Ok(replies.next().expect("expected a simulated reply").clone())
+            })
+        };
+        let result = trial::sequence(&pair, |step| {
+            calls.push(step);
+            if calls.len() == failure {
+                return Err("interrupted".into());
+            }
+            match step {
+                Step::Check(state) => check(state),
+                Step::Start(_, _) => Ok(()),
+            }
+        });
+        let expected = [
+            Step::Check(ExpectedState::Created),
+            Step::Start(Case::Gallery, &gallery),
+            Step::Check(ExpectedState::CleanExit),
+            Step::Start(Case::Cpu, &worker),
+        ];
+        let stop = (1..=expected.len()).contains(&failure);
+        assert_eq!(result.is_err(), stop);
+        assert_eq!(
+            calls,
+            &expected[..if stop { failure } else { expected.len() }]
+        );
+    }
+}
+
+#[test]
+fn refuses_missing_duplicate_or_malformed_service_ids() {
+    let id = "a".repeat(64);
+    assert_eq!(
+        trial::one_id(&format!("{id}\n")).expect("valid test input"),
+        Some(id.as_str())
+    );
+    assert_eq!(trial::one_id("").expect("valid test input"), None);
+    for listing in [
+        format!("{id}\n{id}\n"),
+        id,
+        "--all\n".to_owned(),
+        "\n".to_owned(),
+    ] {
+        assert!(trial::one_id(&listing).is_err());
+    }
+}
+
+#[test]
+fn provider_uses_only_the_staged_configuration_and_local_images() {
+    let directory = Path::new("staged");
+    let project = Project::new(directory, PROJECT, ["local:gallery", "local:worker"])
+        .expect("valid test input");
+    let create = project.create();
+    assert_eq!(create.get_program(), directory.join("docker-compose"));
+    assert_eq!(create.get_current_dir(), Some(directory));
+    assert_eq!(
+        create.get_args().collect::<Vec<_>>(),
+        [
+            "--host=unix:///var/run/docker.sock",
+            "-p",
+            PROJECT,
+            "-f",
+            "compose.i0.json",
+            "create",
+            "--no-build",
+            "--pull",
+            "never",
+            "--no-recreate"
+        ]
+    );
+    assert!(Project::new(directory, "--invalid", ["local:gallery", "local:worker"]).is_err());
+}
+
+#[test]
+fn cleans_up_only_recognised_services_after_partial_creation_or_inspection_failure() {
+    let [gallery, _, worker, _] = tests::inputs();
+    let project = Project::new(Path::new("stage"), PROJECT, ["local:g", "local:w"])
+        .expect("valid test input");
+    let first = format!("{gallery}\n");
+    let second = format!("{worker}\n");
+    let owner = format!("owned|{first}");
+    let other = format!("owned|{second}");
+    for (created, worker_list, proof, expected) in [
+        (false, "", "", vec![&gallery]),
+        (true, &second, "unowned", vec![&gallery]),
+        (true, &second, &other, vec![&worker, &gallery]),
+    ] {
+        let mut replies = vec![
+            Some(""),
+            Some(""),
+            created.then_some(""),
+            Some(&first),
+            Some(&owner),
+            Some(worker_list),
+        ];
+        if !worker_list.is_empty() {
+            replies.push(Some(proof));
+        }
+        replies.push(Some(""));
+        let mut replies = replies.into_iter();
+        let mut removed = Vec::new();
+        let mut exercised = false;
+        let result = project.execute(
+            |_| {
+                Ok(replies
+                    .next()
+                    .expect("expected a simulated reply")
+                    .ok_or("partial creation")?
+                    .to_owned())
+            },
+            |web, media| {
+                assert_eq!((web, media), (gallery.as_str(), worker.as_str()));
+                exercised = true;
+                Err("failed preflight".into())
+            },
+            |id| {
+                removed.push(id.to_owned());
+                Ok(())
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(exercised, proof == other);
+        assert!(replies.next().is_none());
+        assert!(removed.iter().eq(expected));
+    }
+}
+
+#[test]
+fn leaves_a_preexisting_project_alone() {
+    let project = Project::new(Path::new("stage"), PROJECT, ["local:g", "local:w"])
+        .expect("valid test input");
+    let mut replies = ["", "occupied\n"].into_iter();
+    assert!(
+        project
+            .execute(
+                |_| Ok(replies
+                    .next()
+                    .expect("expected a simulated reply")
+                    .to_owned()),
+                |_, _| panic!("unexpected start"),
+                |_| panic!("unexpected removal"),
+            )
+            .is_err()
+    );
+    assert!(replies.next().is_none());
+}
+
+#[test]
+fn cleanup_failure_prevents_success_and_still_attempts_both_removals() {
+    let [gallery, _, worker, _] = tests::inputs();
+    let project = Project::new(Path::new("stage"), PROJECT, ["local:g", "local:w"])
+        .expect("valid test input");
+    for failure in [None, Some("remove"), Some("remaining")] {
+        let mut replies = [
+            String::new(),
+            String::new(),
+            String::new(),
+            format!("{gallery}\n"),
+            format!("owned|{gallery}\n"),
+            format!("{worker}\n"),
+            format!("owned|{worker}\n"),
+            if failure == Some("remaining") {
+                format!("{gallery}\n")
+            } else {
+                String::new()
+            },
+        ]
+        .into_iter();
+        let mut removals = Vec::new();
+        let result = project.execute(
+            |_| Ok(replies.next().expect("expected a simulated reply")),
+            |_, _| Ok(()),
+            |id| {
+                removals.push(id.to_owned());
+                if failure == Some("remove") && id == worker {
+                    return Err("removal failed".into());
+                }
+                Ok(())
+            },
+        );
+        assert!(replies.next().is_none());
+        assert!(removals.iter().eq([&worker, &gallery]));
+        assert_eq!(result.is_err(), failure.is_some());
+    }
+}

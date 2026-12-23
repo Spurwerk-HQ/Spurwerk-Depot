@@ -85,11 +85,17 @@ fn rehearse(
         failure,
     });
     let mut listings = readings.into_iter();
-    let result = install_pair(engine, &pair, SIGNED, || {
-        events.borrow_mut().push(Event::Verify);
-        let listing = listings.next().expect("at most one check per load");
-        Ok(listing.ok_or("simulated inventory read error")?.to_vec())
-    });
+    let result = install_pair(
+        engine,
+        &pair,
+        SIGNED,
+        || Ok(()),
+        || {
+            events.borrow_mut().push(Event::Verify);
+            let listing = listings.next().expect("at most one check per load");
+            Ok(listing.ok_or("simulated inventory read error")?.to_vec())
+        },
+    );
     (result, events.into_inner())
 }
 

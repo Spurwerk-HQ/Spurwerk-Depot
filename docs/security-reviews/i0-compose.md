@@ -1,6 +1,6 @@
 # I0 review of Compose project inspection
 
-> **Doc type:** Living reference — independent review complete, provider trial pending. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — read-only stages reviewed, hosted trial authorised. Last reviewed: 2026-12-23.
 
 [Operator procedure](../i0-offline.md#isolated-compose-example) · [Inspection](../../crates/xtask/src/offline/container/compose.rs) · [Review rules](../development.md#dependencies-and-trust)
 
@@ -60,3 +60,18 @@ On 23 December 2026 @greluc reviewed both read-only stages at
 without objections. This covers the initial check and the check after
 gallery exit with simulated responses. The review grants no permission
 to run a provider, create containers or start either probe.
+
+## Hosted execution
+
+On 23 December 2026 @greluc separately authorised the [hosted trial](../i0-offline.md#hosted-compose-trial).
+A separate agent session reviewed the Rust invocation, workflow and cleanup.
+It found no blocking isolation or ownership defect on a dedicated runner.
+It identified two reliability risks. Attempt both file deletions even
+when one fails and preserve the original error. Complete all inventory
+checks before the additional Compose run to avoid a late request to an
+expired digest process. Its existing lifetime and cleanup checks still apply.
+
+The [operator checklist](#owner-checklist) covers the read-only CLI.
+The execution path relies on an exclusive runner and the staged inputs
+remaining unchanged between verification and use. It requires its own
+review before any change of scope.

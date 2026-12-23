@@ -26,7 +26,7 @@ disposable keys. The inventory stays on its originating runner.
 
 The [native workflow](../.github/workflows/check.yml) checks the two musl
 [build inventories and seed digests](i0-sbom.md#native-archive-comparison)
-and prepares the local tool image before running
+and prepares the local tool image and [Compose inputs](i0-offline.md#hosted-compose-trial) before running
 `cargo run --locked --offline -p spwk-depot-xtask -- offline-images`.
 The [trial](../crates/xtask/src/offline.rs) requires the native Linux runner
 and a local Docker socket and checks rootless mode independently. Require
@@ -568,8 +568,11 @@ Docker 28.0.4 ([create](https://docs.docker.com/reference/cli/docker/container/c
 [start](https://docs.docker.com/reference/cli/docker/container/start/))
 and rootless Podman 4.9.3 ([create](https://docs.podman.io/en/v4.9.3/markdown/podman-create.1.html),
 [start](https://docs.podman.io/en/v4.9.3/markdown/podman-start.1.html)).
-This is direct engine execution. The [Compose example](i0-offline.md#isolated-compose-example)
-requires a separate provider run.
+Test Podman first so that the digest tool has completed all inventory
+checks before the provider runs. After the direct Docker checks, keep
+the same two verified images loaded
+for the [Compose example](i0-offline.md#hosted-compose-trial). Run the
+provider once on each host. Rootless Podman uses the direct checks.
 
 ### Load order checks
 

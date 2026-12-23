@@ -5,10 +5,10 @@
 
 use super::{ExpectedState, Pair};
 
-const PROJECT: &str = "depot-i0-abcdef0123456789abcdef0123456789";
+pub(super) const PROJECT: &str = "depot-i0-abcdef0123456789abcdef0123456789";
 const LOCAL: &str = "--host=unix:///var/run/docker.sock";
 
-fn inputs() -> [String; 4] {
+pub(super) fn inputs() -> [String; 4] {
     [
         "a".repeat(64),
         format!("sha256:{}", "b".repeat(64)),
@@ -17,7 +17,7 @@ fn inputs() -> [String; 4] {
     ]
 }
 
-fn report(id: &str, image: &str) -> String {
+pub(super) fn report(id: &str, image: &str) -> String {
     format!(
         "owned|single|clear|blocked|{id}|{image}|65532:65532|false|none|false|true|false|\
          no-new-privileges:true,|none|67108864|67108864|16|100000000|ready|private|ALL,|none|\n"

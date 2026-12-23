@@ -417,7 +417,24 @@ jobs:
             }
           }
 
+          function Test-ComposePins {
+            $release = Get-StableRelease 'docker/compose' 'v'
+            $workflow = Get-Content .github/workflows/check.yml -Raw
+            if (!$workflow.Contains("docker/compose/releases/download/$($release.tag_name)/docker-compose-linux-`$machine")) {
+              $review.Add("Review Compose $($release.tag_name).")
+              return
+            }
+            foreach ($machine in 'x86_64', 'aarch64') {
+              $assets = @($release.assets | Where-Object name -CEQ "docker-compose-linux-$machine")
+              if ($assets.Count -ne 1 -or $assets[0].digest -cnotmatch '^sha256:([a-f0-9]{64})\z' -or
+                  !$workflow.Contains("@('$machine', '$($Matches[1])')")) {
+                throw "Review Compose digest for $machine."
+              }
+            }
+          }
+
           function Test-Experiments {
+            Test-ComposePins
             $native = Get-Content docs/i0.md -Raw
             $openssl = (Get-StableRelease 'openssl/openssl' 'openssl-').tag_name.Substring('openssl-'.Length)
             $release = Get-StableRelease 'libjxl/libjxl' 'v'

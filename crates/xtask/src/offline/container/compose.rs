@@ -43,6 +43,37 @@ pub(crate) fn inspect_pair(mut args: impl Iterator<Item = OsString>) -> CheckRes
     pair.inspect(state, raw_output)
 }
 
+pub(in crate::offline) mod trial;
+
+fn validate_project(project: &str) -> CheckResult {
+    let suffix = project
+        .strip_prefix("depot-i0-")
+        .ok_or("expected an I0 project")?;
+    if suffix.len() != 32
+        || !suffix
+            .bytes()
+            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    {
+        return Err("expected the lower-case project identifier".into());
+    }
+    Ok(())
+}
+
+fn members(project: &str) -> Command {
+    let mut list = docker();
+    // A third matching ID is sufficient to disprove exclusive membership.
+    list.args([
+        "ps",
+        "--all",
+        "--quiet",
+        "--no-trunc",
+        "--last=3",
+        "--filter",
+    ])
+    .arg(format!("label=com.docker.compose.project={project}"));
+    list
+}
+
 struct Probe<'a> {
     id: &'a str,
     image: &'a str,
@@ -70,16 +101,7 @@ impl<'a> Pair<'a> {
         worker: &'a str,
         media: &'a str,
     ) -> CheckResult<Self> {
-        let suffix = project
-            .strip_prefix("depot-i0-")
-            .ok_or("expected an I0 project")?;
-        if suffix.len() != 32
-            || !suffix
-                .bytes()
-                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-        {
-            return Err("expected the lower-case project identifier".into());
-        }
+        validate_project(project)?;
         if gallery == worker || web == media {
             return Err("the two probes require distinct containers and images".into());
         }
@@ -95,21 +117,7 @@ impl<'a> Pair<'a> {
         gallery_state: ExpectedState,
         mut query: impl FnMut(&mut Command) -> CheckResult<String>,
     ) -> CheckResult {
-        let members = || {
-            let mut list = docker();
-            // A third matching ID is sufficient to disprove exclusive membership.
-            list.args([
-                "ps",
-                "--all",
-                "--quiet",
-                "--no-trunc",
-                "--last=3",
-                "--filter",
-            ])
-            .arg(format!("label=com.docker.compose.project={}", self.project));
-            list
-        };
-        self.check_members(&query(&mut members())?)?;
+        self.check_members(&query(&mut members(self.project))?)?;
         for (service, case, probe, state) in [
             ("gallery", Case::Gallery, &self.gallery, gallery_state),
             ("worker", Case::Cpu, &self.worker, ExpectedState::Created),
@@ -124,7 +132,7 @@ impl<'a> Pair<'a> {
                 .ok_or("unexpected Compose ownership")?;
             super::verify(Engine::Docker, probe.id, probe.image, profile, state, body)?;
         }
-        self.check_members(&query(&mut members())?)
+        self.check_members(&query(&mut members(self.project))?)
     }
 
     fn check_members(&self, listing: &str) -> CheckResult {
@@ -158,3 +166,5 @@ fn ownership(project: &str, service: &str) -> String {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod trial_tests;
