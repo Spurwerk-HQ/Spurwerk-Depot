@@ -8,6 +8,7 @@ use core::time::Duration;
 use std::collections::BTreeMap;
 
 use crate::authority::DeviceClient;
+use crate::proof_window::NONCE_LIFETIME;
 use crate::retry_after;
 
 const SERVICE_LIMIT: usize = 10_000;
@@ -63,6 +64,8 @@ pub enum ProofRefusal {
     ClockRegression,
     /// The proof has left its acceptance period.
     Expired,
+    /// The remaining lifetime exceeds the entire service nonce window.
+    InvalidDeadline,
     /// This signer already used this identifier.
     Repeated,
     /// Service busy, with a positive retry delay in whole seconds.
@@ -103,7 +106,8 @@ impl ProofHistory {
     ///
     /// # Errors
     ///
-    /// Rejects unbound, expired or repeated proofs, clock regression and exhaustion.
+    /// Rejects unbound, expired or repeated proofs, impossible deadlines,
+    /// clock regression and exhaustion.
     pub fn dispatch<T>(
         &mut self,
         expected: Sender,
@@ -127,8 +131,12 @@ impl ProofHistory {
             return Err(ProofRefusal::ClockRegression);
         }
         self.observed = now;
-        if now >= proof.valid_until {
+        let remaining = proof.valid_until.saturating_sub(now);
+        if remaining.is_zero() {
             return Err(ProofRefusal::Expired);
+        }
+        if remaining > NONCE_LIFETIME {
+            return Err(ProofRefusal::InvalidDeadline);
         }
         let key = (proof.sender.signer, proof.id);
         if self.entries.get(&key).is_some_and(|entry| now < entry.end) {

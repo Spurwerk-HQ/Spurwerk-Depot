@@ -32,6 +32,36 @@ fn reserve_group(
 }
 
 #[test]
+fn an_impossible_deadline_cannot_reserve_the_last_slot() {
+    for client in CLIENTS {
+        let sender = Sender {
+            client,
+            signer: ONE,
+        };
+        let maximum = Duration::from_secs(60);
+        let last_start = Duration::MAX
+            .checked_sub(maximum + TICK)
+            .expect("clock range");
+        for now in [Duration::ZERO, NOW, last_start] {
+            let mut history = ProofHistory::new(1);
+            let fresh = VerifiedProof {
+                valid_until: now + maximum,
+                ..super::proof(sender, 1)
+            };
+            let invalid = VerifiedProof {
+                valid_until: fresh.valid_until + TICK,
+                ..fresh
+            };
+            let mut called = false;
+            let result = history.dispatch(sender, Some(invalid), now, || called = true);
+            assert!(!called, "impossible deadline reached the operation");
+            assert_eq!(result, Err(ProofRefusal::InvalidDeadline));
+            assert_eq!(history.dispatch(sender, Some(fresh), now, || ()), Ok(()));
+        }
+    }
+}
+
+#[test]
 fn wait_for_every_exhausted_budget_before_retrying() {
     let short = Duration::from_secs(2);
     let long = Duration::from_secs(6);

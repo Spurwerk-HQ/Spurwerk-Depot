@@ -3,6 +3,8 @@
 
 //! Device revocation responses and recovery through the authenticated owner.
 
+use core::time::Duration;
+
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, Decision, DeviceGrant, Generation, Intent, ProofHistory, RecordId,
     RevocationReply, Rotation, Sender,
@@ -29,7 +31,9 @@ fn only_fresh_evidence_from_the_original_pairing_can_revoke() {
         };
         let mut expired = proof(sender, 2);
         expired.valid_until = NOW;
-        for evidence in [None, Some(expired), used] {
+        let mut impossible = proof(sender, 2);
+        impossible.valid_until = Duration::MAX;
+        for evidence in [None, Some(expired), Some(impossible), used] {
             assert_eq!(
                 DeviceGrant::revoke_from_device(&mut history, evidence, NOW, || panic!(
                     "invalid proof reached lookup"

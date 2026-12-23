@@ -172,7 +172,12 @@ impl DeviceGrant {
         };
         match history.reserve(proof, now) {
             Ok(()) => {}
-            Err(ProofRefusal::Unbound | ProofRefusal::Expired | ProofRefusal::Repeated) => {
+            Err(
+                ProofRefusal::Unbound
+                | ProofRefusal::Expired
+                | ProofRefusal::InvalidDeadline
+                | ProofRefusal::Repeated,
+            ) => {
                 return Ok(RevocationReply::InvalidProof);
             }
             Err(error @ (ProofRefusal::ClockRegression | ProofRefusal::Full(_))) => {

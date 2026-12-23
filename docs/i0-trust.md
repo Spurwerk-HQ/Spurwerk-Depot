@@ -995,6 +995,32 @@ The test supplies synthetic timestamps, signers and history epochs. It
 does not authenticate a nonce or perform a database restart. Check the
 durable history, signature verifier and clock continuity independently.
 
+### Reservation and receipt deadlines
+
+Corrected 2026-12-23. The T09 fixtures used the age of the operation plus
+one second as the original proof deadline. This could keep a synthetic
+proof live for more than a day. The inventory nonce in draft.3 lasts
+60 seconds. The 24-hour limit applies to automatic reuse of a committed
+result. A new proof never resets that limit.
+
+The [reservation check](../crates/inventory-policy/src/proof_history.rs)
+rejects an impossible remaining lifetime before reserving a slot or
+invoking the operation. This check also applies to revocation before
+credential lookup. The [capacity test](../crates/inventory-policy/tests/sender/capacity.rs)
+checks the exact limit and one nanosecond beyond it at three clock
+positions for both clients, including the end of the clock range.
+Rejecting a bad deadline leaves the last slot and proof ID available.
+This consistency check depends on the [verified nonce time](#proof-time-and-renewal)
+for the actual deadline. It cannot authenticate evidence.
+
+For [stock retries](#retrying-a-stock-operation-with-fresh-evidence)
+refuse the original proof as a duplicate just before 60 seconds and as
+expired at the boundary. Derive a separate deadline for each fresh proof
+from its own synthetic inventory nonce. Check the original receipt under
+the same operation key. At the [24-hour boundary](#receipt-decisions-for-proof-challenges)
+a fresh proof still requires reconciliation. Confirm that the 48 ordered
+results for the Spurwerk comparison stay unchanged.
+
 ### Proof budgets
 
 Corrected 2026-12-23 following [ADR-0050 rule 7](https://github.com/Spurwerk-HQ/Spurwerk/blob/9fc8e0cf9cd0089768be6a8195aa420e8325b29dcefa04c1757046e3bc37e984/docs/adr/0050-depot-credentials-bound-to-a-pairing-key.md).

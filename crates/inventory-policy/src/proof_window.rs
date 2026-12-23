@@ -5,7 +5,7 @@
 
 use core::time::Duration;
 
-const NONCE_LIFETIME: Duration = Duration::from_secs(60);
+pub(crate) const NONCE_LIFETIME: Duration = Duration::from_secs(60);
 const CLOCK_TOLERANCE: Duration = Duration::from_mins(5);
 
 /// Endpoint family for which Depot issued a challenge.

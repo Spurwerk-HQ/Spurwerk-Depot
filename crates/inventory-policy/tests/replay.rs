@@ -18,9 +18,9 @@ use common::{ACCESS, LINK};
 
 use spwk_depot_inventory_policy::api::{
     self, AccountId, Authority, Binding, Committed, Decision, DeviceClient, Generation,
-    InstallationId, InstanceId, InventoryId, KeyStatus, Mutation, OperationId, OperationKey,
-    ProofHistory, ProofId, ProofRefusal, ReceiptId, RecordId, Replay, Revision, Sender, SignerId,
-    VerifiedProof, Write,
+    InstallationId, InstanceId, InventoryId, Mutation, OperationId, OperationKey, ProofHistory,
+    ProofId, ProofRefusal, ReceiptId, RecordId, Replay, Revision, Sender, SignerId, VerifiedProof,
+    Write,
 };
 
 const KEY: OperationKey = OperationKey {
@@ -271,27 +271,15 @@ fn committed_edit_matrix() -> io::Result<()> {
     writeln!(io::stdout().lock(), "replay-v1 {trace}")
 }
 
-fn stock_proof(client: DeviceClient) -> VerifiedProof {
-    VerifiedProof {
-        sender: Sender {
-            client,
-            signer: SignerId(1),
-        },
-        id: ProofId(1),
-        status: KeyStatus::Paired,
-        valid_until: SAVED.age + Duration::from_secs(1),
-    }
-}
-
 #[test]
 fn a_retry_needs_new_sender_evidence_for_the_original_stock_operation() {
     const OTHER: SignerId = SignerId(2);
     const RETRIES: [ProofId; 2] = [ProofId(2), ProofId(3)];
     let elapsed = SAVED.age;
     for client in [DeviceClient::Desktop, DeviceClient::Headless] {
-        let proof = stock_proof(client);
+        let proof = challenges::inventory_proof(client, ProofId(1), Duration::ZERO);
         let sender = proof.sender;
-        let [first, second] = RETRIES.map(|id| VerifiedProof { id, ..proof });
+        let [first, second] = RETRIES.map(|id| challenges::inventory_proof(client, id, elapsed));
         let foreign = VerifiedProof {
             sender: Sender {
                 signer: OTHER,
@@ -304,10 +292,17 @@ fn a_retry_needs_new_sender_evidence_for_the_original_stock_operation() {
             .dispatch(sender, Some(proof), Duration::ZERO, || CHANGE)
             .expect("committed movement in the synthetic store");
 
+        let before = elapsed
+            .checked_sub(Duration::from_nanos(1))
+            .expect("positive age");
+        assert_eq!(
+            history.dispatch(sender, Some(proof), before, || panic!("duplicate movement")),
+            Err::<(), _>(ProofRefusal::Repeated)
+        );
         for (evidence, reason) in [
             (None, ProofRefusal::Unbound),
             (Some(foreign), ProofRefusal::Unbound),
-            (Some(proof), ProofRefusal::Repeated),
+            (Some(proof), ProofRefusal::Expired),
         ] {
             assert_eq!(
                 history.dispatch(sender, evidence, elapsed, || panic!(
@@ -349,7 +344,7 @@ fn a_new_proof_cannot_override_stock_permissions_or_change_a_committed_move() {
         ..CHANGE
     };
     for client in [DeviceClient::Desktop, DeviceClient::Headless] {
-        let proof = stock_proof(client);
+        let proof = challenges::inventory_proof(client, ProofId(1), SAVED.age);
         let sender = proof.sender;
         for (access, request, expected) in [
             (withdrawn, CHANGE, Replay::Denied),

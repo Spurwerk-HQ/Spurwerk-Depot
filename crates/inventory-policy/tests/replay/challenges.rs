@@ -7,11 +7,34 @@ use std::io::{self, Write as _};
 use std::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
-    self, Authority, Committed, DeviceClient, Generation, ProofHistory, ProofId, ProofRefusal,
-    Replay, VerifiedProof,
+    self, Authority, Committed, DeviceClient, Generation, KeyStatus, NonceRole, ProofHistory,
+    ProofId, ProofRefusal, ProofWindow, Replay, ReservationEpoch, Sender, ServiceNonce, SignerId,
+    VerifiedProof,
 };
 
 use super::{ACCESS, EDIT, KEY, SAVED};
+
+pub(super) fn inventory_proof(client: DeviceClient, id: ProofId, now: Duration) -> VerifiedProof {
+    let window = ProofWindow {
+        role: NonceRole::Inventory,
+        epoch: ReservationEpoch(1),
+        now,
+    };
+    let nonce = ServiceNonce {
+        role: window.role,
+        epoch: window.epoch,
+        issued: now,
+    };
+    VerifiedProof {
+        sender: Sender {
+            client,
+            signer: SignerId(1),
+        },
+        id,
+        status: KeyStatus::Paired,
+        valid_until: window.deadline(now, Some(nonce)).expect("current nonce"),
+    }
+}
 
 fn receipts(client: DeviceClient, age: Duration, generation: Generation, trace: &mut String) {
     let authority = Authority {
@@ -23,17 +46,24 @@ fn receipts(client: DeviceClient, age: Duration, generation: Generation, trace: 
         age,
         ..SAVED
     };
-    let first = VerifiedProof {
-        valid_until: age + Duration::from_secs(1),
-        ..super::stock_proof(client)
-    };
+    let first = inventory_proof(client, ProofId(1), Duration::ZERO);
     let mut history = ProofHistory::new(3);
     history
         .dispatch(first.sender, Some(first), Duration::ZERO, || ())
         .expect("original request");
 
+    let refusal = if age < Duration::from_secs(60) {
+        ProofRefusal::Repeated
+    } else {
+        ProofRefusal::Expired
+    };
+    assert_eq!(
+        history.dispatch(first.sender, Some(first), age, || panic!("reused original")),
+        Err::<(), _>(refusal)
+    );
+
     for id in [ProofId(2), ProofId(3)] {
-        let fresh = VerifiedProof { id, ..first };
+        let fresh = inventory_proof(client, id, age);
         let mut consulted = false;
         let verdict = history.dispatch(first.sender, Some(fresh), age, || {
             api::replay(authority, EDIT, |key| {
