@@ -6,6 +6,8 @@
 #![cfg(test)]
 
 mod common;
+#[path = "pairing_pool/polls.rs"]
+mod polls;
 
 use core::num::NonZeroU64;
 use core::time::Duration;
@@ -240,43 +242,6 @@ fn an_attempt_from_another_instance_cannot_close_a_matching_local_slot() {
         PairingPoll::Refused
     ));
     assert_eq!(local.approve(now, &own, ACCESS), Decision::Allow);
-}
-
-#[test]
-fn timely_polls_continue_for_every_pending_attempt_until_its_own_deadline() {
-    const INTERVAL: Duration = Duration::from_secs(5);
-    const MINUTES_OPEN: u32 = 10;
-    const TICKS_PER_MINUTE: u32 = 12;
-    let lifetime = MINUTE * MINUTES_OPEN;
-    let mut pool = PairingPool::new(LINK.instance);
-    let mut probes = Vec::new();
-    let mut pending = 0;
-    let mut expired = 0;
-    for minute in 0..WAVES + MINUTES_OPEN {
-        if minute < WAVES {
-            probes.extend(burst(&mut pool, minute));
-        }
-        for tick in 0..TICKS_PER_MINUTE {
-            let now = MINUTE * minute + INTERVAL * tick;
-            for probe in &probes {
-                let elapsed = now.checked_sub(probe.started).expect("issued attempt");
-                if elapsed.is_zero() || elapsed > lifetime {
-                    continue;
-                }
-                let response = pool.poll(now, &probe.id, probe.client, |_| panic!("no approval"));
-                if elapsed < lifetime {
-                    assert!(matches!(response, PairingPoll::Pending), "{now:?}");
-                    pending += 1;
-                } else {
-                    assert!(matches!(response, PairingPoll::Refused), "{now:?}");
-                    expired += 1;
-                }
-            }
-        }
-    }
-    assert_eq!(probes.len(), 100);
-    assert_eq!(pending, 11_900);
-    assert_eq!(expired, 100);
 }
 
 #[test]

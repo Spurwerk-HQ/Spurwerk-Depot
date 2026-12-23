@@ -659,6 +659,22 @@ ADR-0050 confirmed these starting limits on 23 December 2026.
 A refused start reserves no proof. Check this in the [serial trial](#bound-device-attempts).
 Measure performance and verify durable atomic admission across workers separately.
 
+### Ordered polling decisions
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test pairing_pool -- polls::ordered_decisions --exact --quiet`.
+The [T07 comparison](../crates/inventory-policy/tests/pairing_pool/polls.rs)
+prints one `polls-v3 ` line after checking each result. It contains only
+synthetic decisions, with no attempt identifiers or credentials.
+
+Visit five-second ticks in ascending order, then waves in start order,
+then ten users per wave, each with desktop followed by headless. Skip
+issuance and times beyond the ten-minute lifetime. For a pending reply
+record **d** or **h**. At the exclusive deadline the client stops and
+Depot refuses a forced poll. Record **D** or **H** for that final step.
+Each of the 100 attempts contributes 119 pending results and one expiry.
+Compare all 12,000 positions. Swapping the clients or moving a deadline
+can leave the totals unchanged.
+
 ### Bound device attempts
 
 Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test bound_pairing`.
