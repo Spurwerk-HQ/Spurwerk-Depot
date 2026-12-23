@@ -5,6 +5,8 @@
 
 #![cfg(test)]
 
+#[path = "bound_pairing/activity.rs"]
+mod activity;
 mod common;
 
 use core::num::NonZeroU64;

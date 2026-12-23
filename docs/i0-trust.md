@@ -806,6 +806,27 @@ The trial assumes a current authority snapshot and serialised operations.
 It handles no credentials. Check concurrent revocation and durable activity
 updates with storage before using the rule in the service.
 
+### Inactivity after bound collection
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test bound_pairing activity::bound_inactivity -- --exact --nocapture`.
+Read only the `inactivity-v3` decisions from the [bound trial](../crates/inventory-policy/tests/bound_pairing/activity.rs).
+Start ten minutes into the service clock, then collect after five seconds.
+Measure inactivity from collection. Rotate twice two seconds before the
+30-day deadline so the preceding issue is superseded but still within
+its access period.
+
+One second before expiry, try a manual read, an empty scheduled read,
+a storage failure, a suspended membership, the preceding issue, a repeated
+proof and no read, in that order. Only the two successful reads move
+the deadline. Restore membership before the next check.
+
+Probe renewal one second before, at and one second after each of the
+original and extended deadlines. Start afresh for every probe. Verify
+access through the replacement (**I**) or a refusal before lookup after
+retirement (**R**). Check 42 decisions for desktop then 42 for headless.
+The service treats both kinds of read alike. Scheduling, persistence and
+signature verification remain separate.
+
 ## Renewal and revocation trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test grant` for the
