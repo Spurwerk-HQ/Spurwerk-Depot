@@ -160,6 +160,39 @@ and clear its cached previews and grant credentials. Retain explicitly saved val
 offer to remove sensitive imports locally. Warn before import and on disconnection that revocation
 cannot recall offline copies and local deletion cannot remove copies in existing backups.
 
+#### Local Collection access by extensions
+
+On 23 December 2026 [Spurwerk #231](https://github.com/Spurwerk-HQ/Spurwerk/pull/231)
+accepted [ADR-0059](https://github.com/Spurwerk-HQ/Spurwerk/blob/fdd33ba273435ba39a7d138533eb711b6a27518efce1cc23cf7d06413a692ae0/docs/adr/0059-version-1-of-the-extension-interface.md).
+In extension interface 1.0.0-draft.1,
+[document and export extensions](https://github.com/Spurwerk-HQ/Spurwerk/blob/fdd33ba273435ba39a7d138533eb711b6a27518efce1cc23cf7d06413a692ae0/docs/spec/extension/1.0.0-draft.1/wit/kinds.wit)
+can request `collection.read`. The [local vehicle view](https://github.com/Spurwerk-HQ/Spurwerk/blob/fdd33ba273435ba39a7d138533eb711b6a27518efce1cc23cf7d06413a692ae0/docs/spec/extension/1.0.0-draft.1/wit/data.wit)
+can include a price with currency, a purchase day and a maintenance due
+date. The [snapshot rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/fdd33ba273435ba39a7d138533eb711b6a27518efce1cc23cf7d06413a692ae0/docs/spec/extension/1.0.0-draft.1/README.md)
+exclude photos, documents and owners' names. The extension interface has
+no Collection write operation in this version.
+
+This affects the local copy after import. The
+[adapter boundary](https://github.com/Spurwerk-HQ/Spurwerk/blob/fdd33ba273435ba39a7d138533eb711b6a27518efce1cc23cf7d06413a692ae0/docs/plan/08-extension-system.md)
+keeps Depot credentials, previews and requests outside the extension
+interface. No D7 field, destination or additional Depot grant follows from
+`collection.read`. A Depot finance grant alone cannot give an extension
+access to the Collection. Spurwerk controls what a local extension can see.
+
+For T08 keep a local vehicle, an unsaved Depot preview and an explicitly
+imported and saved vehicle separate. Check the Collection snapshot with
+and without `collection.read`. Previewing or linking alone cannot turn a
+Depot price into a local value. Test an unknown price separately from zero
+and preserve the [purchase date precision](../i0-data.md#purchase-date-precision).
+An extension cannot initiate a Depot request, approve a pending change or
+recover a deleted import from a cached preview. Repeat after disconnection
+both with a retained copy and after the user removes the import.
+
+The treatment of deliberately saved purchase data under `collection.read`
+is open. Record the owner's decision in Spurwerk before implementing this
+projection. The existing private-read comparisons cover the two client
+grants. They give no evidence of local extension visibility.
+
 #### Checks against the approved design
 
 For T08 and T09 exercise these [draft checks](https://github.com/Spurwerk-HQ/Spurwerk/blob/c17060c0005c9428f9d8f528b34a0f3cb7f27d78bf57b17e4ac411b3483d6758/docs/spec/depot/0.1.0-draft.2/checks.md)
