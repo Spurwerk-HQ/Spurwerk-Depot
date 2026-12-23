@@ -161,7 +161,9 @@ impl DeviceGrant {
             Err(ProofRefusal::Unbound | ProofRefusal::Expired | ProofRefusal::Repeated) => {
                 return Ok(RevocationReply::InvalidProof);
             }
-            Err(error @ (ProofRefusal::ClockRegression | ProofRefusal::Full)) => return Err(error),
+            Err(error @ (ProofRefusal::ClockRegression | ProofRefusal::Full(_))) => {
+                return Err(error);
+            }
         }
         if let Some((grant, issue)) = lookup()
             && proof.sender.client == grant.latest.client

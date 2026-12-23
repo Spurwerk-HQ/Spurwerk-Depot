@@ -7,6 +7,8 @@
 
 #[path = "sender/binding.rs"]
 mod binding;
+#[path = "sender/capacity.rs"]
+mod capacity;
 mod common;
 #[path = "sender/renewal.rs"]
 mod renewal;
@@ -15,6 +17,7 @@ mod revocation;
 #[path = "sender/timing.rs"]
 mod timing;
 
+use core::num::NonZeroU64;
 use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
@@ -30,6 +33,10 @@ const NOW: Duration = Duration::from_secs(5);
 const END: Duration = Duration::from_secs(30);
 const ONE: SignerId = SignerId(11);
 const TWO: SignerId = SignerId(12);
+
+fn full(seconds: u64) -> ProofRefusal {
+    ProofRefusal::Full(NonZeroU64::new(seconds).expect("positive retry delay"))
+}
 
 fn counterpart(client: DeviceClient) -> DeviceClient {
     CLIENTS.into_iter().find(|&c| c != client).unwrap()
@@ -148,7 +155,7 @@ fn capacity_never_displaces_live_entries_and_failed_work_still_consumes_a_proof(
         assert_eq!(history.dispatch(b, Some(proof(b, 1)), NOW, || ()), Ok(()));
         assert_eq!(
             history.dispatch(a, Some(proof(a, 2)), NOW, || panic!("full history")),
-            Err::<(), _>(ProofRefusal::Full)
+            Err::<(), _>(full(25))
         );
         assert_eq!(
             history.dispatch(a, Some(request), NOW, || ()),
@@ -187,7 +194,7 @@ fn one_signer_cannot_consume_the_service_budget() {
             history.dispatch(other, Some(proof(other, 1_001)), NOW, || panic!(
                 "signer full"
             )),
-            Err::<(), _>(ProofRefusal::Full)
+            Err::<(), _>(full(25))
         );
     }
     let next = Sender {
@@ -196,7 +203,7 @@ fn one_signer_cannot_consume_the_service_budget() {
     };
     assert_eq!(
         history.dispatch(next, Some(proof(next, 1)), NOW, || panic!("service full")),
-        Err::<(), _>(ProofRefusal::Full)
+        Err::<(), _>(full(25))
     );
 
     let renewed = VerifiedProof {
@@ -245,7 +252,7 @@ fn unpaired_keys_share_a_budget_until_the_nonce_deadline() {
         history.dispatch(next.sender, Some(next), before, || panic!(
             "unpaired budget full"
         )),
-        Err::<(), _>(ProofRefusal::Full)
+        Err::<(), _>(full(1))
     );
     let existing = Sender {
         client: DeviceClient::Headless,
@@ -281,7 +288,7 @@ fn no_history_capacity_denies_even_the_first_request() {
         history.dispatch(sender, Some(proof(sender, 1)), NOW, || panic!(
             "storage reached"
         )),
-        Err::<(), _>(ProofRefusal::Full)
+        Err::<(), _>(full(25))
     );
 }
 
@@ -310,7 +317,7 @@ fn expiry_frees_only_elapsed_entries_and_clock_regression_cannot_reopen_them() {
             END.checked_sub(Duration::from_nanos(1)).unwrap(),
             || ()
         ),
-        Err(ProofRefusal::Full)
+        Err(full(1))
     );
     assert_eq!(
         history.dispatch(a, Some(expired), END, || ()),

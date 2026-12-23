@@ -4,8 +4,8 @@
 //! Device revocation responses and recovery through the authenticated owner.
 
 use spwk_depot_inventory_policy::api::{
-    AccessLifetime, Authority, Decision, DeviceGrant, Generation, Intent, ProofHistory,
-    ProofRefusal, RecordId, RevocationReply, Rotation, Sender,
+    AccessLifetime, Authority, Decision, DeviceGrant, Generation, Intent, ProofHistory, RecordId,
+    RevocationReply, Rotation, Sender,
 };
 
 use super::{ACCESS, CLIENTS, LINK, NOW, ONE, TWO, common, counterpart, proof};
@@ -158,7 +158,7 @@ fn key_loss_requires_the_authenticated_owner_of_the_same_pairing() {
             DeviceGrant::revoke_from_device(&mut history, Some(proof(sender, 1)), NOW, || panic!(
                 "full history reached lookup"
             )),
-            Err(ProofRefusal::Full)
+            Err(super::full(25))
         );
         for invalid in [
             Authority {

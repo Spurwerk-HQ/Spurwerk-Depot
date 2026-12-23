@@ -123,7 +123,10 @@ fn observe(client: DeviceClient, request: Request, signed: Duration) -> char {
                 Ok(Rotation::Revoked) => 'R',
                 Err(ProofRefusal::Repeated) => 'P',
                 Err(ProofRefusal::Unbound) => 'G',
-                Err(ProofRefusal::Full) => 'B',
+                Err(ProofRefusal::Full(delay)) => {
+                    assert_eq!(delay.get(), 60);
+                    'B'
+                }
                 other => panic!("unexpected rotation {other:?}"),
             }
         }

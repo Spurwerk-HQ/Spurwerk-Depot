@@ -3,10 +3,12 @@
 
 //! Serial admission of synthetic proofs after verification, before any grant action.
 
+use core::num::NonZeroU64;
 use core::time::Duration;
 use std::collections::BTreeMap;
 
 use crate::authority::DeviceClient;
+use crate::retry_after;
 
 const SERVICE_LIMIT: usize = 10_000;
 const SIGNER_LIMIT: usize = 1_000;
@@ -63,8 +65,8 @@ pub enum ProofRefusal {
     Expired,
     /// This signer already used this identifier.
     Repeated,
-    /// There is no room to retain this proof.
-    Full,
+    /// Service busy, with a positive retry delay in whole seconds.
+    Full(NonZeroU64),
 }
 
 #[derive(Debug)]
@@ -132,14 +134,12 @@ impl ProofHistory {
         if self.entries.get(&key).is_some_and(|entry| now < entry.end) {
             return Err(ProofRefusal::Repeated);
         }
-        if self.at_limit(&proof, now) {
-            return Err(ProofRefusal::Full);
-        }
         if self.entries.len() == self.capacity {
             self.entries.retain(|_, entry| now < entry.end);
-            if self.entries.len() == self.capacity {
-                return Err(ProofRefusal::Full);
-            }
+        }
+        if let Some(release) = self.blocked_until(&proof, now) {
+            let remaining = release.saturating_sub(now);
+            return Err(ProofRefusal::Full(retry_after::seconds(remaining)));
         }
         self.entries.insert(
             key,
@@ -151,23 +151,45 @@ impl ProofHistory {
         Ok(())
     }
 
-    fn at_limit(&self, proof: &VerifiedProof, now: Duration) -> bool {
-        let signer = proof.sender.signer;
-        let signer_range = (signer, ProofId(u32::MIN))..=(signer, ProofId(u32::MAX));
-        let active = self
-            .entries
-            .range(signer_range)
-            .filter(|(_, entry)| now < entry.end);
-        if active.take(SIGNER_LIMIT).count() == SIGNER_LIMIT {
-            return true;
+    fn blocked_until(&self, proof: &VerifiedProof, now: Duration) -> Option<Duration> {
+        if self.capacity == 0 {
+            // A disabled fixture has no slot deadline. Wait out this proof instead.
+            return Some(proof.valid_until);
         }
-        proof.status == KeyStatus::Unpaired
-            && self
+        let mut release = None;
+        if self.entries.len() >= SIGNER_LIMIT {
+            let signer = proof.sender.signer;
+            let range = (signer, ProofId(u32::MIN))..=(signer, ProofId(u32::MAX));
+            let entries = self.entries.range(range).map(|(_, entry)| entry);
+            release = full_until(entries, SIGNER_LIMIT, now);
+        }
+        if proof.status == KeyStatus::Unpaired && self.entries.len() >= UNPAIRED_LIMIT {
+            let entries = self
                 .entries
                 .values()
-                .filter(|entry| entry.status == KeyStatus::Unpaired && now < entry.end)
-                .take(UNPAIRED_LIMIT)
-                .count()
-                == UNPAIRED_LIMIT
+                .filter(|entry| entry.status == KeyStatus::Unpaired);
+            release = release.max(full_until(entries, UNPAIRED_LIMIT, now));
+        }
+        // A full subset can only release at or after the first service-wide expiry.
+        if release.is_none() && self.entries.len() == self.capacity {
+            release = self.entries.values().map(|entry| entry.end).min();
+        }
+        release
     }
+}
+
+fn full_until<'a>(
+    entries: impl Iterator<Item = &'a Reservation>,
+    limit: usize,
+    now: Duration,
+) -> Option<Duration> {
+    let mut count = 0;
+    let mut earliest = Duration::MAX;
+    for entry in entries {
+        if now < entry.end {
+            earliest = earliest.min(entry.end);
+            count += 1;
+        }
+    }
+    (count >= limit).then_some(earliest)
 }

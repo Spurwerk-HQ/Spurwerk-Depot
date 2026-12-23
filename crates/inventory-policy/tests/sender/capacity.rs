@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Retry delays across overlapping proof limits.
+
+use core::time::Duration;
+
+use spwk_depot_inventory_policy::api::{
+    KeyStatus, ProofHistory, ProofRefusal, Sender, VerifiedProof,
+};
+
+use super::{CLIENTS, NOW, ONE, TWO};
+
+const HALF: u32 = 500;
+const TICK: Duration = Duration::from_nanos(1);
+
+fn reserve_group(
+    history: &mut ProofHistory,
+    sender: Sender,
+    first: u32,
+    status: KeyStatus,
+    lifetime: Duration,
+) {
+    for id in first..first + HALF {
+        let evidence = VerifiedProof {
+            status,
+            valid_until: NOW + lifetime,
+            ..super::proof(sender, id)
+        };
+        assert_eq!(history.dispatch(sender, Some(evidence), NOW, || ()), Ok(()));
+    }
+}
+
+#[test]
+fn wait_for_every_exhausted_budget_before_retrying() {
+    let short = Duration::from_secs(2);
+    let long = Duration::from_secs(6);
+    for client in CLIENTS {
+        let sender = Sender {
+            client,
+            signer: ONE,
+        };
+        let other = Sender {
+            client,
+            signer: TWO,
+        };
+        for (paired, unpaired) in [(short, long), (long, short)] {
+            let mut history = ProofHistory::new(1_500);
+            reserve_group(&mut history, sender, 0, KeyStatus::Paired, paired);
+            reserve_group(
+                &mut history,
+                sender,
+                HALF,
+                KeyStatus::Unpaired,
+                long + short,
+            );
+            reserve_group(&mut history, other, 0, KeyStatus::Unpaired, unpaired);
+            let fresh = VerifiedProof {
+                status: KeyStatus::Unpaired,
+                ..super::proof(sender, 2 * HALF)
+            };
+            for (elapsed, expected) in [
+                (Duration::ZERO, 6),
+                (short, 4),
+                (short + TICK, 4),
+                (long.saturating_sub(TICK), 1),
+            ] {
+                assert_eq!(
+                    history.dispatch(sender, Some(fresh), NOW + elapsed, || panic!("too early")),
+                    Err::<(), _>(super::full(expected))
+                );
+            }
+            assert_eq!(
+                history.dispatch(sender, Some(fresh), NOW + long, || ()),
+                Ok(())
+            );
+            assert_eq!(
+                history.dispatch(sender, Some(fresh), NOW + long, || ()),
+                Err(ProofRefusal::Repeated)
+            );
+        }
+    }
+}
+
+#[test]
+fn service_delay_uses_the_first_expiry_even_when_inserted_last() {
+    for client in CLIENTS {
+        let sender = Sender {
+            client,
+            signer: ONE,
+        };
+        let mut history = ProofHistory::new(2);
+        let first = super::proof(sender, 1);
+        let earlier = VerifiedProof {
+            valid_until: NOW + Duration::from_secs(1) + TICK,
+            ..super::proof(sender, 2)
+        };
+        for request in [first, earlier] {
+            assert_eq!(history.dispatch(sender, Some(request), NOW, || ()), Ok(()));
+        }
+        let fresh = super::proof(sender, 3);
+        assert_eq!(
+            history.dispatch(sender, Some(fresh), NOW, || ()),
+            Err(super::full(2))
+        );
+        assert_eq!(
+            history.dispatch(sender, Some(fresh), NOW + TICK, || ()),
+            Err(super::full(1))
+        );
+        assert_eq!(
+            history.dispatch(sender, Some(fresh), earlier.valid_until, || ()),
+            Ok(())
+        );
+        assert_eq!(
+            history.dispatch(sender, Some(first), earlier.valid_until, || ()),
+            Err(ProofRefusal::Repeated)
+        );
+    }
+}

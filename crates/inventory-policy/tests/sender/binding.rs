@@ -67,7 +67,7 @@ impl Pairing {
             Ok(decision) => decision,
             Err(ProofRefusal::Unbound) => 'U',
             Err(ProofRefusal::Repeated) => 'D',
-            Err(ProofRefusal::Full) => 'F',
+            Err(ProofRefusal::Full(_)) => 'F',
             Err(ProofRefusal::ClockRegression | ProofRefusal::Expired) => {
                 panic!("unexpected timing refusal")
             }

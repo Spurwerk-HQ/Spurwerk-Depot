@@ -11,6 +11,7 @@ use std::sync::Arc;
 use crate::authority::{Authority, Binding, DeviceClient, Generation, InstallationId, InstanceId};
 use crate::device_attempt::{DeviceAttempt, LIFETIME, PairingPoll};
 use crate::proof_history::{ProofHistory, ProofRefusal, VerifiedProof};
+use crate::retry_after;
 use crate::scope::{Decision, InventoryId};
 
 const START_WINDOW: Duration = Duration::from_mins(1);
@@ -276,6 +277,5 @@ impl PairingPool {
 
 fn wait_seconds(start: Duration, now: Duration, lifetime: Duration) -> Option<NonZeroU64> {
     let remaining = lifetime.checked_sub(now.checked_sub(start)?)?;
-    let round_up = u64::from(remaining.subsec_nanos() != 0);
-    NonZeroU64::new(remaining.as_secs().checked_add(round_up)?)
+    (!remaining.is_zero()).then(|| retry_after::seconds(remaining))
 }

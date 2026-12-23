@@ -924,10 +924,36 @@ Unpaired keys share 1,000 of the total. Check one nanosecond before expiry
 and at expiry while a paired reservation remains protected. A full budget
 stops dispatch. [Draft.3](https://github.com/Spurwerk-HQ/Spurwerk/blob/305710c6c9b7b9b11096c6f0c27dd185a8f7a7590148928e4ebc328393d192e2/docs/spec/depot/0.1.0-draft.3/README.md#nonces-and-reservations) maps exhaustion to 503 with `Retry-After`.
 
-Test the separate client signing limit of 1,000 in any 60 seconds in Spurwerk.
+The [client trial](https://github.com/Spurwerk-HQ/Spurwerk/blob/7e8b7ff2e7738da507f8d7fc84a4fd315233f1f4bc57c7c02f34d25e283e717a/docs/spec/depot/0.1.0-draft.3/signing-checks.md)
+checked 1,000 signatures per pairing in any 60 seconds, including retries.
+A lost reply still counts towards that limit.
 After restart reject all earlier nonces unless their replay records survived.
 Verify cross-worker atomicity, proof verification and platform storage separately.
 Measure in M2. Changing these limits requires a new contract version.
+
+### Proof capacity delays
+
+On 23 December 2026 the [overlap tests](../crates/inventory-policy/tests/sender/capacity.rs)
+checked the delay for a busy service in both public client profiles.
+For each exhausted budget find the earliest live reservation to expire.
+Wait until the latest of those times. The service-wide first expiry can
+never be later than the first expiry of a full subset. Keep a repeated
+proof distinct from a busy response. A refusal adds no reservation and
+executes no operation.
+
+The trial fills 1,500 places. Half of the 1,000 reservations for one
+signer also count against the 1,000 shared unpaired places. The other
+two groups expire after two and six seconds in either order. The service
+must report six seconds initially and one second a nanosecond before the
+last limit clears. Recheck all limits when another request arrives.
+
+Use positive whole seconds rounded up, including for a delay of one second
+plus one nanosecond. The synthetic zero-capacity fixture has no release
+time and uses the remaining proof lifetime as its delay. No retry can
+succeed while capacity stays zero. These results cover the internal delay
+for [Retry-After](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3)
+(RFC 9110 §10.2.3, checked 23 December 2026). Verify the actual 503 response
+and its headers separately. The delay alone never authorises a retry.
 
 ### Grant decisions across two pairings
 

@@ -7,6 +7,7 @@
 
 mod common;
 
+use core::num::NonZeroU64;
 use core::time::Duration;
 use std::io::{self, Write as _};
 
@@ -76,7 +77,12 @@ fn refused_starts_leave_no_proof_or_attempt_behind() {
         service.begin(Duration::ZERO, first);
         assert_eq!(service.request(POLL, first), Err(ProofRefusal::Repeated));
         let next = evidence(client, 2, POLL);
-        assert_eq!(service.request(POLL, next), Err(ProofRefusal::Full));
+        assert_eq!(
+            service.request(POLL, next),
+            Err(ProofRefusal::Full(
+                NonZeroU64::new(55).expect("remaining lifetime")
+            ))
+        );
         assert_eq!(service.request(MINUTE, first), Err(ProofRefusal::Expired));
         service.begin(MINUTE, next);
 
@@ -207,7 +213,10 @@ fn a_full_history_preserves_the_approved_attempt_until_a_fresh_poll() {
             evidence(client, 2, POLL),
             |_| panic!("full history"),
         );
-        assert_eq!(refused.expect_err("full history"), ProofRefusal::Full);
+        assert_eq!(
+            refused.expect_err("full history"),
+            ProofRefusal::Full(NonZeroU64::new(55).expect("remaining lifetime"))
+        );
         let fresh = service.pool.poll_bound(
             MINUTE,
             &id,

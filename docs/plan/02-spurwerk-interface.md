@@ -422,7 +422,9 @@ on the verification page. The client keeps the polling code private.
   cases without changing approval, attempt or grant. Reuse of a spent
   renewal with fresh evidence from the bound key revokes that grant.
 - **Capacity and recovery.** Apply [proof budgets](../i0-trust.md#proof-budgets)
-  alongside [admission](../i0-trust.md#instance-admission-trial). Verify
+  alongside [admission](../i0-trust.md#instance-admission-trial). On proof
+  exhaustion, return 503 with a [positive delay](../i0-trust.md#proof-capacity-delays)
+  sufficient for every exhausted budget at the time of the decision. Verify
   [bound attempts](../i0-trust.md#bound-device-attempts) from start through revocation.
   Compare [two pairings](../i0-trust.md#sender-binding-trial),
   [lost stock replies](../i0-trust.md#retrying-a-stock-operation-with-fresh-evidence)
