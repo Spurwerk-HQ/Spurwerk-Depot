@@ -4,6 +4,7 @@
 //! Inspect a stopped trial container before running its entry point.
 
 mod completion;
+pub(super) mod compose;
 mod launch;
 #[cfg(test)]
 mod tests;

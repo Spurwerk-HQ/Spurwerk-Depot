@@ -18,6 +18,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+pub(crate) use container::compose::inspect_pair as inspect_compose;
 use images::{Case, Role, deployment::Inventory};
 use tool::{Tool, isolated};
 

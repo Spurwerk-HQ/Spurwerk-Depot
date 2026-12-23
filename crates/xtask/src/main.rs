@@ -29,6 +29,9 @@ fn main() -> CheckResult {
     env::set_current_dir(root)?;
     let mut args = env::args_os().skip(1);
     let first = args.next();
+    if first.as_deref() == Some(OsStr::new("inspect-compose")) {
+        return offline::inspect_compose(args);
+    }
     if first.as_deref() == Some(OsStr::new("watch-preview")) {
         return offline::watch::run(args);
     }
@@ -60,7 +63,8 @@ fn main() -> CheckResult {
         (Some(command), None) if command == OsStr::new("offline-images") => offline::run(),
         _ => Err(concat!(
             "usage: cargo xtask check | check-apps | sbom | probe-sbom | deployment-sbom | ",
-            "check-engines | offline-images | watch-preview <docker|podman> <image> <program> [case]"
+            "check-engines | offline-images | inspect-compose | ",
+            "watch-preview <docker|podman> <image> <program> [case]"
         )
         .into()),
     }

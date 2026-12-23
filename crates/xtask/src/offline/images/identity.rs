@@ -112,7 +112,7 @@ impl Identity {
     }
 }
 
-fn sha256_digest(id: &str) -> CheckResult<&str> {
+pub(in crate::offline) fn sha256_digest(id: &str) -> CheckResult<&str> {
     let digest = id.strip_prefix("sha256:").ok_or("expected SHA-256 ID")?;
     validate_digest(digest)?;
     Ok(digest)

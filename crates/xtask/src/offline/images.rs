@@ -19,8 +19,9 @@ use std::path::{Path, PathBuf};
 use std::process::{self, ChildStdout, Command, Stdio};
 use std::time::SystemTime;
 
+pub(super) use identity::sha256_digest;
 use identity::{Identity, Members};
-pub(super) use run::Case;
+pub(super) use run::{Case, launch};
 
 use super::tool::{MAX_MEMBER_BYTES, require_archive};
 use super::{Engine, Tool, TrialImage, checked, container, docker, platform};
@@ -104,7 +105,7 @@ impl TrialImage for Archive {
         if self.identity.role != case.role() {
             return Err("trial does not match the installed role".into());
         }
-        let (profile, launch) = run::launch(case);
+        let (profile, launch) = launch(case);
         container::with_stopped(engine, launch, self.image_id(engine)?, profile, next)
     }
 

@@ -83,24 +83,40 @@ build context or database access. It requires two distinct verified local image
 references in `SPWK_I0_GALLERY` and `SPWK_I0_WORKER`. Use the image identities
 from the inventory after loading. Both archives must provide their own entry point.
 Run in a private directory with a clean environment and no proxy, implicit override
-or environment files. Use the local Linux engine. Resolve the file explicitly.
+or environment files. Resolve the file explicitly. These are instructions for a
+future approved provider trial on the native Linux runners. No provider is
+enabled by the read-only check below. Keep `$repository` set to the absolute
+Depot checkout path. Prepare `$galleryImage` and `$workerImage` from the two
+authenticated configuration digests with their `sha256:` prefixes. Never derive
+the expected IDs from the containers under inspection.
 
 ```powershell
 $project = 'depot-i0-' + [guid]::NewGuid().ToString('N')
+$engine = '--host=unix:///var/run/docker.sock'
+$existing = @(docker $engine ps --all --quiet --last=1 --filter "label=com.docker.compose.project=$project")
+if ($LASTEXITCODE -or $existing.Count) { throw 'Expected an unused project' }
 $options = @('-p', $project, '-f', 'compose.i0.json')
-docker compose @options config --quiet
+docker $engine compose @options config --quiet
 if ($LASTEXITCODE) { throw 'Invalid probe configuration' }
-docker compose @options create --no-build --pull never --no-recreate
+docker $engine compose @options create --no-build --pull never --no-recreate
 if ($LASTEXITCODE) { throw 'Probe creation failed' }
 $containers = @{}
 foreach ($role in 'gallery', 'worker') {
-    $ids = @(docker compose @options ps --all --quiet --no-trunc $role)
+    $ids = @(docker $engine compose @options ps --all --quiet --no-trunc $role)
     if ($LASTEXITCODE -or $ids.Count -ne 1 -or $ids[0] -cnotmatch '^[0-9a-f]{64}$') {
         throw 'Expected one full container ID per role'
     }
     $containers[$role] = $ids[0]
 }
 if ($containers.gallery -ceq $containers.worker) { throw 'Expected distinct probes' }
+$check = @('inspect-compose', $project, $containers.gallery, $galleryImage, $containers.worker, $workerImage)
+Push-Location -LiteralPath $repository -ErrorAction Stop
+try {
+    cargo run --locked --offline -p spwk-depot-xtask -- @check
+    if ($LASTEXITCODE) { throw 'Stopped probe verification failed' }
+} finally {
+    Pop-Location
+}
 ```
 
 Check both stopped IDs against the [preflight](i0-native-install.md#stopped-container-checks),
@@ -109,7 +125,7 @@ uses the small profile without a scratch mount. Stop on any discrepancy.
 Use just the two services here. The [native trial](i0-native-install.md#preflight-for-both-roles)
 also prepares a third container for the full worker checks.
 After both inspections pass, recheck each container immediately before
-using `docker start --attach` on its checked ID. Run the gallery first.
+using `docker $engine start --attach` on its checked ID. Run the gallery first.
 A failed gallery check prevents the worker from starting. Check the exit code and the stopped container's
 `State.ExitCode` after each run. Remove the two trial containers by ID
 even on failure. If creation was partial, identify the stopped probes by
@@ -139,6 +155,36 @@ with SHA-256 `49eb9a1e1de41315949f302f8e6221bb42acd6038977f7c0974e38596ec4cdf6`.
 It rejected an unknown pull policy and an invalid cgroup namespace separately.
 [Three Rust tests](../crates/xtask/tests/offline.rs) require the fixed commands, mandatory
 image references, resource limits and isolation settings. No Compose provider ran.
+
+### Compose project membership
+
+Corrected 2026-12-23. Looking up each service separately missed an extra
+container in a simulated project. The [read-only Rust check](../crates/xtask/src/offline/container/compose.rs)
+checks the approved Linux host and Docker version. It reads the local Docker
+socket through the CLI. It cannot create, start, stop or remove a container
+and never runs a Compose provider.
+
+Before and after the individual inspections, list all container states
+matching the project label. A third ID is sufficient to stop the check.
+Require the same two distinct full IDs in either order. For each, compare
+the project and service labels, replica number 1 and ordinary service
+marker inside the client. Reject a hook label even with an empty value.
+Use the [native preflight](i0-native-install.md#stopped-container-checks)
+to verify the configuration ID, exact command, initial state and isolation.
+No label values are logged. These observations cannot exclude concurrent
+changes between calls. Use a private runner and keep the checks before start.
+
+Checked on 23 December 2026 against Docker Compose 5.8.1
+[service selection](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/internal/inspect/ps.go),
+[label names](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/pkg/api/labels.go)
+and [project defaults](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/internal/projectloader/loader.go),
+Docker CLI 28.0.4 [listing options](https://github.com/docker/cli/blob/v28.0.4/cli/command/container/list.go)
+and [engine filtering](https://github.com/moby/moby/blob/v28.0.4/daemon/list.go).
+The [reviewed tests](security-reviews/i0-compose.md) simulate the CLI responses.
+They cover changed membership,
+incorrect identities, failed ownership or isolation checks, incomplete
+reports and command failures. Provider execution and live inspection
+of Compose containers remain open.
 
 ### Proxy settings for both probes
 

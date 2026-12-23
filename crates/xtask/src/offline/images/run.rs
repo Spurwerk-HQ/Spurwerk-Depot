@@ -34,7 +34,7 @@ impl Case {
     }
 }
 
-pub(super) fn launch(case: Case) -> (Profile, Launch) {
+pub(in crate::offline) fn launch(case: Case) -> (Profile, Launch) {
     let (profile, arguments): (_, &[&str]) = match case {
         Case::Gallery => (Profile::Small, &["--render", "de-DE-fitted.html"]),
         Case::Cpu => (Profile::Small, &["10000", "100000", "67108864", "16"]),
