@@ -74,13 +74,11 @@ fn heading(
     column: Column,
 ) -> GalleryResult<()> {
     let Sort(active, order) = sort;
-    let (state, arrow, next) = if active == column {
-        match order {
-            Order::Ascending => (r#" aria-sort="ascending""#, "↑", Order::Descending),
-            Order::Descending => (r#" aria-sort="descending""#, "↓", Order::Ascending),
-        }
-    } else {
-        ("", "↕", Order::Ascending)
+    let current = (active == column).then_some(order);
+    let (state, arrow, next) = match current {
+        Some(Order::Ascending) => (r#" aria-sort="ascending""#, "↑", Order::Descending),
+        Some(Order::Descending) => (r#" aria-sort="descending""#, "↓", Order::Ascending),
+        None => ("", "↕", Order::Ascending),
     };
     let (label, action) = match (column, next) {
         (Column::Number, Order::Ascending) => (Message::RESULT_NUMBER, Message::RESULT_LOWEST),
@@ -88,15 +86,25 @@ fn heading(
         (Column::Length, Order::Ascending) => (Message::RESULT_LENGTH, Message::RESULT_SHORTEST),
         (Column::Length, Order::Descending) => (Message::RESULT_LENGTH, Message::RESULT_LONGEST),
     };
+    let label = catalogue.text(label)?;
+    let name = match (column, current) {
+        (_, None) => None,
+        (Column::Number, Some(Order::Ascending)) => Some(Message::RESULT_NUMBER_ASCENDING),
+        (Column::Number, Some(Order::Descending)) => Some(Message::RESULT_NUMBER_DESCENDING),
+        (Column::Length, Some(Order::Ascending)) => Some(Message::RESULT_LENGTH_ASCENDING),
+        (Column::Length, Some(Order::Descending)) => Some(Message::RESULT_LENGTH_DESCENDING),
+    };
+    let heading = name.map(|id| catalogue.text(id)).transpose()?;
     let id = column.slug();
     writeln!(
         html,
-        r#"<th scope="col"{state}><form class="tools" method="get" action="{}#sort-{id}">
+        r#"<th scope="col"{state} aria-label="{}"><form class="tools" method="get" action="{}#sort-{id}">
 <button type="submit" id="sort-{id}" aria-label="{}">{} <span aria-hidden="true">{arrow}</span></button>
 </form></th>"#,
+        heading.as_deref().unwrap_or(&label),
         Sort(column, next).name(language),
         catalogue.text(action)?,
-        catalogue.text(label)?,
+        label,
     )?;
     Ok(())
 }

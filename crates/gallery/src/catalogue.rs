@@ -108,6 +108,10 @@ impl Message {
     pub(super) const RESULT_PICK: Self = Self("result-pick");
     pub(super) const RESULT_NUMBER: Self = Self("result-number");
     pub(super) const RESULT_LENGTH: Self = Self("result-length");
+    pub(super) const RESULT_NUMBER_ASCENDING: Self = Self("result-number-ascending");
+    pub(super) const RESULT_NUMBER_DESCENDING: Self = Self("result-number-descending");
+    pub(super) const RESULT_LENGTH_ASCENDING: Self = Self("result-length-ascending");
+    pub(super) const RESULT_LENGTH_DESCENDING: Self = Self("result-length-descending");
     pub(super) const RESULT_LOWEST: Self = Self("result-lowest");
     pub(super) const RESULT_HIGHEST: Self = Self("result-highest");
     pub(super) const RESULT_SHORTEST: Self = Self("result-shortest");

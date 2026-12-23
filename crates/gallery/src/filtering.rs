@@ -191,6 +191,76 @@ fn results_sort_resolved_vehicle_lengths_separately_from_numbers() {
 }
 
 #[test]
+fn headers_name_the_current_order_and_buttons_describe_the_next_action() {
+    for (name, current, other, action) in [
+        (
+            "en-GB-results",
+            "Number, ascending",
+            "Length",
+            "Number, sort highest first",
+        ),
+        (
+            "en-GB-results-reverse",
+            "Number, descending",
+            "Length",
+            "Number, sort lowest first",
+        ),
+        (
+            "en-GB-results-length",
+            "Length, ascending",
+            "Number",
+            "Length, sort longest first",
+        ),
+        (
+            "en-GB-results-length-reverse",
+            "Length, descending",
+            "Number",
+            "Length, sort shortest first",
+        ),
+        (
+            "de-DE-results",
+            "Nummer, aufsteigend",
+            "Länge",
+            "Nummer absteigend sortieren",
+        ),
+        (
+            "de-DE-results-reverse",
+            "Nummer, absteigend",
+            "Länge",
+            "Nummer aufsteigend sortieren",
+        ),
+        (
+            "de-DE-results-length",
+            "Länge, aufsteigend",
+            "Nummer",
+            "Länge absteigend sortieren",
+        ),
+        (
+            "de-DE-results-length-reverse",
+            "Länge, absteigend",
+            "Nummer",
+            "Länge aufsteigend sortieren",
+        ),
+    ] {
+        let page = html(&format!("{name}.html"));
+        let (_, sorted) = page.split_once("aria-sort=").unwrap();
+        let (header, _) = sorted.split_once("</th>").unwrap();
+        assert!(
+            header.contains(&format!(r#"aria-label="{current}">"#)),
+            "{name}"
+        );
+        assert!(
+            header.contains(&format!(r#"aria-label="{action}""#)),
+            "{name}"
+        );
+        assert!(
+            page.contains(&format!(r#"<th scope="col" aria-label="{other}">"#)),
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn results_have_named_controls_and_local_destinations_without_a_script() {
     for language in Language::ALL {
         let tag = language.tag();

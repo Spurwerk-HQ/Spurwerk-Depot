@@ -306,6 +306,14 @@ result-pick = Select
 result-number = Number
 # Sort button for the length over couplings.
 result-length = Length
+# Accessible column name when sorted by vehicle number, lowest first.
+result-number-ascending = Number, ascending
+# Accessible column name when sorted by vehicle number, highest first.
+result-number-descending = Number, descending
+# Accessible column name when sorted by length, shortest first.
+result-length-ascending = Length, ascending
+# Accessible column name when sorted by length, longest first.
+result-length-descending = Length, descending
 # Accessible number button name for ascending order.
 result-lowest = Number, sort lowest first
 # Accessible number button name for descending order.

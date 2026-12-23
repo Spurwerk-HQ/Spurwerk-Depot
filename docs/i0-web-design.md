@@ -415,6 +415,39 @@ Shift extends and the platform selection modifier toggles membership. Typing
 finds a match. Enter opens the focused record. Leave keys in editing controls
 alone. Never turn a read-only table into a keyboard trap.
 
+### Current sort direction
+
+On 23 December 2026 [Spurwerk #225](https://github.com/Spurwerk-HQ/Spurwerk/pull/225)
+clarified [chapter 12 §5](https://github.com/Spurwerk-HQ/Spurwerk/blob/e6953e51ca5c046fa136e78b77617a216c180d6512b9971b459904e2945dbc8c/docs/design/system/12-components-containers.md).
+Give the sorted column header an accessible name stating its column and
+current direction. Keep `aria-sort` on this header alone. Name the other
+column without a direction. The button inside each header identifies
+the action available on the next press.
+
+The web form uses a [native table with sort buttons](https://www.w3.org/WAI/ARIA/apg/patterns/table/examples/sortable-table/).
+Each row has a stable vehicle link and a labelled checkbox that exposes
+its own checked state. Sorting returns focus to the same button. The
+desktop grid and active descendant rules address virtualised widgets
+in Spurwerk. Depot renders all four rows with stable identifiers and
+native focus. The macOS menu bar decision in ADR-0056 has no effect on
+this web form or the inventory interface.
+
+Corrected 2026-12-23. In both browsers the ascending number header had
+inherited the button's name for descending order. With explicit names the
+German accessibility snapshot identifies the header as “Nummer, aufsteigend”
+and its button as “Nummer absteigend sortieren”.
+
+On Windows x86-64, Chrome 159.0.8154.59 and Edge 159.0.4402.78 passed all
+48 offline cases with Node.js 26.15.1 and Playwright Core 1.66.1. Serve
+the generated pages and stylesheet by interception with page scripts off.
+Check both languages and all four sort orders at 320 and 1280 CSS px in
+Dark and again at 320 with forced colours emulated. Check both header
+and button names, the single sort state, row order and horizontal fit.
+Match each checkbox and link to its vehicle number. Select each row
+with Space and reverse the order with Enter. Verify that focus follows
+the sort button and the page-local selection clears. Screen reader
+speech and system high contrast still need direct testing.
+
 ### Keyboard on result links
 
 Only intercept keys on a focused vehicle link. Page size follows the visible
