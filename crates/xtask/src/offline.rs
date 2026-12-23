@@ -76,21 +76,6 @@ fn verify_engines(mut query: impl FnMut(&mut Command) -> CheckResult<String>) ->
     Engine::Podman.verify(query)
 }
 
-const PROXY_NAMES: [&str; 5] = [
-    "HTTP_PROXY",
-    "HTTPS_PROXY",
-    "FTP_PROXY",
-    "ALL_PROXY",
-    "NO_PROXY",
-];
-
-fn clear_proxies(command: &mut Command) {
-    for proxy in PROXY_NAMES {
-        command.arg(format!("--env={proxy}="));
-        command.arg(format!("--env={}=", proxy.to_ascii_lowercase()));
-    }
-}
-
 fn docker() -> Command {
     let mut command = Command::new("docker");
     command.arg("--host=unix:///var/run/docker.sock");

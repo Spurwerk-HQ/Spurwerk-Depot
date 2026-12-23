@@ -509,7 +509,7 @@ preview. Match HTTP, HTTPS, FTP, ALL and NO proxy names without regard to
 case. Permit an absent variable or an empty assignment. Reject a bare name,
 any non-empty value and a populated entry even among empty duplicates.
 
-The [inspection template](../crates/xtask/src/offline/container.rs) evaluates
+The [shared inspection template](../crates/container-check/src/api.rs) evaluates
 each assignment inside the local engine client. It also checks a synthetic
 mixed-case assignment with an embedded equals sign between two empty
 assignments. Require `clear` for the container followed by `blocked` for the
@@ -517,7 +517,11 @@ control. Neither keys nor values appear in the report. The control is a
 template literal and never enters a container. Network isolation remains
 mandatory independently.
 
-Checked on 22 December 2026 against Docker 28.0.4
+The [database check](i0-postgres.md#proxy-checks-for-the-database)
+uses the same template twice. Rechecked on 23 December 2026 against
+Docker 29.10.2 [proxy defaults](https://github.com/docker/cli/blob/v29.10.2/cli/config/configfile/file.go)
+and [template functions](https://github.com/docker/cli/blob/v29.10.2/templates/templates.go),
+Docker 28.0.4
 [proxy defaults](https://github.com/docker/cli/blob/v28.0.4/cli/config/configfile/file.go),
 [configuration fields](https://github.com/moby/moby/blob/v28.0.4/api/types/container/config.go)
 and [template functions](https://github.com/docker/cli/blob/v28.0.4/templates/templates.go)

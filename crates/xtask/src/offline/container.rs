@@ -10,6 +10,8 @@ mod tests;
 
 use std::process::Command;
 
+use spwk_depot_container_check::api as container_check;
+
 pub(super) use completion::Completion;
 pub(super) use launch::Launch;
 
@@ -78,7 +80,7 @@ impl Profile {
             .arg(format!("--memory-swap={memory_mib}m"))
             .arg(format!("--user={USER}"));
         match engine {
-            Engine::Docker => super::clear_proxies(&mut command),
+            Engine::Docker => container_check::clear_proxies(&mut command),
             Engine::Podman => {
                 command.args([
                     "--read-only-tmpfs=false",
@@ -119,25 +121,6 @@ const SETTINGS: &str = concat!(
 );
 const TMPFS: &str = "{{range $path, $options := .HostConfig.Tmpfs}}{{$path}}:{{$options}};{{end}}";
 
-/// Checks the stopped process environment without exporting keys or values.
-fn proxy_checks() -> String {
-    let names = super::PROXY_NAMES.map(|name| format!("{name:?}")).join(" ");
-    let verdict = |source: &str| {
-        [
-            "{{$blocked := false}}{{range ",
-            source,
-            r#"}}{{$key := index (split . "=") 0}}{{if and (eq (upper $key) "#,
-            &names,
-            r#") (ne . (print $key "="))}}{{$blocked = true}}{{end}}{{end}}"#,
-            "{{if $blocked}}blocked{{else}}clear{{end}}|",
-        ]
-        .concat()
-    };
-    // Empty entries on either side must not hide a mixed-case assignment.
-    let control = r#"(split "HTTP_PROXY=|Http_Proxy=synthetic=value|http_proxy=" "|")"#;
-    verdict(".Config.Env") + &verdict(control)
-}
-
 fn projection(engine: Engine, launch: Launch) -> CheckResult<String> {
     let cpu = match engine {
         Engine::Docker => "{{.HostConfig.NanoCPUs}}|",
@@ -159,15 +142,14 @@ fn projection(engine: Engine, launch: Launch) -> CheckResult<String> {
         ),
     };
     let condition = launch.condition(engine)?;
-    let proxies = proxy_checks();
+    let proxies = container_check::proxy_projection();
     Ok(format!(
         "{SINGLE_RUN}{proxies}{SETTINGS}{cpu}{{{{if and {condition}}}}}ready{{{{else}}}}unexpected{{{{end}}}}|{confinement}{TMPFS}"
     ))
 }
 
 fn verify(engine: Engine, id: &str, image: &str, profile: Profile, report: &str) -> CheckResult {
-    let line = require_single_run(report)?
-        .strip_prefix("clear|blocked|")
+    let line = container_check::strip_proxy_clearance(require_single_run(report)?)
         .ok_or("unexpected proxy settings or failed proxy control")?
         .strip_suffix('\n')
         .ok_or("incomplete container inspection")?;

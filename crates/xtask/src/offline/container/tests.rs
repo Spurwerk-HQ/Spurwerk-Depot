@@ -3,6 +3,8 @@
 
 //! Controls that must hold before either entry point can run.
 
+use spwk_depot_container_check::api as container_check;
+
 use super::{Engine, Launch, Profile};
 
 const GALLERY: Launch = Launch::Entrypoint {
@@ -56,19 +58,7 @@ fn requires_a_single_run_before_start_and_after_exit() {
 
 #[test]
 fn projects_only_proxy_decisions_for_the_environment_and_control() {
-    let check = super::proxy_checks();
-    let predicate = concat!(
-        r#"{{$key := index (split . "=") 0}}{{if and (eq (upper $key) "#,
-        r#""HTTP_PROXY" "HTTPS_PROXY" "FTP_PROXY" "ALL_PROXY" "NO_PROXY") "#,
-        r#"(ne . (print $key "="))}}{{$blocked = true}}{{end}}{{end}}"#,
-        "{{if $blocked}}blocked{{else}}clear{{end}}|",
-    );
-    let sources = [
-        "{{$blocked := false}}{{range .Config.Env}}",
-        r#"{{$blocked := false}}{{range (split "HTTP_PROXY=|Http_Proxy=synthetic=value|http_proxy=" "|")}}"#,
-        "",
-    ];
-    assert!(check.split(predicate).eq(sources));
+    let check = container_check::proxy_projection();
     for (engine, _) in ENGINES {
         let template = super::projection(engine, GALLERY).unwrap();
         assert_eq!(template.matches(&check).count(), 1);
@@ -381,7 +371,7 @@ fn projects_the_engine_specific_limits_without_host_data() {
         for field in required {
             assert!(template.contains(field), "{engine:?} lacks {field}");
         }
-        let template = template.replacen(&super::proxy_checks(), "", 1);
+        let template = template.replacen(&container_check::proxy_projection(), "", 1);
         for field in [excluded, ".Config.Env", ".Source", "{{.HostConfig.Binds}}"] {
             assert!(!template.contains(field), "{engine:?} projects {field}");
         }

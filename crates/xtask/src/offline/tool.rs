@@ -9,6 +9,8 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+use spwk_depot_container_check::api as container_check;
+
 use super::{checked, docker, finish, runner_temp};
 use crate::CheckResult;
 
@@ -59,7 +61,7 @@ pub(super) fn start_command() -> Command {
         "--tmpfs",
         "/var/lib/postgresql:ro,noexec,nosuid,nodev,size=1m",
     ]);
-    super::clear_proxies(&mut command);
+    container_check::clear_proxies(&mut command);
     command.args(["--entrypoint=sleep", IMAGE.trim(), "120"]);
     command
 }

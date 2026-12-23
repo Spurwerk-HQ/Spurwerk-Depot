@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 Cargo software bill of materials
 
-> **Doc type:** Living reference — pre-build and probe inventories verified. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — pre-build and probe inventories verified. Last reviewed: 2026-12-23.
 
 [I0 evidence](i0.md) · [BUILD-03](plan/03-security-and-deployment.md) · [T12](plan/04-roadmap.md)
 
@@ -123,6 +123,21 @@ packages, their declared licences and 61 directed edges. All 31 archive
 checksums matched the lock file. PowerShell 7.6.9 accepted both inventories
 against the [four verified schemas](#repeat-the-schema-check) and rejected
 an invalid component type in each.
+
+### Container checks on 23 December 2026
+
+The [container adapter](../crates/container-check/src/lib.rs) is a local
+dependency of the database trial and xtask. Two offline runs with Rust
+and Cargo 1.100.1 on Windows x86-64 produced the same 20,255 bytes.
+SHA-256 was `4634738d1bed9d7a14ff8855202dd3d0f32ce58cf44410eeca80f25b9b6e7c15`.
+An independent comparison with locked Cargo metadata confirmed 17 workspace
+components, 31 registry components, their declared licences and 63 edges.
+All 31 distribution checksums matched the lock file. PowerShell 7.6.9
+accepted both files against the four schemas below and rejected a changed
+component type in each. Separate offline builds for Linux amd64 and arm64 reproduced the
+[four pinned inventories](../crates/xtask/probe-inventories.sha256).
+The gallery retained 26 packages and the preview probe retained three.
+Neither included the adapter.
 
 ## Repeat the schema check
 

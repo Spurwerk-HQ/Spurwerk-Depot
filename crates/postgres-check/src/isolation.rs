@@ -8,6 +8,8 @@ mod tests;
 
 use std::{env, str};
 
+use spwk_depot_container_check::api as container_check;
+
 use crate::engine::{self, Engine};
 use crate::{Trial, driver};
 
@@ -69,7 +71,8 @@ fn projection(engine: Engine) -> String {
             "{{if or .BoundingCaps .EffectiveCaps}}extra{{end}}",
         ),
     };
-    format!("{IDENTITY}{manifest}{IPC}{namespaces}{SETTINGS}{cpu}{MOUNTS}{limits}")
+    let proxies = container_check::proxy_projection();
+    format!("{proxies}{IDENTITY}{manifest}{IPC}{namespaces}{SETTINGS}{cpu}{MOUNTS}{limits}")
 }
 
 pub(super) fn check(engine: Engine, id: &str, driver: DriverMount, phase: Phase) -> Trial {
@@ -84,7 +87,8 @@ pub(super) fn check(engine: Engine, id: &str, driver: DriverMount, phase: Phase)
 }
 
 fn verify(engine: Engine, id: &str, driver: DriverMount, phase: Phase, report: &str) -> Trial {
-    let line = report
+    let line = container_check::strip_proxy_clearance(report)
+        .ok_or("unexpected database proxy settings or failed control")?
         .strip_suffix('\n')
         .ok_or("incomplete database inspection")?;
     let mut fields = line.split('|');

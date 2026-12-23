@@ -56,6 +56,27 @@ read-only file mount for the test executable. The [native TLS client](i0-driver-
 uses the same single-file rule with its own executable on the two authorised
 Linux CI runners. The regular profiles run without it.
 
+## Proxy checks for the database
+
+Corrected 2026-12-23. The database launcher cleared the proxy settings but
+accepted inspection reports without evidence of the resulting configuration.
+Use the [shared check](../crates/container-check/src/api.rs) for each engine,
+with and without a mounted driver. Inspect the stopped container before
+starting its idle process and inspect it again before database initialisation.
+Require the same [two verdicts](i0-native-install.md#proxy-checks-before-start)
+at both points. Keep all environment keys and values inside the engine client.
+A failed control or unexpected setting stops the run before the next step.
+
+The [phase tests](../crates/postgres-check/src/isolation/tests.rs) reject missing,
+partial, reversed and inconsistent verdicts in both phases. They also require
+the exact common template followed by fields with no environment access.
+On 23 December 2026 Docker Desktop with Engine 29.10.2 passed the socket and
+TLS reference runs for both disposable profiles on Linux amd64. No test
+container remained. The TLS run used loopback inside the isolated container.
+A separate static review found no outstanding defect in the shared template
+or either database phase. The Docker signing helper only clears assignments
+on launch. Its effective environment was outside these inspections.
+
 ## Checks before database initialisation
 
 Corrected 2026-12-22. Inspecting only a running container left the first

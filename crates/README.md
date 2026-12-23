@@ -13,6 +13,7 @@ Each Cargo package declares its layer and kind in `package.metadata.spwk`.
 | [preview-policy](preview-policy/src/lib.rs) | 1 · domain | Per-file limits, cumulative decode budgets, worker admission and exclusive job reservations |
 | [fitment](fitment/src/lib.rs) | 2 · engine | Turnout drive contents, compatible servo models, individual installations, available spares and offline description edits |
 | [media-study](media-study/src/lib.rs) | 2 · engine | Reversible JPEG accounting, per-inventory totals, verified original retrieval and resumable file exchange trials |
+| [container-check](container-check/src/lib.rs) | 3 · adapter | Proxy assignments and inspection verdicts for the database and offline image trials |
 | [gallery](gallery/src/main.rs) | 4 · app | Localised offline vehicle inspection, placement, movement review and synthetic box lookup |
 | [postgres-check](postgres-check/src/main.rs) | 4 · support | Socket-only migration, concurrency and recovery plus separate in-container PostgreSQL TLS checks |
 | [TLS driver trial](postgres-check/tls-driver/README.md) | 4 · support | Isolated Linux GNU test client for certificate, TLS group and profile checks |

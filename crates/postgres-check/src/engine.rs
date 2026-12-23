@@ -7,6 +7,8 @@ use std::env;
 use std::ffi::OsString;
 use std::process::Command;
 
+use spwk_depot_container_check::api as container_check;
+
 use super::driver::Driver;
 use super::{Trial, verified};
 
@@ -86,17 +88,8 @@ impl Engine {
             "--memory-swap=512m",
             "--cpus=1",
             "--pids-limit=64",
-            "--env=HTTP_PROXY=",
-            "--env=http_proxy=",
-            "--env=HTTPS_PROXY=",
-            "--env=https_proxy=",
-            "--env=FTP_PROXY=",
-            "--env=ftp_proxy=",
-            "--env=ALL_PROXY=",
-            "--env=all_proxy=",
-            "--env=NO_PROXY=",
-            "--env=no_proxy=",
         ]);
+        container_check::clear_proxies(&mut command);
         let owner = match self {
             Self::Docker => "uid=999,gid=999",
             Self::RootlessPodman => "U",
@@ -222,6 +215,21 @@ mod tests {
             ] {
                 assert!(arguments.contains(&flag), "{flag}");
             }
+            let assignments = arguments
+                .iter()
+                .filter_map(|arg| arg.strip_prefix("--env="));
+            assert!(assignments.eq([
+                "HTTP_PROXY=",
+                "http_proxy=",
+                "HTTPS_PROXY=",
+                "https_proxy=",
+                "FTP_PROXY=",
+                "ftp_proxy=",
+                "ALL_PROXY=",
+                "all_proxy=",
+                "NO_PROXY=",
+                "no_proxy=",
+            ]));
             assert!(!arguments.iter().any(|arg| arg.starts_with("--publish")
                 || arg.starts_with("--volume")
                 || arg.starts_with("--mount")));

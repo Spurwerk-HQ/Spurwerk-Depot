@@ -13,3 +13,6 @@ kind = "support"
 
 [lints]
 workspace = true
+
+[dependencies]
+spwk-depot-container-check = { path = "../container-check", version = "0.1.0" }

@@ -5,6 +5,8 @@
 
 use std::env;
 
+use spwk_depot_container_check::api as container_check;
+
 use crate::engine::{self, Engine};
 
 use super::{DriverMount, Phase};
@@ -35,7 +37,8 @@ fn report(engine: Engine) -> String {
         Engine::RootlessPodman => "",
     };
     format!(
-        "{CONTAINER}|{identity}|true|true|true|true|postgres|running|true|bounded|none|false|true|false|\
+        "clear|blocked|{CONTAINER}|{identity}|true|true|true|true|postgres|running|true|bounded|\
+         none|false|true|false|\
          no-new-privileges,||\
          536870912|536870912|64|1000000000||{storage}|{controls}\n"
     )
@@ -54,8 +57,22 @@ fn created_and_running_reports_are_not_interchangeable() {
                 created = created.replace("uid=999,gid=999", "U");
             }
             let check = |phase, line: &str| super::verify(engine, CONTAINER, driver, phase, line);
-            check(Phase::Created, &created).unwrap();
-            check(Phase::Running, &running).unwrap();
+            for (phase, valid) in [(Phase::Created, &created), (Phase::Running, &running)] {
+                for verdict in [
+                    "",
+                    "clear|",
+                    "clear|clear|",
+                    "blocked|blocked|",
+                    "blocked|clear|",
+                ] {
+                    let altered = valid.replacen("clear|blocked|", verdict, 1);
+                    assert!(
+                        check(phase, &altered).is_err(),
+                        "{engine:?} {phase:?} {verdict}"
+                    );
+                }
+                check(phase, valid).unwrap();
+            }
             assert!(check(Phase::Running, &created).is_err());
             assert!(check(Phase::Created, &running).is_err());
             for invalid in [
@@ -270,6 +287,9 @@ fn require_capability_and_shared_memory_controls_on_both_engines() {
 fn keep_host_paths_and_environment_values_out_of_inspection() {
     for engine in [Engine::Docker, Engine::RootlessPodman] {
         let template = super::projection(engine);
+        let template = template
+            .strip_prefix(&container_check::proxy_projection())
+            .expect("exact proxy check before the database fields");
         for field in [".Source", ".Env", ".Config.Cmd", ".CreateCommand"] {
             assert!(
                 !template.contains(field),
