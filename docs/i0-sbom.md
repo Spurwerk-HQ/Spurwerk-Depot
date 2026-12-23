@@ -229,6 +229,24 @@ All 31 cached registry archives matched their pre-build SHA-256 digests in
 a separate check. Both the original workspace and synthetic deployment
 inventories retained their recorded digests.
 
+### Compiler probe update on 23 December 2026
+
+Corrected 2026-12-23. The [thiserror update](i0-updates.md#compiler-and-maths-package-review)
+changed both gallery inventories. The native jobs refused their stale references.
+For T12, repeat the four local probe builds and the schema check before pushing
+a changed workspace lock. Compare package versions and hashes before updating
+[the references](../crates/xtask/probe-inventories.sha256).
+
+On Windows x86-64 each Linux probe produced identical bytes on a cold build
+and its repeat. The four package lists agreed with the respective Cargo trees.
+Both gallery inventories retained 26 packages. Both three-package preview
+inventories were byte-identical to their references. The 48-component
+workspace inventory measured 20,255 bytes with SHA-256
+`21731f169ae30bd4e30478dd5ffbee99f9467244662c6794e3dd3e25f8d44a6f`.
+All five documents passed the four-file schema check and failed with an
+invalid component type. In memory, restoring only the two thiserror package
+versions and archive checksums reproduced every previous digest.
+
 ## Native archive comparison
 
 The [native jobs](../.github/workflows/check.yml) use the same command to
