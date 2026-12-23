@@ -6,6 +6,8 @@
 #![cfg(test)]
 
 mod common;
+#[path = "outcome/restored.rs"]
+mod restored;
 #[path = "outcome/targets.rs"]
 mod targets;
 

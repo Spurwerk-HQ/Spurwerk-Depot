@@ -1067,6 +1067,31 @@ An initial refusal skips the lookup and second access check. These are local
 decisions over decoded synthetic values. HTTP status mapping, ETag checks
 and transactional storage remain separate.
 
+### Warranty review after a restore
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test outcome restored::restored_warranty -- --exact --nocapture`.
+The [combined case](../crates/inventory-policy/tests/outcome/restored.rs)
+uses a saved edit of vehicle 17 with a lost reply. In generation 7 an
+operation saved in generation 6 cannot be retried or confirmed. Check
+the generation before lookup and again if the restore occurs during
+lookup. Expect reconciliation in all three decisions under the original
+binding and refusal in all three under a replacement grant. The first
+case isolates the generation guard. Recovery still requires new pairing.
+
+In the fresh snapshot try all sixteen combinations of member and
+installation access to the provider and end date. Neither an old grant
+nor an old generation may even load the provider. Only a fresh grant
+with both fields on both sides can disclose the date. Exercise an absent
+date, the saved date of 1 January 2028 and a changed date of 1 January 2029.
+The [Spurwerk reference](https://github.com/Spurwerk-HQ/Spurwerk/blob/f134ce8dfe8d0f730bac90f91114fcb1833ac408dc606760a2d5162016c1cc64/docs/spec/depot/0.1.0-draft.2/checks.md#behavioural-cases-for-both-implementations)
+requires local review. No warranty change is sent back to Depot.
+
+The synthetic trace starts with `RRRDDD` for the six decisions. For each
+pair in order (neither, provider, end, both) emit the three ten-byte
+dates in order. Ten hyphens mean no offer in this test only. The first
+46 slots contain no date. The last two contain the saved and changed
+dates. No database or network session takes part.
+
 ### Receipt access by record
 
 After lookup use a single current permission snapshot. Check the original
