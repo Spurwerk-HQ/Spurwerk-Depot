@@ -6,8 +6,8 @@
 use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
-    AccountId, Admission, AttemptId, Authority, Binding, CodeAttempts, Decision, DeviceClient,
-    Generation, InstallationId, InventoryId, PairingPoll, PairingReview,
+    AccountId, Admission, AttemptId, Authority, Binding, Decision, DeviceClient, Generation,
+    InstallationId, InventoryId, PairingPoll, PairingReview,
 };
 
 use super::{ACCESS, CLIENTS, LINK, MINUTE, POLL, Service, common, evidence};
@@ -24,7 +24,7 @@ fn rights(inventory: InventoryId, installation: InstallationId) -> Authority {
 impl Service {
     fn review<'a>(&mut self, now: Duration, id: &'a AttemptId) -> PairingReview<'a> {
         self.pool
-            .review_bound(now, LINK.account, &mut self.codes, || Some(id), rights)
+            .review_bound(now, LINK.account, || Some(id), rights)
             .expect("matched device")
     }
 
@@ -87,27 +87,34 @@ fn the_review_is_bound_to_the_matched_attempt_and_its_original_deadline() {
     }
 }
 
+fn fail_matches(service: &mut Service, count: usize) {
+    for _ in 0..count {
+        let mut called = false;
+        let result = service.pool.review_bound(
+            NOW,
+            LINK.account,
+            || {
+                called = true;
+                None
+            },
+            |_, _| panic!("unmatched code"),
+        );
+        assert!(called);
+        assert!(result.is_none());
+    }
+}
+
 #[test]
 fn failed_matches_block_before_lookup_across_both_builds() {
     let mut service = Service::new(2);
     let first = service.begin(NOW, evidence(DeviceClient::Desktop, 1, NOW));
     let second = service.begin(NOW, evidence(DeviceClient::Headless, 2, NOW));
-    for _ in 0..5 {
-        let result = service.pool.review_bound(
-            NOW,
-            LINK.account,
-            &mut service.codes,
-            || None,
-            |_, _| panic!("unmatched code"),
-        );
-        assert!(result.is_none());
-    }
+    fail_matches(&mut service, 5);
     let mut calls = 0;
     for id in [&first, &second] {
         let result = service.pool.review_bound(
             NOW,
             LINK.account,
-            &mut service.codes,
             || {
                 calls += 1;
                 Some(id)
@@ -117,25 +124,36 @@ fn failed_matches_block_before_lookup_across_both_builds() {
         assert!(result.is_none());
     }
     assert_eq!(calls, 0);
-    let mut other = CodeAttempts::new(OTHER);
     assert!(
         service
             .pool
-            .review_bound(NOW, OTHER, &mut other, || Some(&first), rights)
+            .review_bound(NOW, OTHER, || Some(&first), rights)
             .is_none()
     );
     assert!(
         service
             .pool
-            .review_bound(
-                NOW,
-                LINK.account,
-                &mut other,
-                || panic!("borrowed budget"),
-                rights
-            )
+            .review_bound(NOW, LINK.account, || panic!("borrowed budget"), rights)
             .is_none()
     );
+}
+
+#[test]
+fn matches_neither_spend_nor_clear_a_failure_across_restores() {
+    for client in CLIENTS {
+        let mut service = Service::new(2);
+        let id = service.begin(NOW, evidence(client, 1, NOW));
+        for _ in 0..5 {
+            service.review(NOW, &id);
+            fail_matches(&mut service, 1);
+        }
+        service.pool.invalidate_on_restore();
+        let replacement = service.begin(NOW, evidence(client, 2, NOW));
+        let result = service
+            .pool
+            .review_bound(NOW, LINK.account, || Some(&replacement), rights);
+        assert!(result.is_none());
+    }
 }
 
 #[test]
@@ -174,10 +192,10 @@ fn a_changed_principal_permission_or_generation_cannot_confirm() {
                 Decision::Deny
             );
         }
+        fail_matches(&mut service, 4);
         let result = service.pool.review_bound(
             NOW,
             LINK.account,
-            &mut service.codes,
             || Some(&id),
             |_, _| Authority {
                 member: Decision::Deny,
@@ -252,7 +270,6 @@ fn only_a_live_bound_attempt_reaches_the_permission_lookup() {
             let result = service.pool.review_bound(
                 NOW,
                 LINK.account,
-                &mut service.codes,
                 || Some(id),
                 |_, _| panic!("unmatched request"),
             );
@@ -270,7 +287,6 @@ fn only_a_live_bound_attempt_reaches_the_permission_lookup() {
         let result = service.pool.review_bound(
             NOW,
             LINK.account,
-            &mut service.codes,
             || Some(&live),
             |_, _| panic!("already confirmed"),
         );
@@ -285,16 +301,38 @@ fn a_retired_match_cannot_advance_the_replacement_pool() {
         let retired = service.begin(NOW, evidence(client, 1, NOW));
         service.pool.invalidate_on_restore();
         let replacement = service.begin(NOW, evidence(client, 2, NOW));
-        let mut other_codes = CodeAttempts::new(OTHER);
         let stale = service.pool.review_bound(
             MINUTE * 10,
             OTHER,
-            &mut other_codes,
             || Some(&retired),
             |_, _| panic!("retired attempt"),
         );
         assert!(stale.is_none());
         assert_eq!(service.confirm(NOW, &replacement), Decision::Allow);
+    }
+}
+
+#[test]
+fn a_retired_match_cannot_prune_another_accounts_failures() {
+    for client in CLIENTS {
+        let mut service = Service::new(1);
+        let retired = service.begin(NOW, evidence(client, 1, NOW));
+        service.pool.invalidate_on_restore();
+        fail_matches(&mut service, 5);
+        let stale = service.pool.review_bound(
+            MINUTE * 10,
+            OTHER,
+            || Some(&retired),
+            |_, _| panic!("retired attempt"),
+        );
+        assert!(stale.is_none());
+        let blocked = service.pool.review_bound(
+            NOW,
+            LINK.account,
+            || panic!("account budget reset by a retired handle"),
+            rights,
+        );
+        assert!(blocked.is_none());
     }
 }
 

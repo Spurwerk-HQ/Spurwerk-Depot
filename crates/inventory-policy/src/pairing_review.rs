@@ -7,7 +7,6 @@ use core::fmt::{self, Debug, Formatter};
 use core::time::Duration;
 
 use crate::authority::{Authority, Binding, DeviceClient, InstallationId};
-use crate::code_attempts::CodeAttempts;
 use crate::pairing_pool::{AttemptId, PairingPool};
 use crate::scope::{AccountId, Decision, InventoryId};
 
@@ -30,16 +29,15 @@ impl Debug for PairingReview<'_> {
 
 impl PairingPool {
     /// Matches a synthetic code within the account budget before looking up permissions.
-    /// Use one history per authenticated account across all attempts on this service.
+    /// The pool shares each account's budget across sessions, inventories and clients.
     pub fn review_bound<'a>(
         &mut self,
         now: Duration,
         account: AccountId,
-        codes: &mut CodeAttempts,
         resolve: impl FnOnce() -> Option<&'a AttemptId>,
         rights: impl FnOnce(InventoryId, InstallationId) -> Authority,
     ) -> Option<PairingReview<'a>> {
-        let matched = self.match_attempt(now, account, codes, resolve)?;
+        let matched = self.match_attempt(now, account, resolve)?;
         let binding = matched.attempt.reviewed_access(account, rights)?;
         Some(PairingReview {
             id: matched.id,

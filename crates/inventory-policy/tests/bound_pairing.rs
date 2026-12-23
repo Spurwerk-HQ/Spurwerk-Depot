@@ -18,9 +18,9 @@ use core::time::Duration;
 use std::io::{self, Write as _};
 
 use spwk_depot_inventory_policy::api::{
-    AccessLifetime, Admission, AttemptId, Authority, CodeAttempts, Decision, DeviceClient,
-    DeviceGrant, Intent, KeyStatus, PairingError, PairingPoll, PairingPool, ProofHistory, ProofId,
-    ProofRefusal, RecordId, RevocationReply, Rotation, Sender, SignerId, VerifiedProof,
+    AccessLifetime, Admission, AttemptId, Authority, Decision, DeviceClient, DeviceGrant, Intent,
+    KeyStatus, PairingError, PairingPoll, PairingPool, ProofHistory, ProofId, ProofRefusal,
+    RecordId, RevocationReply, Rotation, Sender, SignerId, VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -46,7 +46,6 @@ fn evidence(client: DeviceClient, number: u32, now: Duration) -> VerifiedProof {
 struct Service {
     pool: PairingPool,
     history: ProofHistory,
-    codes: CodeAttempts,
 }
 
 impl Service {
@@ -54,7 +53,6 @@ impl Service {
         Self {
             pool: PairingPool::new(LINK.instance),
             history: ProofHistory::new(capacity),
-            codes: CodeAttempts::new(LINK.account),
         }
     }
 

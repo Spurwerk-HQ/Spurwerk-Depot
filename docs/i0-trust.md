@@ -612,7 +612,8 @@ owns the decoded challenge shape.
 
 Use one [verification history](../crates/inventory-policy/src/code_attempts.rs)
 across browsers, sessions, inventories and new codes for each account.
-Check the budget before matching a code. Store only failure times.
+Check the budget before matching a code. Keep only the account key,
+a monotonic clock reading and up to five failure times for that account.
 A successful match neither consumes nor clears the budget. A blocked request
 does not extend it. Each failure leaves the window exactly ten minutes later.
 Do not affect existing device grants. The [synthetic cases](../crates/inventory-policy/tests/code_attempts.rs)
@@ -634,6 +635,35 @@ Before deployment verify atomic
 updates across sessions, restart behaviour, expiry, generation of unique
 codes and protection of the confirmation page.
 
+### Shared failure history
+
+Corrected 2026-12-23. The caller could supply a fresh history after five
+failed matches. In the regression case a new session for the same account
+then reached a device review. The [pairing pool](../crates/inventory-policy/src/pairing_pool.rs)
+now owns the histories for its instance. A caller supplies the authenticated
+account. Session rotation, a new attempt and invalidation on restore
+cannot replace its history. Each account keeps its own clock against
+regression. Only elapsed time on the pool clock permits a sweep of
+inactive histories. Run it at most once per ten-minute window on a
+start or review. A delayed request with a retired handle cannot advance
+that clock or remove another account's active block.
+
+The [session tests](../crates/xtask/src/browser_pairing.rs) repeat sign-in
+after each failure for both clients. The [confirmation tests](../crates/inventory-policy/tests/bound_pairing/confirmation.rs)
+also check a correct code refused on permissions after four mistakes.
+That refusal leaves a fifth check available. An independent session
+reviewed the histories at Git blob `a1b126f` and the pool at `d95b335`.
+The follow-up at `0a4c474` confirmed the permission and retired-handle
+cases. All ten deliberately altered variants failed their intended checks
+on Windows x86-64. The intact copy passed before and after the changes.
+
+Rechecked [RFC 8628 §5.1](https://www.rfc-editor.org/rfc/rfc8628.html#section-5.1)
+on 23 December 2026. Run the tests above, the confirmation tests below
+and `cargo test --locked --offline -p spwk-depot-inventory-policy --lib code_attempts`.
+The pool uses synthetic account identifiers in one process. It cannot
+establish persistence over a process restart or atomic enforcement across
+servers.
+
 ### Confirmation after a code match
 
 The [serial review](../crates/inventory-policy/src/pairing_review.rs)
@@ -644,7 +674,7 @@ See [RFC 8628 §§3.3 and 5.1](https://www.rfc-editor.org/rfc/rfc8628.html#secti
 and the [shared device profile](https://github.com/Spurwerk-HQ/Spurwerk/blob/3fc7697b66a8db61dd031b848e046c5ca3c1c7063f456fd101d92f5d750b3fc0/docs/spec/depot/0.1.0-draft.2/authorisation.md)
 checked on 23 December 2026.
 
-1. Supply the signed-in account and its shared failure history. After five
+1. Supply the signed-in account to the shared pairing pool. After five
    failed matches in ten minutes, stop before invoking the code resolver.
    Match only a waiting bound attempt in the same live pool.
 2. Check permission for the installation and inventory before exposing
@@ -659,7 +689,7 @@ checked on 23 December 2026.
    proof and another permission check.
 
 Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test bound_pairing`.
-The [eight confirmation cases](../crates/inventory-policy/tests/bound_pairing/confirmation.rs)
+The [ten confirmation cases](../crates/inventory-policy/tests/bound_pairing/confirmation.rs)
 include account changes, two open requests, intervening withdrawal,
 replacement after restore and expiry. A retired match presented at the new
 attempt's deadline must leave the replacement pool's clock and slots
@@ -708,7 +738,7 @@ No session marker, credential or account data goes to a device.
 Run `cargo test --locked --offline -p spwk-depot-xtask browser_pairing`
 and [the session tests](#browser-session-trial). On Windows x86-64 the
 refused action initially kept the session alive. All 15 session tests
-and five combined cases passed after the change. Each combined case
+and six combined cases passed after the change. Each combined case
 runs for desktop and headless. The session reset isolates the identity
 policy. The [pool reset](#pending-attempts-on-restore) has separate tests.
 A denied action must return `Err(Refused)`. In a deployed service the

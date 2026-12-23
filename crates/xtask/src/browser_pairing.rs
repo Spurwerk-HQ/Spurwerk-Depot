@@ -10,10 +10,9 @@ use spwk_depot_identity_policy::api::{
     SessionLimits,
 };
 use spwk_depot_inventory_policy::api::{
-    self as inventory, Admission, AttemptId, Authority, Binding, CodeAttempts, Decision,
-    DeviceClient, Generation, GrantId, InstallationId, InstanceId, InventoryId, KeyStatus,
-    PairingPoll, PairingPool, PairingReview, ProofHistory, ProofId, Sender, SignerId,
-    VerifiedProof,
+    self as inventory, Admission, AttemptId, Authority, Binding, Decision, DeviceClient,
+    Generation, GrantId, InstallationId, InstanceId, InventoryId, KeyStatus, PairingPoll,
+    PairingPool, PairingReview, ProofHistory, ProofId, Sender, SignerId, VerifiedProof,
 };
 
 const OWNER: LocalAccount = LocalAccount {
@@ -64,7 +63,6 @@ fn proof(client: DeviceClient, id: ProofId) -> VerifiedProof {
 
 struct Trial {
     accounts: IdentityPolicy,
-    codes: CodeAttempts,
     pool: PairingPool,
     history: ProofHistory,
     client: DeviceClient,
@@ -86,7 +84,6 @@ impl Trial {
         };
         let trial = Self {
             accounts: IdentityPolicy::new(&[], &[OWNER, OTHER]).expect("two distinct accounts"),
-            codes: CodeAttempts::new(REQUEST.account),
             pool,
             history,
             client,
@@ -113,7 +110,6 @@ impl Trial {
                     .review_bound(
                         REVIEW,
                         inventory::AccountId(account.0),
-                        &mut self.codes,
                         || Some(id),
                         |inventory, installation| {
                             assert_eq!(inventory, REQUEST.inventory);
@@ -260,6 +256,47 @@ fn session_expiry_at_submission_keeps_the_device_waiting() {
             trial.approve(&session, review, deadline, |_| panic!("unexpected lookup")),
             Err(Refused)
         );
+        assert!(matches!(trial.poll(&id), PairingPoll::Pending));
+    }
+}
+
+#[test]
+fn replacing_a_session_cannot_reopen_the_account_budget() {
+    for client in CLIENTS {
+        let (mut trial, id) = Trial::start(client);
+        let mut session = trial.login(OWNER, None, Duration::ZERO);
+        for _ in 0..5 {
+            let mut resolved = false;
+            let result = trial.accounts.confirm_action(&session, REVIEW, |account| {
+                trial
+                    .pool
+                    .review_bound(
+                        REVIEW,
+                        inventory::AccountId(account.0),
+                        || {
+                            resolved = true;
+                            None
+                        },
+                        |_, _| panic!("unmatched code"),
+                    )
+                    .ok_or(Refused)
+            });
+            assert!(result.is_err());
+            assert!(resolved);
+            session = trial.login(OWNER, Some(&session), REVIEW);
+        }
+        let result = trial.accounts.confirm_action(&session, DECIDE, |account| {
+            trial
+                .pool
+                .review_bound(
+                    DECIDE,
+                    inventory::AccountId(account.0),
+                    || Some(&id),
+                    |_, _| panic!("blocked account reached permissions"),
+                )
+                .ok_or(Refused)
+        });
+        assert!(result.is_err());
         assert!(matches!(trial.poll(&id), PairingPoll::Pending));
     }
 }
