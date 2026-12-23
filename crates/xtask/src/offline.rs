@@ -215,8 +215,9 @@ fn install(root: &Path, source: &Path, digests: &Tool) -> CheckResult {
         images::save(root, Role::Gallery, digests)?,
         images::save(root, Role::Preview, digests)?,
     ];
-    Inventory::capture(&archives, source, digests)?.with_file(source, digests, |signed, swapped| {
-        proof::prove(signed, swapped)?;
+    let inventory = Inventory::capture(&archives, source, digests)?;
+    inventory.with_file(source, digests, |signed, controls| {
+        proof::prove(signed, controls)?;
         let mut report = io::stdout().lock();
         writeln!(
             report,
@@ -228,7 +229,7 @@ fn install(root: &Path, source: &Path, digests: &Tool) -> CheckResult {
         )?;
         writeln!(
             report,
-            "Verified the native deployment SBOM. Rejected omission and swapped digests."
+            "Verified the native deployment SBOM. Rejected omission and all five digest swaps."
         )?;
         for engine in [Engine::Docker, Engine::Podman] {
             install_pair(engine, &archives, signed, || {

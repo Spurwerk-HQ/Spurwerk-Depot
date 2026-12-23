@@ -258,26 +258,34 @@ checks for both architectures. The native trial measures its own files.
 
 ### Substitution of executable digests
 
-Exercise the native signature with a second in-memory inventory on each
-runner. Swap only the SHA-256 values of the two executables. Keep each
-archive, configuration, layer, application name and build reference in
-place. Refuse identical executable digests. Require different bytes of
-the same length for both the document and the resulting listing.
+On 23 December 2026 the [offline tests](../crates/xtask/src/offline/images/deployment/tests.rs)
+compared a copy with swapped executable digests against an independently
+edited inventory on both platforms. This case is included in the five
+[material substitutions](#material-substitutions).
+
+### Material substitutions
+
+Create five in-memory copies of the native deployment inventory. For each
+copy swap one pair of SHA-256 values between gallery and preview. Cover the
+archive, configuration, layer, executable and build inventory separately.
+For the configuration and layer the blob paths follow their respective
+digests. Keep the role names, build references and all other data in place.
+Restore the original pair before generating the next copy.
 
 Use the same [CycloneDX 1.7 writer](../crates/xtask/src/offline/images/deployment.rs)
-and recompute the document digest with the isolated tool. Sign only the
-original listing. Before either engine loads an image, require the verifier
-to reject the listing with the substituted digest and then confirm the
-original after all negative controls. A tool failure stops the trial.
-The altered inventory never replaces the file on disk.
+and recompute each document digest with the isolated tool. Require five
+distinct listings of the original length. Sign only the genuine listing.
+Before either engine loads an image require a separate signature refusal
+for each substitution and verify the original again. No altered document
+replaces a file on disk. A tool error stops the trial.
 
-On 23 December 2026 the [offline tests](../crates/xtask/src/offline/images/deployment/tests.rs)
-compared the entire substituted document with an independently edited
-copy for both platform names. Equal executable digests failed the control.
-The [listing checks](../crates/xtask/src/offline/proof.rs) also rejected
-identical, shorter and longer controls before signing.
-The native runs use the measured binaries of each host. This check covers
-the internal test key and the two scratch images only.
+On 23 December 2026 the synthetic tests compared each complete document
+with an independent exchange of its two digest strings on both platforms.
+They checked that the input records were restored and that equal values
+in any pair stopped the exercise. The [listing checks](../crates/xtask/src/offline/proof.rs)
+rejected missing, extra, repeated, unchanged and wrong-length controls.
+The native runs use the measured files of each host. These checks cover
+only the internal test key and the two scratch images.
 
 ## Signing and verification
 
@@ -301,7 +309,7 @@ using a fixed list of names. Stop the signer before starting a fresh verifier.
 Require [successful verification](https://docs.openssl.org/3.5/man1/openssl-pkeyutl/)
 of the original, the exact [signature refusal](https://github.com/openssl/openssl/blob/openssl-3.5.10/apps/pkeyutl.c#L557-L570)
 for a changed listing, each of the three inventories omitted in turn,
-the [substituted deployment digest](#substitution-of-executable-digests)
+each of the [five substitutions](#material-substitutions)
 and a changed signature separately, then success again.
 The [proof checks](../crates/xtask/src/offline/proof.rs) reject tool errors.
 A rejection requires exit code 1, the refusal on standard output and one

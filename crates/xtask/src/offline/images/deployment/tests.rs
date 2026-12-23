@@ -113,35 +113,55 @@ fn substituted_material_or_misplaced_role_cannot_pass_recheck() {
 }
 
 #[test]
-fn swap_control_changes_only_the_executable_digests_on_both_hosts() {
+fn each_control_swaps_one_pair_of_digests_and_its_blob_paths() {
     for host in ["linux/amd64", "linux/arm64"] {
         let [gallery, worker] = digests();
-        let inputs = [
+        let mut inputs = [
             sample(Role::Gallery, &gallery, "a".repeat(64)),
             sample(Role::Preview, &worker, "b".repeat(64)),
         ];
-        let original = generate(&inputs, host).unwrap();
-        let mut expected: Value = serde_json::from_slice(&original).unwrap();
-        for (index, digest) in [worker[3].as_str(), gallery[3].as_str()].iter().enumerate() {
-            let layer = &mut expected["components"][index]["components"][1];
-            layer["components"][0]["hashes"][0]["content"] = json!(digest);
+        let original = generate(&inputs, host).expect("native inventory");
+        let text = str::from_utf8(&original).expect("inventory JSON");
+        let controls =
+            super::swapped_documents(&mut inputs, host, &original).expect("substitution controls");
+        assert_eq!(
+            generate(&inputs, host).expect("restored inventory"),
+            original
+        );
+        let pairs = gallery
+            .iter()
+            .zip(&worker)
+            .chain([(&inputs[0].build, &inputs[1].build)]);
+        assert_eq!(controls.len(), 5);
+        for (changed, (first, second)) in controls.iter().zip(pairs) {
+            let expected = text
+                .replace(first, "<swapped>")
+                .replace(second, first)
+                .replace("<swapped>", second);
+            assert_eq!(str::from_utf8(changed).expect("control JSON"), expected);
+            assert!(require_match(&original, &changed[..]).is_err());
         }
-        let changed = super::swapped_document(inputs, host).unwrap();
-        assert_eq!(changed.len(), original.len());
-        assert_ne!(changed, original);
-        assert_eq!(serde_json::from_slice::<Value>(&changed).unwrap(), expected);
     }
 }
 
 #[test]
-fn identical_executables_cannot_exercise_the_swap_control() {
-    let [gallery, mut worker] = digests();
-    worker[3].clone_from(&gallery[3]);
-    let inputs = [
-        sample(Role::Gallery, &gallery, "a".repeat(64)),
-        sample(Role::Preview, &worker, "b".repeat(64)),
-    ];
-    assert!(super::swapped_document(inputs, "linux/amd64").is_err());
+fn an_identical_pair_cannot_exercise_all_controls() {
+    let [gallery, worker] = digests();
+    for index in 0..=gallery.len() {
+        let mut other = worker.clone();
+        let build = if index == gallery.len() {
+            "a".repeat(64)
+        } else {
+            other[index].clone_from(&gallery[index]);
+            "b".repeat(64)
+        };
+        let mut inputs = [
+            sample(Role::Gallery, &gallery, "a".repeat(64)),
+            sample(Role::Preview, &other, build),
+        ];
+        let original = generate(&inputs, "linux/amd64").expect("inventory");
+        assert!(super::swapped_documents(&mut inputs, "linux/amd64", &original).is_err());
+    }
 }
 
 #[test]

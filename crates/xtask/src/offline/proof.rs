@@ -27,16 +27,23 @@ const SIGNATURE_BYTES: usize = 2420;
 ///
 /// # Errors
 /// Returns an error on unexpected material, verdicts or container failures.
-pub(super) fn prove(manifest: &[u8], swapped: &[u8]) -> CheckResult {
+pub(super) fn prove(manifest: &[u8], controls: &[Vec<u8>]) -> CheckResult {
     check_manifest(manifest)?;
-    check_substitution(manifest, swapped)?;
+    check_substitutions(manifest, controls)?;
     let proof = isolated(|tool| sign(tool, manifest))?;
-    isolated(|tool| proof.verify(tool, manifest, swapped))
+    isolated(|tool| proof.verify(tool, manifest, controls))
 }
 
-fn check_substitution(manifest: &[u8], swapped: &[u8]) -> CheckResult {
-    if swapped.len() != manifest.len() || swapped == manifest {
-        return Err("expected a distinct equal-length substitution listing".into());
+fn check_substitutions(manifest: &[u8], controls: &[Vec<u8>]) -> CheckResult {
+    if controls.len() != deployment::PAIRS {
+        return Err("missing or extra deployment substitution".into());
+    }
+    let mut remaining = controls;
+    while let Some((control, rest)) = remaining.split_first() {
+        if control.len() != manifest.len() || control == manifest || rest.contains(control) {
+            return Err("expected distinct equal-length substitution listings".into());
+        }
+        remaining = rest;
     }
     Ok(())
 }
@@ -109,7 +116,7 @@ fn check_proof(public: &[u8], signature: &[u8]) -> CheckResult {
 }
 
 impl PublicProof {
-    fn verify(&self, tool: &Tool, manifest: &[u8], swapped: &[u8]) -> CheckResult {
+    fn verify(&self, tool: &Tool, manifest: &[u8], controls: &[Vec<u8>]) -> CheckResult {
         tool.write(PUBLIC, &self.public)?;
         tool.write(MESSAGE, manifest)?;
         tool.write(SIGNATURE, &self.signature)?;
@@ -126,8 +133,10 @@ impl PublicProof {
             &bill::without_record(manifest, deployment::NAME)?,
         )?;
         Verdict::Rejected.require(tool, CHANGED_MESSAGE, SIGNATURE)?;
-        tool.write(CHANGED_MESSAGE, swapped)?;
-        Verdict::Rejected.require(tool, CHANGED_MESSAGE, SIGNATURE)?;
+        for control in controls {
+            tool.write(CHANGED_MESSAGE, control)?;
+            Verdict::Rejected.require(tool, CHANGED_MESSAGE, SIGNATURE)?;
+        }
         tool.write(CHANGED_SIGNATURE, &changed(&self.signature)?)?;
         Verdict::Rejected.require(tool, MESSAGE, CHANGED_SIGNATURE)?;
         Verdict::Verified.require(tool, MESSAGE, SIGNATURE)
@@ -222,12 +231,28 @@ mod tests {
     }
 
     #[test]
-    fn only_a_distinct_equal_length_control_can_reach_the_verifier() {
+    fn only_five_distinct_equal_length_controls_can_reach_the_verifier() {
         let listing = b"original";
-        for invalid in [listing.as_slice(), b"short", b"additional"] {
-            assert!(super::check_substitution(listing, invalid).is_err());
+        let mut controls = [
+            b"archive1",
+            b"config02",
+            b"layer003",
+            b"binary04",
+            b"bill0005",
+        ]
+        .map(|value| value.to_vec());
+        assert!(super::check_substitutions(listing, &controls).is_ok());
+        for invalid in [listing.as_slice(), b"short", b"additional", b"layer003"] {
+            controls[4] = invalid.to_vec();
+            assert!(super::check_substitutions(listing, &controls).is_err());
         }
-        assert!(super::check_substitution(listing, b"switched").is_ok());
+    }
+
+    #[test]
+    fn incomplete_or_extended_control_sets_stop_before_signing() {
+        let controls = [0, 1, 2, 3, 4, 5].map(|value| vec![value]);
+        assert!(super::check_substitutions(&[6], &controls[..4]).is_err());
+        assert!(super::check_substitutions(&[6], &controls).is_err());
     }
 
     #[test]

@@ -111,13 +111,34 @@ fn require_match(expected: &[u8], input: impl Read) -> CheckResult {
     verify_inventory(expected, &bounded_member(input)?)
 }
 
-fn swapped_document(mut inputs: [Materials<'_>; 2], host: &str) -> CheckResult<Vec<u8>> {
-    let [gallery, worker] = &mut inputs;
-    if gallery.binary == worker.binary {
-        return Err("the substitution trial needs distinct executables".into());
-    }
-    std::mem::swap(&mut gallery.binary, &mut worker.binary);
-    generate(&inputs, host)
+/// One pair of role digests for each material in the native inventory.
+pub(in crate::offline) const PAIRS: usize = 5;
+
+fn swapped_documents<'a>(
+    inputs: &mut [Materials<'a>; 2],
+    host: &str,
+    original: &[u8],
+) -> CheckResult<[Vec<u8>; PAIRS]> {
+    let mut substitute =
+        |swap: fn(&mut Materials<'a>, &mut Materials<'a>)| -> CheckResult<Vec<u8>> {
+            let [gallery, worker] = inputs;
+            swap(gallery, worker);
+            let document = generate(inputs, host);
+            let [gallery, worker] = inputs;
+            swap(gallery, worker);
+            let document = document?;
+            if document.len() != original.len() || document == original {
+                return Err("expected a distinct equal-length deployment inventory".into());
+            }
+            Ok(document)
+        };
+    Ok([
+        substitute(|a, b| std::mem::swap(&mut a.archive, &mut b.archive))?,
+        substitute(|a, b| std::mem::swap(&mut a.config, &mut b.config))?,
+        substitute(|a, b| std::mem::swap(&mut a.layer, &mut b.layer))?,
+        substitute(|a, b| std::mem::swap(&mut a.binary, &mut b.binary))?,
+        substitute(|a, b| std::mem::swap(&mut a.build, &mut b.build))?,
+    ])
 }
 
 fn listing_for(mut prefix: String, document: &[u8], tool: &Tool) -> CheckResult<Vec<u8>> {
@@ -161,19 +182,18 @@ impl<'a> Inventory<'a> {
         })
     }
 
-    /// Writes only the genuine inventory and keeps the substitution in memory.
+    /// Writes only the genuine inventory and keeps the substitutions in memory.
     pub(in crate::offline) fn with_file(
-        self,
+        mut self,
         source: &Path,
         tool: &Tool,
-        install: impl FnOnce(&[u8], &[u8]) -> CheckResult,
+        install: impl FnOnce(&[u8], &[Vec<u8>]) -> CheckResult,
     ) -> CheckResult {
         let document = generate(&self.inputs, self.host)?;
-        let swapped = swapped_document(self.inputs, self.host)?;
-        if swapped.len() != document.len() || swapped == document {
-            return Err("expected a distinct equal-length deployment inventory".into());
+        let mut controls = Vec::with_capacity(PAIRS);
+        for swapped in swapped_documents(&mut self.inputs, self.host, &document)? {
+            controls.push(listing_for(self.prefix.clone(), &swapped, tool)?);
         }
-        let control = listing_for(self.prefix.clone(), &swapped, tool)?;
         let path = source.join(NAME);
         let mut file = File::create_new(&path)?;
         let result = file.write_all(&document);
@@ -182,7 +202,7 @@ impl<'a> Inventory<'a> {
             .map_err(Into::into)
             .and_then(|()| check_file(source, &document))
             .and_then(|()| listing_for(self.prefix, &document, tool))
-            .and_then(|listing| install(&listing, &control));
+            .and_then(|listing| install(&listing, &controls));
         finish(trial, std::fs::remove_file(path).map_err(Into::into))
     }
 
