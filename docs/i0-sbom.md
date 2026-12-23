@@ -247,6 +247,18 @@ All five documents passed the four-file schema check and failed with an
 invalid component type. In memory, restoring only the two thiserror package
 versions and archive checksums reproduced every previous digest.
 
+### Gallery inventories for thiserror 2.0.24
+
+Corrected 2026-12-23. [Both Linux jobs](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/51406090365)
+refused the earlier gallery references after the [compiler probe refresh](i0-updates.md#compiler-probe-refresh).
+On Windows x86-64 all four repeated builds reproduced their first inventories.
+The package lists matched the four Cargo trees. Only the two gallery references
+changed. The 48-component workspace document measured 20,255 bytes with SHA-256
+`59601374a33dbf4ff7f44b0581ec5567de051799138a79d19fa9d6e42e59cceb`.
+All five passed schema verification and rejected an invalid component type.
+Restoring only the two package versions and hashes in memory reproduced all
+five earlier digests. Both preview inventories remained unchanged.
+
 ## Native archive comparison
 
 The [native jobs](../.github/workflows/check.yml) use the same command to
