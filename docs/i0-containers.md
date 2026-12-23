@@ -1,6 +1,6 @@
 # I0 container evidence
 
-> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-23.
 
 [Service boundaries](adr/0001-service-and-storage.md) · [OPS-01, OPS-03 and BUILD-01–04](plan/03-security-and-deployment.md) · [T06, T11 and T12](plan/04-roadmap.md)
 
@@ -102,6 +102,30 @@ window followed by partial and then complete evidence. They also reject stale
 samples and a reset between observations. On local Docker 29.10.2 the probe
 observed three periods and 258,634 µs of throttling. Each of the three
 omissions failed with the expected diagnostic.
+
+### CPU accounting on exhaustion
+
+On 23 December 2026 the [rootless arm64 trial](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/51213119041/job/158184451332)
+observed zero additional throttled periods and zero additional throttled
+microseconds in eight windows. Docker had observed both counters advance
+on the same runner. The failed observation did not establish how much
+CPU time the worker received or how many quota periods elapsed.
+
+Use a running integer count for the load in each 250 ms window.
+Rust's [spin loop hint](https://doc.rust-lang.org/std/hint/fn.spin_loop.html)
+can signal that a thread is waiting. The counter uses
+[black_box](https://doc.rust-lang.org/std/hint/fn.black_box.html)
+to discourage optimisation. It provides no evidence of enforcement.
+On exhaustion also report the change in `usage_usec` and `nr_periods`
+from the same [cgroup v2 cpu.stat](https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu-interface-files)
+snapshots. Check all four counters for missing or duplicate values and
+decreases. The [test](../crates/preview-probe/src/tests.rs) rejects even
+two seconds of accounted work across twenty periods without evidence
+of throttling. Keep the eight-window bound, one task, the 10 ms quota
+per 100 ms and both required throttling counters.
+
+Checked the Linux cgroup v2 and stable Rust references on 23 December 2026.
+The cause of the original scheduling observation remains undetermined.
 
 ## Worker limit experiment
 

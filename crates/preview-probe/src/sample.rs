@@ -14,12 +14,16 @@ use crate::caps::{self, Caps};
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Sample {
     pub(super) memory: Bytes,
+    usage: Duration,
+    elapsed_periods: u64,
     throttled_periods: u64,
     throttled_time: Duration,
 }
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct ThrottlingDelta {
+    pub(super) usage: Duration,
+    pub(super) elapsed_periods: u64,
     pub(super) periods: u64,
     pub(super) duration: Duration,
 }
@@ -84,6 +88,8 @@ impl Sample {
         let stats = read("/sys/fs/cgroup/cpu.stat")?;
         Ok(Self {
             memory,
+            usage: Duration::from_micros(counter(&stats, "usage_usec")?),
+            elapsed_periods: counter(&stats, "nr_periods")?,
             throttled_periods: counter(&stats, "nr_throttled")?,
             throttled_time: Duration::from_micros(counter(&stats, "throttled_usec")?),
         })
@@ -106,7 +112,20 @@ impl Sample {
             .throttled_time
             .checked_sub(before.throttled_time)
             .ok_or("throttled_usec reset")?;
-        Ok(ThrottlingDelta { periods, duration })
+        let usage = self
+            .usage
+            .checked_sub(before.usage)
+            .ok_or("usage_usec reset")?;
+        let elapsed_periods = self
+            .elapsed_periods
+            .checked_sub(before.elapsed_periods)
+            .ok_or("nr_periods reset")?;
+        Ok(ThrottlingDelta {
+            usage,
+            elapsed_periods,
+            periods,
+            duration,
+        })
     }
 }
 

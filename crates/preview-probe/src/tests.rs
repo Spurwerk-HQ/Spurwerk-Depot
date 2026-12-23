@@ -46,7 +46,15 @@ fn rejects_unlimited_zero_malformed_and_overflowing_controls() {
     }
 }
 
-const CPU_BEFORE: &str = "usage_usec 100\nnr_throttled 3\nthrottled_usec 500\n";
+const CPU_BEFORE: &str = "nr_throttled 3\nthrottled_usec 500\n";
+
+fn fixed_accounting(counters: &str) -> String {
+    format!("usage_usec 100\nnr_periods 4\n{counters}")
+}
+
+fn throttling(counters: &str) -> ProbeResult<Sample> {
+    with_override("/sys/fs/cgroup/cpu.stat", &fixed_accounting(counters))
+}
 
 fn fixture(name: &str) -> ProbeResult<String> {
     let value = match name {
@@ -56,7 +64,7 @@ fn fixture(name: &str) -> ProbeResult<String> {
         "/sys/fs/cgroup/pids.max" => "16\n",
         "/sys/fs/cgroup/pids.current" => "1\n",
         "/sys/fs/cgroup/memory.current" => "32768\n",
-        "/sys/fs/cgroup/cpu.stat" => CPU_BEFORE,
+        "/sys/fs/cgroup/cpu.stat" => return Ok(fixed_accounting(CPU_BEFORE)),
         _ => return Err("unrecognised kernel file".into()),
     };
     Ok(value.to_owned())
@@ -114,14 +122,14 @@ fn requires_distinct_complete_cpu_counters() {
         "nr_throttled 0 1\nthrottled_usec 2",
         "nr_throttled 0\nnr_throttled 1\nthrottled_usec 1",
     ] {
-        assert!(with_override("/sys/fs/cgroup/cpu.stat", value).is_err());
+        assert!(throttling(value).is_err());
     }
 }
 
 #[test]
 fn reports_only_new_throttling_and_rejects_stale_or_reset_counters() {
     let before = Sample::capture(EXPECTED, fixture).unwrap();
-    let after = |stats| with_override("/sys/fs/cgroup/cpu.stat", stats).unwrap();
+    let after = |stats| throttling(stats).unwrap();
     for counters in [
         CPU_BEFORE,
         "nr_throttled 4\nthrottled_usec 500",
@@ -146,10 +154,7 @@ fn accepts_delayed_throttling_only_after_both_counters_advance() {
         "nr_throttled 4\nthrottled_usec 712",
     ]
     .into_iter();
-    let after = probe::observe(before, || {
-        with_override("/sys/fs/cgroup/cpu.stat", samples.next().unwrap())
-    })
-    .unwrap();
+    let after = probe::observe(before, || throttling(samples.next().unwrap())).unwrap();
     let change = after.since(before).unwrap();
     assert_eq!(change.periods, 1);
     assert_eq!(change.duration.as_micros(), 212);
@@ -164,14 +169,53 @@ fn exhaustion_reports_only_the_observed_deltas_without_admitting_the_worker() {
         ("nr_throttled 5\nthrottled_usec 500", 2, 0),
         ("nr_throttled 3\nthrottled_usec 819", 0, 319),
     ] {
-        let last = with_override("/sys/fs/cgroup/cpu.stat", stats).unwrap();
+        let last = throttling(stats).unwrap();
         let error = probe::observe(before, || Ok(last)).unwrap_err();
         assert_eq!(
             error.to_string(),
             format!(
-                "incomplete CPU evidence after 8 windows: nr_throttled_delta={periods} throttled_usec_delta={micros}"
+                "incomplete CPU evidence after 8 windows: nr_throttled_delta={periods} \
+                 throttled_usec_delta={micros} usage_usec_delta=0 nr_periods_delta=0"
             )
         );
+    }
+}
+
+#[test]
+fn cpu_usage_and_elapsed_periods_never_replace_throttling() {
+    let before = Sample::capture(EXPECTED, fixture).unwrap();
+    let busy = with_override(
+        "/sys/fs/cgroup/cpu.stat",
+        "usage_usec 2000100\nnr_periods 24\nnr_throttled 3\nthrottled_usec 500",
+    )
+    .unwrap();
+    let failure = probe::observe(before, || Ok(busy)).unwrap_err();
+    assert_eq!(
+        failure.to_string(),
+        "incomplete CPU evidence after 8 windows: nr_throttled_delta=0 throttled_usec_delta=0 \
+         usage_usec_delta=2000000 nr_periods_delta=20"
+    );
+}
+
+#[test]
+fn rejects_partial_or_reset_cpu_accounting() {
+    let before = Sample::capture(EXPECTED, fixture).unwrap();
+    for counters in [
+        "usage_usec 100",
+        "nr_periods 4",
+        "usage_usec 100\nnr_periods 4\nnr_periods 4",
+        "usage_usec 100\nusage_usec 100\nnr_periods 4",
+    ] {
+        let stats = format!("{counters}\nnr_throttled 4\nthrottled_usec 701");
+        assert!(with_override("/sys/fs/cgroup/cpu.stat", &stats).is_err());
+    }
+    for counters in [
+        "usage_usec 99\nnr_periods 5",
+        "usage_usec 200\nnr_periods 3",
+    ] {
+        let stats = format!("{counters}\nnr_throttled 4\nthrottled_usec 701");
+        let current = with_override("/sys/fs/cgroup/cpu.stat", &stats).unwrap();
+        assert!(current.since(before).is_err());
     }
 }
 
@@ -192,9 +236,7 @@ fn stale_observations_are_bounded_and_do_not_hide_a_reset() {
         "nr_throttled 4\nthrottled_usec 701",
     ]
     .into_iter();
-    let result = probe::observe(before, || {
-        with_override("/sys/fs/cgroup/cpu.stat", samples.next().unwrap())
-    });
+    let result = probe::observe(before, || throttling(samples.next().unwrap()));
     assert_eq!(result.unwrap_err().to_string(), "nr_throttled reset");
 }
 
@@ -214,7 +256,7 @@ fn only_successful_samples_emit_evidence_and_explain_its_limits() {
     assert!(probe::report(&mut report, EXPECTED, before, before).is_err());
     assert_eq!(report, b"");
     let stats = "nr_throttled 4\nthrottled_usec 701";
-    let after = with_override("/sys/fs/cgroup/cpu.stat", stats).unwrap();
+    let after = throttling(stats).unwrap();
     probe::report(&mut report, EXPECTED, before, after).unwrap();
     let output = String::from_utf8(report).unwrap();
     assert!(output.contains("nr_throttled_delta=1 throttled_usec_delta=201"));

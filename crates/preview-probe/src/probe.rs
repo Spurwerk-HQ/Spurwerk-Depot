@@ -48,8 +48,9 @@ pub(super) fn sample_cpu(expected: Caps) -> ProbeResult<CpuSample> {
     let before = Sample::capture(expected, read_control)?;
     let after = observe(before, || {
         let start = Instant::now();
+        let mut iterations = 0_u64;
         while start.elapsed() < SAMPLE_WINDOW {
-            hint::spin_loop();
+            iterations = hint::black_box(iterations.wrapping_add(1));
         }
         Sample::capture(expected, read_control)
     })?;
@@ -71,7 +72,13 @@ pub(super) fn observe(
         previous = current;
     }
     let delta = previous.delta(before)?;
-    Err(format!("incomplete CPU evidence after {MAX_WINDOWS} windows: {delta}").into())
+    Err(format!(
+        "incomplete CPU evidence after {MAX_WINDOWS} windows: {delta} \
+         usage_usec_delta={} nr_periods_delta={}",
+        delta.usage.as_micros(),
+        delta.elapsed_periods
+    )
+    .into())
 }
 
 pub(super) fn read_control(path: &str) -> ProbeResult<String> {
