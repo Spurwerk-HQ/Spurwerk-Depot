@@ -188,10 +188,23 @@ An extension cannot initiate a Depot request, approve a pending change or
 recover a deleted import from a cached preview. Repeat after disconnection
 both with a retained copy and after the user removes the import.
 
-The treatment of deliberately saved purchase data under `collection.read`
-is open. Record the owner's decision in Spurwerk before implementing this
-projection. The existing private-read comparisons cover the two client
-grants. They give no evidence of local extension visibility.
+Owner decision on 23 December 2026 for both Spurwerk builds. Extensions
+must never receive purchase data taken from Depot, even after an explicit
+save and even with `collection.read`. There is no extension override.
+Apply this before constructing any snapshot, document or export. Omit
+the entire imported price including currency and omit an imported
+purchase day. Keep other imported purchase details out of alternative
+fields too. The user's own access in Spurwerk remains unchanged.
+
+Track the source of each value separately. On a single vehicle a locally
+entered day may accompany a Depot price or vice versa. A missing or
+uncertain source cannot establish that a purchase value is local. Check
+that retaining data after unlinking, revocation, re-pairing or a restore
+does not remove its protection. An equal amount on an independent local
+purchase remains eligible under the ordinary Collection rules.
+
+Test the extension projection in Spurwerk separately from the private
+reads in the shared comparison. Depot never sees a local extension grant.
 
 #### Checks against the approved design
 
