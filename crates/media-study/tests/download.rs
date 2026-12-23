@@ -5,6 +5,9 @@
 
 #![cfg(test)]
 
+#[path = "download/recovery.rs"]
+mod recovery;
+
 use core::time::Duration;
 
 use spwk_depot_media_study::api::{
@@ -30,7 +33,11 @@ const SOURCE: Download<'static> = Download {
         size: Bytes(6),
     },
     tag: StrongTag(2),
-    digest: RepresentationDigest([9; 32]),
+    digest: RepresentationDigest([
+        0xbe, 0xf5, 0x7e, 0xc7, 0xf5, 0x3a, 0x6d, 0x40, 0xbe, 0xb6, 0x40, 0xa7, 0x80, 0xa6, 0x39,
+        0xc8, 0x3b, 0xc2, 0x9a, 0xc8, 0xa9, 0x81, 0x6f, 0x1f, 0xc6, 0xc5, 0xc6, 0xdc, 0xd9, 0x3c,
+        0x47, 0x21,
+    ]),
     bytes: b"abcdef",
 };
 const GRANTS: FileGrants<'static> = FileGrants {
@@ -183,6 +190,11 @@ fn missing_rights_cannot_probe_the_range_or_touch_storage() {
 #[test]
 fn the_approved_upload_can_resume_in_reverse_only_with_a_separate_read_grant() {
     let source = b"synthetic document";
+    let document_digest = RepresentationDigest([
+        0xe2, 0x63, 0x9d, 0x66, 0xc3, 0xa7, 0x47, 0xf3, 0x94, 0x89, 0xb5, 0x84, 0x2b, 0x88, 0x9a,
+        0x33, 0x48, 0x4a, 0xc0, 0x8b, 0x25, 0xed, 0x74, 0xb7, 0x16, 0x55, 0xc5, 0x69, 0xef, 0xd9,
+        0x3a, 0xb7,
+    ]);
     let write = FileTransfer {
         category: FileCategory::Document,
         direction: Direction::Upload,
@@ -206,7 +218,7 @@ fn the_approved_upload_can_resume_in_reverse_only_with_a_separate_read_grant() {
         request: write,
         media: UploadMedia::Pdf,
         length,
-        digest: SOURCE.digest,
+        digest: document_digest,
     }
     .begin(access)
     .expect("permitted");
@@ -219,7 +231,7 @@ fn the_approved_upload_can_resume_in_reverse_only_with_a_separate_read_grant() {
         assert_eq!(body, source);
         Inspection {
             format: SOURCE.file.format,
-            digest: SOURCE.digest,
+            digest: document_digest,
         }
     }) else {
         panic!("complete upload")
@@ -241,6 +253,7 @@ fn the_approved_upload_can_resume_in_reverse_only_with_a_separate_read_grant() {
                 ..SOURCE.file
             },
             bytes: &bytes,
+            digest: document_digest,
             ..SOURCE
         })
     });
@@ -255,7 +268,7 @@ fn the_approved_upload_can_resume_in_reverse_only_with_a_separate_read_grant() {
         panic!("resumed read")
     };
     assert_eq!(first, Bytes(4));
-    assert_eq!((tag, digest), (SOURCE.tag, SOURCE.digest));
+    assert_eq!((tag, digest), (SOURCE.tag, document_digest));
     assert_eq!([&source[..4], suffix].concat(), source);
 }
 

@@ -1585,6 +1585,32 @@ tag and starts one through seven. Check all response metadata before
 emitting the 63 bytes. The joint trial passes the bodies to the independent
 reader. It does not exchange raw HTTP headers or access a real receipt.
 
+## Interrupted receipt comparison
+
+On 23 December 2026 the [two-read trial](../crates/media-study/tests/download/recovery.rs)
+passed on Windows x86-64. Run
+`cargo test --locked --offline -p spwk-depot-media-study --test download -- recovery::interrupted_reads --exact --quiet`.
+Use the returned strong tag for the second read. Check the range and
+whole-file digest against [RFC 9110 §13.1.5](https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.5)
+and [RFC 9530 §3](https://www.rfc-editor.org/rfc/rfc9530.html#section-3),
+checked on the same date.
+
+| First representation | Bytes retained | Required response for current `abcdef` |
+|---|---:|---|
+| `abcdef` | 3 | Partial, bytes 3–5 of 6, body `def` |
+| `ABCDEF` | 3 | Whole, even though the length is unchanged |
+| `ABCDEFGH` | 7 | Whole, even though the old offset exceeds the new length |
+
+The `recovery-v1 ` sample contains three records separated by `|`.
+Each contains the first body, its SHA-256, the second body and the current
+whole-file SHA-256, separated by colons. The first body allows an
+independent check of the original fixture. Retain only the designated
+prefix for recovery. Compare both digests with independently computed
+values and discard any old prefix on a whole response. The separate
+upload and download trial uses the digest of `synthetic document`.
+Only fixed ASCII samples enter the check. It exercises no HTTP parser,
+live connection, real document or persistent storage.
+
 ## Identity trial
 
 Run `cargo test --locked -p spwk-depot-identity-policy` for the
