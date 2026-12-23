@@ -139,6 +139,21 @@ component type in each. Separate offline builds for Linux amd64 and arm64 reprod
 The gallery retained 26 packages and the preview probe retained three.
 Neither included the adapter.
 
+### Browser pairing checks on 23 December 2026
+
+The [confirmation trial](i0-trust.md#pairing-decisions-in-a-browser-session)
+adds two test dependencies from xtask to existing workspace packages.
+Two Windows x86-64 runs produced identical inventories of 48 components
+and 65 edges. Each measured 20,346 bytes with SHA-256
+`8dffdbf8d8ce1dfb4d132e8d0c414308069e4a9e6cf5fe6f9ccff44a5d2c40a2`.
+Removing only those two edges in memory reproduced the
+[previous digest](#gallery-inventories-for-thiserror-2024).
+
+Both Linux targets reproduced all four [application references](../crates/xtask/probe-inventories.sha256)
+on the first and repeated builds. The Cargo trees matched the 26 gallery
+packages and three preview packages per target. The schema check accepted
+all ten documents and rejected a changed component type in every copy.
+
 ## Repeat the schema check
 
 The [current specification](https://cyclonedx.org/specification/overview/) uses

@@ -677,6 +677,60 @@ Eight altered copies failed the intended assertions for clock order,
 binding, refusal ownership, stale review, time left, account mismatch,
 failure budget and the direct approval path. The original passed again.
 
+### Pairing decisions in a browser session
+
+Corrected 2026-12-23. The caller could indicate confirmed activity during
+an account lookup before checking whether the action succeeded. The
+[session policy](../crates/identity-policy/src/session_book.rs) now checks
+the session first, runs one explicit action with that account and updates
+the idle clock only after success. A lookup alone cannot extend a session.
+The absolute deadline stays anchored to authentication. The action must
+still check the permission for its target.
+
+The [combined test](../crates/xtask/src/browser_pairing.rs) supplies
+synthetic browser markers, code matches, installation permissions and
+verified proof identifiers. Only the test target depends on both policy
+crates. It maps the two local account identifiers within one service.
+No session marker, credential or account data goes to a device.
+
+- Review a request one second after sign-in. Allow five seconds of
+  inactivity. A background lookup just before second six still requires
+  a fresh sign-in at second six. A refusal at second four leaves that
+  deadline intact. Check that the session still works at second four.
+- Check the active session again at confirmation. Logout, marker rotation,
+  account suspension and a session reset invalidate the old marker before any
+  permission lookup. A replacement account cannot confirm the review.
+  The device continues to wait after each rejected submission.
+- After successful confirmation at second four, the browser session
+  remains valid at second six. Ending it then leaves the separate device
+  approval intact. Collection requires fresh proof and current rights.
+
+Run `cargo test --locked --offline -p spwk-depot-xtask browser_pairing`
+and [the session tests](#browser-session-trial). On Windows x86-64 the
+refused action initially kept the session alive. All 15 session tests
+and five combined cases passed after the change. Each combined case
+runs for desktop and headless. The session reset isolates the identity
+policy. The [pool reset](#pending-attempts-on-restore) has separate tests.
+A denied action must return `Err(Refused)`. In a deployed service the
+transaction must also protect against concurrent decisions and roll back
+any partial changes on failure.
+
+An independent session reviewed the session book at Git blob `d0fa2f7`
+on 23 December 2026. It identified a missing check for premature logout
+on refusal. The follow-up review of the session tests at `f4c7e26` and
+the combined cases at `a1a278c` found no remaining blocker in the trial.
+Eight altered copies failed on premature refresh, premature logout, an
+inclusive idle deadline, background refresh, ignored logout or suspension,
+a substituted account or a skipped permission check. The original passed
+again. The [build inventories](i0-sbom.md#browser-pairing-checks-on-23-december-2026)
+cover the test dependencies separately from the applications.
+
+Reviewed [RFC 8628 §3.3](https://www.rfc-editor.org/rfc/rfc8628.html#section-3.3),
+[NIST SP 800-63B-4 §5](https://pages.nist.gov/800-63-4/sp800-63b/session/)
+and [OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+on 23 December 2026. The [browser limits](plan/03-security-and-deployment.md#61-access-model)
+are Depot decisions.
+
 ### Instance admission trial
 
 On 21 December 2026 the owner approved an isolated [admission trial](../crates/inventory-policy/src/pairing_pool.rs)
@@ -2184,7 +2238,7 @@ for the [browser cases](../crates/identity-policy/tests/sessions.rs).
 They start with independently verified methods. The [in-memory book](../crates/identity-policy/src/session_book.rs)
 uses opaque ordinals within one fixture. They carry no inventory rights and
 must never be used as credentials. The caller supplies one monotonic clock,
-the current browser marker and the outcome of an authorised user action.
+the current browser marker and a [user action](#pairing-decisions-in-a-browser-session) with its permission check.
 
 - A successful sign-in replaces the current browser marker. A failed
   sign-in cannot replace it. A privilege change rotates the marker while

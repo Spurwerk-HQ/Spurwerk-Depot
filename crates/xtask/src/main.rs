@@ -4,6 +4,8 @@
 //! Local and continuous verification for Depot.
 
 mod architecture;
+#[cfg(test)]
+mod browser_pairing;
 mod deployment;
 mod documents;
 mod fragments;

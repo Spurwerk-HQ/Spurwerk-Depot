@@ -278,6 +278,8 @@ dependencies = [
  "serde",
  "serde_json",
  "spwk-depot-container-check",
+ "spwk-depot-identity-policy",
+ "spwk-depot-inventory-policy",
 ]
 
 [[package]]

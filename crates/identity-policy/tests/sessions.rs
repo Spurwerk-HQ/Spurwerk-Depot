@@ -8,8 +8,8 @@
 use core::time::Duration;
 
 use spwk_depot_identity_policy::api::{
-    AccountId, Activity, AddressId, Claim, Decision, Evidence, ExistingMethod, Identity,
-    IdentityPolicy, Issuer, LocalAccount, Refused, SessionId, SessionLimits, Subject,
+    AccountId, AddressId, Claim, Decision, Evidence, ExistingMethod, Identity, IdentityPolicy,
+    Issuer, LocalAccount, Refused, SessionId, SessionLimits, Subject,
 };
 
 const HOME: LocalAccount = LocalAccount {
@@ -73,7 +73,7 @@ fn start(policy: &mut IdentityPolicy, method: ExistingMethod) -> SessionId {
 }
 
 fn check(policy: &mut IdentityPolicy, id: &SessionId) -> Result<AccountId, Refused> {
-    policy.session_account(id, START, Activity::Background)
+    policy.session_account(id, START)
 }
 
 #[test]
@@ -170,26 +170,14 @@ fn background_requests_and_rotation_cannot_postpone_idle_expiry() {
     let mut policy = accounts();
     let id = start(&mut policy, LOCAL);
     let before = just_before(START + IDLE);
-    assert_eq!(
-        policy.session_account(&id, before, Activity::Background),
-        Ok(HOME.id)
-    );
+    assert_eq!(policy.session_account(&id, before), Ok(HOME.id));
     let next = policy
         .rotate_session(&id, before)
         .expect("privilege change");
     assert_ne!(next, id);
-    assert_eq!(
-        policy.session_account(&id, before, Activity::Confirmed),
-        Err(Refused)
-    );
-    assert_eq!(
-        policy.session_account(&next, before, Activity::Background),
-        Ok(HOME.id)
-    );
-    assert_eq!(
-        policy.session_account(&next, START + IDLE, Activity::Confirmed),
-        Err(Refused)
-    );
+    assert_eq!(policy.confirm_action(&id, before, Ok), Err(Refused));
+    assert_eq!(policy.session_account(&next, before), Ok(HOME.id));
+    assert_eq!(policy.confirm_action(&next, START + IDLE, Ok), Err(Refused));
     assert_eq!(policy.rotate_session(&next, START + IDLE), Err(Refused));
 }
 
@@ -203,16 +191,10 @@ fn user_activity_and_rotation_cannot_extend_the_absolute_window() {
         just_before(TOTAL),
     ] {
         let now = START + offset;
-        assert_eq!(
-            policy.session_account(&id, now, Activity::Confirmed),
-            Ok(HOME.id)
-        );
+        assert_eq!(policy.confirm_action(&id, now, Ok), Ok(HOME.id));
         id = policy.rotate_session(&id, now).expect("within both limits");
     }
-    assert_eq!(
-        policy.session_account(&id, START + TOTAL, Activity::Confirmed),
-        Err(Refused)
-    );
+    assert_eq!(policy.confirm_action(&id, START + TOTAL, Ok), Err(Refused));
 }
 
 #[test]
@@ -222,18 +204,12 @@ fn confirming_one_session_does_not_refresh_another_on_the_same_account() {
     let linked = start(&mut policy, ExistingMethod::Linked(FIRST));
     let idle = START + IDLE;
     assert_eq!(
-        policy.session_account(&local, just_before(idle), Activity::Confirmed),
+        policy.confirm_action(&local, just_before(idle), Ok),
         Ok(HOME.id)
     );
     assert_eq!(policy.rotate_session(&linked, idle), Err(Refused));
-    assert_eq!(
-        policy.session_account(&local, idle, Activity::Background),
-        Ok(HOME.id)
-    );
-    assert_eq!(
-        policy.session_account(&linked, idle, Activity::Confirmed),
-        Err(Refused)
-    );
+    assert_eq!(policy.session_account(&local, idle), Ok(HOME.id));
+    assert_eq!(policy.confirm_action(&linked, idle, Ok), Err(Refused));
 }
 
 #[test]
@@ -246,13 +222,10 @@ fn session_ages_remain_exact_near_the_clock_limit() {
         .start_session(LOCAL, None, start, limits())
         .expect("valid time");
     assert_eq!(
-        policy.session_account(&id, just_before(Duration::MAX), Activity::Confirmed),
+        policy.confirm_action(&id, just_before(Duration::MAX), Ok),
         Ok(HOME.id)
     );
-    assert_eq!(
-        policy.session_account(&id, Duration::MAX, Activity::Background),
-        Ok(HOME.id)
-    );
+    assert_eq!(policy.session_account(&id, Duration::MAX), Ok(HOME.id));
 }
 
 #[test]
@@ -266,19 +239,13 @@ fn an_hour_without_user_activity_requires_a_fresh_sign_in() {
     let id = start(&mut policy, START);
     let deadline = START + Duration::from_mins(60);
     assert_eq!(
-        policy.session_account(&id, just_before(deadline), Activity::Background),
+        policy.session_account(&id, just_before(deadline)),
         Ok(HOME.id)
     );
-    assert_eq!(
-        policy.session_account(&id, deadline, Activity::Confirmed),
-        Err(Refused)
-    );
+    assert_eq!(policy.confirm_action(&id, deadline, Ok), Err(Refused));
     let fresh = start(&mut policy, deadline);
     assert_ne!(fresh, id);
-    assert_eq!(
-        policy.session_account(&fresh, deadline, Activity::Background),
-        Ok(HOME.id)
-    );
+    assert_eq!(policy.session_account(&fresh, deadline), Ok(HOME.id));
 }
 
 #[test]
@@ -290,20 +257,14 @@ fn an_active_browser_requires_a_fresh_sign_in_at_twelve_hours() {
     let deadline = START + Duration::from_hours(12);
     let mut now = START + Duration::from_mins(30);
     while now < deadline {
-        assert_eq!(
-            policy.session_account(&id, now, Activity::Confirmed),
-            Ok(HOME.id)
-        );
+        assert_eq!(policy.confirm_action(&id, now, Ok), Ok(HOME.id));
         now += Duration::from_mins(30);
     }
     assert_eq!(
-        policy.session_account(&id, just_before(deadline), Activity::Confirmed),
+        policy.confirm_action(&id, just_before(deadline), Ok),
         Ok(HOME.id)
     );
-    assert_eq!(
-        policy.session_account(&id, deadline, Activity::Confirmed),
-        Err(Refused)
-    );
+    assert_eq!(policy.confirm_action(&id, deadline, Ok), Err(Refused));
 }
 
 #[test]
@@ -313,7 +274,7 @@ fn invalid_limits_or_regressing_time_cannot_grant_access() {
     let mut policy = accounts();
     let id = start(&mut policy, LOCAL);
     assert_eq!(
-        policy.session_account(&id, just_before(START), Activity::Confirmed),
+        policy.confirm_action(&id, just_before(START), Ok),
         Err(Refused)
     );
     assert_eq!(policy.rotate_session(&id, just_before(START)), Err(Refused));
@@ -322,10 +283,7 @@ fn invalid_limits_or_regressing_time_cannot_grant_access() {
         Err(Refused)
     );
     assert_eq!(check(&mut policy, &id), Ok(HOME.id));
-    assert_eq!(
-        policy.session_account(&id, START + IDLE, Activity::Confirmed),
-        Err(Refused)
-    );
+    assert_eq!(policy.confirm_action(&id, START + IDLE, Ok), Err(Refused));
     assert_eq!(check(&mut policy, &id), Err(Refused));
 }
 
@@ -339,7 +297,7 @@ fn matching_ordinals_in_different_policies_cannot_resolve_or_end_a_session() {
     assert_eq!(other.rotate_session(&foreign, START), Err(Refused));
     other.end_session(&foreign);
     assert_eq!(
-        other.session_account(&foreign, Duration::MAX, Activity::Confirmed),
+        other.confirm_action(&foreign, Duration::MAX, Ok),
         Err(Refused)
     );
     assert_eq!(check(&mut other, &current), Ok(CLUB.id));
@@ -358,4 +316,36 @@ fn a_foreign_previous_marker_cannot_replace_the_local_browser() {
     );
     assert_eq!(check(&mut other, &current), Ok(HOME.id));
     assert_eq!(check(&mut first, &foreign), Ok(HOME.id));
+}
+
+#[test]
+fn a_refused_action_cannot_refresh_an_idle_session() {
+    let mut policy = accounts();
+    let id = start(&mut policy, LOCAL);
+    let deadline = START + IDLE;
+    let before = just_before(deadline);
+    let mut dispatched = None;
+    let result = policy.confirm_action(&id, before, |account| {
+        dispatched = Some(account);
+        Err::<(), _>(Refused)
+    });
+    assert_eq!(dispatched, Some(HOME.id));
+    assert_eq!(result, Err(Refused));
+    assert_eq!(policy.session_account(&id, before), Ok(HOME.id));
+    assert_eq!(policy.session_account(&id, deadline), Err(Refused));
+}
+
+#[test]
+fn expired_or_rotated_sessions_stop_before_dispatch() {
+    let mut policy = accounts();
+    let id = start(&mut policy, LOCAL);
+    let current = policy.rotate_session(&id, START).expect("privilege change");
+    for (marker, now) in [(&id, START), (&current, START + IDLE)] {
+        assert_eq!(
+            policy.confirm_action(marker, now, |_| -> Result<(), Refused> {
+                panic!("action dispatched")
+            }),
+            Err(Refused)
+        );
+    }
 }

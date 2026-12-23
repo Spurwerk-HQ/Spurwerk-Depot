@@ -10,7 +10,7 @@ use crate::accounts::{Accounts, Revision, SetupError};
 use crate::evidence::{
     AccountId, Claim, Evidence, ExistingMethod, Identity, Issuer, LocalAccount, Refused,
 };
-use crate::session_book::{Activity, SessionBook, SessionId, SessionLimits, SignInScope};
+use crate::session_book::{SessionBook, SessionId, SessionLimits, SignInScope};
 
 /// An unconfirmed proposal carrying no account access.
 #[derive(Debug, Eq, PartialEq)]
@@ -177,19 +177,28 @@ impl IdentityPolicy {
         self.sessions.start(account, method, previous, now, limits)
     }
 
-    /// Resolves a browser session without conveying inventory permissions.
-    /// Only a completed user action may be reported as confirmed.
+    /// Resolves the account without extending the session or granting inventory rights.
     ///
     /// # Errors
     ///
     /// Rejects absent, expired or revoked sessions and clock regression.
-    pub fn session_account(
+    pub fn session_account(&mut self, id: &SessionId, now: Duration) -> Result<AccountId, Refused> {
+        self.sessions.account(id, now)
+    }
+
+    /// Runs one explicit user action on a live session and refreshes inactivity on success.
+    /// The action must check permissions at the same time and return `Err(Refused)` on denial.
+    ///
+    /// # Errors
+    ///
+    /// Rejects invalid sessions before dispatch and propagates an action refusal.
+    pub fn confirm_action<T>(
         &mut self,
         id: &SessionId,
         now: Duration,
-        activity: Activity,
-    ) -> Result<AccountId, Refused> {
-        self.sessions.account(id, now, activity)
+        action: impl FnOnce(AccountId) -> Result<T, Refused>,
+    ) -> Result<T, Refused> {
+        self.sessions.confirm_action(id, now, action)
     }
 
     /// Replaces a marker on privilege change without extending either deadline.

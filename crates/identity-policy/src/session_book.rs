@@ -6,6 +6,7 @@
 use core::fmt;
 use core::time::Duration;
 use std::collections::BTreeMap;
+use std::collections::btree_map::Entry;
 use std::sync::Arc;
 
 use crate::evidence::{AccountId, ExistingMethod, Refused};
@@ -33,16 +34,6 @@ impl fmt::Debug for SessionId {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("SessionId(omitted)")
     }
-}
-
-/// Server-side classification of a request after authorisation.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum Activity {
-    /// A confirmed user action resets inactivity.
-    Confirmed,
-    /// An automatic request leaves the inactivity deadline unchanged.
-    Background,
 }
 
 /// Two exclusive expiry limits for the lifetime of a sign-in.
@@ -156,24 +147,33 @@ impl SessionBook {
         Ok(id)
     }
 
-    pub(crate) fn account(
+    pub(crate) fn account(&mut self, id: &SessionId, now: Duration) -> Result<AccountId, Refused> {
+        Ok(self.live_session(id, now)?.account)
+    }
+
+    pub(crate) fn confirm_action<T>(
         &mut self,
         id: &SessionId,
         now: Duration,
-        activity: Activity,
-    ) -> Result<AccountId, Refused> {
+        action: impl FnOnce(AccountId) -> Result<T, Refused>,
+    ) -> Result<T, Refused> {
+        let session = self.live_session(id, now)?;
+        let result = action(session.account)?;
+        session.last_action = now;
+        Ok(result)
+    }
+
+    fn live_session(&mut self, id: &SessionId, now: Duration) -> Result<&mut Session, Refused> {
         let ordinal = self.ordinal(id)?;
         self.advance(now)?;
-        let session = self.entries.get_mut(&ordinal).ok_or(Refused)?;
-        if !session.live(now) {
-            self.entries.remove(&ordinal);
+        let Entry::Occupied(entry) = self.entries.entry(ordinal) else {
+            return Err(Refused);
+        };
+        if !entry.get().live(now) {
+            entry.remove();
             return Err(Refused);
         }
-        match activity {
-            Activity::Confirmed => session.last_action = now,
-            Activity::Background => {}
-        }
-        Ok(session.account)
+        Ok(entry.into_mut())
     }
 
     pub(crate) fn rotate(&mut self, id: &SessionId, now: Duration) -> Result<SessionId, Refused> {
