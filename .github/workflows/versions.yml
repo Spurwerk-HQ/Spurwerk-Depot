@@ -186,14 +186,14 @@ jobs:
             Test-LockedPackages $heifLock 'spwk-depot-heif-check' $heifDigest @{}
 
             $jxlLock = 'crates/preview-probe/jxl/Cargo.lock'
-            $jxlDigest = 'AB77ADAD21FEB306023D17F148C1B20A8FAA4687830BD2C59A6AE044B0475830'
+            $jxlDigest = '7F0B4345187FB5BDAA1CD18314C146839285CEF2A1C943DAEC219DED0C9809EC'
             Test-LockedPackages $jxlLock 'spwk-depot-jxl-preview' $jxlDigest @{
               'num-derive@0.4.2' = '0.5.1'
               'syn@2.0.119' = '3.0.10'
             }
 
             $rasterLock = 'crates/preview-probe/raster/Cargo.lock'
-            $rasterDigest = '00AF18157CD9B55DD272CB4DAEE393127FBFBEB795DD157FC0440B4A7897A628'
+            $rasterDigest = '7DB403A91D49B6928074D2341DF17462BCB8A5E07550E443FAC9C070BD6469C8'
             Test-LockedPackages $rasterLock 'spwk-depot-raster' $rasterDigest @{
               'color_quant@1.1.0' = '2.0.0'
               'fax@0.2.7' = '0.3.0'

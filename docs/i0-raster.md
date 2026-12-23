@@ -90,8 +90,10 @@ dependencies are authorised.
 The [unpublished workspace](../crates/preview-probe/raster/README.md) contains the
 [fixture generator](../crates/preview-probe/raster/src/trial/fixture.rs) and
 [preview checks](../crates/preview-probe/raster/src/trial.rs). Its [lock file](../crates/preview-probe/raster/Cargo.lock)
-has SHA-256 `00af18157cd9b55dd272cb4daee393127fbfbeb795dd157fc0440b4a7897a628`
-after the [23 December review](i0-updates.md#compiler-and-maths-package-review) of pxfm.
+has SHA-256 `7db403a91d49b6928074d2341df17462bcb8a5e07550e443fac9c070bd6469c8`
+after the [JPEG decoder review](i0-updates.md#jpeg-decoder-review).
+The [pxfm review](i0-updates.md#compiler-and-maths-package-review) used
+`00af18157cd9b55dd272cb4daee393127fbfbeb795dd157fc0440b4a7897a628`.
 The 17 December lock had SHA-256 `58b6cc955fcc69bb37fc524f171223b7f4f4b9cf7577ab18273b575a6c08b19d`.
 Restoring the original local package name and sort position reproduced the
 [initial lock digest](#input-verification). Depot's application lock remains separate.

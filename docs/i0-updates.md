@@ -138,13 +138,14 @@ against the three isolated preview locks. The [crates.io sparse index](https://d
 confirmed all 57 registry entries, including inactive targets and each locked
 version of `syn` and `miniz_oxide`. All checksums matched and no pin was yanked.
 
-The table includes the [23 December updates](#compiler-and-maths-package-review).
+The table includes the 23 December [JPEG decoder](#jpeg-decoder-review) and
+[compiler probe](#compiler-probe-refresh) updates.
 
 | Preview trial | Registry entries | Scoped BUILD-01 exceptions | Reviewed lock SHA-256 |
 |---|---:|---|---|
 | [HEIC and AVIF](i0-heif.md#combined-ci-trial) | 6 | None | [`ab1baa521df5c83e462a319c18cf1a3d957376c76ec53ffa532eddb1f2555cf2`](i0-heif.md#combined-ci-trial) |
-| [JPEG XL](i0-jxl-preview.md#scope-and-exceptions) | 16 | `num-derive` 0.4.2 and `syn` 2.0.119 | [`ab77adad21feb306023d17f148c1b20a8faa4687830bd2c59a6ae044b0475830`](../crates/preview-probe/jxl/Cargo.lock) |
-| [Six raster formats](i0-raster.md#scope-and-approvals) | 35 | `color_quant` 1.1.0, `fax` 0.2.7, `miniz_oxide` 0.8.9, `moxcms` 0.8.2, `syn` 2.0.119 and `weezl` 0.1.12 | [`00af18157cd9b55dd272cb4daee393127fbfbeb795dd157fc0440b4a7897a628`](../crates/preview-probe/raster/Cargo.lock) |
+| [JPEG XL](i0-jxl-preview.md#scope-and-exceptions) | 16 | `num-derive` 0.4.2 and `syn` 2.0.119 | [`7f0b4345187fb5bdaa1cd18314c146839285cef2a1c943daec219ded0c9809ec`](../crates/preview-probe/jxl/Cargo.lock) |
+| [Six raster formats](i0-raster.md#scope-and-approvals) | 35 | `color_quant` 1.1.0, `fax` 0.2.7, `miniz_oxide` 0.8.9, `moxcms` 0.8.2, `syn` 2.0.119 and `weezl` 0.1.12 | [`7db403a91d49b6928074d2341df17462bcb8a5e07550e443fac9c070bd6469c8`](../crates/preview-probe/raster/Cargo.lock) |
 
 Each exception applies only to its listed graph and the latest stable version
 recorded in that trial. Review any change to the lock or upstream version.
@@ -363,6 +364,16 @@ Both Linux manifests matched on each tag. The review also flagged
 [thiserror and thiserror-impl 2.0.22](https://github.com/dtolnay/thiserror/compare/2.0.21...2.0.22)
 in the workspace and JPEG XL preview locks. No pin changed in this check.
 
+The 23 December registry comparison fetched both indexes by digest from the
+[registry](https://docs.docker.com/reference/api/registry/latest/). Verify
+each SHA-256 before comparing the parsed descriptors in order. Only the
+RISC-V manifest and its attestation differed among the 16 entries. For
+amd64 and arm64 the configuration, twelve layer descriptors per platform
+and SPDX references matched. The check used metadata only. The owner approved this
+[index-only refresh](i0-containers.md#index-only-refreshes) for I0.
+Keep the daily check blocking on any index change until the comparison
+is repeated and the reviewed pin is updated.
+
 ## Compose runner assignments
 
 Corrected 2026-12-23. The daily check accepted exchanged runner names and
@@ -422,6 +433,40 @@ therefore still fails. Both Linux manifests matched. `cargo deny --locked`
 passed advisories, bans, licences and sources in all three changed graphs.
 The JPEG XL and raster trials retain their duplicate-version warnings for
 `syn` and `miniz_oxide` respectively.
+
+## JPEG decoder review
+
+On 23 December 2026 the [six-format trial](i0-raster.md#native-linux-trial)
+moved to [zune-jpeg 0.5.19](https://crates.io/crates/zune-jpeg/0.5.19)
+and [zune-core 0.5.6](https://crates.io/crates/zune-core/0.5.6).
+The two unyanked archives matched the sparse index by SHA-256. No other
+lock entries changed. Select MIT for both. Compare the original manifests,
+all files under `src` and the targets of the three licence links by Git blob ID.
+
+- The [recorded JPEG revision](https://github.com/etemesi254/zune-image/tree/d07c56c64fc5ba3799d2f2f1a53ffa9050eaba95/crates/zune-jpeg)
+  matched all 37 source files. The decoder checks allocation sizes, uses
+  fallible reservations and changes handling of progressive scans.
+- GitHub did not resolve the core revision
+  `1f6c01bf64a66057a468ce911b2cf2fd604e5b9a`. All 18 source files, the
+  manifest and licences matched the [published tree](https://github.com/etemesi254/zune-image/tree/189bf4c426b611414b21ca75c60dce3805a07a1a/crates/zune-core).
+  Only the registry archive enters the build.
+
+Neither package adds a build script, assembly or a network client. Keep the
+existing SIMD paths isolated. On both musl targets `cargo tree` includes the
+new default `scaled` feature. The [image adapter](https://docs.rs/crate/image/0.25.10/source/src/codecs/jpeg/decoder.rs)
+still calls `decode_into`. Repeat the [full-size pixel checks](i0-raster-memory.md)
+and all 26 rejection cases on each native runner. The unfiltered and both
+target-specific cargo-deny checks passed with the existing `miniz_oxide` warning.
+
+## Compiler probe refresh
+
+On 23 December 2026 @greluc approved [thiserror and thiserror-impl 2.0.24](https://github.com/dtolnay/thiserror/tree/6e9c3187672d4500180e58ccf1944c0a40ca7d3e)
+in the I0 workspace and JPEG XL trial only. Both unyanked archives matched
+their sparse index SHA-256 values. The manifests, 17 source files, probe
+and licences matched the upstream revision. Both packages retain MIT OR
+Apache-2.0. The macro trims formatting whitespace. The Rust metadata probe
+matches 2.0.23 byte for byte. Both cargo-deny checks passed with the existing
+duplicate `syn` warning in the JPEG XL graph. Recheck on change or at I0 end.
 
 ## Outstanding evidence
 

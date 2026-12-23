@@ -52,6 +52,24 @@ has an [official image](https://hub.docker.com/_/postgres) for both targets. Mou
 storage at `/var/lib/postgresql`. Its default `PGDATA` is `/var/lib/postgresql/19/docker`.
 The external profile uses only the two Depot containers.
 
+## Index-only refreshes
+
+On 23 December 2026 @greluc approved the [registry comparison](i0-updates.md#postgresql-platform-manifests)
+and index `sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8`
+for the same isolated PostgreSQL 19.0 I0 trials. The approval also covers
+later index-only changes in I0 under these conditions.
+
+1. Check both official tags and fetch the old and candidate indexes by
+   digest. Verify their hashes and compare every descriptor.
+2. Require the same unique Linux amd64 and arm64 manifests and matching
+   configuration, ordered layer and evidence references, including SPDX.
+   Check the referenced manifest sizes and hashes. Stop for separate
+   approval on any change to a used platform or incomplete evidence.
+3. Update the [pin](../crates/postgres-check/postgres-image.txt) and
+   [platform assertion](../crates/postgres-check/src/engine.rs) together.
+   Repeat the version review and the native tests on both architectures.
+   The package checks and isolation rules stay in force.
+
 ## PostgreSQL base refresh on 20 December 2026
 
 The owner approved refreshing the I0 [image pin](../crates/postgres-check/postgres-image.txt)
