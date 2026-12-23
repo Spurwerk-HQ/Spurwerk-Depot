@@ -17,6 +17,8 @@ mod length_tests;
 mod movement;
 #[cfg(test)]
 mod movement_tests;
+#[cfg(test)]
+mod navigation_tests;
 mod page;
 mod placement;
 #[cfg(test)]

@@ -241,9 +241,9 @@ in Dark and 6.27 and 5.66 in Light, respectively.
 A separate browser mouse test reproduced those four minima on the H0-002
 link in both languages and both browsers. Move onto the link, press and
 release in place. All eight activations opened H0-002 at the measurement
-section and marked that vehicle as current. This covers one link. Other
-pointer actions, native checkbox and radio glyphs and actual forced colours
-need separate checks. See the [expanded gallery](#six-appearance-choices)
+section and marked that vehicle as current. See the [complete mouse run](#mouse-actions-and-local-destinations)
+for the remaining pages. Native checkbox and radio glyphs and actual
+forced colours need separate checks. See the [expanded gallery](#six-appearance-choices)
 for Dimmed and the two bundled high-contrast themes.
 
 ## Colour scheme
@@ -306,6 +306,64 @@ languages and browsers with ordinary and emulated forced colours. These
 checks do not cover actual system contrast settings, screen readers or
 a new camera build. The [phone file hashes](i0-phone.md) identify only
 the earlier reviewed build.
+
+### Mouse actions and local destinations
+
+On 23 December 2026 Chrome 159.0.8154.59 and Edge 159.0.4402.78 on Windows
+x86-64 completed the mouse run on all 62 static pages at `ecde5a5`.
+The interrupted trial moved the pointer back to the origin with the button
+held. For a [click](https://playwright.dev/docs/api/class-mouse#mouse-click)
+release at the target before moving on. The exact cause of the earlier
+stall remains unknown.
+
+1. Use the [isolated setup](i0-wagon-test.md#local-preparation) at
+   320 × 780 CSS pixels with a light device preference. Serve only the
+   62 generated pages and stylesheet from memory. Refuse non-GET requests,
+   query parameters and other destinations. Keep page scripts disabled.
+2. Repeat each page in all six modes. Prepare H0-017 and tick the required
+   overlength acknowledgement for the successful submission cases.
+   Scroll each visible link, button, label, lookup field and table body row
+   into view. Check which element occupies the centre, including nested
+   controls. Group the results by the control hit at that point.
+3. Move to the centre, check `:hover`, press, check `:active` and release
+   in place. Check link and form destinations including fragment IDs.
+   Verify the selected radio, checkbox change or lookup focus as applicable.
+   Reopen the source after navigation and restore the starting selection
+   between cases. A plain row contributes a style check only.
+
+| Target | Checks per browser across all modes |
+|---|---:|
+| Link | 1,884 |
+| Radio | 2,340 |
+| Lookup field | 48 |
+| Submit button | 276 |
+| Plain row | 216 |
+| Checkbox | 204 |
+| Total | 4,968 |
+
+Each state and mode produced 932 text samples per browser. The minima
+matched the [twelve-page style check](#six-appearance-choices) in each
+explicit theme. System matched Light. Both browsers completed the
+twelve-page scope as part of the full run.
+
+Separately submit both wagon lookups with an empty value and H0-018.
+Try placing H0-003 in the short compartment without acknowledging the
+warning. In both languages and all modes each browser blocked all 60
+attempts before navigation. The invalid control received focus and
+retained the input. Correcting the field or ticking the box allowed all
+36 submissions to proceed to the expected heading. The initial wait for
+a page function timed out. The repeat read the active element from the
+browser driver until its ID matched the destination fragment. Page scripts
+remained disabled.
+
+The [Rust tests](../crates/gallery/src/navigation_tests.rs) walk links
+and form actions from each language index. All 31 pages per language must
+be reachable without a language switch. Destinations in the other language
+must also exist. Check unique IDs and references from labels, accessible
+names and descriptions in the generated fixtures. In an isolated copy,
+a missing page, a missing fragment, an unreachable short-compartment page,
+a duplicate ID and an unknown label reference each failed the intended test.
+Both tests passed before and after the five changes.
 
 ## Scanner interaction
 
