@@ -256,6 +256,29 @@ reference type or target, or inserted an extra application or reference.
 All three tests passed with the unmodified writer. These are synthetic
 checks for both architectures. The native trial measures its own files.
 
+### Substitution of executable digests
+
+Exercise the native signature with a second in-memory inventory on each
+runner. Swap only the SHA-256 values of the two executables. Keep each
+archive, configuration, layer, application name and build reference in
+place. Refuse identical executable digests. Require different bytes of
+the same length for both the document and the resulting listing.
+
+Use the same [CycloneDX 1.7 writer](../crates/xtask/src/offline/images/deployment.rs)
+and recompute the document digest with the isolated tool. Sign only the
+original listing. Before either engine loads an image, require the verifier
+to reject the listing with the substituted digest and then confirm the
+original after all negative controls. A tool failure stops the trial.
+The altered inventory never replaces the file on disk.
+
+On 23 December 2026 the [offline tests](../crates/xtask/src/offline/images/deployment/tests.rs)
+compared the entire substituted document with an independently edited
+copy for both platform names. Equal executable digests failed the control.
+The [listing checks](../crates/xtask/src/offline/proof.rs) also rejected
+identical, shorter and longer controls before signing.
+The native runs use the measured binaries of each host. This check covers
+the internal test key and the two scratch images only.
+
 ## Signing and verification
 
 The [isolated tools](../crates/xtask/src/offline/tool.rs) run with no network,
@@ -277,8 +300,9 @@ The public files pass through [OpenSSL's byte copy mode](https://docs.openssl.or
 using a fixed list of names. Stop the signer before starting a fresh verifier.
 Require [successful verification](https://docs.openssl.org/3.5/man1/openssl-pkeyutl/)
 of the original, the exact [signature refusal](https://github.com/openssl/openssl/blob/openssl-3.5.10/apps/pkeyutl.c#L557-L570)
-for a changed listing, each of the three inventories omitted in turn and a changed
-signature separately, then success again.
+for a changed listing, each of the three inventories omitted in turn,
+the [substituted deployment digest](#substitution-of-executable-digests)
+and a changed signature separately, then success again.
 The [proof checks](../crates/xtask/src/offline/proof.rs) reject tool errors.
 A rejection requires exit code 1, the refusal on standard output and one
 [OpenSSL provider diagnostic](https://github.com/openssl/openssl/blob/openssl-3.5.10/crypto/evp/m_sigver.c#L767-L785)

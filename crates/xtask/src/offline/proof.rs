@@ -27,10 +27,18 @@ const SIGNATURE_BYTES: usize = 2420;
 ///
 /// # Errors
 /// Returns an error on unexpected material, verdicts or container failures.
-pub(super) fn prove(manifest: &[u8]) -> CheckResult {
+pub(super) fn prove(manifest: &[u8], swapped: &[u8]) -> CheckResult {
     check_manifest(manifest)?;
+    check_substitution(manifest, swapped)?;
     let proof = isolated(|tool| sign(tool, manifest))?;
-    isolated(|tool| proof.verify(tool, manifest))
+    isolated(|tool| proof.verify(tool, manifest, swapped))
+}
+
+fn check_substitution(manifest: &[u8], swapped: &[u8]) -> CheckResult {
+    if swapped.len() != manifest.len() || swapped == manifest {
+        return Err("expected a distinct equal-length substitution listing".into());
+    }
+    Ok(())
 }
 
 fn check_manifest(manifest: &[u8]) -> CheckResult {
@@ -101,7 +109,7 @@ fn check_proof(public: &[u8], signature: &[u8]) -> CheckResult {
 }
 
 impl PublicProof {
-    fn verify(&self, tool: &Tool, manifest: &[u8]) -> CheckResult {
+    fn verify(&self, tool: &Tool, manifest: &[u8], swapped: &[u8]) -> CheckResult {
         tool.write(PUBLIC, &self.public)?;
         tool.write(MESSAGE, manifest)?;
         tool.write(SIGNATURE, &self.signature)?;
@@ -117,6 +125,8 @@ impl PublicProof {
             CHANGED_MESSAGE,
             &bill::without_record(manifest, deployment::NAME)?,
         )?;
+        Verdict::Rejected.require(tool, CHANGED_MESSAGE, SIGNATURE)?;
+        tool.write(CHANGED_MESSAGE, swapped)?;
         Verdict::Rejected.require(tool, CHANGED_MESSAGE, SIGNATURE)?;
         tool.write(CHANGED_SIGNATURE, &changed(&self.signature)?)?;
         Verdict::Rejected.require(tool, MESSAGE, CHANGED_SIGNATURE)?;
@@ -209,6 +219,15 @@ mod tests {
         assert!(check_manifest(&[0]).is_ok());
         assert!(check_manifest(&[0; MAX_MANIFEST_BYTES]).is_ok());
         assert!(check_manifest(&[0; MAX_MANIFEST_BYTES + 1]).is_err());
+    }
+
+    #[test]
+    fn only_a_distinct_equal_length_control_can_reach_the_verifier() {
+        let listing = b"original";
+        for invalid in [listing.as_slice(), b"short", b"additional"] {
+            assert!(super::check_substitution(listing, invalid).is_err());
+        }
+        assert!(super::check_substitution(listing, b"switched").is_ok());
     }
 
     #[test]

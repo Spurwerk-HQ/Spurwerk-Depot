@@ -111,62 +111,89 @@ fn require_match(expected: &[u8], input: impl Read) -> CheckResult {
     verify_inventory(expected, &bounded_member(input)?)
 }
 
-/// Measures both native images and their build inventories together.
-pub(in crate::offline) struct Inventory {
-    listing: String,
-    document: Vec<u8>,
+fn swapped_document(mut inputs: [Materials<'_>; 2], host: &str) -> CheckResult<Vec<u8>> {
+    let [gallery, worker] = &mut inputs;
+    if gallery.binary == worker.binary {
+        return Err("the substitution trial needs distinct executables".into());
+    }
+    std::mem::swap(&mut gallery.binary, &mut worker.binary);
+    generate(&inputs, host)
 }
 
-impl Inventory {
+fn listing_for(mut prefix: String, document: &[u8], tool: &Tool) -> CheckResult<Vec<u8>> {
+    let hash = tool.hash_bytes(document)?;
+    writeln!(prefix, "{NAME}\t{}\t{hash}", document.len())?;
+    Ok(prefix.into_bytes())
+}
+
+fn check_file(source: &Path, document: &[u8]) -> CheckResult {
+    let path = source.join(NAME);
+    if !path.symlink_metadata()?.is_file() {
+        return Err("expected a regular deployment inventory".into());
+    }
+    require_match(document, File::open(path)?)
+}
+
+/// Measures both native images and their build inventories together.
+pub(in crate::offline) struct Inventory<'a> {
+    prefix: String,
+    inputs: [Materials<'a>; 2],
+    host: &'static str,
+}
+
+impl<'a> Inventory<'a> {
     /// Reconstructs the deployment inventory from the checked installation inputs.
     pub(in crate::offline) fn capture(
-        [gallery, worker]: &[Archive; 2],
+        [gallery, worker]: &'a [Archive; 2],
         source: &Path,
         tool: &Tool,
     ) -> CheckResult<Self> {
         let host = platform()?;
-        let mut listing = format!("Depot I0\t{host}\t{}\n", tool::IMAGE.trim());
+        let mut prefix = format!("Depot I0\t{host}\t{}\n", tool::IMAGE.trim());
         let inputs = [
-            gallery.observe(&mut listing, source, host, tool)?,
-            worker.observe(&mut listing, source, host, tool)?,
+            gallery.observe(&mut prefix, source, host, tool)?,
+            worker.observe(&mut prefix, source, host, tool)?,
         ];
         Ok(Self {
-            listing,
-            document: generate(&inputs, host)?,
+            prefix,
+            inputs,
+            host,
         })
     }
 
-    /// Keeps the deployment inventory beside the two referenced build inventories.
+    /// Writes only the genuine inventory and keeps the substitution in memory.
     pub(in crate::offline) fn with_file(
         self,
         source: &Path,
         tool: &Tool,
-        install: impl FnOnce(&[u8]) -> CheckResult,
+        install: impl FnOnce(&[u8], &[u8]) -> CheckResult,
     ) -> CheckResult {
+        let document = generate(&self.inputs, self.host)?;
+        let swapped = swapped_document(self.inputs, self.host)?;
+        if swapped.len() != document.len() || swapped == document {
+            return Err("expected a distinct equal-length deployment inventory".into());
+        }
+        let control = listing_for(self.prefix.clone(), &swapped, tool)?;
         let path = source.join(NAME);
         let mut file = File::create_new(&path)?;
-        let result = file.write_all(&self.document);
+        let result = file.write_all(&document);
         drop(file);
         let trial = result
             .map_err(Into::into)
-            .and_then(|()| self.checked_listing(source, tool))
-            .and_then(|listing| install(&listing));
+            .and_then(|()| check_file(source, &document))
+            .and_then(|()| listing_for(self.prefix, &document, tool))
+            .and_then(|listing| install(&listing, &control));
         finish(trial, std::fs::remove_file(path).map_err(Into::into))
     }
 
     /// Adds the size and digest to the signed listing after a bounded comparison.
     pub(in crate::offline) fn checked_listing(
-        mut self,
+        self,
         source: &Path,
         tool: &Tool,
     ) -> CheckResult<Vec<u8>> {
-        let path = source.join(NAME);
-        if !path.symlink_metadata()?.is_file() {
-            return Err("expected a regular deployment inventory".into());
-        }
-        require_match(&self.document, File::open(path)?)?;
-        let hash = tool.hash_bytes(&self.document)?;
-        writeln!(self.listing, "{NAME}\t{}\t{hash}", self.document.len())?;
-        Ok(self.listing.into_bytes())
+        let document = generate(&self.inputs, self.host)?;
+        check_file(source, &document)?;
+        listing_for(self.prefix, &document, tool)
     }
 }

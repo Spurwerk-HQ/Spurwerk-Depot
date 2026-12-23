@@ -113,6 +113,38 @@ fn substituted_material_or_misplaced_role_cannot_pass_recheck() {
 }
 
 #[test]
+fn swap_control_changes_only_the_executable_digests_on_both_hosts() {
+    for host in ["linux/amd64", "linux/arm64"] {
+        let [gallery, worker] = digests();
+        let inputs = [
+            sample(Role::Gallery, &gallery, "a".repeat(64)),
+            sample(Role::Preview, &worker, "b".repeat(64)),
+        ];
+        let original = generate(&inputs, host).unwrap();
+        let mut expected: Value = serde_json::from_slice(&original).unwrap();
+        for (index, digest) in [worker[3].as_str(), gallery[3].as_str()].iter().enumerate() {
+            let layer = &mut expected["components"][index]["components"][1];
+            layer["components"][0]["hashes"][0]["content"] = json!(digest);
+        }
+        let changed = super::swapped_document(inputs, host).unwrap();
+        assert_eq!(changed.len(), original.len());
+        assert_ne!(changed, original);
+        assert_eq!(serde_json::from_slice::<Value>(&changed).unwrap(), expected);
+    }
+}
+
+#[test]
+fn identical_executables_cannot_exercise_the_swap_control() {
+    let [gallery, mut worker] = digests();
+    worker[3].clone_from(&gallery[3]);
+    let inputs = [
+        sample(Role::Gallery, &gallery, "a".repeat(64)),
+        sample(Role::Preview, &worker, "b".repeat(64)),
+    ];
+    assert!(super::swapped_document(inputs, "linux/amd64").is_err());
+}
+
+#[test]
 fn replacing_any_digest_changes_the_deployment_bytes() {
     let [gallery, worker] = digests();
     let records = [
