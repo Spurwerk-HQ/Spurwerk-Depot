@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 field dictionary and storage lifecycle
 
-> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2026-12-23.
 
 [Inventory requirements](plan/01-product-and-inventory.md) · [Decisions](adr/README.md) · [I0 evidence](i0.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -348,6 +348,41 @@ positions and independent evidence. The following rows define the grouping for r
 | Standards evidence | Subject article, object, component or connection, organisation, document, edition, clause, applicability, evidence type, result, source, check date and notes. Retain conflicting claims, measurements and independent tests together. |
 | Compatibility | Pair of specific components or ends and applicable configuration. Assess fit, geometry, electrics and digital capability separately. Each result is direct, conditional with a named adapter or change, incompatible, or unknown with reason and evidence. |
 | Spares and drawings | List version, supplier, part number, applicable revisions, quantity, alternatives, stock references, notes and source. Link a position to a drawing version, page and call-out. A drawing can cover several variants. Keep defect, replacement and installation history against the affected object. |
+
+### Crane mode and control assignments
+
+Run `cargo test --locked --offline -p spwk-depot-equipment --test crane_map`.
+The [synthetic single-hook crane](../crates/equipment/tests/crane_map.rs)
+has one dial. In travel mode it describes movement along the track. In
+working mode it describes rotation. Keys 5 and 6 describe raising and
+lowering the same hook in working mode. These two motions exclude each
+other. A key with no record in travel mode has an unknown function there.
+
+The [map](../crates/equipment/src/crane_map.rs) rejects duplicate entries
+for a mode and control within one layer. Look up an individual assignment
+first, then inherit the exact factory entry only if the individual entry
+is missing. An explicitly unassigned key and a key whose function is
+unknown both mask the factory entry. A second example of the same article
+still inherits the original assignments. The example records descriptions
+only. It sends no commands and defines no manufacturer mapping.
+
+### Wheelset detection evidence
+
+Run `cargo test --locked --offline -p spwk-depot-equipment --test wheelset`.
+The [synthetic wagon](../crates/equipment/tests/wheelset.rs) has four
+positions. The first has a direct bridge with a measured 0 Ω, the second
+a resistor with a measured 15,000.125 Ω, the third insulated wheels and the
+last an unknown path. The [in-memory trial](../crates/equipment/src/wheelset.rs)
+stores exact milliohms. An absent reading is independent of the path.
+The trial sets no storage precision for other instruments.
+
+To check detection, select the same method and exact recorded conditions
+on one wheelset. A current test on section A can miss occupancy even when
+a contact test there detects it. A positive current test in section B
+does not change the result for A. Without matching observations, detection
+is unknown. If matching results disagree, retain both and report the
+contradiction regardless of order. Neither a conductive path nor a
+resistance value alone establishes detection.
 
 ### Turnout drive supplied without a servo
 
