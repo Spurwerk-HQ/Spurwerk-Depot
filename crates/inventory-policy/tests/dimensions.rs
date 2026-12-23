@@ -13,11 +13,13 @@ use std::io::{self, Write as _};
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, Decision, DeviceClient, DeviceGrant, Dimension, Disclosure, Field,
     FieldGrant, FieldPolicy, Generation, Intent, KeyStatus, NonceRole, PairingError, ProofHistory,
-    ProofId, RecordId, RecordKind, RecordRef, Rotation, Sender, SignerId, VerifiedProof,
+    ProofId, RecordId, RecordKind, RecordRef, ReservationEpoch, Rotation, Sender, SignerId,
+    VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
 
+const EPOCH: ReservationEpoch = ReservationEpoch(1);
 const WAGON: RecordId = RecordId(7);
 const TARGET: RecordRef = RecordRef {
     kind: RecordKind::Object,
@@ -224,13 +226,13 @@ fn bound_dimension_reads_require_a_fresh_proof_even_with_all_fields() {
         };
         let (mut grant, issue) =
             DeviceGrant::issue_bound(sender, LINK, ACCESS.generation, AccessLifetime::MAX);
-        let mut history = ProofHistory::new(2);
+        let mut history = ProofHistory::new(EPOCH, 2);
         let proof = |id| {
             Some(VerifiedProof {
                 sender,
                 id: ProofId(id),
                 status: KeyStatus::Paired,
-                deadline: NonceRole::Inventory.until(Duration::from_secs(60)),
+                deadline: NonceRole::Inventory.until(EPOCH, Duration::from_secs(60)),
             })
         };
         let denied = |_| -> Result<(), ()> { panic!("no access to measurements") };

@@ -19,10 +19,11 @@ use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{
     self, AccountId, Authority, Binding, Committed, Decision, DeviceClient, Generation,
     InstallationId, InstanceId, InventoryId, Mutation, NonceRole, OperationId, OperationKey,
-    ProofHistory, ProofId, ProofRefusal, ReceiptId, RecordId, Replay, Revision, Sender, SignerId,
-    VerifiedProof, Write,
+    ProofHistory, ProofId, ProofRefusal, ReceiptId, RecordId, Replay, ReservationEpoch, Revision,
+    Sender, SignerId, VerifiedProof, Write,
 };
 
+const EPOCH: ReservationEpoch = ReservationEpoch(1);
 const KEY: OperationKey = OperationKey {
     binding: LINK,
     generation: ACCESS.generation,
@@ -287,7 +288,7 @@ fn a_retry_needs_new_sender_evidence_for_the_original_stock_operation() {
             },
             ..first
         };
-        let mut history = ProofHistory::new(1 + RETRIES.len());
+        let mut history = ProofHistory::new(EPOCH, 1 + RETRIES.len());
         let original = history
             .dispatch(
                 NonceRole::Inventory,
@@ -368,7 +369,7 @@ fn a_new_proof_cannot_override_stock_permissions_or_change_a_committed_move() {
             (restored, CHANGE, Replay::Reconcile),
             (ACCESS, changed, Replay::KeyReuse),
         ] {
-            let mut history = ProofHistory::new(1);
+            let mut history = ProofHistory::new(EPOCH, 1);
             let mut consulted = false;
             let response =
                 history.dispatch(NonceRole::Inventory, sender, Some(proof), SAVED.age, || {

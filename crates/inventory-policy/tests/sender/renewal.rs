@@ -80,11 +80,14 @@ fn observe(client: DeviceClient, request: Request, signed: Duration) -> char {
     };
     let (mut grant, initial) =
         DeviceGrant::issue_bound(sender, LINK, ACCESS.generation, AccessLifetime::MAX);
-    let mut history = ProofHistory::new(if matches!(request, Request::Busy) {
-        1
-    } else {
-        2
-    });
+    let mut history = ProofHistory::new(
+        WINDOW.epoch,
+        if matches!(request, Request::Busy) {
+            1
+        } else {
+            2
+        },
+    );
     let first = VerifiedProof {
         sender,
         status: KeyStatus::Paired,
@@ -135,7 +138,7 @@ fn observe(client: DeviceClient, request: Request, signed: Duration) -> char {
     let follow_up = |role: NonceRole, id| {
         Some(VerifiedProof {
             id: ProofId(id),
-            deadline: role.until(after_expiry + Duration::from_secs(60)),
+            deadline: role.until(WINDOW.epoch, after_expiry + Duration::from_secs(60)),
             ..first
         })
     };

@@ -7,16 +7,16 @@ use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Decision, DeviceGrant, Intent, KeyStatus, NonceRole, PairingPoll, ProofHistory,
-    ProofId, ProofRefusal, ProofWindow, RecordId, ReservationEpoch, RevocationReply, Rotation,
-    ServiceNonce, VerifiedProof,
+    ProofId, ProofRefusal, ProofWindow, RecordId, RevocationReply, Rotation, ServiceNonce,
+    VerifiedProof,
 };
 
-use super::{ACCESS, CLIENTS, LINK, POLL, Service, evidence};
+use super::{ACCESS, CLIENTS, EPOCH, LINK, POLL, Service, evidence};
 
 fn checked(mut proof: VerifiedProof, role: NonceRole, now: Duration) -> VerifiedProof {
     let window = ProofWindow {
         role,
-        epoch: ReservationEpoch(1),
+        epoch: EPOCH,
         now,
     };
     let nonce = ServiceNonce {
@@ -64,7 +64,7 @@ fn wrong_poll_role_leaves_approval_and_reservation_available() {
 #[test]
 fn inventory_and_renewal_require_opposite_roles_but_share_replay_history() {
     for client in CLIENTS {
-        let mut history = ProofHistory::new(2);
+        let mut history = ProofHistory::new(EPOCH, 2);
         let proof = VerifiedProof {
             status: KeyStatus::Paired,
             ..evidence(client, 1, POLL)
@@ -115,7 +115,7 @@ fn inventory_and_renewal_require_opposite_roles_but_share_replay_history() {
 #[test]
 fn wrong_role_cannot_probe_replay_or_capacity() {
     for client in CLIENTS {
-        let mut history = ProofHistory::new(1);
+        let mut history = ProofHistory::new(EPOCH, 1);
         let proof = VerifiedProof {
             status: KeyStatus::Paired,
             ..evidence(client, 1, POLL)
@@ -141,7 +141,7 @@ fn wrong_role_cannot_probe_replay_or_capacity() {
 #[test]
 fn inventory_nonce_cannot_reach_revocation_lookup() {
     for client in CLIENTS {
-        let mut history = ProofHistory::new(1);
+        let mut history = ProofHistory::new(EPOCH, 1);
         let proof = evidence(client, 1, POLL);
         let wrong = checked(proof, NonceRole::Inventory, POLL);
         assert_eq!(

@@ -12,10 +12,11 @@ use spwk_depot_identity_policy::api::{
 use spwk_depot_inventory_policy::api::{
     self as inventory, Admission, AttemptId, Authority, Binding, Decision, DeviceClient,
     Generation, GrantId, InstallationId, InstanceId, InventoryId, KeyStatus, NonceRole,
-    PairingPoll, PairingPool, PairingReview, ProofHistory, ProofId, Sender, SignerId,
-    VerifiedProof,
+    PairingPoll, PairingPool, PairingReview, ProofHistory, ProofId, ReservationEpoch, Sender,
+    SignerId, VerifiedProof,
 };
 
+const EPOCH: ReservationEpoch = ReservationEpoch(1);
 const OWNER: LocalAccount = LocalAccount {
     id: AccountId(1),
     address: AddressId(10),
@@ -58,7 +59,7 @@ fn proof(client: DeviceClient, id: ProofId) -> VerifiedProof {
         },
         status: KeyStatus::Unpaired,
         id,
-        deadline: NonceRole::Authorisation.until(Duration::from_mins(1)),
+        deadline: NonceRole::Authorisation.until(EPOCH, Duration::from_mins(1)),
     }
 }
 
@@ -72,7 +73,7 @@ struct Trial {
 impl Trial {
     fn start(client: DeviceClient) -> (Self, AttemptId) {
         let mut pool = PairingPool::new(REQUEST.instance);
-        let mut history = ProofHistory::new(2);
+        let mut history = ProofHistory::new(EPOCH, 2);
         let Ok(Admission::Started(id)) = pool.start_bound(
             Duration::ZERO,
             &mut history,

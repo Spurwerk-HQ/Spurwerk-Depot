@@ -9,7 +9,7 @@ use spwk_depot_inventory_policy::api::{
     KeyStatus, NonceRole, ProofHistory, ProofRefusal, Sender, VerifiedProof,
 };
 
-use super::{CLIENTS, NOW, ONE, TWO};
+use super::{CLIENTS, EPOCH, NOW, ONE, TWO};
 
 const HALF: u32 = 500;
 const TICK: Duration = Duration::from_nanos(1);
@@ -24,7 +24,7 @@ fn reserve_group(
     for id in first..first + HALF {
         let evidence = VerifiedProof {
             status,
-            deadline: NonceRole::Authorisation.until(NOW + lifetime),
+            deadline: NonceRole::Authorisation.until(EPOCH, NOW + lifetime),
             ..super::proof(sender, id)
         };
         assert_eq!(
@@ -46,13 +46,13 @@ fn an_impossible_deadline_cannot_reserve_the_last_slot() {
             .checked_sub(maximum + TICK)
             .expect("clock range");
         for now in [Duration::ZERO, NOW, last_start] {
-            let mut history = ProofHistory::new(1);
+            let mut history = ProofHistory::new(EPOCH, 1);
             let fresh = VerifiedProof {
-                deadline: NonceRole::Authorisation.until(now + maximum),
+                deadline: NonceRole::Authorisation.until(EPOCH, now + maximum),
                 ..super::proof(sender, 1)
             };
             let invalid = VerifiedProof {
-                deadline: NonceRole::Authorisation.until(fresh.deadline.end() + TICK),
+                deadline: NonceRole::Authorisation.until(EPOCH, fresh.deadline.end() + TICK),
                 ..fresh
             };
             let mut called = false;
@@ -84,7 +84,7 @@ fn wait_for_every_exhausted_budget_before_retrying() {
             signer: TWO,
         };
         for (paired, unpaired) in [(short, long), (long, short)] {
-            let mut history = ProofHistory::new(1_500);
+            let mut history = ProofHistory::new(EPOCH, 1_500);
             reserve_group(&mut history, sender, 0, KeyStatus::Paired, paired);
             reserve_group(
                 &mut history,
@@ -146,10 +146,10 @@ fn service_delay_uses_the_first_expiry_even_when_inserted_last() {
             client,
             signer: ONE,
         };
-        let mut history = ProofHistory::new(2);
+        let mut history = ProofHistory::new(EPOCH, 2);
         let first = super::proof(sender, 1);
         let earlier = VerifiedProof {
-            deadline: NonceRole::Authorisation.until(NOW + Duration::from_secs(1) + TICK),
+            deadline: NonceRole::Authorisation.until(EPOCH, NOW + Duration::from_secs(1) + TICK),
             ..super::proof(sender, 2)
         };
         for request in [first, earlier] {

@@ -22,11 +22,13 @@ use std::io::{self, Write as _};
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Admission, AttemptId, Authority, Decision, DeviceClient, DeviceGrant, Intent,
     KeyStatus, NonceRole, PairingError, PairingPoll, PairingPool, ProofHistory, ProofId,
-    ProofRefusal, RecordId, RevocationReply, Rotation, Sender, SignerId, VerifiedProof,
+    ProofRefusal, RecordId, ReservationEpoch, RevocationReply, Rotation, Sender, SignerId,
+    VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
 
+const EPOCH: ReservationEpoch = ReservationEpoch(1);
 const CLIENTS: [DeviceClient; 2] = [DeviceClient::Desktop, DeviceClient::Headless];
 const MINUTE: Duration = Duration::from_secs(60);
 const POLL: Duration = Duration::from_secs(5);
@@ -41,7 +43,7 @@ fn evidence(client: DeviceClient, number: u32, now: Duration) -> VerifiedProof {
         },
         status: KeyStatus::Unpaired,
         id: ProofId(number),
-        deadline: NonceRole::Authorisation.until(now + MINUTE),
+        deadline: NonceRole::Authorisation.until(EPOCH, now + MINUTE),
     }
 }
 
@@ -54,7 +56,7 @@ impl Service {
     fn new(capacity: usize) -> Self {
         Self {
             pool: PairingPool::new(LINK.instance),
-            history: ProofHistory::new(capacity),
+            history: ProofHistory::new(EPOCH, capacity),
         }
     }
 
@@ -101,7 +103,7 @@ fn refused_starts_leave_no_proof_or_attempt_behind() {
                 service.request(
                     Duration::ZERO,
                     VerifiedProof {
-                        deadline: NonceRole::Authorisation.until(Duration::ZERO),
+                        deadline: NonceRole::Authorisation.until(EPOCH, Duration::ZERO),
                         ..proof
                     }
                 ),
@@ -271,7 +273,7 @@ fn only_the_initial_sender_can_collect_and_revoke() -> io::Result<()> {
             ),
             (
                 VerifiedProof {
-                    deadline: NonceRole::Authorisation.until(POLL),
+                    deadline: NonceRole::Authorisation.until(EPOCH, POLL),
                     ..valid
                 },
                 ProofRefusal::Expired,
@@ -307,7 +309,7 @@ fn only_the_initial_sender_can_collect_and_revoke() -> io::Result<()> {
                 });
             assert_eq!(result, Ok(RevocationReply::Empty));
             let read = VerifiedProof {
-                deadline: NonceRole::Inventory.until(proof.deadline.end()),
+                deadline: NonceRole::Inventory.until(EPOCH, proof.deadline.end()),
                 sender: start.sender,
                 id: ProofId(number + 2),
                 ..proof
@@ -343,7 +345,7 @@ fn one_history_spans_late_collection_reads_and_rotation() {
         let request = |role: NonceRole, id, now| {
             Some(VerifiedProof {
                 status: KeyStatus::Paired,
-                deadline: role.until(now + MINUTE),
+                deadline: role.until(EPOCH, now + MINUTE),
                 ..evidence(client, id, now)
             })
         };

@@ -12,7 +12,7 @@ use spwk_depot_inventory_policy::api::{
     Rotation, VerifiedProof,
 };
 
-use super::{ACCESS, CLIENTS, POLL, Service, evidence};
+use super::{ACCESS, CLIENTS, EPOCH, POLL, Service, evidence};
 
 const IDLE: Duration = Duration::from_hours(30 * 24);
 const SECOND: Duration = Duration::from_secs(1);
@@ -37,7 +37,7 @@ fn second_before(deadline: Duration) -> Duration {
 fn paired(role: NonceRole, client: DeviceClient, id: u32, at: Duration) -> VerifiedProof {
     VerifiedProof {
         status: KeyStatus::Paired,
-        deadline: role.until(at + super::MINUTE),
+        deadline: role.until(EPOCH, at + super::MINUTE),
         ..evidence(client, id, at)
     }
 }

@@ -10,12 +10,12 @@ use spwk_depot_inventory_policy::api::{
     SignerId, VerifiedProof,
 };
 
-use super::{CLIENTS, END, NOW, ONE, TWO};
+use super::{CLIENTS, END, EPOCH, NOW, ONE, TWO};
 
 #[test]
 fn capacity_never_displaces_live_entries_and_failed_work_still_consumes_a_proof() {
     for client in CLIENTS {
-        let mut history = ProofHistory::new(2);
+        let mut history = ProofHistory::new(EPOCH, 2);
         let a = Sender {
             client,
             signer: ONE,
@@ -74,7 +74,7 @@ fn capacity_never_displaces_live_entries_and_failed_work_still_consumes_a_proof(
 
 #[test]
 fn one_signer_cannot_consume_the_service_budget() {
-    let mut history = ProofHistory::new(10_001);
+    let mut history = ProofHistory::new(EPOCH, 10_001);
     for signer in 1..=10 {
         let sender = Sender {
             client: DeviceClient::Desktop,
@@ -123,7 +123,7 @@ fn one_signer_cannot_consume_the_service_budget() {
     );
 
     let renewed = VerifiedProof {
-        deadline: NonceRole::Authorisation.until(END + NOW),
+        deadline: NonceRole::Authorisation.until(EPOCH, END + NOW),
         ..super::proof(
             Sender {
                 signer: SignerId(1),
@@ -146,10 +146,10 @@ fn one_signer_cannot_consume_the_service_budget() {
 
 #[test]
 fn unpaired_keys_share_a_budget_until_the_nonce_deadline() {
-    let mut history = ProofHistory::new(10_000);
+    let mut history = ProofHistory::new(EPOCH, 10_000);
     let unpaired = |signer| VerifiedProof {
         status: KeyStatus::Unpaired,
-        deadline: NonceRole::Authorisation.until(Duration::from_secs(60)),
+        deadline: NonceRole::Authorisation.until(EPOCH, Duration::from_secs(60)),
         ..super::proof(
             Sender {
                 client: DeviceClient::Desktop,
@@ -172,7 +172,7 @@ fn unpaired_keys_share_a_budget_until_the_nonce_deadline() {
         );
     }
     let next = VerifiedProof {
-        deadline: NonceRole::Authorisation.until(Duration::from_secs(61)),
+        deadline: NonceRole::Authorisation.until(EPOCH, Duration::from_secs(61)),
         ..unpaired(1_001)
     };
     let before = Duration::from_secs(60) - Duration::from_nanos(1);
@@ -233,7 +233,7 @@ fn no_history_capacity_denies_even_the_first_request() {
         client: DeviceClient::Headless,
         signer: ONE,
     };
-    let mut history = ProofHistory::new(0);
+    let mut history = ProofHistory::new(EPOCH, 0);
     assert_eq!(
         history.dispatch(
             NonceRole::Authorisation,
@@ -252,10 +252,10 @@ fn expiry_frees_only_elapsed_entries_and_clock_regression_cannot_reopen_them() {
         client: DeviceClient::Desktop,
         signer: ONE,
     };
-    let mut history = ProofHistory::new(2);
+    let mut history = ProofHistory::new(EPOCH, 2);
     let expired = super::proof(a, 1);
     let long = VerifiedProof {
-        deadline: NonceRole::Authorisation.until(END + NOW),
+        deadline: NonceRole::Authorisation.until(EPOCH, END + NOW),
         ..super::proof(a, 2)
     };
     let fresh = VerifiedProof {

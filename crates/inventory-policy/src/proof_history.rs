@@ -8,7 +8,7 @@ use core::time::Duration;
 use std::collections::BTreeMap;
 
 use crate::authority::DeviceClient;
-use crate::proof_window::{NONCE_LIFETIME, NonceRole, ProofDeadline};
+use crate::proof_window::{NONCE_LIFETIME, NonceRole, ProofDeadline, ReservationEpoch};
 use crate::retry_after;
 
 const SERVICE_LIMIT: usize = 10_000;
@@ -50,7 +50,7 @@ pub struct VerifiedProof {
     pub status: KeyStatus,
     /// Identifier of this request's proof.
     pub id: ProofId,
-    /// Nonce role and exclusive end on the service clock.
+    /// Nonce role, history identity and exclusive end on the service clock.
     pub deadline: ProofDeadline,
 }
 
@@ -62,6 +62,8 @@ pub enum ProofRefusal {
     Unbound,
     /// A nonce checked for the other endpoint family cannot authorise this action.
     WrongRole,
+    /// The nonce belongs to another reservation history.
+    WrongEpoch,
     /// The history clock moved backwards.
     ClockRegression,
     /// The proof has left its acceptance period.
@@ -83,6 +85,7 @@ struct Reservation {
 /// Bounded synthetic history shared across pairings for one service.
 #[derive(Debug)]
 pub struct ProofHistory {
+    epoch: ReservationEpoch,
     capacity: usize,
     observed: Duration,
     entries: BTreeMap<(SignerId, ProofId), Reservation>,
@@ -90,9 +93,11 @@ pub struct ProofHistory {
 
 impl ProofHistory {
     /// Caps live proofs at the smaller of the fixture capacity and the service limit.
+    /// Start every empty history with a fresh epoch, including after a loss of reservations.
     #[must_use]
-    pub const fn new(capacity: usize) -> Self {
+    pub const fn new(epoch: ReservationEpoch, capacity: usize) -> Self {
         Self {
+            epoch,
             capacity: if capacity < SERVICE_LIMIT {
                 capacity
             } else {
@@ -108,8 +113,8 @@ impl ProofHistory {
     ///
     /// # Errors
     ///
-    /// Rejects unbound, wrong-role, expired or repeated proofs, impossible deadlines,
-    /// clock regression and exhaustion.
+    /// Rejects proofs for another sender, role or history, invalid deadlines,
+    /// expired or repeated proofs, clock regression and exhaustion.
     pub fn dispatch<T>(
         &mut self,
         role: NonceRole,
@@ -133,6 +138,9 @@ impl ProofHistory {
     ) -> Result<(), ProofRefusal> {
         if proof.deadline.role != role {
             return Err(ProofRefusal::WrongRole);
+        }
+        if proof.deadline.epoch != self.epoch {
+            return Err(ProofRefusal::WrongEpoch);
         }
         if now < self.observed {
             return Err(ProofRefusal::ClockRegression);

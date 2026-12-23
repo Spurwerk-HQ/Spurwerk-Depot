@@ -7,10 +7,12 @@ use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, Decision, DeviceGrant, Generation, Intent, NonceRole, ProofHistory,
-    RecordId, RevocationReply, Rotation, Sender,
+    RecordId, ReservationEpoch, RevocationReply, Rotation, Sender,
 };
 
-use super::{ACCESS, CLIENTS, LINK, NOW, ONE, TWO, common, counterpart, inventory_proof, proof};
+use super::{
+    ACCESS, CLIENTS, EPOCH, LINK, NOW, ONE, TWO, common, counterpart, inventory_proof, proof,
+};
 
 #[test]
 fn only_fresh_evidence_from_the_original_pairing_can_revoke() {
@@ -21,7 +23,7 @@ fn only_fresh_evidence_from_the_original_pairing_can_revoke() {
         };
         let (mut grant, original) =
             DeviceGrant::issue_bound(sender, LINK, ACCESS.generation, AccessLifetime::MAX);
-        let mut history = ProofHistory::new(6);
+        let mut history = ProofHistory::new(EPOCH, 6);
         let used = Some(proof(sender, 1));
         let Ok(Rotation::Issued(next)) = grant
             .authenticate_renewal(&mut history, used, NOW)
@@ -30,9 +32,9 @@ fn only_fresh_evidence_from_the_original_pairing_can_revoke() {
             panic!("renewal refused");
         };
         let mut expired = proof(sender, 2);
-        expired.deadline = NonceRole::Authorisation.until(NOW);
+        expired.deadline = NonceRole::Authorisation.until(EPOCH, NOW);
         let mut impossible = proof(sender, 2);
-        impossible.deadline = NonceRole::Authorisation.until(Duration::MAX);
+        impossible.deadline = NonceRole::Authorisation.until(EPOCH, Duration::MAX);
         for evidence in [None, Some(expired), Some(impossible), used] {
             assert_eq!(
                 DeviceGrant::revoke_from_device(&mut history, evidence, NOW, || panic!(
@@ -90,7 +92,7 @@ fn the_request_cannot_supply_or_replace_the_recorded_signer() {
         };
         let (mut unbound, bare) =
             DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
-        let mut history = ProofHistory::new(3);
+        let mut history = ProofHistory::new(EPOCH, 3);
         let evidence = Some(proof(sender, 1));
         assert_eq!(
             DeviceGrant::revoke_from_device(&mut history, evidence, NOW, || Some((
@@ -137,7 +139,7 @@ fn unknown_matched_and_retired_issues_share_one_response_and_replay_policy() {
         };
         let (mut grant, issue) =
             DeviceGrant::issue_bound(sender, LINK, ACCESS.generation, AccessLifetime::MAX);
-        let mut history = ProofHistory::new(6);
+        let mut history = ProofHistory::new(EPOCH, 6);
         for id in 1..=3 {
             let evidence = Some(proof(sender, id));
             let reply = DeviceGrant::revoke_from_device(&mut history, evidence, NOW, || {
@@ -168,9 +170,12 @@ fn key_loss_requires_the_authenticated_owner_of_the_same_pairing() {
         };
         let (mut grant, issue) =
             DeviceGrant::issue_bound(sender, LINK, ACCESS.generation, AccessLifetime::MAX);
-        let mut history = ProofHistory::new(0);
+        let disabled = ReservationEpoch(0);
+        let mut history = ProofHistory::new(disabled, 0);
+        let mut request = proof(sender, 1);
+        request.deadline = NonceRole::Authorisation.until(disabled, super::END);
         assert_eq!(
-            DeviceGrant::revoke_from_device(&mut history, Some(proof(sender, 1)), NOW, || panic!(
+            DeviceGrant::revoke_from_device(&mut history, Some(request), NOW, || panic!(
                 "full history reached lookup"
             )),
             Err(super::full(25))
@@ -191,7 +196,7 @@ fn key_loss_requires_the_authenticated_owner_of_the_same_pairing() {
         ] {
             assert_eq!(grant.revoke_in_depot(invalid), Decision::Deny);
         }
-        let mut available = ProofHistory::new(2);
+        let mut available = ProofHistory::new(EPOCH, 2);
         let read = Intent::Read(RecordId(7));
         assert_eq!(
             grant

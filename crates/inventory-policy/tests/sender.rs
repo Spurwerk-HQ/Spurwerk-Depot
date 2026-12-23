@@ -24,12 +24,13 @@ use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Decision, DeviceAttempt, DeviceClient, DeviceGrant, Intent, KeyStatus,
-    NonceRole, PairingPoll, ProofHistory, ProofId, ProofRefusal, RecordId, Rotation, Sender,
-    SignerId, VerifiedProof,
+    NonceRole, PairingPoll, ProofHistory, ProofId, ProofRefusal, RecordId, ReservationEpoch,
+    Rotation, Sender, SignerId, VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
 
+const EPOCH: ReservationEpoch = ReservationEpoch(1);
 const CLIENTS: [DeviceClient; 2] = [DeviceClient::Desktop, DeviceClient::Headless];
 const NOW: Duration = Duration::from_secs(5);
 const END: Duration = Duration::from_secs(30);
@@ -46,7 +47,7 @@ fn counterpart(client: DeviceClient) -> DeviceClient {
 
 fn inventory_proof(sender: Sender, id: u32) -> VerifiedProof {
     VerifiedProof {
-        deadline: NonceRole::Inventory.until(END),
+        deadline: NonceRole::Inventory.until(EPOCH, END),
         ..proof(sender, id)
     }
 }
@@ -56,7 +57,7 @@ fn proof(sender: Sender, id: u32) -> VerifiedProof {
         sender,
         id: ProofId(id),
         status: KeyStatus::Paired,
-        deadline: NonceRole::Authorisation.until(END),
+        deadline: NonceRole::Authorisation.until(EPOCH, END),
     }
 }
 
@@ -67,7 +68,7 @@ fn substitution_cannot_consume_the_confirmed_device_attempt() {
             client,
             signer: ONE,
         };
-        let mut history = ProofHistory::new(1);
+        let mut history = ProofHistory::new(EPOCH, 1);
         let mut pending = DeviceAttempt::new(
             client,
             LINK.instance,
@@ -110,7 +111,7 @@ fn replay_cannot_revoke_a_fresh_issue_but_a_spent_renewal_can() {
             client,
             signer: ONE,
         };
-        let mut history = ProofHistory::new(4);
+        let mut history = ProofHistory::new(EPOCH, 4);
         let (mut grant, initial) =
             DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
         let request = proof(sender, 1);

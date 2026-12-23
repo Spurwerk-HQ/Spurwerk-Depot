@@ -17,18 +17,23 @@ pub enum NonceRole {
     Inventory,
 }
 
-/// Exclusive deadline bound to a single nonce role.
+/// Exclusive deadline bound to one nonce role and reservation history.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ProofDeadline {
     pub(crate) role: NonceRole,
+    pub(crate) epoch: ReservationEpoch,
     end: Duration,
 }
 
 impl NonceRole {
-    /// Associates the synthetic deadline with this endpoint family.
+    /// Binds the synthetic deadline to this endpoint family and history.
     #[must_use]
-    pub const fn until(self, end: Duration) -> ProofDeadline {
-        ProofDeadline { role: self, end }
+    pub const fn until(self, epoch: ReservationEpoch, end: Duration) -> ProofDeadline {
+        ProofDeadline {
+            role: self,
+            epoch,
+            end,
+        }
     }
 }
 
@@ -106,7 +111,7 @@ impl ProofWindow {
         nonce
             .issued
             .checked_add(NONCE_LIFETIME)
-            .map(|end| nonce.role.until(end))
+            .map(|end| nonce.role.until(nonce.epoch, end))
             .ok_or(TimingRefusal::ClockRange)
     }
 }

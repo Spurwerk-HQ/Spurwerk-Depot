@@ -165,7 +165,7 @@ impl DeviceGrant {
     ///
     /// # Errors
     ///
-    /// Stops on the wrong nonce role, clock regression or history exhaustion.
+    /// Stops on the wrong nonce role or epoch, clock regression or history exhaustion.
     pub fn revoke_from_device<'a>(
         history: &mut ProofHistory,
         evidence: Option<VerifiedProof>,
@@ -187,6 +187,7 @@ impl DeviceGrant {
             }
             Err(
                 error @ (ProofRefusal::WrongRole
+                | ProofRefusal::WrongEpoch
                 | ProofRefusal::ClockRegression
                 | ProofRefusal::Full(_)),
             ) => {

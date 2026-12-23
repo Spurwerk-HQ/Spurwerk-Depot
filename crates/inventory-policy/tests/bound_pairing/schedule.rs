@@ -9,10 +9,10 @@ use std::io::{self, Write as _};
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Admission, AttemptId, DeviceClient, DeviceGrant, GrantId, InstallationId,
     Intent, InventoryId, KeyStatus, NonceRole, PairingPoll, ProofHistory, ProofId, ProofRefusal,
-    ProofWindow, RecordId, ReservationEpoch, Sender, ServiceNonce, SignerId, VerifiedProof,
+    ProofWindow, RecordId, Sender, ServiceNonce, SignerId, VerifiedProof,
 };
 
-use super::{ACCESS, CLIENTS, LINK, MINUTE, POLL, STARTS, Service, WAVES};
+use super::{ACCESS, CLIENTS, EPOCH, LINK, MINUTE, POLL, STARTS, Service, WAVES};
 
 const LIFETIME: Duration = Duration::from_mins(10);
 const CAPACITY: usize = 10_000;
@@ -36,7 +36,7 @@ struct Attempt {
 fn request(sender: Sender, id: ProofId, issued: Duration, now: Duration) -> VerifiedProof {
     let window = ProofWindow {
         role: NonceRole::Authorisation,
-        epoch: ReservationEpoch(1),
+        epoch: EPOCH,
         now,
     };
     let nonce = ServiceNonce {
@@ -108,7 +108,7 @@ fn existing_pairings_can_read(history: &mut ProofHistory, now: Duration) {
             sender,
             status: KeyStatus::Paired,
             id: ProofId(1),
-            deadline: NonceRole::Inventory.until(now + MINUTE),
+            deadline: NonceRole::Inventory.until(EPOCH, now + MINUTE),
         };
         let read = grant
             .authenticate_inventory(history, Some(proof), now)

@@ -8,16 +8,15 @@ use std::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
     self, Authority, Committed, DeviceClient, Generation, KeyStatus, NonceRole, ProofHistory,
-    ProofId, ProofRefusal, ProofWindow, Replay, ReservationEpoch, Sender, ServiceNonce, SignerId,
-    VerifiedProof,
+    ProofId, ProofRefusal, ProofWindow, Replay, Sender, ServiceNonce, SignerId, VerifiedProof,
 };
 
-use super::{ACCESS, EDIT, KEY, SAVED};
+use super::{ACCESS, EDIT, EPOCH, KEY, SAVED};
 
 pub(super) fn inventory_proof(client: DeviceClient, id: ProofId, now: Duration) -> VerifiedProof {
     let window = ProofWindow {
         role: NonceRole::Inventory,
-        epoch: ReservationEpoch(1),
+        epoch: EPOCH,
         now,
     };
     let nonce = ServiceNonce {
@@ -47,7 +46,7 @@ fn receipts(client: DeviceClient, age: Duration, generation: Generation, trace: 
         ..SAVED
     };
     let first = inventory_proof(client, ProofId(1), Duration::ZERO);
-    let mut history = ProofHistory::new(3);
+    let mut history = ProofHistory::new(EPOCH, 3);
     history
         .dispatch(
             NonceRole::Inventory,

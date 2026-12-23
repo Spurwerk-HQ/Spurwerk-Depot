@@ -11,7 +11,7 @@ use spwk_depot_inventory_policy::api::{
     SignerId, VerifiedProof,
 };
 
-use super::{ACCESS, CLIENTS, NOW, ONE, TWO, common, inventory_proof, proof};
+use super::{ACCESS, CLIENTS, EPOCH, NOW, ONE, TWO, common, inventory_proof, proof};
 
 #[derive(Clone, Copy)]
 enum Action {
@@ -133,7 +133,7 @@ fn sequence(
     action: Action,
     evidence: Option<VerifiedProof>,
 ) -> [char; 5] {
-    let mut history = ProofHistory::new(capacity);
+    let mut history = ProofHistory::new(EPOCH, capacity);
     let mut first = Pairing::new(client, ONE, ACCESS);
     let mut second = Pairing::new(
         client,

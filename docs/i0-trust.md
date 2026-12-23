@@ -1160,6 +1160,36 @@ before and after the trial. The trial assumes trusted synthetic nonce
 metadata. Actual signature checks, request binding and durable
 storage remain separate.
 
+### Replacing a proof history
+
+Corrected 2026-12-23. A proof checked just before a loss of reservations
+could still reach an empty replacement history. Carry the history identity
+(epoch) from the checked service nonce to the reservation. Compare it
+for equality before advancing the history clock, checking a proof ID or
+testing capacity. On a mismatch stop before any operation or revocation
+lookup. Obtain a fresh challenge under the
+[draft.3 nonce rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/0e26c87a8d7a88c3b0c3b8caa826a089649f423d1d4b9e9aa2bb606097e69688/docs/spec/depot/0.1.0-draft.3/README.md#nonces-and-reservations).
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test sender timing::`.
+The [timing tests](../crates/inventory-policy/tests/sender/timing.rs)
+exercise both clients and both nonce roles. A retained reservation still
+rejects a repeat. After replacement, even a live proof verified against the
+old history fails. The new history can admit a freshly verified proof with
+the same number. At capacity, a stale request reveals neither occupancy
+nor prior use and cannot move the clock.
+
+On Windows x86-64 all eight altered copies failed the intended assertions.
+They removed the check, compared epochs by order in either direction,
+checked only one role or delayed the check until after clock, duplicate
+or capacity handling. Unchanged tests passed before and after the trial.
+Independent static review of history `d91774b`, window `b40a042` and grant
+`d3b841c` found one fixture reusing an epoch across two stores. The
+[revocation fixture](../crates/inventory-policy/tests/sender/revocation.rs)
+uses distinct identities. This serial trial assumes authentic nonce
+metadata and a fresh identifier whenever history is lost. The
+[database restart test](i0-postgres.md#concurrent-proof-reservations)
+checks retained reservations separately.
+
 ### Proof time and renewal
 
 The [service window](../crates/inventory-policy/src/proof_window.rs)

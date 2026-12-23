@@ -5,12 +5,13 @@
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, DeviceClient, DeviceGrant, GrantIssue, GrantRequest, KeyStatus,
-    NonceRole, PairingError, ProofHistory, ProofId, ProofRefusal, RenewalRequest, RevocationReply,
-    Rotation, VerifiedProof,
+    NonceRole, PairingError, ProofHistory, ProofId, ProofRefusal, RenewalRequest, ReservationEpoch,
+    RevocationReply, Rotation, VerifiedProof,
 };
 
 use super::{ACCESS, READ, SECOND, WAGON, sender};
 
+const EPOCH: ReservationEpoch = ReservationEpoch(1);
 pub(super) struct Requests {
     client: DeviceClient,
     history: ProofHistory,
@@ -21,7 +22,7 @@ impl Requests {
     pub(super) fn new(client: DeviceClient) -> Self {
         Self {
             client,
-            history: ProofHistory::new(1_000),
+            history: ProofHistory::new(EPOCH, 1_000),
             sequence: 0,
         }
     }
@@ -32,7 +33,7 @@ impl Requests {
             sender: sender(client),
             id: ProofId(self.sequence),
             status: KeyStatus::Paired,
-            deadline: role.until(SECOND * 60),
+            deadline: role.until(EPOCH, SECOND * 60),
         }
     }
 
