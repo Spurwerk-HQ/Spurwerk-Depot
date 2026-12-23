@@ -5,6 +5,9 @@
 
 #![cfg(test)]
 
+#[path = "linking/address.rs"]
+mod address;
+
 use spwk_depot_identity_policy::api::{
     AccountId, AddressId, Claim, Decision, Evidence, ExistingMethod, Identity, IdentityPolicy,
     Issuer, LocalAccount, Proposal, Refused, SetupError, Subject,

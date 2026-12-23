@@ -8,6 +8,7 @@
 
 pub mod api;
 
+mod accounts;
 mod evidence;
 mod identity_policy;
 mod session_book;

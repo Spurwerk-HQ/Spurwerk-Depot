@@ -52,7 +52,7 @@ pub struct Identity {
     pub subject: Subject,
 }
 
-/// Evidence about the address supplied by the issuer.
+/// Address evidence from the trusted verifier for the operation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum Claim {
@@ -60,7 +60,7 @@ pub enum Claim {
     Missing,
     /// The address lacks positive verification.
     Unverified(AddressId),
-    /// The issuer verified the address.
+    /// The verifier confirmed the address.
     Verified(AddressId),
 }
 

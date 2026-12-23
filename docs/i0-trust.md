@@ -1712,6 +1712,27 @@ Competing confirmations run in sequence in memory. Issuer configuration, protoco
 freshness, invitations, database uniqueness, durable revocation and role enforcement still
 need their own checks. No external provider, real address or credential is used.
 
+### Verified address reassignment
+
+In the [six T07 cases](../crates/identity-policy/tests/linking/address.rs) an authenticated
+change uses a separately verified local address. A provider observation alone cannot
+change it. Reserve each verified address for one account, including during suspension.
+A rejected change leaves both reservations and pending proposals intact.
+
+Corrected 2026-12-23. Comparing only the current address allowed a pending link to
+survive a change away and back. Removing a suspended account from the active lookup
+also released its address. The [account snapshot](../crates/identity-policy/src/accounts.rs)
+keeps reservations through suspension. Each actual change advances the account's
+revision. Confirmation requires the same account, address and revision. A different
+owner needs a fresh proposal and confirmation. Confirmed issuer and subject pairs
+stay with their original account.
+
+Checked [OIDC Core 1.0 §5.7](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability)
+and the [OWASP address change guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#changing-a-users-registered-email-address)
+on 23 December 2026. Run `cargo test --locked --offline -p spwk-depot-identity-policy --test linking address::`.
+The trial uses synthetic identifiers in one process. Proof of address control,
+notifications, recovery and concurrent database updates remain separate checks.
+
 ### Provider binding trial
 
 Run `cargo test --locked --offline -p spwk-depot-identity-policy --test provider_binding`

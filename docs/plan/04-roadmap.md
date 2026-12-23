@@ -49,7 +49,7 @@ Start with a local account with access to a private
 inventory. A second provider reporting the same verified e-mail address creates no duplicate
 and cannot open the inventory until the existing user confirms the new sign-in method once.
 Sign in again through each linked provider. Both must reach the same account, inventories and
-permissions. Test simultaneous requests, unverified claims, reassignment, provider outage
+permissions. Test simultaneous requests, unverified claims, [reassignment](../i0-trust.md#verified-address-reassignment), provider outage
 and local recovery as specified in [§6.1](03-security-and-deployment.md).
 
 **Save, privacy and disconnection (T08 and T09).** Mark one of two changes and verify that

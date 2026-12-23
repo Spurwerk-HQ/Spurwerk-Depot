@@ -1,6 +1,6 @@
 # Spurwerk Depot | Security and deployment
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-22.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-23.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -61,7 +61,8 @@ recovery procedure. Link the additional issuer and subject pair atomically, reta
 existing memberships and permissions. Subsequent sign-ins through either provider open
 the same account directly. Never reassign a link on the strength of a changed e-mail claim.
 Do not link on an unverified claim or grant rights from provider groups. Require an
-authenticated account change for a new address or link removal. Prevent removing the last
+authenticated account change for a [new address](../i0-trust.md#verified-address-reassignment)
+or link removal. Prevent removing the last
 working sign-in method. Keep a tested local administrator recovery path during outages.
 
 Record the endpoints, client identifiers, requested claims, key refresh, retention and

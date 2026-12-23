@@ -3,42 +3,21 @@
 
 //! Decisions for the synthetic account-linking trial.
 
-use core::error::Error;
-use core::fmt;
 use core::time::Duration;
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::accounts::{Accounts, Revision, SetupError};
 use crate::evidence::{
-    AccountId, AddressId, Claim, Evidence, ExistingMethod, Identity, Issuer, LocalAccount, Refused,
+    AccountId, Claim, Evidence, ExistingMethod, Identity, Issuer, LocalAccount, Refused,
 };
 use crate::session_book::{Activity, SessionBook, SessionId, SessionLimits, SignInScope};
-
-/// An ambiguous local account snapshot.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum SetupError {
-    /// An account appears twice.
-    DuplicateAccount,
-    /// Multiple local accounts claim the same verified address.
-    DuplicateAddress,
-}
-
-impl fmt::Display for SetupError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(match self {
-            Self::DuplicateAccount => "duplicate local account",
-            Self::DuplicateAddress => "ambiguous verified address",
-        })
-    }
-}
-
-impl Error for SetupError {}
 
 /// An unconfirmed proposal carrying no account access.
 #[derive(Debug, Eq, PartialEq)]
 pub struct Proposal {
     scope: SignInScope,
     account: AccountId,
+    revision: Revision,
     evidence: Evidence,
 }
 
@@ -64,7 +43,7 @@ enum Binding {
 #[derive(Debug)]
 pub struct IdentityPolicy {
     issuers: BTreeSet<Issuer>,
-    active: BTreeMap<AccountId, AddressId>,
+    accounts: Accounts,
     links: BTreeMap<Identity, Binding>,
     sessions: SessionBook,
 }
@@ -76,19 +55,9 @@ impl IdentityPolicy {
     ///
     /// Rejects a repeated account or address.
     pub fn new(issuers: &[Issuer], accounts: &[LocalAccount]) -> Result<Self, SetupError> {
-        let mut active = BTreeMap::new();
-        let mut addresses = BTreeSet::new();
-        for account in accounts {
-            if active.insert(account.id, account.address).is_some() {
-                return Err(SetupError::DuplicateAccount);
-            }
-            if !addresses.insert(account.address) {
-                return Err(SetupError::DuplicateAddress);
-            }
-        }
         Ok(Self {
             issuers: issuers.iter().copied().collect(),
-            active,
+            accounts: Accounts::new(accounts)?,
             links: BTreeMap::new(),
             sessions: SessionBook::default(),
         })
@@ -106,7 +75,7 @@ impl IdentityPolicy {
         self.require_issuer(identity.issuer)?;
         match self.links.get(&identity) {
             None => Ok(None),
-            Some(Binding::Active(id)) if self.active.contains_key(id) => Ok(Some(*id)),
+            Some(Binding::Active(id)) if self.accounts.is_active(*id) => Ok(Some(*id)),
             Some(Binding::Active(_) | Binding::Disabled) => Err(Refused),
         }
     }
@@ -118,7 +87,7 @@ impl IdentityPolicy {
     /// Refuses an unknown or suspended account, disabled issuer or inactive link.
     pub fn existing_account(&self, method: ExistingMethod) -> Result<AccountId, Refused> {
         match method {
-            ExistingMethod::Local(id) => self.active.contains_key(&id).then_some(id).ok_or(Refused),
+            ExistingMethod::Local(id) => self.accounts.is_active(id).then_some(id).ok_or(Refused),
             ExistingMethod::Linked(identity) => self.binding(identity)?.ok_or(Refused),
         }
     }
@@ -137,14 +106,36 @@ impl IdentityPolicy {
         let Claim::Verified(address) = evidence.address else {
             return Decision::Denied;
         };
-        let Some((&account, _)) = self.active.iter().find(|&(_, &known)| known == address) else {
+        let Some((account, revision)) = self.accounts.owner(address) else {
             return Decision::Denied;
         };
         Decision::Pending(Proposal {
             scope: self.scope().clone(),
             account,
+            revision,
             evidence,
         })
+    }
+
+    /// Applies an independently verified local address after separate authentication.
+    ///
+    /// # Errors
+    ///
+    /// Refuses inactive or mismatched methods, unverified or occupied addresses and
+    /// exhausted revisions.
+    pub fn change_address(
+        &mut self,
+        account: AccountId,
+        method: ExistingMethod,
+        verified: Claim,
+    ) -> Result<(), Refused> {
+        let Claim::Verified(address) = verified else {
+            return Err(Refused);
+        };
+        if self.existing_account(method)? != account {
+            return Err(Refused);
+        }
+        self.accounts.change(account, address)
     }
 
     /// Checks an existing method before adding a binding.
@@ -231,7 +222,7 @@ impl IdentityPolicy {
 
     /// Suspends a local account for the remainder of the trial.
     pub fn suspend(&mut self, account: AccountId) {
-        self.active.remove(&account);
+        self.accounts.suspend(account);
         self.sessions.retain(|id, _| id != account);
     }
 
