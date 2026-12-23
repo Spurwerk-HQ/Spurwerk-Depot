@@ -137,6 +137,25 @@ fail. For reads check all eight field selections against all eight
 grants, then change the holding and the pairing separately. Only
 eight of the 192 checks reach the value lookup.
 
+### Reading a referenced article
+
+For T08 run `cargo test --locked --offline -p spwk-depot-inventory-policy --test selected_records article_readback -- --exact`.
+The [isolated readback](../crates/inventory-policy/tests/selected_records.rs)
+uses two separate reads. Select an object or a lot, then inspect its article
+reference. An omitted reference leaves local data alone. A visible clear
+removes the reference alone. Neither supplies a target for this readback.
+
+For a visible ID, use the same binding and generation to request the article
+by kind and ID. Check both name grants against the current target. The test
+supplies a different field whenever a party lacks the requested one. Repeat
+with a different instance, inventory, account, installation, grant, generation,
+kind or ID, one at a time. Even a readable name on the wrong record cannot
+describe the selected holding.
+
+Of 576 decisions, 432 withhold the reference, 72 report an explicit clear,
+70 disclose only the reference and two also disclose the requested name.
+This does not test persistence or grant access to supplier definitions.
+
 ### Private read projections
 
 For SYNC-01 and T08, run

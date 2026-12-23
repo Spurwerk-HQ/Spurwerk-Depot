@@ -115,6 +115,95 @@ fn selected_records() -> io::Result<()> {
     writeln!(io::stdout().lock(), "selected-records-v1 {trace}")
 }
 
+const ARTICLE: RecordRef = RecordRef {
+    kind: RecordKind::Article,
+    id: RecordId(21),
+};
+
+fn policies(authority: Authority, grants: &[FieldGrant; 2]) -> [FieldPolicy<'_>; 4] {
+    let [other, requested] = grants.each_ref().map(std::slice::from_ref);
+    [
+        FieldPolicy::new(authority, other, other),
+        FieldPolicy::new(authority, other, requested),
+        FieldPolicy::new(authority, requested, other),
+        FieldPolicy::new(authority, requested, requested),
+    ]
+}
+
+fn article_decision(
+    holding: RecordRead,
+    reference: Option<RecordId>,
+    source: &FieldPolicy<'_>,
+    resolved: RecordRef,
+    target: &FieldPolicy<'_>,
+) -> char {
+    let link = holding.read(
+        source,
+        holding.record,
+        Field::ArticleReference,
+        |record, field| {
+            assert_eq!((record, field), (holding.record, Field::ArticleReference));
+            reference
+        },
+    );
+    let id = match link {
+        Disclosure::Withheld => return '-',
+        Disclosure::Visible(value) => value,
+        _ => panic!("unexpected reference disclosure"),
+    };
+    let Some(id) = id else {
+        return 'C';
+    };
+    let article = RecordRead {
+        record: RecordRef {
+            kind: RecordKind::Article,
+            id,
+        },
+        ..holding
+    };
+    let name = article.read(target, resolved, Field::Name, |record, field| {
+        assert_eq!((record, field), (ARTICLE, Field::Name));
+    });
+    match name {
+        Disclosure::Withheld => 'R',
+        Disclosure::Visible(()) => 'A',
+        _ => panic!("unexpected article disclosure"),
+    }
+}
+
+#[test]
+fn article_readback() -> io::Result<()> {
+    let mut trace = String::new();
+    let sibling = RecordRef {
+        id: RecordId(22),
+        ..ARTICLE
+    };
+    for record in [FIRST, LOT] {
+        let holding = RecordRead {
+            binding: LINK,
+            generation: ACCESS.generation,
+            record,
+        };
+        let source = [Field::Name, Field::ArticleReference]
+            .map(|field| FieldGrant::new(Intent::Read(record.id), field));
+        for reference in [Some(ARTICLE.id), None] {
+            for (authority, resolved) in candidates(ARTICLE, sibling) {
+                let target = [Field::Manufacturer, Field::Name]
+                    .map(|field| FieldGrant::new(Intent::Read(resolved.id), field));
+                for from in policies(ACCESS, &source) {
+                    for to in policies(authority, &target) {
+                        trace.push(article_decision(holding, reference, &from, resolved, &to));
+                    }
+                }
+            }
+        }
+    }
+    let linked = format!("------------RRRA{}", "------------RRRR".repeat(8));
+    let cleared = "------------CCCC".repeat(9);
+    assert_eq!(trace, format!("{linked}{cleared}").repeat(2));
+    writeln!(io::stdout().lock(), "article-readback-v1 {trace}")
+}
+
 #[test]
 fn a_name_preview_cannot_read_the_price_or_edit_the_record() {
     let request = RecordRead {

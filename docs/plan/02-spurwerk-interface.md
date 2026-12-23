@@ -54,6 +54,14 @@ On every read [check the record kind](../i0-trust.md#record-kinds-on-read)
 before exposing a position within a lot or the version and type of a
 custom field definition. The same restriction applies to explicit clears.
 
+On 23 December 2026 Spurwerk [ADR-0053](https://github.com/Spurwerk-HQ/Spurwerk/blob/8c22929dd62fb9a8e65791c721af821ebc9915f3532c7295244c76a694279510/docs/adr/0053-track-makers-that-do-not-consent.md)
+separated manufacturers' Catalogue data sets and defined package withdrawal.
+A package withdrawal neither revokes a Depot grant nor archives a holding.
+Keep the confirmed inventory identity across a Catalogue refresh. A matching
+manufacturer and number cannot reassign it. [Read the referenced article](../i0-trust.md#reading-a-referenced-article)
+under its own permissions. The package index and manufacturer sites remain
+outside D7.
+
 | Data | Depot to Spurwerk | Spurwerk to Depot | Authority and limits |
 |---|---|---|---|
 | Articles and variants | Read factual details, identifiers and source. | Create and edit permitted factual fields. | Confirm each match. Keep provenance, geometry and licence rules in the Spurwerk Catalogue. No prices in the Catalogue or redistribution of third-party definitions. |

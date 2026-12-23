@@ -13,6 +13,13 @@ Record any changed mappings, affected gallery cases and results together. On
 17 December 2026 @greluc approved this mapping as the basis for Depot web forms.
 Actual browser and assistive technology coverage remains a separate check.
 
+On 23 December 2026 the [Spurwerk decisions](https://github.com/Spurwerk-HQ/Spurwerk/blob/8c22929dd62fb9a8e65791c721af821ebc9915f3532c7295244c76a694279510/docs/adr/README.md)
+accepted ADR-0044 and ADR-0048 for layout cameras and local recordings
+and ADR-0049 for floating desktop windows. The [chapter 8 change](https://github.com/Spurwerk-HQ/Spurwerk/blob/8c22929dd62fb9a8e65791c721af821ebc9915f3532c7295244c76a694279510/docs/design/system/08-component-format.md)
+concerns the docked alternative in the native client. The web mapping
+is unchanged. No recording or network camera access is part of the Depot
+scanner or the confirmed article photo workflow.
+
 Follow [Depot’s development rules](development.md) for assets, localisation and testing.
 Keep fonts, styles and icons local. Only published, licensed assets or approved specifications
 may be used. The references below name design roles and do not supply assets.
