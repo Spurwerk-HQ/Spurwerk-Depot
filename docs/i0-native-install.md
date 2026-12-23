@@ -369,6 +369,26 @@ provisioned trust root or authorise a release. Keep final profile installation,
 release signatures, registry provenance, SBOM reconciliation and operator
 key custody under [T12](plan/04-roadmap.md#9-verification-plan).
 
+### Staging cleanup
+
+Corrected 2026-12-23. One failed removal stopped cleanup and left two
+removable archives behind in the regression test. The [staging module](../crates/xtask/src/offline/staging.rs)
+creates a private directory exclusively for the current run. If that path
+already exists, stop before copying or removing anything.
+
+After a partial copy or a completed or failed installation, try to remove
+both seed copies and both saved images individually. An absent archive
+is acceptable because preparation may have stopped early. Remove the
+directory only if empty. Keep unrelated entries and report every failed
+removal alongside any installation error. The source archives stay outside
+the staging directory.
+
+Run `cargo test --locked --offline -p spwk-depot-xtask offline::staging`.
+Three filesystem tests exercise a pre-existing directory, a missing second
+input, simultaneous installation and cleanup failures, and two blocked
+paths among the four files. The tests use temporary synthetic files
+without starting an engine.
+
 ### Complete gallery output
 
 Corrected 2026-12-22. Searching the output for two vehicle identifiers

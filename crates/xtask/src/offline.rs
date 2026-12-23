@@ -7,13 +7,13 @@ mod container;
 mod deadline;
 mod images;
 mod proof;
+mod staging;
 #[cfg(test)]
 mod tests;
 mod tool;
 pub(super) mod watch;
 
 use std::env;
-use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -170,44 +170,9 @@ pub(super) fn run() -> CheckResult {
     if actual != platform()? {
         return Err("unexpected signing tool platform".into());
     }
-    let root = source.join("depot-offline-images");
-    let directory = fs::DirBuilder::new();
-    #[cfg(unix)]
-    let directory = {
-        use std::os::unix::fs::DirBuilderExt;
-
-        let mut builder = directory;
-        builder.mode(0o700);
-        builder
-    };
-    directory.create(&root)?;
-    let result =
-        stage(&source, &root).and_then(|()| isolated(|tool| install(&root, &source, tool)));
-    finish(result, cleanup(&root))
-}
-
-const INPUTS: [&str; 2] = ["gallery.tar", "preview-probe.tar"];
-
-fn stage(source: &Path, root: &Path) -> CheckResult {
-    for name in INPUTS {
-        let input = source.join(name);
-        tool::require_archive(&input)?;
-        fs::copy(input, root.join(name))?;
-    }
-    Ok(())
-}
-
-fn cleanup(root: &Path) -> CheckResult {
-    for name in INPUTS
-        .into_iter()
-        .chain(["gallery.image.tar", "preview-probe.image.tar"])
-    {
-        let path = root.join(name);
-        if path.try_exists()? {
-            fs::remove_file(path)?;
-        }
-    }
-    Ok(fs::remove_dir(root)?)
+    staging::with_archives(&source, |root| {
+        isolated(|tool| install(root, &source, tool))
+    })
 }
 
 fn install(root: &Path, source: &Path, digests: &Tool) -> CheckResult {

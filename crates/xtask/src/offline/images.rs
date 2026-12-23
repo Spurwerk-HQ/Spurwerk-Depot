@@ -47,7 +47,11 @@ impl Role {
         }
     }
 
-    fn archive_name(self) -> String {
+    pub(super) fn seed_name(self) -> String {
+        format!("{}.tar", self.name())
+    }
+
+    pub(super) fn archive_name(self) -> String {
         format!("{}.image.tar", self.name())
     }
 
@@ -117,7 +121,7 @@ impl TrialImage for Archive {
 /// Saves one new, named image in a private trial directory.
 pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive> {
     let part = role.name();
-    let input = root.join(format!("{part}.tar"));
+    let input = root.join(role.seed_name());
     let binary_digest = tool.sha256(&role.binary_path())?;
     seed::verify(&input, role)?;
     let path = root.join(role.archive_name());
