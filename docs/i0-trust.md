@@ -1209,7 +1209,7 @@ and platform evidence required at M2, M6 and M9.
 ## Page progress trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test checkpoint`
-for the [twelve offline cases](../crates/inventory-policy/tests/checkpoint.rs).
+for the [fifteen offline cases](../crates/inventory-policy/tests/checkpoint.rs).
 On 21 December 2026 the trial used the [draft.2 recovery rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/README.md)
 and synthetic markers. A [checkpoint](../crates/inventory-policy/src/checkpoint.rs)
 identifies the next read after the last durable page. A late reply cannot
@@ -1258,6 +1258,23 @@ qualified. The other 120 combinations failed. Repeat the test with
 `cargo test --locked --offline -p spwk-depot-inventory-policy --test checkpoint query::page_queries`.
 The fixture supplies decoded markers. The transport must still validate
 raw parameters, current rights and the binding to the original filter.
+
+### Access before a page read
+
+On 23 December 2026 the [expiry test](../crates/inventory-policy/tests/checkpoint/query.rs)
+showed that a continuation still had a valid query shape after its snapshot
+expired. The [reader](../crates/inventory-policy/src/checkpoint.rs) keeps
+that check private. Before dispatch it checks the member and installation
+permissions and compares the complete request checkpoint with the active
+one. The caller must resolve the cursor and filter to that checkpoint and
+provide fresh authority both before dispatch and on receipt.
+
+A marker can recur after an idle refresh. Reject an earlier sequence even
+with the same marker. Also reject a different grant, generation, filter or
+snapshot without stopping the current read. Loss of either permission or
+a restore for the current request retires the traversal at either check.
+Restoring access cannot revive it. The tests use decoded synthetic requests
+and do not resolve external cursors or send requests.
 
 ### Late pages after a stop
 

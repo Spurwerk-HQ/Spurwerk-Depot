@@ -20,6 +20,21 @@ pub enum PageEndpoint {
     Changes,
 }
 
+/// Whether a decoded read may proceed within the active subscription.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[must_use]
+#[non_exhaustive]
+pub enum PageAccess {
+    /// The request belongs to this subscription and satisfies the query rules.
+    Allow,
+    /// The caller or installation lacks access.
+    Denied,
+    /// A restore requires a new pairing and reconciliation.
+    Reconcile,
+    /// The request is stale, mismatched or invalid.
+    Reject,
+}
+
 /// Identity of a filter in the synthetic inventory.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct FilterId(pub u32);
@@ -119,10 +134,7 @@ impl Checkpoint {
 }
 
 impl Position {
-    /// Checks a decoded query against this position without retaining the search term.
-    /// The caller validates the cursor scope, access rights and filter independently.
-    #[must_use]
-    pub fn matches_query(
+    fn matches_query(
         self,
         endpoint: PageEndpoint,
         search: Option<&str>,
@@ -204,25 +216,55 @@ impl Traversal {
         self.current
     }
 
-    /// Advances only for a matching, authorised and fully durable page.
-    /// Stop on a limit. A matching expiry, withdrawal or restore retires this traversal.
-    /// Start a fresh authorised snapshot after resolving the cause.
-    pub fn review(&mut self, authority: Authority, requested: Checkpoint, page: Page) -> Progress {
+    fn subscription_access(&mut self, authority: Authority, requested: Checkpoint) -> PageAccess {
         let matches = requested == self.current;
         if !authority.permits(self.current.binding) {
             if matches && authority.binding == self.current.binding {
                 self.stopped = true;
             }
-            return Progress::Denied;
+            return PageAccess::Denied;
         }
         if authority.generation != self.current.generation {
             if matches {
                 self.stopped = true;
             }
-            return Progress::Reconcile;
+            return PageAccess::Reconcile;
         }
         if self.stopped || !matches {
-            return Progress::Reject;
+            return PageAccess::Reject;
+        }
+        PageAccess::Allow
+    }
+
+    /// Checks the current subscription and decoded query without retaining the search term.
+    /// Supply the checkpoint bound to this request and fresh access evidence.
+    /// Withdrawal or restore of the current subscription stops it until a fresh start.
+    pub fn authorise_query(
+        &mut self,
+        authority: Authority,
+        requested: Checkpoint,
+        endpoint: PageEndpoint,
+        search: Option<&str>,
+        cursor: Option<Cursor>,
+    ) -> PageAccess {
+        let access = self.subscription_access(authority, requested);
+        if access == PageAccess::Allow
+            && !requested.position.matches_query(endpoint, search, cursor)
+        {
+            return PageAccess::Reject;
+        }
+        access
+    }
+
+    /// Advances only for a matching, authorised and fully durable page.
+    /// Stop on a limit. A matching expiry, withdrawal or restore retires this traversal.
+    /// Start a fresh authorised snapshot after resolving the cause.
+    pub fn review(&mut self, authority: Authority, requested: Checkpoint, page: Page) -> Progress {
+        match self.subscription_access(authority, requested) {
+            PageAccess::Allow => {}
+            PageAccess::Denied => return Progress::Denied,
+            PageAccess::Reconcile => return Progress::Reconcile,
+            PageAccess::Reject => return Progress::Reject,
         }
         let (next, changes_after, durability) = match page {
             Page::Expired => {

@@ -173,7 +173,9 @@ A missing receipt cannot authorise a replacement write. A changed generation alw
 requires fresh review. Finish the snapshot before advancing from its fixed watermark.
 Exercise [page progress](../i0-trust.md#page-progress-trial) separately from a lost write receipt.
 Check the [initial query and continuation cursor](../i0-trust.md#search-and-continuation-queries)
-before each read. Test cyclic continuations, budget exhaustion and delayed replies when a refresh
+and [current access](../i0-trust.md#access-before-a-page-read) before each read.
+Check access again when the reply arrives.
+Test cyclic continuations, budget exhaustion and delayed replies when a refresh
 retains its cursor. Compare [each page decision](../i0-trust.md#comparing-page-decisions)
 against the independent Spurwerk trial. Compare [successive replies after a stop](../i0-trust.md#late-pages-after-a-stop)
 on the same traversal. Treat its last durable checkpoint as read-only after expiry,

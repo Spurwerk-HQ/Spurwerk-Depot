@@ -7,8 +7,8 @@ pub use crate::authority::{
     Authority, Binding, DeviceClient, Generation, GrantId, InstallationId, InstanceId,
 };
 pub use crate::checkpoint::{
-    Checkpoint, Cursor, Durability, FilterId, Page, PageEndpoint, Position, Progress, SnapshotId,
-    Traversal,
+    Checkpoint, Cursor, Durability, FilterId, Page, PageAccess, PageEndpoint, Position, Progress,
+    SnapshotId, Traversal,
 };
 pub use crate::code_attempts::CodeAttempts;
 pub use crate::custom_field::{CustomDefinition, CustomField, DefinitionVersion, ValueType};
