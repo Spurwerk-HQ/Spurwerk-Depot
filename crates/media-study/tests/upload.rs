@@ -7,6 +7,8 @@
 
 #[path = "upload/creation.rs"]
 mod creation;
+#[path = "upload/document.rs"]
+mod document;
 #[path = "upload/interim.rs"]
 mod interim;
 #[path = "upload/media.rs"]
@@ -71,59 +73,6 @@ fn uninspected(
     action: UploadAction<'_>,
 ) -> UploadDecision {
     session.apply(auth, action, |_| panic!("unexpected inspection"))
-}
-
-#[test]
-fn resume_after_ten_mebibytes_only_sends_the_missing_suffix() {
-    let mut session = upload(50 * MIB);
-    let mut block = vec![0; MIB];
-    for index in 0_u8..50 {
-        let offset = usize::from(index) * MIB;
-        if index == 10 {
-            assert_eq!(
-                uninspected(&mut session, access(), UploadAction::Offset),
-                UploadDecision::Pending(size(offset))
-            );
-            for stale in [offset - 1, offset + 1] {
-                assert_eq!(
-                    uninspected(&mut session, access(), piece(stale, &block, PieceEnd::More)),
-                    UploadDecision::OffsetMismatch(size(offset))
-                );
-            }
-        }
-        block.fill(index);
-        if index == 49 {
-            let result = session.apply(
-                access(),
-                piece(offset, &block, PieceEnd::Complete),
-                |file| {
-                    assert_eq!(file.len(), 50 * MIB);
-                    for (n, chunk) in file.as_chunks::<MIB>().0.iter().enumerate() {
-                        let marker = u8::try_from(n).expect("marker");
-                        assert!(chunk.iter().all(|byte| *byte == marker), "block {n}");
-                    }
-                    INSPECTED
-                },
-            );
-            let UploadDecision::Verified(file) = result else {
-                panic!("missing document")
-            };
-            assert_eq!(file.len(), 50 * MIB);
-        } else {
-            assert_eq!(
-                uninspected(
-                    &mut session,
-                    access(),
-                    piece(offset, &block, PieceEnd::More)
-                ),
-                UploadDecision::Pending(size(offset + MIB))
-            );
-        }
-    }
-    assert_eq!(
-        uninspected(&mut session, access(), UploadAction::Offset),
-        UploadDecision::Closed
-    );
 }
 
 #[test]

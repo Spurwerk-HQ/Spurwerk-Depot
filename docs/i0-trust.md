@@ -1330,6 +1330,28 @@ A temporary copy of the test saved the returned buffer to the task directory.
 | Age reaches 24 hours | Expire unfinished data even after recent progress. |
 | Wrong digest, unsafe document or substituted format | Return no file and close the resource. |
 
+### Maximum document comparison
+
+On 23 December 2026 the [maximum document test](../crates/media-study/tests/upload/document.rs)
+also exposed the returned data for [Spurwerk #212](https://github.com/Spurwerk-HQ/Spurwerk/pull/212).
+Run the existing upload target with the filter
+`-- document::resume_after_ten_mebibytes_only_sends_the_missing_suffix --exact --quiet`.
+Require one passing test and one line beginning with `document-v1 `.
+
+The three colon-separated fields are the observed offset in bytes, one
+lower-case hexadecimal byte per returned MiB and the declared SHA-256
+in lower-case hexadecimal. The fixture checks the length and every byte
+before returning the known inspection result. It checks every returned
+block again before reporting its marker. Repeating the final append or
+querying the completed resource must give a closed result.
+
+Expect offset 10,485,760, markers 00 through 31 in hexadecimal and the
+whole-file digest above. Repeating each marker 1,048,576 times reconstructs
+the exact 52,428,800 bytes. The independent calculation must include the
+retained prefix. The document type and safety verdict are synthetic. This
+trial covers the handover of one verified buffer in memory. It does not
+exercise a PDF decoder, durable storage or a network transfer.
+
 ### Initial upload body
 
 An upload can begin with an empty body, a contiguous prefix or the complete
