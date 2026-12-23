@@ -4,15 +4,17 @@
 //! T07 isolation of unbound issues after fresh pairing.
 
 use spwk_depot_inventory_policy::api::{
-    AccessLifetime, DeviceClient, DeviceGrant, GrantIssue, ProofHistory, RevocationReply, Rotation,
+    AccessLifetime, DeviceGrant, GrantIssue, ProofRefusal, Rotation,
 };
 
-use super::{ACCESS, CLIENTS, LINK, SECOND, denied, rotate, sender, visible, withdraw};
+use super::{ACCESS, CLIENTS, LINK, Requests, SECOND, denied, rotate, sender};
 
-fn reject(grant: &mut DeviceGrant, client: DeviceClient, foreign: GrantIssue) {
-    denied(grant, foreign, ACCESS, SECOND);
+fn reject(requests: &mut Requests, grant: &mut DeviceGrant, foreign: GrantIssue) {
+    requests.denied(grant, foreign, ACCESS);
     assert_eq!(
-        grant.renew(client, foreign, ACCESS, SECOND, AccessLifetime::MAX),
+        requests
+            .admit(grant)
+            .renew(foreign, ACCESS, AccessLifetime::MAX),
         Rotation::Denied
     );
 }
@@ -25,29 +27,62 @@ fn an_unbound_issue_cannot_act_on_a_fresh_pairing() {
             DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
         let (mut paired, current) =
             DeviceGrant::issue_bound(sender(client), LINK, ACCESS.generation, AccessLifetime::MAX);
-        let mut history = ProofHistory::new(3);
+        let mut requests = Requests::new(client);
 
-        reject(&mut paired, client, old);
-        assert_eq!(
-            withdraw(&mut paired, &mut history, client, old, 1),
-            Ok(RevocationReply::Empty)
-        );
-        visible(&mut paired, current, SECOND);
+        reject(&mut requests, &mut paired, old);
+        requests.withdraw(&mut paired, client, old);
+        requests.visible(&mut paired, current, ACCESS);
 
-        let next = rotate(&mut paired, current, client, SECOND);
+        let next = requests.rotate(&mut paired, current);
         let other = rotate(&mut legacy, old, client, SECOND);
         for issue in [old, other] {
-            reject(&mut paired, client, issue);
+            reject(&mut requests, &mut paired, issue);
         }
+        requests.withdraw(&mut paired, client, other);
+        requests.visible(&mut paired, next, ACCESS);
+        requests.withdraw(&mut paired, client, next);
+        requests.denied(&mut paired, next, ACCESS);
+    }
+}
+
+#[test]
+fn the_wrong_route_cannot_upgrade_a_grant_or_retire_its_replacement() {
+    for client in CLIENTS {
+        let mut requests = Requests::new(client);
+        let (mut legacy, _) =
+            DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
         assert_eq!(
-            withdraw(&mut paired, &mut history, client, other, 2),
-            Ok(RevocationReply::Empty)
+            requests.request(&mut legacy, client).unwrap_err(),
+            ProofRefusal::Unbound
         );
-        visible(&mut paired, next, SECOND);
+        let (mut paired, first) =
+            DeviceGrant::issue_bound(sender(client), LINK, ACCESS.generation, AccessLifetime::MAX);
+        let next = requests.rotate(&mut paired, first);
         assert_eq!(
-            withdraw(&mut paired, &mut history, client, next, 3),
-            Ok(RevocationReply::Empty)
+            paired.renew(client, first, ACCESS, SECOND, AccessLifetime::MAX),
+            Rotation::Denied
         );
-        denied(&mut paired, next, ACCESS, SECOND);
+        requests.visible(&mut paired, next, ACCESS);
+    }
+}
+
+#[test]
+fn direct_reads_cannot_bypass_the_pairing_key() {
+    for client in CLIENTS {
+        let (mut grant, issue) =
+            DeviceGrant::issue_bound(sender(client), LINK, ACCESS.generation, AccessLifetime::MAX);
+        denied(&mut grant, issue, ACCESS, SECOND);
+    }
+}
+
+#[test]
+fn direct_rotation_cannot_bypass_the_pairing_key() {
+    for client in CLIENTS {
+        let (mut grant, issue) =
+            DeviceGrant::issue_bound(sender(client), LINK, ACCESS.generation, AccessLifetime::MAX);
+        assert_eq!(
+            grant.renew(client, issue, ACCESS, SECOND, AccessLifetime::MAX),
+            Rotation::Denied
+        );
     }
 }

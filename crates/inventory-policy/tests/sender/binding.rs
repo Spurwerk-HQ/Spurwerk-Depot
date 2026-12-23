@@ -6,9 +6,9 @@
 use std::io::{self, Write as _};
 
 use spwk_depot_inventory_policy::api::{
-    AccessLifetime, Authority, DeviceClient, DeviceGrant, GrantIssue, Intent, PairingError,
-    ProofHistory, ProofRefusal, RecordId, RevocationReply, Rotation, Sender, SignerId,
-    VerifiedProof,
+    AccessLifetime, Authority, DeviceClient, DeviceGrant, GrantIssue, GrantRequest, Intent,
+    PairingError, ProofHistory, ProofRefusal, RecordId, RevocationReply, Rotation, Sender,
+    SignerId, VerifiedProof,
 };
 
 use super::{ACCESS, CLIENTS, NOW, ONE, TWO, common, proof};
@@ -60,8 +60,19 @@ impl Pairing {
                 RevocationReply::InvalidProof => 'B',
                 other => panic!("unexpected reply {other:?}"),
             }),
-            Action::Read => history.dispatch(self.sender, evidence, NOW, || self.lookup(issue)),
-            Action::Renew => history.dispatch(self.sender, evidence, NOW, || self.rotate(issue)),
+            Action::Read => self
+                .grant
+                .authenticate(history, evidence, NOW)
+                .map(|request| Self::lookup(request, issue, self.authority)),
+            Action::Renew => self
+                .grant
+                .authenticate(history, evidence, NOW)
+                .map(|request| {
+                    Self::rotate(
+                        request.renew(issue, self.authority, AccessLifetime::MAX),
+                        &mut self.latest,
+                    )
+                }),
         };
         match outcome {
             Ok(decision) => decision,
@@ -75,12 +86,9 @@ impl Pairing {
         }
     }
 
-    fn lookup(&mut self, issue: GrantIssue) -> char {
+    fn lookup(request: GrantRequest<'_>, issue: GrantIssue, authority: Authority) -> char {
         let read = Intent::Read(RecordId(7));
-        match self
-            .grant
-            .inventory(issue, self.authority, NOW, read, || Ok::<_, ()>(()))
-        {
+        match request.inventory(issue, authority, read, || Ok::<_, ()>(())) {
             Ok(()) => 'V',
             Err(PairingError::Denied) => 'N',
             Err(PairingError::Operation(())) => panic!("infallible lookup failed"),
@@ -88,15 +96,11 @@ impl Pairing {
         }
     }
 
-    fn rotate(&mut self, issue: GrantIssue) -> char {
-        let client = self.sender.client;
-        match self
-            .grant
-            .renew(client, issue, self.authority, NOW, AccessLifetime::MAX)
-        {
+    fn rotate(result: Rotation, latest: &mut GrantIssue) -> char {
+        match result {
             Rotation::Issued(next) => {
-                assert_ne!(self.latest, next);
-                self.latest = next;
+                assert_ne!(*latest, next);
+                *latest = next;
                 'T'
             }
             Rotation::Revoked => 'X',

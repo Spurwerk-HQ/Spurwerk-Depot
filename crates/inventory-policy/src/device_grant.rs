@@ -83,6 +83,7 @@ pub enum RevocationReply {
 /// Read-only approval for one synthetic binding with a unique grant ID.
 #[derive(Debug)]
 pub struct DeviceGrant {
+    paired_at: Duration,
     activity: PairingActivity,
     latest: GrantIssue,
     issued_at: Option<Duration>,
@@ -98,7 +99,7 @@ impl DeviceGrant {
         generation: Generation,
         lifetime: AccessLifetime,
     ) -> (Self, GrantIssue) {
-        Self::start(client, None, binding, generation, lifetime)
+        Self::start(client, None, binding, generation, lifetime, Duration::ZERO)
     }
 
     /// Starts a synthetic pairing with the signer already confirmed by Depot.
@@ -109,12 +110,23 @@ impl DeviceGrant {
         generation: Generation,
         lifetime: AccessLifetime,
     ) -> (Self, GrantIssue) {
+        Self::issue_bound_at(sender, binding, generation, lifetime, Duration::ZERO)
+    }
+
+    pub(crate) fn issue_bound_at(
+        sender: Sender,
+        binding: Binding,
+        generation: Generation,
+        lifetime: AccessLifetime,
+        paired_at: Duration,
+    ) -> (Self, GrantIssue) {
         Self::start(
             sender.client,
             Some(sender.signer),
             binding,
             generation,
             lifetime,
+            paired_at,
         )
     }
 
@@ -124,6 +136,7 @@ impl DeviceGrant {
         binding: Binding,
         generation: Generation,
         lifetime: AccessLifetime,
+        paired_at: Duration,
     ) -> (Self, GrantIssue) {
         let latest = GrantIssue {
             client,
@@ -133,6 +146,7 @@ impl DeviceGrant {
             number: NonZeroU64::MIN,
         };
         let grant = Self {
+            paired_at,
             activity: PairingActivity::new(binding, generation),
             latest,
             issued_at: Some(Duration::ZERO),
@@ -188,7 +202,39 @@ impl DeviceGrant {
         Decision::Allow
     }
 
-    /// Consumes a renewal at most once without recording inventory activity.
+    /// Reserves a verified proof for one action on this grant at the service time.
+    /// The caller checks the proof's target, role and credential before admission.
+    ///
+    /// # Errors
+    ///
+    /// Refuses unbound or foreign senders, clock regression and failed reservations.
+    pub fn authenticate<'a>(
+        &'a mut self,
+        history: &'a mut ProofHistory,
+        evidence: Option<VerifiedProof>,
+        now: Duration,
+    ) -> Result<GrantRequest<'a>, ProofRefusal> {
+        let expected = Sender {
+            client: self.latest.client,
+            signer: self.latest.signer.ok_or(ProofRefusal::Unbound)?,
+        };
+        let elapsed = now
+            .checked_sub(self.paired_at)
+            .ok_or(ProofRefusal::ClockRegression)?;
+        history.dispatch(expected, evidence, now, || GrantRequest {
+            grant: self,
+            elapsed,
+        })
+    }
+
+    fn unbound(&mut self, elapsed: Duration) -> Option<GrantRequest<'_>> {
+        self.latest.signer.is_none().then_some(GrantRequest {
+            grant: self,
+            elapsed,
+        })
+    }
+
+    /// Renews an unbound fixture only for its original client.
     pub fn renew(
         &mut self,
         client: DeviceClient,
@@ -197,30 +243,13 @@ impl DeviceGrant {
         elapsed: Duration,
         lifetime: AccessLifetime,
     ) -> Rotation {
-        if client != self.latest.client
-            || !issue.belongs_to(self.latest)
-            || current.binding != issue.binding
-            || current.generation != issue.generation
-        {
+        if self.latest.client != client {
             return Rotation::Denied;
         }
-        // A matched reuse invalidates the pairing even while its rights are suspended.
-        if issue != self.latest {
-            return self.retire();
-        }
-        let Some(start) = self.active_since(elapsed) else {
-            return Rotation::Revoked;
-        };
-        if elapsed < start || self.activity.check(current, elapsed) != Decision::Allow {
+        let Some(request) = self.unbound(elapsed) else {
             return Rotation::Denied;
-        }
-        let Some(number) = issue.number.checked_add(1) else {
-            return self.retire();
         };
-        self.latest.number = number;
-        self.issued_at = Some(elapsed);
-        self.lifetime = lifetime;
-        Rotation::Issued(self.latest)
+        request.renew(issue, current, lifetime)
     }
 
     fn active_since(&mut self, elapsed: Duration) -> Option<Duration> {
@@ -235,12 +264,11 @@ impl DeviceGrant {
         Rotation::Revoked
     }
 
-    /// Reads the entire measurement group of an article or individual vehicle.
-    /// The caller identifies the record kind from the same trusted snapshot as the grants.
+    /// Reads an unbound fixture's dimensions only with complete measurement access.
     ///
     /// # Errors
     ///
-    /// Denies incomplete or expired access before lookup. Preserves lookup failures.
+    /// Rejects bound grants and denied reads. Preserves lookup failures.
     pub fn read_dimensions<T, E>(
         &mut self,
         issue: GrantIssue,
@@ -249,10 +277,89 @@ impl DeviceGrant {
         record: RecordRef,
         lookup: impl FnOnce(RecordId) -> Result<T, E>,
     ) -> Result<T, PairingError<E>> {
+        self.unbound(elapsed)
+            .ok_or(PairingError::Denied)?
+            .read_dimensions(issue, policy, record, lookup)
+    }
+
+    /// Runs one authorised read on an unbound fixture.
+    ///
+    /// # Errors
+    ///
+    /// Rejects bound grants, writes and stale access. Preserves lookup failures.
+    pub fn inventory<T, E>(
+        &mut self,
+        issue: GrantIssue,
+        current: Authority,
+        elapsed: Duration,
+        intent: Intent,
+        read: impl FnOnce() -> Result<T, E>,
+    ) -> Result<T, PairingError<E>> {
+        self.unbound(elapsed)
+            .ok_or(PairingError::Denied)?
+            .inventory(issue, current, intent, read)
+    }
+}
+
+/// A single admitted operation tied to the selected grant and reservation time.
+#[derive(Debug)]
+#[must_use]
+pub struct GrantRequest<'a> {
+    grant: &'a mut DeviceGrant,
+    elapsed: Duration,
+}
+
+impl GrantRequest<'_> {
+    /// Consumes a renewal at most once without recording inventory activity.
+    pub fn renew(
+        self,
+        issue: GrantIssue,
+        current: Authority,
+        lifetime: AccessLifetime,
+    ) -> Rotation {
+        let Self { grant, elapsed } = self;
+        if !issue.belongs_to(grant.latest)
+            || current.binding != issue.binding
+            || current.generation != issue.generation
+        {
+            return Rotation::Denied;
+        }
+        // A matched reuse invalidates the pairing even while its rights are suspended.
+        if issue != grant.latest {
+            return grant.retire();
+        }
+        let Some(start) = grant.active_since(elapsed) else {
+            return Rotation::Revoked;
+        };
+        if elapsed < start || grant.activity.check(current, elapsed) != Decision::Allow {
+            return Rotation::Denied;
+        }
+        let Some(number) = issue.number.checked_add(1) else {
+            return grant.retire();
+        };
+        grant.latest.number = number;
+        grant.issued_at = Some(elapsed);
+        grant.lifetime = lifetime;
+        Rotation::Issued(grant.latest)
+    }
+
+    /// Reads the entire measurement group of an article or individual vehicle.
+    /// The caller identifies the record kind from the same trusted snapshot as the grants.
+    ///
+    /// # Errors
+    ///
+    /// Denies incomplete or expired access before lookup. Preserves lookup failures.
+    pub fn read_dimensions<T, E>(
+        self,
+        issue: GrantIssue,
+        policy: &FieldPolicy<'_>,
+        record: RecordRef,
+        lookup: impl FnOnce(RecordId) -> Result<T, E>,
+    ) -> Result<T, PairingError<E>> {
         let current = policy
             .dimension_reader(issue.binding, issue.generation, record)
             .ok_or(PairingError::Denied)?;
-        self.inventory(issue, current, elapsed, Intent::Read(record.id), || {
+        self.inventory(issue, current, Intent::Read(record.id), || {
             lookup(record.id)
         })
     }
@@ -263,22 +370,23 @@ impl DeviceGrant {
     ///
     /// Refuses writes and stale access before lookup. Preserves lookup failures.
     pub fn inventory<T, E>(
-        &mut self,
+        self,
         issue: GrantIssue,
         current: Authority,
-        elapsed: Duration,
         intent: Intent,
         read: impl FnOnce() -> Result<T, E>,
     ) -> Result<T, PairingError<E>> {
-        if issue != self.latest || !matches!(intent, Intent::Read(_)) {
+        if issue != self.grant.latest || !matches!(intent, Intent::Read(_)) {
             return Err(PairingError::Denied);
         }
+        let elapsed = self.elapsed;
         let age = self
+            .grant
             .active_since(elapsed)
             .and_then(|start| elapsed.checked_sub(start));
-        if age.is_none_or(|age| age >= self.lifetime.0) {
+        if age.is_none_or(|age| age >= self.grant.lifetime.0) {
             return Err(PairingError::Denied);
         }
-        self.activity.inventory(current, elapsed, read)
+        self.grant.activity.inventory(current, elapsed, read)
     }
 }

@@ -141,7 +141,7 @@ impl DeviceAttempt {
         if self.signer.is_some() || client != self.client {
             return PairingPoll::Refused;
         }
-        self.collect(elapsed, lookup)
+        self.collect(elapsed, Duration::ZERO, lookup)
     }
 
     pub(crate) fn poll_bound(
@@ -153,12 +153,15 @@ impl DeviceAttempt {
         lookup: impl FnOnce(Binding) -> Authority,
     ) -> Result<PairingPoll, ProofRefusal> {
         let sender = self.sender().ok_or(ProofRefusal::Unbound)?;
-        history.dispatch(sender, Some(proof), now, || self.collect(elapsed, lookup))
+        history.dispatch(sender, Some(proof), now, || {
+            self.collect(elapsed, now, lookup)
+        })
     }
 
     fn collect(
         &mut self,
         elapsed: Duration,
+        now: Duration,
         lookup: impl FnOnce(Binding) -> Authority,
     ) -> PairingPoll {
         if !self.still_open(elapsed) {
@@ -183,9 +186,13 @@ impl DeviceAttempt {
             return PairingPoll::Refused;
         }
         let (grant, issue) = match self.sender() {
-            Some(sender) => {
-                DeviceGrant::issue_bound(sender, binding, self.generation, AccessLifetime::MAX)
-            }
+            Some(sender) => DeviceGrant::issue_bound_at(
+                sender,
+                binding,
+                self.generation,
+                AccessLifetime::MAX,
+                now,
+            ),
             None => DeviceGrant::issue(self.client, binding, self.generation, AccessLifetime::MAX),
         };
         PairingPoll::Issued { grant, issue }

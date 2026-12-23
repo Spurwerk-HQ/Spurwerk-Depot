@@ -8,13 +8,16 @@
 mod common;
 #[path = "grant/migration.rs"]
 mod migration;
+#[path = "grant/requests.rs"]
+mod requests;
+
+use requests::Requests;
 
 use core::time::Duration;
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, Decision, DeviceClient, DeviceGrant, Generation, GrantIssue, Intent,
-    KeyStatus, PairingError, ProofHistory, ProofId, ProofRefusal, RecordId, RevocationReply,
-    Rotation, Sender, SignerId, VerifiedProof,
+    PairingError, ProofRefusal, RecordId, Rotation, Sender, SignerId,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -31,22 +34,6 @@ fn sender(client: DeviceClient) -> Sender {
         client,
         signer: SignerId(1),
     }
-}
-
-fn withdraw(
-    grant: &mut DeviceGrant,
-    history: &mut ProofHistory,
-    client: DeviceClient,
-    issue: GrantIssue,
-    id: u32,
-) -> Result<RevocationReply, ProofRefusal> {
-    let proof = VerifiedProof {
-        sender: sender(client),
-        id: ProofId(id),
-        status: KeyStatus::Paired,
-        valid_until: ACCESS_LIMIT,
-    };
-    DeviceGrant::revoke_from_device(history, Some(proof), SECOND, || Some((grant, issue)))
 }
 
 fn rotate(
@@ -133,17 +120,17 @@ fn an_unissued_marker_cannot_revoke_or_renew_a_grant() {
         // Produce an impossible future number on a separate synthetic timeline.
         let (mut future, start) =
             DeviceGrant::issue_bound(sender(client), LINK, ACCESS.generation, AccessLifetime::MAX);
-        let unknown = rotate(&mut future, start, client, SECOND);
+        let mut requests = Requests::new(client);
+        let unknown = requests.rotate(&mut future, start);
         assert_eq!(
-            current.renew(client, unknown, ACCESS, SECOND, AccessLifetime::MAX),
+            requests
+                .admit(&mut current)
+                .renew(unknown, ACCESS, AccessLifetime::MAX),
             Rotation::Denied
         );
-        assert_eq!(
-            withdraw(&mut current, &mut ProofHistory::new(1), client, unknown, 1),
-            Ok(RevocationReply::Empty)
-        );
-        denied(&mut current, unknown, ACCESS, SECOND);
-        visible(&mut current, first, SECOND);
+        requests.withdraw(&mut current, client, unknown);
+        requests.denied(&mut current, unknown, ACCESS);
+        requests.visible(&mut current, first, ACCESS);
     }
 }
 
@@ -232,35 +219,30 @@ fn revocation_and_reuse_affect_only_the_matching_pairing() {
             ACCESS.generation,
             AccessLifetime::MAX,
         );
-        let second = rotate(&mut grant, first, client, SECOND);
-        let mut history = ProofHistory::new(4);
-        for (requester, issue, id) in [(other, first, 1), (client, foreign, 2)] {
-            assert_eq!(
-                grant.renew(requester, issue, ACCESS, SECOND, AccessLifetime::MAX),
-                Rotation::Denied
-            );
-            assert_eq!(
-                withdraw(&mut grant, &mut history, requester, issue, id),
-                Ok(RevocationReply::Empty)
-            );
-        }
-        denied(&mut grant, foreign, ACCESS, SECOND);
-        visible(&mut grant, second, SECOND);
-        for id in [3, 4] {
-            assert_eq!(
-                withdraw(&mut grant, &mut history, client, second, id),
-                Ok(RevocationReply::Empty)
-            );
-        }
-        denied(&mut grant, second, ACCESS, SECOND);
+        let mut requests = Requests::new(client);
+        let second = requests.rotate(&mut grant, first);
+        assert_eq!(
+            requests.request(&mut grant, other).unwrap_err(),
+            ProofRefusal::Unbound
+        );
+        assert_eq!(
+            requests
+                .admit(&mut grant)
+                .renew(foreign, ACCESS, AccessLifetime::MAX),
+            Rotation::Denied
+        );
+        requests.withdraw(&mut grant, other, first);
+        requests.withdraw(&mut grant, client, foreign);
+        requests.denied(&mut grant, foreign, ACCESS);
+        requests.visible(&mut grant, second, ACCESS);
+        requests.withdraw(&mut grant, client, second);
+        requests.withdraw(&mut grant, client, second);
+        requests.denied(&mut grant, second, ACCESS);
         let other_access = Authority {
             binding: common::other_grant(),
             ..ACCESS
         };
-        assert_eq!(
-            independent.inventory(foreign, other_access, SECOND, READ, || Ok::<_, ()>(())),
-            Ok(())
-        );
+        requests.visible(&mut independent, foreign, other_access);
     }
 }
 
@@ -269,6 +251,7 @@ fn current_authority_is_required_for_reads_and_renewals() {
     for client in CLIENTS {
         let (mut grant, issue) =
             DeviceGrant::issue_bound(sender(client), LINK, ACCESS.generation, AccessLifetime::MAX);
+        let mut requests = Requests::new(client);
         for invalid in [
             Authority {
                 member: Decision::Deny,
@@ -287,9 +270,11 @@ fn current_authority_is_required_for_reads_and_renewals() {
                 ..ACCESS
             },
         ] {
-            denied(&mut grant, issue, invalid, SECOND);
+            requests.denied(&mut grant, issue, invalid);
             assert_eq!(
-                grant.renew(client, issue, invalid, SECOND, AccessLifetime::MAX),
+                requests
+                    .admit(&mut grant)
+                    .renew(issue, invalid, AccessLifetime::MAX),
                 Rotation::Denied
             );
         }
@@ -299,15 +284,9 @@ fn current_authority_is_required_for_reads_and_renewals() {
             generation: Generation(7),
             ..ACCESS
         };
-        assert_eq!(
-            withdraw(&mut restored, &mut ProofHistory::new(1), client, issue, 1),
-            Ok(RevocationReply::Empty)
-        );
-        denied(&mut restored, issue, current, SECOND);
-        assert_eq!(
-            restored.inventory(replacement, current, SECOND, READ, || Ok::<_, ()>(())),
-            Ok(())
-        );
+        requests.withdraw(&mut restored, client, issue);
+        requests.denied(&mut restored, issue, current);
+        requests.visible(&mut restored, replacement, current);
     }
 }
 

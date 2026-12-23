@@ -411,7 +411,8 @@ on the verification page. The client keeps the polling code private.
   client queue, deliberate local copies and pending operations separately.
 - **Every request.** Bind the attempt at initiation to one ES256 key per
   pairing. Verify a fresh proof for each poll, renewal, revocation and
-  inventory request. Use the same key for access and renewal. Verify the
+  inventory request. [Check the bound grant](../i0-trust.md#proof-admission-on-a-bound-grant)
+  with the same key for access and renewal. Verify the
   method, target without query and, for inventory access, credential hash.
   Check a single proof with the fixed algorithm, type, signature and public
   key only. Never fetch key material. Keep the approved D7 fields within

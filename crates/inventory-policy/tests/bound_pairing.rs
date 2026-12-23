@@ -12,9 +12,9 @@ use core::time::Duration;
 use std::io::{self, Write as _};
 
 use spwk_depot_inventory_policy::api::{
-    Admission, AttemptId, Authority, Decision, DeviceClient, DeviceGrant, Intent, KeyStatus,
-    PairingPoll, PairingPool, ProofHistory, ProofId, ProofRefusal, RecordId, RevocationReply,
-    Sender, SignerId, VerifiedProof,
+    AccessLifetime, Admission, AttemptId, Authority, Decision, DeviceClient, DeviceGrant, Intent,
+    KeyStatus, PairingError, PairingPoll, PairingPool, ProofHistory, ProofId, ProofRefusal,
+    RecordId, RevocationReply, Rotation, Sender, SignerId, VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -287,17 +287,6 @@ fn only_the_initial_sender_can_collect_and_revoke() -> io::Result<()> {
             panic!("approval or interval lost")
         };
         trace.push('I');
-        let read = |grant: &mut DeviceGrant| {
-            grant
-                .inventory(
-                    issue,
-                    ACCESS,
-                    Duration::ZERO,
-                    Intent::Read(RecordId(1)),
-                    || Ok::<_, ()>(()),
-                )
-                .is_ok()
-        };
         for (number, sender) in [(3, foreign), (4, start.sender)] {
             let proof = VerifiedProof {
                 sender,
@@ -310,9 +299,85 @@ fn only_the_initial_sender_can_collect_and_revoke() -> io::Result<()> {
                     Some((&mut grant, issue))
                 });
             assert_eq!(result, Ok(RevocationReply::Empty));
-            trace.push(if read(&mut grant) { 'V' } else { 'X' });
+            let read = VerifiedProof {
+                sender: start.sender,
+                id: ProofId(number + 2),
+                ..proof
+            };
+            let visible = grant
+                .authenticate(&mut service.history, Some(read), POLL)
+                .unwrap()
+                .inventory(issue, ACCESS, Intent::Read(RecordId(1)), || Ok::<_, ()>(()));
+            trace.push(if visible.is_ok() { 'V' } else { 'X' });
         }
     }
     assert_eq!(trace, "DUUEIVX".repeat(2));
     writeln!(io::stdout().lock(), "pairing-v3 {trace}")
+}
+
+#[test]
+fn one_history_spans_late_collection_reads_and_rotation() {
+    for client in CLIENTS {
+        let mut service = Service::new(8);
+        let start = MINUTE * 10;
+        let id = service.begin(start, evidence(client, 1, start));
+        let collected = start + POLL;
+        assert_eq!(
+            service.pool.approve(collected, &id, ACCESS),
+            Decision::Allow
+        );
+        let poll = evidence(client, 2, collected);
+        let history = &mut service.history;
+        let Ok(PairingPoll::Issued { mut grant, issue }) =
+            service
+                .pool
+                .poll_bound(collected, &id, history, poll, |_| ACCESS)
+        else {
+            panic!("expected collection");
+        };
+        let request = |id, now| {
+            Some(VerifiedProof {
+                status: KeyStatus::Paired,
+                ..evidence(client, id, now)
+            })
+        };
+        assert_eq!(
+            grant
+                .authenticate(history, request(2, collected), collected)
+                .unwrap_err(),
+            ProofRefusal::Repeated
+        );
+        let end = collected + Duration::from_secs(AccessLifetime::MAX.as_seconds());
+        let before = end.checked_sub(Duration::from_nanos(1)).unwrap();
+        let read = Intent::Read(RecordId(1));
+        let last = grant
+            .authenticate(history, request(3, before), before)
+            .unwrap();
+        assert_eq!(
+            last.inventory(issue, ACCESS, read, || Ok::<_, ()>(())),
+            Ok(())
+        );
+        let expired = grant.authenticate(history, request(4, end), end).unwrap();
+        assert_eq!(
+            expired.inventory(issue, ACCESS, read, || -> Result<(), ()> {
+                panic!("expired read reached storage")
+            }),
+            Err(PairingError::Denied)
+        );
+        assert_eq!(
+            grant
+                .authenticate(history, request(4, end), end)
+                .unwrap_err(),
+            ProofRefusal::Repeated
+        );
+        let fresh = grant.authenticate(history, request(5, end), end).unwrap();
+        let Rotation::Issued(next) = fresh.renew(issue, ACCESS, AccessLifetime::MAX) else {
+            panic!("expired access prevented rotation");
+        };
+        let renewed = grant.authenticate(history, request(6, end), end).unwrap();
+        assert_eq!(
+            renewed.inventory(next, ACCESS, read, || Ok::<_, ()>(())),
+            Ok(())
+        );
+    }
 }

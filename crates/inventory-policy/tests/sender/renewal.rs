@@ -37,6 +37,21 @@ enum Request {
 }
 
 impl Request {
+    fn proof(self, first: VerifiedProof, valid_until: Duration) -> VerifiedProof {
+        let mut candidate = VerifiedProof {
+            id: ProofId(2),
+            valid_until,
+            ..first
+        };
+        if matches!(self, Self::Foreign) {
+            candidate.sender.signer = TWO;
+        }
+        if matches!(self, Self::Replay) {
+            candidate.id = first.id;
+        }
+        candidate
+    }
+
     fn deadline(self, signed: Duration) -> Result<Duration, TimingRefusal> {
         let mut nonce = ServiceNonce {
             role: WINDOW.role,
@@ -82,9 +97,9 @@ fn observe(client: DeviceClient, request: Request, signed: Duration) -> char {
     );
     let mut active = initial;
     if rotated {
-        let result = history.dispatch(sender, Some(first), NOW, || {
-            grant.renew(client, initial, ACCESS, NOW, AccessLifetime::MAX)
-        });
+        let result = grant
+            .authenticate(&mut history, Some(first), NOW)
+            .map(|admitted| admitted.renew(initial, ACCESS, AccessLifetime::MAX));
         let Ok(Rotation::Issued(next)) = result else {
             panic!("initial rotation failed");
         };
@@ -96,26 +111,11 @@ fn observe(client: DeviceClient, request: Request, signed: Duration) -> char {
         Err(TimingRefusal::InvalidProof) => 'P',
         Err(reason) => panic!("unexpected timing refusal {reason:?}"),
         Ok(valid_until) => {
-            let proof = VerifiedProof {
-                sender: if matches!(request, Request::Foreign) {
-                    Sender {
-                        signer: TWO,
-                        ..sender
-                    }
-                } else {
-                    sender
-                },
-                id: if matches!(request, Request::Replay) {
-                    first.id
-                } else {
-                    ProofId(2)
-                },
-                valid_until,
-                ..first
-            };
-            match history.dispatch(sender, Some(proof), NOW, || {
-                grant.renew(client, initial, ACCESS, NOW, AccessLifetime::MAX)
-            }) {
+            let proof = request.proof(first, valid_until);
+            match grant
+                .authenticate(&mut history, Some(proof), NOW)
+                .map(|admitted| admitted.renew(initial, ACCESS, AccessLifetime::MAX))
+            {
                 Ok(Rotation::Issued(next)) => {
                     active = next;
                     'I'
@@ -131,16 +131,33 @@ fn observe(client: DeviceClient, request: Request, signed: Duration) -> char {
             }
         }
     };
+    let after_expiry = first.valid_until;
+    let follow_up = |id| {
+        Some(VerifiedProof {
+            id: ProofId(id),
+            valid_until: after_expiry + Duration::from_secs(60),
+            ..first
+        })
+    };
     if active == initial {
-        let Rotation::Issued(next) = grant.renew(client, initial, ACCESS, NOW, AccessLifetime::MAX)
+        let Rotation::Issued(next) = grant
+            .authenticate(&mut history, follow_up(3), after_expiry)
+            .expect("fresh renewal")
+            .renew(initial, ACCESS, AccessLifetime::MAX)
         else {
             panic!("refusal consumed the original issue for {request:?}");
         };
         active = next;
     }
-    let access = grant.inventory(active, ACCESS, NOW, Intent::Read(RecordId(7)), || {
-        Ok::<_, ()>(())
-    });
+    let access = grant
+        .authenticate(&mut history, follow_up(4), after_expiry)
+        .expect("fresh read")
+        .inventory(
+            active,
+            ACCESS,
+            Intent::Read(RecordId(7)),
+            || Ok::<_, ()>(()),
+        );
     assert_eq!(
         access.is_ok(),
         !matches!(request, Request::Spent),

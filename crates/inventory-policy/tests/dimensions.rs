@@ -12,8 +12,8 @@ use std::io::{self, Write as _};
 
 use spwk_depot_inventory_policy::api::{
     AccessLifetime, Authority, Decision, DeviceClient, DeviceGrant, Dimension, Disclosure, Field,
-    FieldGrant, FieldPolicy, Generation, Intent, PairingError, RecordId, RecordKind, RecordRef,
-    Rotation,
+    FieldGrant, FieldPolicy, Generation, Intent, KeyStatus, PairingError, ProofHistory, ProofId,
+    RecordId, RecordKind, RecordRef, Rotation, Sender, SignerId, VerifiedProof,
 };
 
 use crate::common::{ACCESS, LINK};
@@ -209,6 +209,49 @@ fn non_vehicle_records_cannot_supply_vehicle_measurements() {
             );
             assert_eq!(result, Err(PairingError::Denied));
         }
+    }
+}
+
+#[test]
+fn bound_dimension_reads_require_a_fresh_proof_even_with_all_fields() {
+    let grants = Dimension::FIELDS.map(|field| FieldGrant::new(READ, field));
+    let full = FieldPolicy::new(ACCESS, &grants, &grants);
+    let partial = FieldPolicy::new(ACCESS, &grants, &grants[1..]);
+    for client in [DeviceClient::Desktop, DeviceClient::Headless] {
+        let sender = Sender {
+            client,
+            signer: SignerId(1),
+        };
+        let (mut grant, issue) =
+            DeviceGrant::issue_bound(sender, LINK, ACCESS.generation, AccessLifetime::MAX);
+        let mut history = ProofHistory::new(2);
+        let proof = |id| {
+            Some(VerifiedProof {
+                sender,
+                id: ProofId(id),
+                status: KeyStatus::Paired,
+                valid_until: Duration::from_secs(60),
+            })
+        };
+        let denied = |_| -> Result<(), ()> { panic!("no access to measurements") };
+        assert_eq!(
+            grant.read_dimensions(issue, &full, Duration::ZERO, TARGET, denied),
+            Err(PairingError::Denied)
+        );
+        let first = grant
+            .authenticate(&mut history, proof(1), Duration::ZERO)
+            .unwrap();
+        assert_eq!(
+            first.read_dimensions(issue, &partial, TARGET, denied),
+            Err(PairingError::Denied)
+        );
+        let fresh = grant
+            .authenticate(&mut history, proof(2), Duration::ZERO)
+            .unwrap();
+        assert_eq!(
+            fresh.read_dimensions(issue, &full, TARGET, Ok::<_, ()>),
+            Ok(WAGON)
+        );
     }
 }
 

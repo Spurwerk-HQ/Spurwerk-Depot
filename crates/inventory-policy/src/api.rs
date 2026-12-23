@@ -17,7 +17,9 @@ pub use crate::description_edit::{
     Description, DescriptionEdit, DescriptionFields, DescriptionHead, DescriptionReview,
 };
 pub use crate::device_attempt::{DeviceAttempt, PairingPoll};
-pub use crate::device_grant::{AccessLifetime, DeviceGrant, GrantIssue, RevocationReply, Rotation};
+pub use crate::device_grant::{
+    AccessLifetime, DeviceGrant, GrantIssue, GrantRequest, RevocationReply, Rotation,
+};
 pub use crate::field::{Dimension, Field, Intent, Technical};
 pub use crate::field_policy::{Disclosure, FieldGrant, FieldPolicy, RecordRead};
 pub use crate::inventory::Inventory;

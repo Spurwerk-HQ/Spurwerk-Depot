@@ -19,11 +19,12 @@ fn only_fresh_evidence_from_the_original_pairing_can_revoke() {
         };
         let (mut grant, original) =
             DeviceGrant::issue_bound(sender, LINK, ACCESS.generation, AccessLifetime::MAX);
-        let mut history = ProofHistory::new(4);
+        let mut history = ProofHistory::new(6);
         let used = Some(proof(sender, 1));
-        let Ok(Rotation::Issued(next)) = history.dispatch(sender, used, NOW, || {
-            grant.renew(client, original, ACCESS, NOW, AccessLifetime::MAX)
-        }) else {
+        let Ok(Rotation::Issued(next)) = grant
+            .authenticate(&mut history, used, NOW)
+            .map(|request| request.renew(original, ACCESS, AccessLifetime::MAX))
+        else {
             panic!("renewal refused");
         };
         let mut expired = proof(sender, 2);
@@ -55,7 +56,10 @@ fn only_fresh_evidence_from_the_original_pairing_can_revoke() {
         }
         let read = Intent::Read(RecordId(7));
         assert_eq!(
-            grant.inventory(next, ACCESS, NOW, read, || Ok::<_, ()>(())),
+            grant
+                .authenticate(&mut history, Some(proof(sender, 4)), NOW)
+                .unwrap()
+                .inventory(next, ACCESS, read, || Ok::<_, ()>(())),
             Ok(())
         );
         let fresh = Some(proof(sender, 3));
@@ -64,7 +68,10 @@ fn only_fresh_evidence_from_the_original_pairing_can_revoke() {
             Ok(RevocationReply::Empty)
         );
         assert_eq!(
-            grant.renew(client, next, ACCESS, NOW, AccessLifetime::MAX),
+            grant
+                .authenticate(&mut history, Some(proof(sender, 5)), NOW)
+                .unwrap()
+                .renew(next, ACCESS, AccessLifetime::MAX),
             Rotation::Revoked
         );
     }
@@ -79,7 +86,7 @@ fn the_request_cannot_supply_or_replace_the_recorded_signer() {
         };
         let (mut unbound, bare) =
             DeviceGrant::issue(client, LINK, ACCESS.generation, AccessLifetime::MAX);
-        let mut history = ProofHistory::new(2);
+        let mut history = ProofHistory::new(3);
         let evidence = Some(proof(sender, 1));
         assert_eq!(
             DeviceGrant::revoke_from_device(&mut history, evidence, NOW, || Some((
@@ -108,7 +115,10 @@ fn the_request_cannot_supply_or_replace_the_recorded_signer() {
             Ok(RevocationReply::Empty)
         );
         assert!(matches!(
-            grant.renew(client, issue, ACCESS, NOW, AccessLifetime::MAX),
+            grant
+                .authenticate(&mut history, Some(proof(sender, 3)), NOW)
+                .unwrap()
+                .renew(issue, ACCESS, AccessLifetime::MAX),
             Rotation::Issued(_)
         ));
     }
@@ -123,7 +133,7 @@ fn unknown_matched_and_retired_issues_share_one_response_and_replay_policy() {
         };
         let (mut grant, issue) =
             DeviceGrant::issue_bound(sender, LINK, ACCESS.generation, AccessLifetime::MAX);
-        let mut history = ProofHistory::new(3);
+        let mut history = ProofHistory::new(6);
         for id in 1..=3 {
             let evidence = Some(proof(sender, id));
             let reply = DeviceGrant::revoke_from_device(&mut history, evidence, NOW, || {
@@ -136,9 +146,10 @@ fn unknown_matched_and_retired_issues_share_one_response_and_replay_policy() {
                 )),
                 Ok(RevocationReply::InvalidProof)
             );
-            let visible = grant.inventory(issue, ACCESS, NOW, Intent::Read(RecordId(7)), || {
-                Ok::<_, ()>(())
-            });
+            let visible = grant
+                .authenticate(&mut history, Some(proof(sender, id + 3)), NOW)
+                .unwrap()
+                .inventory(issue, ACCESS, Intent::Read(RecordId(7)), || Ok::<_, ()>(()));
             assert_eq!(visible.is_ok(), id == 1);
         }
     }
@@ -176,9 +187,13 @@ fn key_loss_requires_the_authenticated_owner_of_the_same_pairing() {
         ] {
             assert_eq!(grant.revoke_in_depot(invalid), Decision::Deny);
         }
+        let mut available = ProofHistory::new(2);
         let read = Intent::Read(RecordId(7));
         assert_eq!(
-            grant.inventory(issue, ACCESS, NOW, read, || Ok::<_, ()>(())),
+            grant
+                .authenticate(&mut available, Some(proof(sender, 2)), NOW)
+                .unwrap()
+                .inventory(issue, ACCESS, read, || Ok::<_, ()>(())),
             Ok(())
         );
         let owner = Authority {
@@ -187,7 +202,10 @@ fn key_loss_requires_the_authenticated_owner_of_the_same_pairing() {
         };
         assert_eq!(grant.revoke_in_depot(owner), Decision::Allow);
         assert_eq!(
-            grant.renew(client, issue, ACCESS, NOW, AccessLifetime::MAX),
+            grant
+                .authenticate(&mut available, Some(proof(sender, 3)), NOW)
+                .unwrap()
+                .renew(issue, ACCESS, AccessLifetime::MAX),
             Rotation::Revoked
         );
     }

@@ -662,8 +662,8 @@ Measure performance and verify durable atomic admission across workers separatel
 ### Bound device attempts
 
 Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test bound_pairing`.
-The [five cases](../crates/inventory-policy/tests/bound_pairing.rs) use a shared
-reservation history for starts, polls and revocations. Hold exclusive access
+The [six cases](../crates/inventory-policy/tests/bound_pairing.rs) use a shared
+reservation history for starts, polls, reads, renewals and revocations. Hold exclusive access
 to both histories. Check the minute, pending capacity and next sequence before
 reserving a proof. A failed reservation consumes neither a start nor a slot.
 For each refusal limit, submit the unchanged synthetic evidence again while
@@ -900,6 +900,33 @@ accepted the deadline, allowed time reversal, cleared live entries or
 dispatched a duplicate. The intact copy passed again. These tests use no
 keys or network. Verify actual proof handling, protected storage and
 recovery across clock changes against the [accepted profile](plan/02-spurwerk-interface.md#review-of-the-device-profile).
+
+### Proof admission on a bound grant
+
+Corrected 2026-12-23. The [grant trials](../crates/inventory-policy/tests/grant/migration.rs)
+reproduced a read and a rotation without a reservation when the fixture
+called the grant directly. Both unbound entry points and the separate
+[measurement lookup](../crates/inventory-policy/tests/dimensions.rs) now
+refuse bound grants. A spent issue on that route cannot retire a replacement.
+Presenting a proof to an unbound grant cannot convert it.
+
+The [grant](../crates/inventory-policy/src/device_grant.rs) takes the expected
+client and signer from its own binding. A successful reservation admits one
+operation. Reading or rotating consumes that admission, including on refusal.
+Reserve against the same history used for polling and revocation. A failed
+read still consumes the proof. Repeat with both builds using
+`cargo test --locked --offline -p spwk-depot-inventory-policy --test grant --test sender --test dimensions --test bound_pairing`.
+
+The [late collection case](../crates/inventory-policy/tests/bound_pairing.rs)
+starts ten minutes into the service clock and collects five seconds later.
+Reject reuse of the poll proof. Allow a read one nanosecond before the
+five-minute access deadline measured from collection. Refuse it at the
+deadline and reject the same proof on renewal. A fresh proof can rotate the
+issue and another can read the replacement.
+
+These checks assume verified synthetic evidence and a single service
+history. Signature, request target, nonce and access hash verification
+remain separate from the grant decision.
 
 ### Proof time and renewal
 
