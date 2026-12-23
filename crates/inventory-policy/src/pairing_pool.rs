@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use crate::authority::{Authority, Binding, DeviceClient, Generation, InstallationId, InstanceId};
 use crate::device_attempt::{DeviceAttempt, LIFETIME, PairingPoll};
+use crate::proof_history::{ProofHistory, ProofRefusal, VerifiedProof};
 use crate::scope::{Decision, InventoryId};
 
 const START_WINDOW: Duration = Duration::from_mins(1);
@@ -94,8 +95,49 @@ impl PairingPool {
         installation: InstallationId,
         generation: Generation,
     ) -> Admission {
+        let sequence = match self.next_slot(now) {
+            Ok(sequence) => sequence,
+            Err(refusal) => return refusal,
+        };
+        let attempt =
+            DeviceAttempt::new(client, self.instance, inventory, installation, generation);
+        self.insert(sequence, now, attempt)
+    }
+
+    /// Starts a matched draft.3 request with one service-wide proof history.
+    /// The caller verifies the request and its client identity before admission.
+    ///
+    /// # Errors
+    ///
+    /// Propagates a proof refusal without charging a start or occupying a slot.
+    pub fn start_bound(
+        &mut self,
+        now: Duration,
+        history: &mut ProofHistory,
+        proof: VerifiedProof,
+        inventory: InventoryId,
+        installation: InstallationId,
+        generation: Generation,
+    ) -> Result<Admission, ProofRefusal> {
+        let sequence = match self.next_slot(now) {
+            Ok(sequence) => sequence,
+            Err(refusal) => return Ok(refusal),
+        };
+        // Exclusive access keeps the slot available through reservation and insertion.
+        history.reserve(proof, now)?;
+        let attempt = DeviceAttempt::bound(
+            proof.sender,
+            self.instance,
+            inventory,
+            installation,
+            generation,
+        );
+        Ok(self.insert(sequence, now, attempt))
+    }
+
+    fn next_slot(&mut self, now: Duration) -> Result<u64, Admission> {
         if !self.advance(now) {
-            return Admission::Refused;
+            return Err(Admission::Refused);
         }
         while self
             .starts
@@ -105,25 +147,24 @@ impl PairingPool {
             self.starts.pop_front();
         }
         if self.starts.len() >= MAX_STARTS {
-            return self
+            return Err(self
                 .starts
                 .front()
                 .and_then(|&at| wait_seconds(at, now, START_WINDOW))
-                .map_or(Admission::Refused, Admission::RateLimited);
+                .map_or(Admission::Refused, Admission::RateLimited));
         }
         if self.pending.len() >= MAX_PENDING {
-            return self
+            return Err(self
                 .pending
                 .first_key_value()
                 .and_then(|(_, entry)| wait_seconds(entry.started, now, LIFETIME))
-                .map_or(Admission::Refused, Admission::Full);
+                .map_or(Admission::Refused, Admission::Full));
         }
-        let Some(sequence) = self.sequence.checked_add(1) else {
-            return Admission::Refused;
-        };
+        self.sequence.checked_add(1).ok_or(Admission::Refused)
+    }
+
+    fn insert(&mut self, sequence: u64, now: Duration, attempt: DeviceAttempt) -> Admission {
         self.sequence = sequence;
-        let attempt =
-            DeviceAttempt::new(client, self.instance, inventory, installation, generation);
         self.pending.insert(
             sequence,
             Pending {
@@ -168,19 +209,47 @@ impl PairingPool {
         client: DeviceClient,
         lookup: impl FnOnce(Binding) -> Authority,
     ) -> PairingPoll {
+        self.with_attempt(now, id, |attempt, elapsed| {
+            attempt.poll(client, elapsed, lookup)
+        })
+        .unwrap_or(PairingPoll::Refused)
+    }
+
+    /// Reserves a fresh proof from the original client and signer before polling.
+    /// Use the same history and clock as the start and all subsequent requests.
+    ///
+    /// # Errors
+    ///
+    /// A proof refusal leaves the approval and polling interval unchanged.
+    pub fn poll_bound(
+        &mut self,
+        now: Duration,
+        id: &AttemptId,
+        history: &mut ProofHistory,
+        proof: VerifiedProof,
+        lookup: impl FnOnce(Binding) -> Authority,
+    ) -> Result<PairingPoll, ProofRefusal> {
+        self.with_attempt(now, id, |attempt, elapsed| {
+            attempt.poll_bound(now, elapsed, history, proof, lookup)
+        })
+        .unwrap_or(Ok(PairingPoll::Refused))
+    }
+
+    fn with_attempt<T>(
+        &mut self,
+        now: Duration,
+        id: &AttemptId,
+        poll: impl FnOnce(&mut DeviceAttempt, Duration) -> T,
+    ) -> Option<T> {
         if !self.advance_for(id, now) {
-            return PairingPoll::Refused;
+            return None;
         }
-        let Some(entry) = self.pending.get_mut(&id.sequence) else {
-            return PairingPoll::Refused;
-        };
-        let response = entry
-            .attempt
-            .poll(client, now.saturating_sub(entry.started), lookup);
+        let entry = self.pending.get_mut(&id.sequence)?;
+        let response = poll(&mut entry.attempt, now.saturating_sub(entry.started));
         if entry.attempt.is_closed() {
             self.pending.remove(&id.sequence);
         }
-        response
+        Some(response)
     }
 
     fn advance_for(&mut self, id: &AttemptId, now: Duration) -> bool {

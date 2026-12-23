@@ -62,6 +62,13 @@ manufacturer and number cannot reassign it. [Read the referenced article](../i0-
 under its own permissions. The package index and manufacturer sites remain
 outside D7.
 
+Spurwerk [ADR-0055](https://github.com/Spurwerk-HQ/Spurwerk/blob/296726a9e7913b71f789fd06672df66bca62bdb6345efd8bd322495cc1420c94/docs/adr/0055-article-database-open-to-contributions.md)
+of 23 December 2026 removes commercial delivery status from the Catalogue.
+Availability in this interface describes the owner's stock. A replacement
+article, former number or data set withdrawal cannot change a confirmed
+link or its quantity. A Depot edit, measurement or photo never constitutes
+a contribution to Spurwerk-Articles.
+
 | Data | Depot to Spurwerk | Spurwerk to Depot | Authority and limits |
 |---|---|---|---|
 | Articles and variants | Read factual details, identifiers and source. | Create and edit permitted factual fields. | Confirm each match. Keep provenance, geometry and licence rules in the Spurwerk Catalogue. No prices in the Catalogue or redistribution of third-party definitions. |
@@ -415,7 +422,8 @@ on the verification page. The client keeps the polling code private.
   cases without changing approval, attempt or grant. Reuse of a spent
   renewal with fresh evidence from the bound key revokes that grant.
 - **Capacity and recovery.** Apply [proof budgets](../i0-trust.md#proof-budgets)
-  alongside [admission](../i0-trust.md#instance-admission-trial).
+  alongside [admission](../i0-trust.md#instance-admission-trial). Verify
+  [bound attempts](../i0-trust.md#bound-device-attempts) from start through revocation.
   Compare [two pairings](../i0-trust.md#sender-binding-trial),
   [lost stock replies](../i0-trust.md#retrying-a-stock-operation-with-fresh-evidence)
   and [concurrent reservations](../i0-postgres.md#concurrent-proof-reservations).

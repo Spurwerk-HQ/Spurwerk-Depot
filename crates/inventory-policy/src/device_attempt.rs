@@ -7,6 +7,7 @@ use core::time::Duration;
 
 use crate::authority::{Authority, Binding, DeviceClient, Generation, InstallationId, InstanceId};
 use crate::device_grant::{AccessLifetime, DeviceGrant, GrantIssue};
+use crate::proof_history::{ProofHistory, ProofRefusal, Sender, SignerId, VerifiedProof};
 use crate::scope::{Decision, InventoryId};
 
 const POLL_STEP: Duration = Duration::from_secs(DeviceAttempt::INITIAL_INTERVAL_SECONDS);
@@ -43,6 +44,7 @@ pub enum PairingPoll {
 #[derive(Debug)]
 pub struct DeviceAttempt {
     client: DeviceClient,
+    signer: Option<SignerId>,
     instance: InstanceId,
     inventory: InventoryId,
     installation: InstallationId,
@@ -74,10 +76,31 @@ impl DeviceAttempt {
             inventory,
             installation,
             generation,
+            signer: None,
             approval: Approval::Waiting,
             last_poll: Duration::ZERO,
             interval: POLL_STEP,
         }
+    }
+
+    pub(crate) fn bound(
+        sender: Sender,
+        instance: InstanceId,
+        inventory: InventoryId,
+        installation: InstallationId,
+        generation: Generation,
+    ) -> Self {
+        Self {
+            signer: Some(sender.signer),
+            ..Self::new(sender.client, instance, inventory, installation, generation)
+        }
+    }
+
+    fn sender(&self) -> Option<Sender> {
+        self.signer.map(|signer| Sender {
+            client: self.client,
+            signer,
+        })
     }
 
     /// Records explicit approval on the authenticated page after matching the user code.
@@ -115,7 +138,30 @@ impl DeviceAttempt {
         elapsed: Duration,
         lookup: impl FnOnce(Binding) -> Authority,
     ) -> PairingPoll {
-        if client != self.client || !self.still_open(elapsed) {
+        if self.signer.is_some() || client != self.client {
+            return PairingPoll::Refused;
+        }
+        self.collect(elapsed, lookup)
+    }
+
+    pub(crate) fn poll_bound(
+        &mut self,
+        now: Duration,
+        elapsed: Duration,
+        history: &mut ProofHistory,
+        proof: VerifiedProof,
+        lookup: impl FnOnce(Binding) -> Authority,
+    ) -> Result<PairingPoll, ProofRefusal> {
+        let sender = self.sender().ok_or(ProofRefusal::Unbound)?;
+        history.dispatch(sender, Some(proof), now, || self.collect(elapsed, lookup))
+    }
+
+    fn collect(
+        &mut self,
+        elapsed: Duration,
+        lookup: impl FnOnce(Binding) -> Authority,
+    ) -> PairingPoll {
+        if !self.still_open(elapsed) {
             return PairingPoll::Refused;
         }
         if matches!(self.approval, Approval::Confirmed { at, .. } if elapsed < at) {
@@ -136,8 +182,12 @@ impl DeviceAttempt {
         if !self.authorised(lookup(binding), binding) {
             return PairingPoll::Refused;
         }
-        let (grant, issue) =
-            DeviceGrant::issue(client, binding, self.generation, AccessLifetime::MAX);
+        let (grant, issue) = match self.sender() {
+            Some(sender) => {
+                DeviceGrant::issue_bound(sender, binding, self.generation, AccessLifetime::MAX)
+            }
+            None => DeviceGrant::issue(self.client, binding, self.generation, AccessLifetime::MAX),
+        };
         PairingPoll::Issued { grant, issue }
     }
 

@@ -656,9 +656,36 @@ Internal handles are local to the lifetime of the pool. They are never codes
 or proof of identity. Before deployment measure actual load, contention and
 fairness, including repeated unauthenticated starts and excessive polling.
 ADR-0050 confirmed these starting limits on 23 December 2026.
-A refused start reserves no proof. Verify joint atomic admission and restart
-behaviour separately.
-These figures are test inputs, not service performance measurements.
+A refused start reserves no proof. Check this in the [serial trial](#bound-device-attempts).
+Measure performance and verify durable atomic admission across workers separately.
+
+### Bound device attempts
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test bound_pairing`.
+The [five cases](../crates/inventory-policy/tests/bound_pairing.rs) use a shared
+reservation history for starts, polls and revocations. Hold exclusive access
+to both histories. Check the minute, pending capacity and next sequence before
+reserving a proof. A failed reservation consumes neither a start nor a slot.
+For each refusal limit, submit the unchanged synthetic evidence again while
+it is still valid and the limit has cleared. This probes internal state.
+An actual client must use a fresh proof and respect the wait and user action.
+
+The [attempt](../crates/inventory-policy/src/device_attempt.rs) retains the
+original client and signer. A substituted sender, repeated proof or full
+history cannot alter the poll interval, consume approval or reach the rights
+lookup. Refuse transitions in either direction between bound and unbound
+attempts. Recheck the approved grant at collection. Carry the original signer
+through to the issued grant and check it again on revocation.
+
+For comparison use the test filter
+`only_the_initial_sender_can_collect_and_revoke -- --exact --nocapture`.
+Read the seven decisions after `pairing-v3` first for desktop and then
+headless. Expect a duplicate (**D**), two sender mismatches (**U**), an
+expired proof (**E**) and one issue (**I**). After a foreign revocation
+access remains visible (**V**). After the original sender revokes it, access
+ends (**X**). Both revocations return the same empty success. Use only
+synthetic labels after simulated signature and time verification. This test
+does not exercise the network or concurrent database transactions.
 
 ### Pending attempts on restore
 
@@ -895,7 +922,7 @@ places per signer and 10,000 overall. Switching client cannot bypass the
 signer limit. Before the cap the trial accepted entry 1,001 for one key.
 Unpaired keys share 1,000 of the total. Check one nanosecond before expiry
 and at expiry while a paired reservation remains protected. A full budget
-stops dispatch. Map exhaustion to 503 with `Retry-After` in the next contract.
+stops dispatch. [Draft.3](https://github.com/Spurwerk-HQ/Spurwerk/blob/305710c6c9b7b9b11096c6f0c27dd185a8f7a7590148928e4ebc328393d192e2/docs/spec/depot/0.1.0-draft.3/README.md#nonces-and-reservations) maps exhaustion to 503 with `Retry-After`.
 
 Test the separate client signing limit of 1,000 in any 60 seconds in Spurwerk.
 After restart reject all earlier nonces unless their replay records survived.
