@@ -846,6 +846,30 @@ This checks the serial order only. Test concurrent renewal, durable retirement,
 actual credential matching and live withdrawal in the service. No credential
 storage, DPoP implementation, connection or published validator is part of this trial.
 
+### Fresh pairing across contract versions
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test grant -- migration::`.
+The [T07 comparison](../crates/inventory-policy/tests/grant/migration.rs)
+exercises the service-side grant decision for the [draft.3 migration](https://github.com/Spurwerk-HQ/Spurwerk/blob/b1bbac24082bdaf36b1b96cff043a5707151658123463e9d97cd8177e4c499f5/docs/spec/depot/0.1.0-draft.3/README.md#migration).
+Give the unbound and bound fixtures identical client, installation, account,
+inventory, server, grant, generation and issue numbers. Only the new
+pairing has a signer. The old fixture supplies comparison values only.
+
+- Reject the unbound issue before reading a vehicle or rotating the new
+  grant. Even a fresh proof from the new key and the unbound issue together
+  get an empty revocation reply and leave the new grant readable.
+- Rotate both fixtures independently. Repeat with the spent and matching
+  issue numbers. Neither can retire the bound grant through reuse or renew
+  it. Verify the fresh pairing still reads until its own revocation.
+
+On 23 December 2026 both clients passed on Windows x86-64. Four isolated
+changes each failed the test. They compared only the number on read,
+checked only the client on renewal or on revocation, or omitted the signer
+from the issue family check. The intact copy passed again. This tests
+synthetic grant decisions after proof verification. Version negotiation,
+discarding old secrets and reconciling local edits need separate client
+checks. No live credentials or connection are involved.
+
 ## Sender binding trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test sender`.

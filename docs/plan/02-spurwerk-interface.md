@@ -405,6 +405,10 @@ on the verification page. The client keeps the polling code private.
   OpenAPI, schemas, errors, migration cases and validators. A bearer
   approval cannot be upgraded. Loss of the key, restore, moving computers
   or disconnection requires fresh pairing and reconciliation before sending.
+  The [draft.3 migration rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/b1bbac24082bdaf36b1b96cff043a5707151658123463e9d97cd8177e4c499f5/docs/spec/depot/0.1.0-draft.3/README.md#migration)
+  in #212 require exact version agreement. Check [issue isolation](../i0-trust.md#fresh-pairing-across-contract-versions)
+  even if both test profiles use the same local identifiers. Check the
+  client queue, deliberate local copies and pending operations separately.
 - **Every request.** Bind the attempt at initiation to one ES256 key per
   pairing. Verify a fresh proof for each poll, renewal, revocation and
   inventory request. Use the same key for access and renewal. Verify the

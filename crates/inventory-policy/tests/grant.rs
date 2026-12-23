@@ -6,6 +6,8 @@
 #![cfg(test)]
 
 mod common;
+#[path = "grant/migration.rs"]
+mod migration;
 
 use core::time::Duration;
 
