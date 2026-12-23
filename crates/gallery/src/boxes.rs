@@ -45,7 +45,7 @@ pub(super) fn export(directory: &Path, sheets: Sheets) -> GalleryResult<()> {
             )?;
         }
     }
-    std::fs::write(directory.join("theme.css"), include_str!("theme.css"))?;
+    std::fs::write(directory.join("theme.css"), super::STYLESHEET)?;
     Ok(())
 }
 

@@ -74,18 +74,26 @@ pub(super) fn frame(
         r#"
 <fieldset class="scheme">
 <legend>{}</legend>
-<label><input type="radio" name="scheme" value="dark" checked>{}</label>
-<label><input type="radio" name="scheme" value="light">{}</label>
-<label><input type="radio" name="scheme" value="system">{}</label>
-</fieldset>
-</header>
-<main>
 "#,
         text(Message::SCHEME)?,
-        text(Message::DARK)?,
-        text(Message::LIGHT)?,
-        text(Message::SYSTEM)?,
     )?;
+    let choices = [
+        ("dark", Message::DARK),
+        ("light", Message::LIGHT),
+        ("system", Message::SYSTEM),
+        ("dimmed", Message::DIMMED),
+        ("contrast-dark", Message::CONTRAST_DARK),
+        ("contrast-light", Message::CONTRAST_LIGHT),
+    ];
+    for (index, (value, label)) in choices.into_iter().enumerate() {
+        let checked = if index == 0 { " checked" } else { "" };
+        writeln!(
+            page,
+            r#"<label><input type="radio" name="scheme" value="{value}"{checked}>{}</label>"#,
+            text(label)?,
+        )?;
+    }
+    page.push_str("</fieldset>\n</header>\n<main>\n");
     Ok(page)
 }
 

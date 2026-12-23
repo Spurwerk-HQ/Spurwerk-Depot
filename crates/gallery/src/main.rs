@@ -38,6 +38,8 @@ use page::Page;
 
 type GalleryResult<T> = Result<T, Box<dyn Error>>;
 
+const STYLESHEET: &str = concat!(include_str!("theme.css"), include_str!("controls.css"));
+
 fn main() -> GalleryResult<()> {
     let mut args = env::args_os().skip(1);
     let destination = match (args.next(), args.next(), args.next()) {
@@ -100,7 +102,7 @@ fn main() -> GalleryResult<()> {
     for (path, page) in pages {
         fs::write(path, page)?;
     }
-    fs::write(destination.join("theme.css"), include_str!("theme.css"))?;
+    fs::write(destination.join("theme.css"), STYLESHEET)?;
     Ok(())
 }
 
@@ -140,19 +142,30 @@ mod tests {
             assert!(!banner.contains("<form"));
             assert!(banner.contains(r#"name="scheme" value="dark" checked"#));
             assert_eq!(banner.matches(" checked").count(), 1);
-            for mode in ["dark", "light", "system"] {
-                let item = format!(r#"name="scheme" value="{mode}""#);
-                assert_eq!(banner.matches(&item).count(), 1);
-            }
+            let choices = banner
+                .split(r#"name="scheme" value=""#)
+                .skip(1)
+                .map(|field| field.split_once('"').expect("quoted scheme value").0);
+            assert!(
+                choices.eq([
+                    "dark",
+                    "light",
+                    "system",
+                    "dimmed",
+                    "contrast-dark",
+                    "contrast-light",
+                ]),
+                "unexpected colour scheme order in {banner}"
+            );
         }
-        let css = include_str!("theme.css");
+        let css = super::STYLESHEET;
         let (defaults, _) = css.split_once('}').unwrap();
         assert!(defaults.contains("color-scheme: dark;"));
     }
 
     #[test]
     fn theme_declares_all_control_tokens_and_margin_selectors() {
-        let css = include_str!("theme.css");
+        let css = super::STYLESHEET;
         let (defaults, _) = css.split_once('}').unwrap();
         for reference in css.split("var(").skip(1) {
             let (token, _) = reference.split_once(')').unwrap();

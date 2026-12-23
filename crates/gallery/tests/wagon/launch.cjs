@@ -9,7 +9,10 @@ const { wagon } = require('./trial.cjs');
 
 const FORM_URL = 'https://depot.invalid/wagon.html';
 const STYLE_URL = new URL('theme.css', FORM_URL).href;
-const STYLE = readFileSync(resolve(__dirname, '../../src/theme.css'));
+const STYLE = Buffer.concat([
+    readFileSync(resolve(__dirname, '../../src/theme.css')),
+    readFileSync(resolve(__dirname, '../../src/controls.css')),
+]);
 const SESSION_MS = 15 * 60 * 1000;
 const HEADERS = {
     'Cache-Control': 'no-store',

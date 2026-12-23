@@ -120,6 +120,9 @@ impl Message {
     pub(super) const DARK: Self = Self("scheme-dark");
     pub(super) const LIGHT: Self = Self("scheme-light");
     pub(super) const SYSTEM: Self = Self("scheme-system");
+    pub(super) const DIMMED: Self = Self("scheme-dimmed");
+    pub(super) const CONTRAST_DARK: Self = Self("scheme-contrast-dark");
+    pub(super) const CONTRAST_LIGHT: Self = Self("scheme-contrast-light");
     pub(super) const SCAN_START: Self = Self("scan-start");
     pub(super) const SCAN_STOP: Self = Self("scan-stop");
     pub(super) const SCAN_ACTIVE: Self = Self("scan-active");

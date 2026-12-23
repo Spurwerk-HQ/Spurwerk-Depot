@@ -242,26 +242,70 @@ A separate browser mouse test reproduced those four minima on the H0-002
 link in both languages and both browsers. Move onto the link, press and
 release in place. All eight activations opened H0-002 at the measurement
 section and marked that vehicle as current. This covers one link. Other
-pointer actions, native checkbox and radio glyphs, Dimmed, the two bundled
-high-contrast themes and actual forced colours need separate checks.
+pointer actions, native checkbox and radio glyphs and actual forced colours
+need separate checks. See the [expanded gallery](#six-appearance-choices)
+for Dimmed and the two bundled high-contrast themes.
 
 ## Colour scheme
 
 Start in Dark even when the device requests light colours. Use the same labelled
-radio group as the clearance allowance, outside all data forms. Offer Dark, Light
-and System in that order. System follows changes in the device preference. Keep
-the form, comparison and keyboard focus intact on a colour change. Forced system
-colours take priority in all three modes. Printed labels stay black on white.
+radio group as the clearance allowance, outside all data forms. On 23 December
+2026 the owner approved three more options after Dark, Light and System.
+Offer Dimmed, High contrast dark and High contrast light in that order. Use the
+[Spurwerk palettes](https://github.com/Spurwerk-HQ/Spurwerk/blob/d438db031287b2c5299d7caa0a3ff349f3a65ebf1d169d643765dbe1967d94ab/docs/design/system/03-colour-and-themes.md)
+from chapter 03 §10. Keep the labels beside their radios and wrap the group
+on narrow screens. System follows changes in the device preference. Keep
+the form, comparison and keyboard focus intact on a colour change. Forced
+system colours take priority in all six modes. Printed labels stay black on white.
 
 The offline gallery demonstrates the choice on the current document only. On
-the deployed website honour the user's chosen scheme across pages. Keep the
-other planned themes available as specified in the [visual direction](plan/01-product-and-inventory.md#4-web-application).
+the deployed website honour the user's chosen scheme across pages.
 
 The [gallery stylesheet](../crates/gallery/src/theme.css) pairs each light and dark
 role with [CSS Color 5](https://drafts.csswg.org/css-color-5/#light-dark) and uses
 [system colours](https://drafts.csswg.org/css-color-adjust-1/#forced-colors-mode)
 under forced colours. Sources checked on 17 December 2026. Verify the [vehicle
 and box checks](i0.md#dark-default) and [keyboard matrix](i0-conflict.md#colour-scheme-checks).
+
+### Six appearance choices
+
+On 23 December 2026 the expanded gallery passed the [contrast checks](#contrast-across-the-static-gallery)
+in Chrome 159.0.8154.59 and Edge 159.0.4402.78 on Windows x86-64.
+The [palette](../crates/gallery/src/theme.css) and [control rules](../crates/gallery/src/controls.css)
+form one local `theme.css` in the export, keyboard and phone pages and
+offline wagon test. The browser needs no additional request or script.
+
+The 62 pages fit at 320 CSS pixels. For each choice and browser, check
+1,820 text samples, 114 edges, six current vehicle marks and 756 focus
+targets. Select all four rows on each results page and check 216 text
+samples, 32 bars and 144 focus targets again. The table gives the lowest
+ratios across both passes. System matched Light with a light preference.
+The last two columns cover 214 samples per state on the twelve pages
+from the separate pointer style check.
+
+| Theme | Text | Edge | Selection | Focus | Hover text | Pressed text |
+|---|---:|---:|---:|---:|---:|---:|
+| Dark | 7.24 | 3.87 | 3.89 | 13.29 | 5.72 | 5.00 |
+| Light | 6.12 | 3.78 | 12.49 | 10.25 | 6.27 | 5.66 |
+| Dimmed | 5.64 | 3.22 | 3.64 | 8.24 | 5.01 | 4.66 |
+| High contrast dark | 13.29 | 21.00 | 21.00 | 13.29 | 13.29 | 13.29 |
+| High contrast light | 13.29 | 13.29 | 21.00 | 13.29 | 11.14 | 9.69 |
+
+Open the H0-004 lookup in each language at 320 and 1,280 CSS pixels.
+Enter H0-017. Focus Dark and use Right through all six choices, wrapping
+back to Dark. Repeat with both device preferences, with and without
+emulated forced colours. All 192 checks across both browsers retained
+the field value, kept the focused label visible and exposed the localised
+radio names and checked state in the accessibility tree. Each explicit
+theme used its own window colour. System followed the device. With forced
+colours the page foreground and background stayed distinct and identical
+across choices for each device preference.
+
+The [wagon rehearsal](i0-wagon-test.md#local-preparation) passed in both
+languages and browsers with ordinary and emulated forced colours. These
+checks do not cover actual system contrast settings, screen readers or
+a new camera build. The [phone file hashes](i0-phone.md) identify only
+the earlier reviewed build.
 
 ## Scanner interaction
 

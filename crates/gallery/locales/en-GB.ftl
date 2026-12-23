@@ -31,6 +31,15 @@ scheme-light = Light
 # Follow the device colour preference in the gallery banner.
 scheme-system = System
 
+# Reduced brightness option for a dark layout room in the appearance group.
+scheme-dimmed = Dimmed
+
+# High contrast appearance with a black page background.
+scheme-contrast-dark = High contrast dark
+
+# High contrast appearance with a white page background.
+scheme-contrast-light = High contrast light
+
 # Accessible name of the language navigation.
 vehicle-languages = Language
 
