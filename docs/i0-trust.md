@@ -2240,10 +2240,58 @@ for applicable level 1 and 2 controls. All rows await implementation and indepen
 | 11.1.1, 11.1.2, 11.4.2, 13.3.2 | T07, T11, T12 · key lifecycle, inventory, password storage and secret access |
 | 12.2.1, 12.3.1–12.3.4, 13.1.1 | T10, T11 · permitted destinations, negotiated protection and trust for each hop |
 | 14.1.1, 14.2.2, 14.2.4, 14.3.1, 15.3.1, 15.3.3 | T07–T09 · sensitive data categories, cache clearing and field filtering in both directions |
-| 16.1.1, 16.4.2, 16.4.3 | T07, T11 · event inventory, access to logs and isolation of log analysis |
+| 16.1.1, 16.2.1–16.2.5, 16.3.1–16.3.4, 16.4.1–16.4.3 | T07, T11 · [event inventory, protected host processing and failure cases](#local-log-isolation-assessment) |
 
-**Open assessment.** Evaluate whether locally isolated log processing can meet 16.4.3
-within SEC-07 and OPS-06. No new log destination or additional category is authorised.
+### Local log isolation assessment
+
+Reviewed on 23 December 2026 against [OWASP ASVS 5.0.0](https://asvs.owasp.org/downloads/),
+[chapter 16](https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv)
+and the [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+This is a feasibility assessment for SEC-07, SEC-08 and OPS-06. It enables
+no destination, event category or collector.
+
+**Finding.** A bounded file that the web service can rewrite fails the isolation
+test. A second directory, process or container with the same write access
+has the same problem. ASVS v5.0.0-16.4.3 concerns logical separation. A
+host-managed local system could meet it if the application can only submit
+events and the host independently protects, analyses and acts on them.
+Keeping an unread copy alone does not demonstrate detection or escalation.
+
+**Candidate for review.** Keep the trusted host operator outside the application
+boundary. Assess the [planned host log path](#data-flows-and-approvals) with
+separate host permissions for ingestion, analysis, retention and review.
+The service and worker must have no access to the retained history or the
+analysis settings. Do not mount the engine control socket or give the worker
+network access. An application administrator gets no host log access by role.
+A compromised host is outside this boundary. A compromised producer may
+still omit or fabricate new events. Test detection of gaps separately from
+preservation of events already received.
+
+**Inventory to verify before deployment.** For every enabled source record
+the approved events and fields, format, clock, destination, reader, purpose,
+retention and size limits. Mark disabled sources explicitly. Keep business
+history under its inventory rights and separate from diagnostics.
+
+| Source to inspect | Synthetic check for T07 and T11 |
+|---|---|
+| Web service and sign-in | Trace a success, denial and revoked session. Check credentials, address markers, private fields and raw request contents stay out of output. |
+| Direct HTTPS and configured proxy | Compare a failed handshake and a denied request. Inspect access and error output for query strings, cookies, proofs and authorisation headers. |
+| Both PostgreSQL profiles | Exercise a failed transaction and restore. Check statements, parameters, connection details and receipt contents cannot surface in diagnostics. Record the operator boundary for an external database. |
+| Preview worker and container runtime | Reject a malformed synthetic image and stop an over-budget job. Inspect both output streams and runtime diagnostics for filenames, image data and private paths. |
+| Host collection and analysis | Correlate received events using approved metadata only. Verify time ordering, protected retention, local detection and an operator response without exposing personal data in health output. |
+
+**Evidence still required.** In an approved isolated deployment, prove the
+producer cannot read, change or remove an accepted event, alter retention or
+silence the independent alert. Check an unauthorised reader too. Simulate
+line breaks in a synthetic value, a stopped consumer, restart, rotation,
+full storage and bounded recovery. Check that events cannot forge adjacent
+entries, failures remain visible and an interrupted movement leaves no
+partial stock change. Record limits, observed loss, escalation and the
+reviewer's result for each profile. Reject unlisted destinations and
+unapproved fields. No live collector or alert path has been tested.
+
+### Remaining review
+
 Expand the checklist to all applicable requirements with a reason for each exclusion,
 evidence location, tested version, result and reviewer. Review each parser and network
 service in its delivery milestone with the owner and an independent agent session.
