@@ -45,7 +45,7 @@ pub(super) fn start(
     id: &str,
     mut query: impl FnMut(&mut Command) -> CheckResult<String>,
 ) -> CheckResult {
-    let template = container_check::proxy_projection() + STATE;
+    let template = container_check::preflight_projection() + STATE;
     let inspect = || {
         let mut command = docker();
         command.args(["container", "inspect", "--format", &template, id]);
@@ -60,8 +60,8 @@ pub(super) fn start(
 
 fn verify(report: &str, id: &str, state: &str) -> CheckResult {
     let expected = format!("{id}|{state}|0|none|true|idle\n");
-    if container_check::strip_proxy_clearance(report) != Some(expected.as_str()) {
-        return Err("unexpected signing tool settings or failed proxy control".into());
+    if container_check::strip_preflight(report) != Some(expected.as_str()) {
+        return Err("unexpected signing tool settings or failed preflight".into());
     }
     Ok(())
 }
@@ -74,9 +74,9 @@ mod tests {
 
     fn replies(id: &str) -> [String; 3] {
         [
-            format!("clear|blocked|{id}|created|false|0|none|true|idle\n"),
+            format!("no-healthcheck|clear|blocked|{id}|created|false|0|none|true|idle\n"),
             format!("{id}\n"),
-            format!("clear|blocked|{id}|running|true|0|none|true|idle\n"),
+            format!("no-healthcheck|clear|blocked|{id}|running|true|0|none|true|idle\n"),
         ]
     }
 
@@ -97,7 +97,7 @@ mod tests {
                 assert_eq!(args.len(), 6);
                 assert_eq!(&args[..4], [HOST, "container", "inspect", "--format"]);
                 let fields = args[4]
-                    .strip_prefix(&container_check::proxy_projection())
+                    .strip_prefix(&container_check::preflight_projection())
                     .unwrap();
                 assert!(!fields.contains("Env"));
                 assert_eq!(args[5], id);
@@ -157,6 +157,8 @@ mod tests {
                 response.replace("clear|blocked|", "blocked|blocked|"),
                 response.replace("clear|blocked|", "clear|clear|"),
                 response.replace("clear|blocked|", ""),
+                response.replace("no-healthcheck|", "extra|"),
+                response.replace("no-healthcheck|", ""),
                 response.replace("|0|", "|1|"),
                 response.replace("|none|", "|bridge|"),
                 response.replace("|true|idle", "|false|idle"),

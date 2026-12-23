@@ -1,6 +1,6 @@
 # Offline installation plan and I0 probe configuration
 
-> **Doc type:** Living plan — isolated example validated, installation pending. Last reviewed: 2026-12-23.
+> **Doc type:** Living plan — isolated example validated, installation pending. Last reviewed: 2026-12-24.
 
 [OPS-01 and OPS-03](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment) ·
 [Internal archive results](i0-oci.md) · [Acceptance matrix](plan/04-roadmap.md#technical-evidence-and-approvals-for-i0)
@@ -287,7 +287,8 @@ It also accepted all 60 changes obtained by removing, nulling or filling
 one of the ten entries in one service at a time. The Rust check rejected
 all 60 and requires exactly those ten keys. These are configuration checks.
 Require the [proxy checks before start](i0-native-install.md#proxy-checks-before-start)
-for both stopped containers in the [hosted trial](#hosted-compose-trial).
+and [no container health check](i0-native-install.md#container-health-checks)
+for both services at both stages of the [hosted trial](#hosted-compose-trial).
 
 ### Restart settings for both probes
 

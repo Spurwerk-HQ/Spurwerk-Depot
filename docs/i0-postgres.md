@@ -1,6 +1,6 @@
 # I0 PostgreSQL transaction and recovery checks
 
-> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-24.
 
 [Deployment decision](adr/0001-service-and-storage.md) · [Test tool register](i0.md#postgresql-test-tools) · [Transaction rules](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment)
 
@@ -60,7 +60,8 @@ Linux CI runners. The regular profiles run without it.
 
 Corrected 2026-12-23. The database launcher cleared the proxy settings but
 accepted inspection reports without evidence of the resulting configuration.
-Use the [shared check](../crates/container-check/src/api.rs) for each engine,
+Require [no container health check](i0-native-install.md#container-health-checks)
+and use the [shared proxy check](../crates/container-check/src/api.rs) for each engine,
 with and without a mounted driver. Inspect the stopped container before
 starting its idle process and inspect it again before database initialisation.
 Require the same [two verdicts](i0-native-install.md#proxy-checks-before-start)
@@ -76,6 +77,12 @@ container remained. The TLS run used loopback inside the isolated container.
 A separate static review found no outstanding defect in the shared template
 or either database phase. The [signing tool check](i0-native-install.md#signing-tool-isolation)
 applies the same proxy control independently on the two native Linux hosts.
+
+On 24 December 2026 both socket and TLS reference runs passed with the
+additional health check restriction under Docker Desktop 29.10.2 on Linux
+amd64. Both profiles passed login, recovery and certificate rotation checks.
+No container from either run remained. These runs verified the absent
+setting. Refusal cases used synthetic inspection reports.
 
 ## Checks before database initialisation
 

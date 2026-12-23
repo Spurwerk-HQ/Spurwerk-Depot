@@ -37,7 +37,7 @@ fn report(engine: Engine) -> String {
         Engine::RootlessPodman => "",
     };
     format!(
-        "clear|blocked|{CONTAINER}|{identity}|true|true|true|true|postgres|running|true|bounded|\
+        "no-healthcheck|clear|blocked|{CONTAINER}|{identity}|true|true|true|true|postgres|running|true|bounded|\
          none|false|true|false|\
          no-new-privileges,||\
          536870912|536870912|64|1000000000||{storage}|{controls}\n"
@@ -72,6 +72,10 @@ fn created_and_running_reports_are_not_interchangeable() {
                     );
                 }
                 check(phase, valid).unwrap();
+                for decision in ["", "extra|", "no-healthcheck|no-healthcheck|"] {
+                    let changed = valid.replacen("no-healthcheck|", decision, 1);
+                    assert!(check(phase, &changed).is_err(), "{engine:?} {phase:?}");
+                }
             }
             assert!(check(Phase::Running, &created).is_err());
             assert!(check(Phase::Created, &running).is_err());
@@ -288,8 +292,8 @@ fn keep_host_paths_and_environment_values_out_of_inspection() {
     for engine in [Engine::Docker, Engine::RootlessPodman] {
         let template = super::projection(engine);
         let template = template
-            .strip_prefix(&container_check::proxy_projection())
-            .expect("exact proxy check before the database fields");
+            .strip_prefix(&container_check::preflight_projection())
+            .expect("exact preflight before the database fields");
         for field in [".Source", ".Env", ".Config.Cmd", ".CreateCommand"] {
             assert!(
                 !template.contains(field),

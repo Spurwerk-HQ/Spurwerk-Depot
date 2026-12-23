@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Proxy isolation for Docker and rootless Podman trials.
+//! Shared start conditions for Docker and rootless Podman trials.
 
 use std::process::Command;
 
@@ -21,9 +21,15 @@ pub fn clear_proxies(command: &mut Command) {
     }
 }
 
-/// Builds an inspection template emitting only the proxy and control verdicts.
+/// Projects only the health check, proxy and control decisions from the engine.
 #[must_use]
-pub fn proxy_projection() -> String {
+pub fn preflight_projection() -> String {
+    const HEALTH: &str = "{{if .Config.Healthcheck}}extra{{else}}no-healthcheck{{end}}|";
+    String::from(HEALTH) + &proxy_projection()
+}
+
+#[must_use]
+fn proxy_projection() -> String {
     let names = PROXY_NAMES.map(|name| format!("{name:?}")).join(" ");
     let verdict = |source: &str| {
         [
@@ -41,14 +47,26 @@ pub fn proxy_projection() -> String {
     verdict(".Config.Env") + &verdict(control)
 }
 
-/// Returns the remaining fields only for a clear environment and a blocked control.
+/// Requires an absent health check, a clear proxy environment and a blocked control.
 #[must_use]
-pub fn strip_proxy_clearance(report: &str) -> Option<&str> {
-    report.strip_prefix("clear|blocked|")
+pub fn strip_preflight(report: &str) -> Option<&str> {
+    report.strip_prefix("no-healthcheck|clear|blocked|")
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn require_evidence_that_no_health_check_is_configured() {
+        let template = super::preflight_projection();
+        let decision = "{{if .Config.Healthcheck}}extra{{else}}no-healthcheck{{end}}|";
+        assert!(template.starts_with(decision));
+        assert_eq!(template.matches(".Config.Healthcheck").count(), 1);
+        for verdict in ["", "extra|", "no-healthcheck|no-healthcheck|"] {
+            let report = format!("{verdict}clear|blocked|remaining");
+            assert!(super::strip_preflight(&report).is_none());
+        }
+    }
+
     #[test]
     fn only_verdicts_leave_the_inspection_template() {
         let check = super::proxy_projection();

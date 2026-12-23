@@ -13,11 +13,11 @@ const GALLERY: Launch = Launch::Entrypoint {
 };
 
 const DOCKER: &str = concat!(
-    "single|clear|blocked|container|image|65532:65532|false|none|false|true|false|no-new-privileges,|none|",
+    "single|no-healthcheck|clear|blocked|container|image|65532:65532|false|none|false|true|false|no-new-privileges,|none|",
     "67108864|67108864|16|100000000|ready|private|ALL,|none|\n",
 );
 const PODMAN: &str = concat!(
-    "single|clear|blocked|container|image|65532:65532|false|none|false|true|false|no-new-privileges:true,|none|",
+    "single|no-healthcheck|clear|blocked|container|image|65532:65532|false|none|false|true|false|no-new-privileges:true,|none|",
     "67108864|67108864|16|100000000|ready|private|none|\n",
 );
 const ENGINES: [(Engine, &str); 2] = [(Engine::Docker, DOCKER), (Engine::Podman, PODMAN)];
@@ -65,8 +65,8 @@ fn requires_a_single_run_before_start_and_after_exit() {
 }
 
 #[test]
-fn projects_only_proxy_decisions_for_the_environment_and_control() {
-    let check = container_check::proxy_projection();
+fn includes_one_preflight_without_environment_values() {
+    let check = container_check::preflight_projection();
     for (engine, _) in ENGINES {
         let template = super::projection(engine, GALLERY, ExpectedState::Created).unwrap();
         assert_eq!(template.matches(&check).count(), 1);
@@ -294,6 +294,7 @@ fn rejects_missing_or_changed_engine_evidence() {
         let fields: Vec<_> = report.trim_end().split('|').collect();
         let replacements = [
             "unexpected",
+            "extra",
             "blocked",
             "clear",
             "wrong-id",
@@ -313,6 +314,7 @@ fn rejects_missing_or_changed_engine_evidence() {
         ];
         for (index, replacement) in replacements.into_iter().enumerate() {
             let mut changed = fields.clone();
+            assert_ne!(changed[index], replacement, "unchanged field {index}");
             changed[index] = replacement;
             let altered = format!("{}\n", changed.join("|"));
             assert!(!accepted(engine, Profile::Small, &altered), "{altered}");
@@ -379,7 +381,7 @@ fn projects_the_engine_specific_limits_without_host_data() {
         for field in required {
             assert!(template.contains(field), "{engine:?} lacks {field}");
         }
-        let template = template.replacen(&container_check::proxy_projection(), "", 1);
+        let template = template.replacen(&container_check::preflight_projection(), "", 1);
         for field in [excluded, ".Config.Env", ".Source", "{{.HostConfig.Binds}}"] {
             assert!(!template.contains(field), "{engine:?} projects {field}");
         }

@@ -19,7 +19,7 @@ pub(super) fn inputs() -> [String; 4] {
 
 pub(super) fn report(id: &str, image: &str) -> String {
     format!(
-        "owned|single|clear|blocked|{id}|{image}|65532:65532|false|none|false|true|false|\
+        "owned|single|no-healthcheck|clear|blocked|{id}|{image}|65532:65532|false|none|false|true|false|\
          no-new-privileges:true,|none|67108864|67108864|16|100000000|ready|private|ALL,|none|\n"
     )
 }
@@ -147,6 +147,7 @@ fn refuse_extra_or_replaced_members_before_and_after_inspection() {
                 response.replace("owned|", ""),
                 format!("hook|{response}"),
                 response.replace("ready", "unexpected"),
+                response.replace("no-healthcheck|", "extra|"),
                 response.replace("clear|blocked", "blocked|blocked"),
                 response.replace("67108864", "0"),
                 response.replace(
@@ -253,6 +254,8 @@ fn a_clean_exit_is_required_only_for_the_gallery_in_the_second_check() {
     assert!(check(after, &created, &waiting, &members).is_err());
     assert!(check(after, &exited, &started, &members).is_err());
     assert!(check(after, &exited, &waiting, &format!("{worker}\n")).is_err());
+    let scheduled = waiting.replace("no-healthcheck|", "extra|");
+    assert!(check(after, &exited, &scheduled, &members).is_err());
     for invalid in [
         "exited:1:false",
         "exited:0:true",
@@ -271,6 +274,7 @@ fn a_clean_exit_is_required_only_for_the_gallery_in_the_second_check() {
     }
     for invalid in [
         exited.replace("owned|", ""),
+        exited.replace("no-healthcheck|", "extra|"),
         exited.replace("single|", "unexpected|"),
         exited.replace(&web, &media),
         exited.replace("private|", "unexpected|"),

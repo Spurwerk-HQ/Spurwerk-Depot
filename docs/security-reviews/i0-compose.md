@@ -1,6 +1,6 @@
 # I0 review of Compose project inspection
 
-> **Doc type:** Living reference — read-only stages reviewed, hosted trial authorised. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — read-only stages reviewed, hosted trial authorised. Last reviewed: 2026-12-24.
 
 [Operator procedure](../i0-offline.md#isolated-compose-example) · [Inspection](../../crates/xtask/src/offline/container/compose.rs) · [Review rules](../development.md#dependencies-and-trust)
 
@@ -38,6 +38,21 @@ and acceptance of trailing arguments. The restored copy passed again.
 Seven CLI runs stopped before Docker access. Both valid forms reached
 the platform guard. Duplicated, extra, upper-case, space-suffixed and
 unknown arguments failed the syntax check.
+
+## Additional container commands
+
+On 24 December 2026 a separate agent session reviewed the shared
+[health check restriction](../i0-native-install.md#container-health-checks).
+Both roles require the new decision at both inspection stages. The
+database and signing tool require it before and after the idle process
+starts. No command text enters the result. The static review found no
+blocking issue. The earlier owner review covers its recorded revision.
+
+The synthetic tests reject a missing or unexpected decision. Confirm
+that an empty or disabled configuration object also fails, that no
+health command is printed and that a failed second inspection prevents
+the worker from starting. The engine must remain under exclusive control
+between inspection and use.
 
 ## Owner checklist
 

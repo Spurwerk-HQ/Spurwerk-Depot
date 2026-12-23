@@ -1,6 +1,6 @@
 # I0 signed archive installation on native Linux
 
-> **Doc type:** Living reference — internal preflight and installation trials. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — internal preflight and installation trials. Last reviewed: 2026-12-24.
 
 [Installation plan](i0-offline.md) · [Earlier two-platform OCI archives](i0-oci.md) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
 
@@ -616,6 +616,33 @@ and [template functions](https://github.com/docker/cli/blob/v28.0.4/templates/te
 and Podman 4.9.3
 [inspection fields](https://github.com/containers/podman/blob/v4.9.3/libpod/container_inspect.go)
 and [template functions](https://github.com/containers/podman/blob/v4.9.3/vendor/github.com/containers/common/pkg/report/template.go).
+
+## Container health checks
+
+Corrected 2026-12-24. The [image check](#image-startup-settings) rejects
+a configured health check in either role. A container can specify an
+additional command when it is created. The stopped inspection checked its
+main command but did not require a separate decision on that setting.
+
+The [shared template](../crates/container-check/src/api.rs) now requires
+an absent `Config.Healthcheck` before the two proxy decisions. A configured
+object fails even if it requests a disabled check. Only the single
+`no-healthcheck` marker passes. Never print the command or its arguments.
+A missing inspection result, failure or duplicate marker stops the trial.
+Check the gallery, preview worker, supervised jobs, signing tool and
+database. Repeat the check at [both Compose stages](i0-offline.md#worker-check-after-gallery-exit)
+and on the running idle containers before using the tool or initialising
+the database. Ordinary exit reports still check restarts and exit state.
+
+Checked on 24 December 2026 against Docker 28.0.4
+[container configuration](https://github.com/moby/moby/blob/v28.0.4/api/types/container/config.go#L57)
+and [typed inspection](https://github.com/docker/cli/blob/v28.0.4/cli/command/inspect/inspector.go#L99-L114),
+and Podman 4.9.3
+[inspection](https://github.com/containers/podman/blob/v4.9.3/libpod/container_inspect.go#L407),
+[startup check validation](https://github.com/containers/podman/blob/v4.9.3/libpod/container_validate.go#L162-L165)
+and [timer setup](https://github.com/containers/podman/blob/v4.9.3/libpod/container_internal.go#L1267-L1273).
+Podman rejects a startup check without a regular one. It starts the
+timer only when the regular check is configured and enabled. Recheck this on any engine change.
 
 ## Stopped container checks
 

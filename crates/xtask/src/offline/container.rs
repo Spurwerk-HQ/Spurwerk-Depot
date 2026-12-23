@@ -144,9 +144,9 @@ fn projection(engine: Engine, launch: Launch, state: ExpectedState) -> CheckResu
         ),
     };
     let process = state.projection(&launch.condition(engine)?);
-    let proxies = container_check::proxy_projection();
+    let preflight = container_check::preflight_projection();
     Ok(format!(
-        "{SINGLE_RUN}{proxies}{SETTINGS}{cpu}{process}{confinement}{TMPFS}"
+        "{SINGLE_RUN}{preflight}{SETTINGS}{cpu}{process}{confinement}{TMPFS}"
     ))
 }
 
@@ -158,8 +158,8 @@ fn verify(
     state: ExpectedState,
     report: &str,
 ) -> CheckResult {
-    let line = container_check::strip_proxy_clearance(require_single_run(report)?)
-        .ok_or("unexpected proxy settings or failed proxy control")?
+    let line = container_check::strip_preflight(require_single_run(report)?)
+        .ok_or("unexpected health check, proxy settings or failed control")?
         .strip_suffix('\n')
         .ok_or("incomplete container inspection")?;
     let mut fields = line.split('|');
