@@ -182,7 +182,7 @@ Checked on 23 December 2026 against Docker Compose 5.8.1
 and [project defaults](https://github.com/docker/compose/blob/60046ef6022f64924562cb01806aaee0353ea5a1/internal/projectloader/loader.go),
 Docker CLI 28.0.4 [listing options](https://github.com/docker/cli/blob/v28.0.4/cli/command/container/list.go)
 and [engine filtering](https://github.com/moby/moby/blob/v28.0.4/daemon/list.go).
-The [reviewed tests](security-reviews/i0-compose.md) simulate the CLI responses.
+The [owner-reviewed checks](security-reviews/i0-compose.md#owner-review) use simulated CLI responses.
 They cover changed membership,
 incorrect identities, failed ownership or isolation checks, incomplete
 reports and command failures. Provider execution and live inspection

@@ -53,5 +53,10 @@ unknown arguments failed the syntax check.
 - Confirm the inspector has no creation, start, stop or removal path.
   Keep provider execution and any change of tool or host under separate review.
 
-The tests use simulated responses. No owner review or provider execution
-is claimed here.
+## Owner review
+
+On 23 December 2026 @greluc reviewed both read-only stages at
+[`753d6b3`](https://github.com/Spurwerk-HQ/Spurwerk-Depot/commit/753d6b37ef2dc02738cd07c8bdbf5c2d5d7b3e891b3426cd35cbc8a37ab4c006)
+without objections. This covers the initial check and the check after
+gallery exit with simulated responses. The review grants no permission
+to run a provider, create containers or start either probe.
