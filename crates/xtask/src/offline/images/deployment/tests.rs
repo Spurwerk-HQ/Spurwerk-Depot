@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
+use std::fs;
+
 use serde_json::{Value, json};
 
 use super::{Materials, Role, generate, require_match};
+use crate::CheckResult;
+use crate::offline::staging;
 
 fn sample(
     role: Role,
@@ -22,6 +26,77 @@ fn sample(
 
 fn digests() -> [[String; 4]; 2] {
     std::array::from_fn(|i| std::array::from_fn(|j| format!("{i:032x}{j:032x}")))
+}
+
+#[test]
+fn existing_inventory_survives_and_new_inventory_is_removed_after_use() -> CheckResult {
+    let source = staging::scratch("existing-inventory")?;
+    let path = source.join(super::NAME);
+    let document = b"synthetic inventory";
+    fs::write(&path, b"keep")?;
+    let occupied = super::with_checked_file(&source, document, || {
+        panic!("an occupied path must prevent signing")
+    });
+    assert!(occupied.is_err());
+    assert_eq!(fs::read(&path)?, b"keep");
+    fs::remove_file(&path)?;
+
+    super::with_checked_file(&source, document, || {
+        assert_eq!(fs::read(&path)?, document);
+        Ok(())
+    })?;
+    assert!(!path.try_exists()?);
+    fs::remove_dir(source)?;
+    Ok(())
+}
+
+#[test]
+fn changed_inventory_stops_the_next_load_and_is_removed() -> CheckResult {
+    let source = staging::scratch("changed-inventory")?;
+    let path = source.join(super::NAME);
+    let [gallery, worker] = digests();
+    let mut inputs = [
+        sample(Role::Gallery, &gallery, "a".repeat(64)),
+        sample(Role::Preview, &worker, "b".repeat(64)),
+    ];
+    let host = "linux/arm64";
+    let document = generate(&inputs, host)?;
+    let substitutions = super::swapped_documents(&mut inputs, host, &document)?;
+    for changed in substitutions {
+        let refusal = super::with_checked_file(&source, &document, || {
+            super::check_file(&source, &document).expect("genuine inventory");
+            fs::write(&path, changed)?;
+            super::check_file(&source, &document)
+        });
+        assert_eq!(
+            refusal
+                .expect_err("changed file must block loading")
+                .to_string(),
+            "offline archive inventory changed"
+        );
+        assert!(!path.try_exists()?);
+    }
+    fs::remove_dir(source)?;
+    Ok(())
+}
+
+#[test]
+fn installation_and_inventory_cleanup_failures_are_both_visible() -> CheckResult {
+    let source = staging::scratch("blocked-inventory")?;
+    let path = source.join(super::NAME);
+    let result = super::with_checked_file(&source, b"synthetic inventory", || {
+        fs::remove_file(&path)?;
+        fs::create_dir(&path)?;
+        Err("installation refused".into())
+    });
+    fs::remove_dir(path)?;
+    fs::remove_dir(source)?;
+    let message = result
+        .expect_err("both failures must propagate")
+        .to_string();
+    assert!(message.contains("installation refused"), "{message}");
+    assert!(message.contains("Cleanup failed"), "{message}");
+    Ok(())
 }
 
 fn assert_digest(component: &Value, digest: &str) {

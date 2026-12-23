@@ -155,6 +155,22 @@ fn check_file(source: &Path, document: &[u8]) -> CheckResult {
     require_match(document, File::open(path)?)
 }
 
+fn with_checked_file(
+    source: &Path,
+    document: &[u8],
+    install: impl FnOnce() -> CheckResult,
+) -> CheckResult {
+    let path = source.join(NAME);
+    let mut file = File::create_new(&path)?;
+    let result = file.write_all(document);
+    drop(file);
+    let trial = result
+        .map_err(Into::into)
+        .and_then(|()| check_file(source, document))
+        .and_then(|()| install());
+    finish(trial, std::fs::remove_file(path).map_err(Into::into))
+}
+
 /// Measures both native images and their build inventories together.
 pub(in crate::offline) struct Inventory<'a> {
     prefix: String,
@@ -194,16 +210,10 @@ impl<'a> Inventory<'a> {
         for swapped in swapped_documents(&mut self.inputs, self.host, &document)? {
             controls.push(listing_for(self.prefix.clone(), &swapped, tool)?);
         }
-        let path = source.join(NAME);
-        let mut file = File::create_new(&path)?;
-        let result = file.write_all(&document);
-        drop(file);
-        let trial = result
-            .map_err(Into::into)
-            .and_then(|()| check_file(source, &document))
-            .and_then(|()| listing_for(self.prefix, &document, tool))
-            .and_then(|listing| install(&listing, &controls));
-        finish(trial, std::fs::remove_file(path).map_err(Into::into))
+        with_checked_file(source, &document, || {
+            let listing = listing_for(self.prefix, &document, tool)?;
+            install(&listing, &controls)
+        })
     }
 
     /// Adds the size and digest to the signed listing after a bounded comparison.

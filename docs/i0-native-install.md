@@ -237,6 +237,21 @@ their own measured digests. The signed result applies only to the
 archives in that run. Release images and their licences need separate
 reconciliation.
 
+### Deployment inventory file checks
+
+Exercise the [file operations](../crates/xtask/src/offline/images/deployment/tests.rs)
+with synthetic inputs under the test runner's temporary directory.
+Keep an occupied file unchanged and refuse to enter the signing step.
+Check that a successful run removes its own inventory. For each of the
+five equal-length substitutions, first verify the original on disk, then
+replace it and require the next comparison to fail. Check removal after
+each refusal. If installation fails and a directory blocks file removal,
+report both failures and leave the directory alone.
+
+Run `cargo test --locked --offline -p spwk-depot-xtask offline::images::deployment::tests`.
+These tests require no keys or container engine. The native jobs still
+verify signatures on their own measured inputs before loading images.
+
 ### Deployment inventory structure
 
 Corrected 2026-12-23. A comparison of digest values alone missed a

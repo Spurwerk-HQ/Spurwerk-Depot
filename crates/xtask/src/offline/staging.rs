@@ -6,6 +6,8 @@
 use std::fs;
 use std::io;
 use std::path::Path;
+#[cfg(test)]
+use std::path::PathBuf;
 
 use super::images::Role;
 use super::{finish, tool};
@@ -67,20 +69,22 @@ fn cleanup(root: &Path) -> CheckResult {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) fn scratch(case: &str) -> io::Result<PathBuf> {
     use std::env;
-    use std::fs;
-    use std::io;
-    use std::path::{Path, PathBuf};
     use std::process;
 
-    use crate::CheckResult;
+    let root = env::temp_dir().join(format!("depot-offline-{case}-{}", process::id()));
+    create_private(&root)?;
+    Ok(root)
+}
 
-    fn scratch(case: &str) -> io::Result<PathBuf> {
-        let root = env::temp_dir().join(format!("depot-staging-{case}-{}", process::id()));
-        super::create_private(&root)?;
-        Ok(root)
-    }
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::path::Path;
+
+    use super::scratch;
+    use crate::CheckResult;
 
     #[test]
     fn refuses_an_existing_directory_and_rolls_back_a_partial_copy() -> CheckResult {
