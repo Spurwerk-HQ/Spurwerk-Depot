@@ -511,7 +511,7 @@ looked up a tag without checking which image it named.
 Check both names on the selected engine before loading either archive.
 Repeat the individual check immediately before each load and before the
 initial Docker import. An occupied name or a failed lookup stops the trial.
-The [ordering test](../crates/xtask/src/offline/tests.rs) reproduced the
+The [ordering test](../crates/xtask/src/offline/tests/install.rs) reproduced the
 early gallery load with a simulated worker collision.
 
 After a successful import or load, [check the image](../crates/xtask/src/offline/images/tags.rs)
@@ -558,8 +558,8 @@ changes to user data.
 Remove the CPU-only container first, then the full worker and finally
 the gallery. For each created probe attempt
 container removal before [checking tag ownership](#local-image-ownership), even on failure. Report
-cleanup failures alongside the original error. The [ordering tests](../crates/xtask/src/offline/tests.rs)
-cover a changed second listing, failed worker inspections, duplicate IDs,
+cleanup failures alongside the original error. The [ordering tests](../crates/xtask/src/offline/tests/install.rs)
+cover unreadable and changed listings, failed loads and inspections, duplicate IDs,
 failed starts and failed removals. The two native jobs exercise the
 successful path with the same signed archives on both engines.
 
@@ -570,6 +570,20 @@ and rootless Podman 4.9.3 ([create](https://docs.podman.io/en/v4.9.3/markdown/po
 [start](https://docs.podman.io/en/v4.9.3/markdown/podman-start.1.html)).
 This is direct engine execution. The [Compose example](i0-offline.md#isolated-compose-example)
 requires a separate provider run.
+
+### Load order checks
+
+On 23 December 2026 two altered copies of the installer passed the old
+tests. Each moved one load ahead of its inventory check. The
+[installation rehearsal](../crates/xtask/src/offline/tests/install.rs) records the engine and role
+when a load begins. It detected both changes in the isolated test copy.
+
+For Docker and Podman simulate a read error and an equal-length substitution
+before each load. A failed first check prevents both loads. A failed second
+check prevents the worker load and removes the stopped gallery. Fail each
+load in turn and check that no probe starts. Run these cases without an
+engine using `cargo test --locked --offline -p spwk-depot-xtask offline::tests::install`.
+The native jobs still exercise the successful path separately.
 
 ## Proxy checks before start
 
