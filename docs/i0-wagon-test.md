@@ -91,7 +91,8 @@ foreach ($browser in 'chrome', 'msedge') {
 The [automated walkthrough](../crates/gallery/tests/wagon/walkthrough.cjs)
 uses [Playwright keyboard input](https://playwright.dev/docs/api/class-keyboard)
 for the entire task. At 320 CSS pixels check every forward Tab stop on
-the route and a reverse step from the placement button to Cancel.
+the route. Use Shift+Tab to reach Cancel from the placement button
+and from the first conflict confirmation.
 Change the language with an empty form, then with a name alone and
 with a category selected. Each successful submission focuses the stage
 heading. The next Tab reaches the first control in that stage.
@@ -115,6 +116,35 @@ confirmation in turn. The German Chrome run detected all three missing
 stops and passed again with the original launcher. These checks cover
 browser keyboard interaction. System high contrast and speech output
 still require device tests.
+
+## Accessible focus in the browser
+
+The automated walkthrough reads the [browser accessibility tree](https://chromedevtools.github.io/devtools-protocol/tot/Accessibility/#method-getFullAXTree)
+through the isolated page's [Playwright session](https://playwright.dev/docs/api/class-cdpsession).
+The [focus check](../crates/gallery/tests/wagon/accessibility.cjs)
+requires one exposed focus target apart from the document. At each Tab
+stop compare the role and name with the visible control. Check text
+values and required state, radio selection and the acknowledgement
+before and after pressing Space. Check the stage heading at level one
+after successful submissions.
+
+On correction, require the original value, invalid state and both the
+hint and visible error in the field description. Check the fit decision
+on the placement button and the overlength checkbox. Compare each
+conflict confirmation with the stated consequence before selecting
+Cancel or confirming. The session closes after the automated exercise.
+The manual launcher does not request the tree.
+
+On 23 December 2026 a temporary copy without the correction reference in
+`aria-describedby` passed the keyboard-only assertions. The tree check
+caught the missing message. Chrome 159.0.8154.59 and Edge 159.0.4402.78
+on Windows x86-64 passed the eight runs above with the tree check.
+In separate German Chrome runs, break each association in turn for
+the name label, length correction, box correction, overlength checkbox,
+placement button and conflict confirmation. Also remove the invalid
+state from the length correction and change the stage heading level
+to two. All eight changes failed the tree check. The original passed
+again. Speech output and system high contrast still need device tests.
 
 ## Interactive run
 

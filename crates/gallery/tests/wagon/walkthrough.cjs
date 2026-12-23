@@ -5,10 +5,13 @@
 
 const assert = require('node:assert/strict');
 
+const checkFocus = require('./accessibility.cjs');
+
 const NAME = '007 <i> Wägelchen & "B"';
 const MEASURE_STEPS = ['check', 'less', 'more', 'down', 'up', 'edit', 'locate'];
 
-function keyboard(page) {
+function keyboard(page, session) {
+    const focus = (stop, correction) => checkFocus(page, session, stop, correction);
     const press = key => page.keyboard.press(key);
     const input = id => page.locator('#' + id);
     async function tab(...stops) {
@@ -16,6 +19,7 @@ function keyboard(page) {
             await press('Tab');
             const control = /^[a-z]+$/.test(selector) ? '[value="' + selector + '"]' : selector;
             assert.equal(await page.locator(control + ':focus').count(), 1, 'Expected ' + selector);
+            await focus(selector);
         }
     }
 
@@ -27,14 +31,22 @@ function keyboard(page) {
     async function submit(target = 'stage') {
         await Promise.all([page.waitForEvent('load'), press('Space')]);
         await input(target + ':focus').waitFor();
+        if (target === 'stage') await focus(target);
+        else await focus('#' + target, true);
         assert.equal(await page.locator('script,i').count(), 0);
         assert.equal(await page.locator('form').count(), 1);
     }
 
-    return { page, press, input, tab, enter, submit };
+    async function backToCancel() {
+        await press('Shift+Tab');
+        assert.equal(await page.locator('[value=cancel]:focus').count(), 1);
+        await focus('cancel');
+    }
+
+    return { page, press, input, tab, enter, submit, focus, backToCancel };
 }
 
-async function create({ page, press, input, tab, enter, submit }, language) {
+async function create({ page, press, input, tab, enter, submit, focus }, language) {
     const other = language === 'de-DE' ? 'en-GB' : 'de-DE';
     assert.equal(await page.locator('html').getAttribute('lang'), language);
     assert(await page.locator('[value=dark]').isChecked());
@@ -50,8 +62,10 @@ async function create({ page, press, input, tab, enter, submit }, language) {
     assert.equal(await input('designation').inputValue(), NAME);
     await tab('#designation', 'coach');
     await press('ArrowRight');
+    await focus('freight');
     assert(await page.locator('[value=freight]').isChecked());
     await press('ArrowLeft');
+    await focus('coach');
     assert(await page.locator('[value=coach]').isChecked());
     await tab('create', 'switch');
     await submit();
@@ -65,7 +79,7 @@ async function create({ page, press, input, tab, enter, submit }, language) {
     await submit();
 }
 
-async function place({ page, press, input, tab, enter, submit }, language) {
+async function place({ page, press, input, tab, enter, submit, focus, backToCancel }, language) {
     await tab('#length');
     await enter('1/3 in');
     await tab(...MEASURE_STEPS);
@@ -90,10 +104,12 @@ async function place({ page, press, input, tab, enter, submit }, language) {
     await tab('[name=override]', 'cancel', 'place');
     await press('Space');
     await page.locator('[name=override]:invalid:focus').waitFor();
+    await focus('[name=override]');
     await press('Space');
+    await focus('[name=override]');
+    assert(await page.locator('[name=override]').isChecked());
     await tab('cancel', 'place');
-    await press('Shift+Tab');
-    assert.equal(await page.locator('[value=cancel]:focus').count(), 1);
+    await backToCancel();
     await tab('place');
     await submit();
     await tab('undo');
@@ -109,12 +125,13 @@ async function place({ page, press, input, tab, enter, submit }, language) {
     await submit();
 }
 
-async function resolveConflict({ page, tab, submit }, language) {
+async function resolveConflict({ page, tab, submit, backToCancel }, language) {
     await tab('undo', 'conflict');
     await submit();
     await tab('layout');
     await submit();
-    await tab('cancel');
+    await tab('cancel', 'confirm');
+    await backToCancel();
     await submit();
     await tab('layout');
     if (language === 'de-DE') await tab('workshop');
@@ -130,8 +147,13 @@ async function resolveConflict({ page, tab, submit }, language) {
 
 /** Exercises the offline session using only the keyboard for interaction. */
 module.exports = async function walkthrough(page, language) {
-    const keys = keyboard(page);
-    await create(keys, language);
-    await place(keys, language);
-    await resolveConflict(keys, language);
+    const session = await page.context().newCDPSession(page);
+    try {
+        const keys = keyboard(page, session);
+        await create(keys, language);
+        await place(keys, language);
+        await resolveConflict(keys, language);
+    } finally {
+        await session.detach();
+    }
 };
