@@ -100,6 +100,23 @@ Collection ID and makes no write to Depot. Unlinking stops exchange for that lin
 pending sends, and preserves both records. For the isolated comparison,
 [check the selected record](../i0-trust.md#read-a-selected-record) before looking up its fields.
 
+#### Equipment counts
+
+On 24 December 2026 the owner confirmed the
+[draft.3 count rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/f4b6b874e168de49f97f965c756a7a5c86c9e40ab41d0f6f217e26e6a9938c1f/docs/spec/depot/0.1.0-draft.3/README.md#equipment-counts)
+for both directions of SYNC-01. In the `technical` group, exchange `axles` from
+1 to 255 and `bogies` and `tractionTyres` from 0 to 255. Zero explicitly means
+none for the latter two. Never fill in a missing count with zero.
+
+Check the original JSON token before conversion. Accept only unquoted ASCII
+digits with no leading zero on a multi-digit value. For example, accept `2`
+and reject `2.0`, `2e0`, `02`, `-0`, `"2"` and `2.000000000000000001`.
+Require the same checks in [previews and pages](https://github.com/Spurwerk-HQ/Spurwerk/blob/f4b6b874e168de49f97f965c756a7a5c86c9e40ab41d0f6f217e26e6a9938c1f/docs/spec/depot/0.1.0-draft.3/read-cases.md)
+and on [creation and edit](https://github.com/Spurwerk-HQ/Spurwerk/blob/f4b6b874e168de49f97f965c756a7a5c86c9e40ab41d0f6f217e26e6a9938c1f/docs/spec/depot/0.1.0-draft.3/write-cases.md).
+The [schema bounds](https://github.com/Spurwerk-HQ/Spurwerk/blob/f4b6b874e168de49f97f965c756a7a5c86c9e40ab41d0f6f217e26e6a9938c1f/docs/spec/depot/0.1.0-draft.3/exchange.json)
+and [field permissions](../i0-trust.md#technical-equipment-permissions)
+are separate checks. Keep running numbers as text.
+
 ### 5.2 Contract and release criteria
 
 | ID | Priority · milestone | Requirement and acceptance example |
