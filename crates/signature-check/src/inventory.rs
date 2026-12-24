@@ -11,7 +11,7 @@ pub(crate) const DEPLOYMENT: &str = include_str!("../fixtures/deployment.cdx.jso
 const VERSION: &str = "synthetic-v1";
 const POSTGRES: &str = include_str!("../../postgres-check/postgres-image.txt");
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Eq, PartialEq)]
 pub(crate) struct File<'a> {
     name: &'static str,
     bytes: &'a [u8],
@@ -23,17 +23,25 @@ impl File<'static> {
     }
 }
 
+const SBOM: File<'static> = File::new("sbom", DEPLOYMENT.as_bytes());
+const WEB_INDEX: File<'static> = File::new("web-index", b"fixture web index");
+const WEB_LINUX_AMD64: File<'static> = File::new("web-linux-amd64", b"fixture web amd64");
+const WEB_LINUX_ARM64: File<'static> = File::new("web-linux-arm64", b"fixture web arm64");
+const WORKER_INDEX: File<'static> = File::new("worker-index", b"fixture worker index");
+const WORKER_LINUX_AMD64: File<'static> = File::new("worker-linux-amd64", b"fixture worker amd64");
+const WORKER_LINUX_ARM64: File<'static> = File::new("worker-linux-arm64", b"fixture worker arm64");
+
 const FILES: &[File<'static>] = &[
-    File::new("sbom", DEPLOYMENT.as_bytes()),
+    SBOM,
     File::new("SHA256SUMS", b"fixture checksum file"),
     File::new("offline-linux-amd64", b"fixture offline amd64"),
     File::new("offline-linux-arm64", b"fixture offline arm64"),
-    File::new("web-index", b"fixture web index"),
-    File::new("web-linux-amd64", b"fixture web amd64"),
-    File::new("web-linux-arm64", b"fixture web arm64"),
-    File::new("worker-index", b"fixture worker index"),
-    File::new("worker-linux-amd64", b"fixture worker amd64"),
-    File::new("worker-linux-arm64", b"fixture worker arm64"),
+    WEB_INDEX,
+    WEB_LINUX_AMD64,
+    WEB_LINUX_ARM64,
+    WORKER_INDEX,
+    WORKER_LINUX_AMD64,
+    WORKER_LINUX_ARM64,
 ];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -97,20 +105,24 @@ impl<'a> Inventory<'a> {
     }
 
     pub(crate) fn validate(self) -> Result<(), Issue> {
+        self.validate_against(FILES)
+    }
+
+    fn validate_against(self, expected: &[File<'_>]) -> Result<(), Issue> {
         if self.version != VERSION {
             return Err(Issue::Version);
         }
         if self.postgres != POSTGRES.trim() {
             return Err(Issue::Postgres);
         }
-        if self.files.len() < FILES.len() {
+        if self.files.len() < expected.len() {
             return Err(Issue::Missing);
         }
         if self
             .files
             .iter()
             .map(|file| file.name)
-            .ne(FILES.iter().map(|file| file.name))
+            .ne(expected.iter().map(|file| file.name))
         {
             return Err(Issue::Names);
         }

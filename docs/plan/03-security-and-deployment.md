@@ -1,6 +1,6 @@
 # Spurwerk Depot | Security and deployment
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-23.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-24.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -253,6 +253,12 @@ key generation and custody, independent verification, offline installation, key 
 and a rejected altered manifest with synthetic test material. Review the standard signature
 container, maintained tooling and any extra supply-chain exception before adoption. Keep
 the operator's release keys and release approval outside this plan.
+
+Corrected 2026-12-24. Under [Spurwerk ADR-0035 rule 6](https://github.com/Spurwerk-HQ/Spurwerk/blob/ebe8c8970cfa63db41794aacdbb4856b799a406b4c558753fc3fcdd66835eb48/docs/adr/0035-installer-and-portable-formats-and-the-release-checks.md)
+and O-46, include one SBOM per package and sign both `SHA256SUMS.txt` and
+`SHA3-512SUMS.txt` individually. The [joint proof trial](../i0-signatures.md#joint-proof-decision)
+checks synthetic results for both lists and both installation profiles.
+Release signing and a clean-host installation still need separate evidence.
 
 Corrected 2026-12-17. [Hosted CI](../i0-ci.md#hosted-evidence) has exercised checkout,
 the Rust checks and the isolated PostgreSQL trial. The approved Docker 28.0.4 exception

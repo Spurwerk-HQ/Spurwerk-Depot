@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 signature tooling
 
-> **Doc type:** Living reference — synthetic CMS and public Cosign trials verified. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — synthetic CMS and public Cosign trials verified. Last reviewed: 2026-12-24.
 
 [I0 evidence](i0.md) · [Decision on release verification](adr/0002-accounts-and-trust.md) · [Release requirements](plan/03-security-and-deployment.md) · [T12](plan/04-roadmap.md)
 
@@ -153,8 +153,9 @@ identities and five detached proofs. It also rejected signed inventories with
 incorrect contents.
 
 BUILD-03 also requires the [Spurwerk signing process](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/04-architecture.md)
-under O-46. Keep a separate key-based Cosign bundle per shipped file including the SBOM
-and `SHA256SUMS`. Test offline verification with an independently trusted public key,
+under O-46. Keep a separate key-based Cosign bundle per shipped file including each SBOM
+and the two checksum files in the [joint proof decision](#joint-proof-decision).
+Test offline verification with an independently trusted public key,
 the trusted root and the required Rekor evidence. The ML-DSA trial cannot satisfy these
 checks. Review the final container format, parameter set, key custody, rotation, offline
 installation and complete inventory of signed outputs before adopting a release profile.
@@ -163,6 +164,23 @@ installation and complete inventory of signed outputs before adopting a release 
 
 On 17 December 2026 the [policy trial](../crates/signature-check/src/inventory/proof_set.rs)
 combined synthetic verifier results for the same ten files as the manifest trial.
+Corrected 2026-12-24. The ten-file OpenSSL fixture still exercises the isolated
+manifest tool. It does not cover the full set required by O-46. The joint trial
+uses a separate [21-file inventory](../crates/signature-check/src/inventory/proof_set/release.rs).
+It pairs each web and worker image and each bundled and provided installation
+archive with its own SBOM for Linux AMD64 and ARM64. These eight pairs, both
+image indexes and the deployment SBOM make up the 19 payloads. Each of
+`SHA256SUMS.txt` and `SHA3-512SUMS.txt` covers those 19 payloads exactly once.
+Both lists have their own bundles. The ML-DSA manifest covers all 21 files.
+
+The [checksum checks](../crates/signature-check/src/inventory/proof_set/checksums.rs)
+expect verifier results normalised to manifest order. They bind each result
+to its algorithm, the exact signed list and the delivered payloads. A missing
+or swapped report, a duplicate, a changed payload or a list that includes a
+checksum file blocks acceptance. Even matching omissions from the manifest
+and the delivery fail. The per-package SBOMs and lists are placeholders.
+This test does not parse them or choose a distribution layout.
+
 The inventory must match the expected version, PostgreSQL pin, ordered names and
 delivered bytes. Require exactly one bundle for each file. A bundle must match
 the file, the independently selected artefact signer and the log entry under

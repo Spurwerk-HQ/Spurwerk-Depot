@@ -3,9 +3,12 @@
 
 //! Joint decision over synthetic verifier results. No signatures are verified here.
 
+mod checksums;
+mod release;
 mod tests;
 
 use super::{Inventory, Issue};
+use checksums::{Algorithm, Report};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Failure {
@@ -71,6 +74,7 @@ struct Bundle<'payload> {
 struct ProofSet<'evidence> {
     manifest: Result<Manifest<'evidence>, Failure>,
     bundles: &'evidence [Bundle<'evidence>],
+    checksums: [Result<Report<'evidence>, Failure>; 2],
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -86,6 +90,8 @@ enum Refusal {
     Rekor(Failure),
     Root,
     LogBinding,
+    Checksum(Algorithm, Failure),
+    Listing(Algorithm),
 }
 
 impl ProofSet<'_> {
@@ -94,8 +100,11 @@ impl ProofSet<'_> {
         if manifest.signer != trust.manifest {
             return Err(Refusal::ManifestSigner);
         }
-        manifest.inventory.validate().map_err(Refusal::Inventory)?;
-        delivered.validate().map_err(Refusal::Inventory)?;
+        for inventory in [manifest.inventory, delivered] {
+            inventory
+                .validate_against(release::FILES)
+                .map_err(Refusal::Inventory)?;
+        }
         if self.bundles.len() != delivered.files.len() {
             return Err(Refusal::Coverage);
         }
@@ -110,7 +119,7 @@ impl ProofSet<'_> {
             }
             bundle.check(SyntheticDigest(file.bytes), trust)?;
         }
-        Ok(())
+        checksums::verify(self.checksums, delivered.files)
     }
 }
 
