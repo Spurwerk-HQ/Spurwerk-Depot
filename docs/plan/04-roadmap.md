@@ -46,7 +46,8 @@ with two issuers sharing a return address. Reject a mismatched browser, state, i
 return address, client or nonce. Change each registration field independently and disable
 the provider both before exchange and before account lookup. Recheck the registration
 and [original signer at confirmation](../i0-trust.md#key-withdrawal-before-link-confirmation)
-during overlap and after withdrawal.
+during overlap and after withdrawal. Check the [browser and attempt](../i0-trust.md#browser-and-attempt-at-link-confirmation)
+again when confirming the link. Swap two pending proposals for the same verified address.
 Start with a local account with access to a private
 inventory. A second provider reporting the same verified e-mail address creates no duplicate
 and cannot open the inventory until the existing user confirms the new sign-in method once.

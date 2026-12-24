@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 security register
 
-> **Doc type:** Living reference — initial review, verification pending. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — initial review, verification pending. Last reviewed: 2026-12-24.
 
 [Decisions](adr/README.md) · [Security and deployment](plan/03-security-and-deployment.md) · [Exchange](plan/02-spurwerk-interface.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -2264,6 +2264,42 @@ on 22 December 2026. The exercise uses synthetic identifiers only. It
 does not fetch or parse a key set, verify a signature, define a cache
 lifetime or change the data-flow register. Check the original registration
 even if a replacement would accept the evidence.
+
+### Browser and attempt at link confirmation
+
+Corrected 2026-12-24. The [T07 comparison](../crates/identity-policy/tests/provider_binding/confirmation.rs)
+could distinguish parallel provider returns only until the exchange.
+Two proposals for the same identity compared equal. The fixture accepted
+a different browser or the confirmation of another attempt in the same
+browser when the local account and provider matched.
+
+Keep the original browser and attempt markers through the exchange.
+At confirmation compare both with the sign-in selected by the user
+through an existing method. Supply that selection independently of the
+proposal. A mismatch consumes the presented proposal without creating a
+link. Check the original registration, signer and account as before.
+
+- Start two sign-ins for the same external identity. Keep them distinct.
+- Change only the confirming browser. Refuse the link. A second browser
+  can confirm its own sign-in and the first can then use that link.
+- In one browser, start two attempts with different subjects at the same
+  provider and the same verified address. Apply the second selection to
+  the first proposal. Only the matching proposal may be confirmed. Verify
+  that the first subject still needs confirmation on a fresh sign-in.
+
+On 24 December 2026 Windows x86-64 passed 21 provider cases. In a separate
+copy, removing the browser or attempt comparison at either stage, the
+signer check or the registration check at confirmation caused the
+corresponding test to fail. The unmodified copy passed again.
+
+The [provider binding trial](#provider-binding-trial) uses synthetic
+markers. The state marker identifies one attempt in the fixture. Never
+accept a returned OAuth state value as proof of consent. I1 needs a
+protected server-side mapping from an authenticated confirmation to
+the selected attempt and atomic consumption. Rechecked
+[RFC 9700 §2.1](https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1)
+on 24 December 2026 for browser and transaction binding during sign-in.
+Extending the check to the local link decision is specific to Depot.
 
 ### Key withdrawal before link confirmation
 

@@ -50,13 +50,20 @@ impl Registration {
     }
 }
 
+/// Synthetic equality markers for one sign-in in one browser.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SignInContext {
+    /// The browser initiating the sign-in.
+    pub browser: BrowserId,
+    /// The unique attempt within this fixture.
+    pub state: SignInState,
+}
+
 /// Observations at the return address before any code exchange.
 #[derive(Clone, Copy, Debug)]
 pub struct Callback {
-    /// The browser presenting the response.
-    pub browser: BrowserId,
-    /// The observed state.
-    pub state: SignInState,
+    /// The presenting browser and the returned state.
+    pub context: SignInContext,
     /// The issuer identified in the authorisation response.
     pub issuer: Issuer,
     /// The address that received the response.
@@ -93,29 +100,35 @@ pub struct VerifiedSignIn {
     pub nonce: Nonce,
 }
 
-/// A single-use link proposal bound to the registration and signer of the verified return.
+/// A single-use link proposal bound to one browser attempt, registration and signer.
 #[derive(Debug, Eq, PartialEq)]
 pub struct ProviderProposal {
     proposal: Proposal,
+    context: SignInContext,
     registration: Registration,
     signer: SigningKey,
 }
 
 impl ProviderProposal {
-    /// Rechecks the registration and signer before linking through an existing method.
-    /// Supply current settings and trusted keys independently of the sign-in result.
+    /// Links the identity after confirming this attempt through an existing method.
+    /// Supply the confirmed context, settings and trusted keys independently of the proposal.
     ///
     /// # Errors
     ///
-    /// Refuses a changed registration, withdrawn key, stale proposal or mismatched method.
+    /// Refuses a foreign attempt, changed registration, withdrawn key, stale proposal
+    /// or mismatched method.
     pub fn confirm(
         self,
         policy: &mut IdentityPolicy,
+        context: SignInContext,
         method: ExistingMethod,
         current: Registration,
         trusted: &[SigningKey],
     ) -> Result<AccountId, Refused> {
-        if current != self.registration || !current.accepts(self.signer, trusted) {
+        if context != self.context
+            || current != self.registration
+            || !current.accepts(self.signer, trusted)
+        {
             return Err(Refused);
         }
         policy.confirm(self.proposal, method)
@@ -125,8 +138,6 @@ impl ProviderProposal {
 /// A browser return outstanding for one provider in a single policy fixture.
 #[derive(Debug)]
 pub struct SignInAttempt {
-    browser: BrowserId,
-    state: SignInState,
     exchange: CodeExchange,
 }
 
@@ -134,6 +145,7 @@ pub struct SignInAttempt {
 #[derive(Debug)]
 pub struct CodeExchange {
     scope: SignInScope,
+    context: SignInContext,
     provider: Registration,
     nonce: Nonce,
 }
@@ -147,15 +159,13 @@ impl SignInAttempt {
     pub fn begin(
         policy: &IdentityPolicy,
         provider: Registration,
-        browser: BrowserId,
-        state: SignInState,
+        context: SignInContext,
         nonce: Nonce,
     ) -> Result<Self, Refused> {
         policy.require_issuer(provider.issuer)?;
         Ok(Self {
-            browser,
-            state,
             exchange: CodeExchange {
+                context,
                 scope: policy.scope().clone(),
                 provider,
                 nonce,
@@ -177,8 +187,7 @@ impl SignInAttempt {
     ) -> Result<CodeExchange, Refused> {
         policy.require_issuer(current.issuer)?;
         if !self.exchange.matches(policy, current)
-            || self.browser != callback.browser
-            || self.state != callback.state
+            || self.exchange.context != callback.context
             || current.issuer != callback.issuer
             || current.redirect != callback.redirect
         {
@@ -219,6 +228,7 @@ impl CodeExchange {
             Decision::Recognised(account) => Decision::Recognised(account),
             Decision::Pending(proposal) => Decision::Pending(ProviderProposal {
                 proposal,
+                context: self.context,
                 registration: self.provider,
                 signer: verified.signer,
             }),

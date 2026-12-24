@@ -1,14 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! T07 key rotation during sign-in and confirmation of a new link.
+//! T07 provider trust and browser context during link confirmation.
 
 use super::{
-    ACCOUNT, Decision, FIRST, INITIAL, IdentityPolicy, LOCAL, NEW, OLD, OTHER, ProviderProposal,
-    Refused, SECOND, SigningKey, VerifiedSignIn, finish_attempt, policy, replacements, sign_in,
-    verified,
+    ACCOUNT, BrowserId, Callback, Decision, FIRST, INITIAL, IdentityPolicy, LOCAL, NEW, Nonce, OLD,
+    OTHER, ProviderProposal, Refused, SECOND, SignInAttempt, SignInContext, SigningKey, Subject,
+    VerifiedSignIn, finish_attempt, policy, replacements, sign_in, verified,
 };
 
+const OTHER_BROWSER: SignInContext = SignInContext {
+    browser: BrowserId(2),
+    ..super::context(1)
+};
 const WRONG_ISSUER: SigningKey = SigningKey {
     issuer: SECOND.issuer,
     ..OLD
@@ -39,7 +43,7 @@ fn rotation_preserves_the_link_and_rejects_retired_keys() {
         panic!("initial confirmation required");
     };
     proposal
-        .confirm(&mut policy, LOCAL, FIRST, INITIAL)
+        .confirm(&mut policy, super::context(2), LOCAL, FIRST, INITIAL)
         .expect("confirmed link");
     let known = Decision::Recognised(ACCOUNT.id);
     let overlap = &[NEW, OTHER, OLD];
@@ -77,13 +81,80 @@ fn pending(policy: &IdentityPolicy, id: u32) -> ProviderProposal {
 }
 
 #[test]
+fn parallel_sign_ins_for_the_same_identity_remain_distinct() {
+    let policy = policy();
+    assert_ne!(pending(&policy, 1), pending(&policy, 2));
+}
+
+#[test]
+fn confirmation_in_another_browser_does_not_link_the_identity() {
+    let mut policy = policy();
+    let waiting = pending(&policy, 1);
+    assert_eq!(
+        waiting.confirm(&mut policy, OTHER_BROWSER, LOCAL, FIRST, INITIAL),
+        Err(Refused)
+    );
+    assert!(matches!(sign_in(&policy, FIRST, 2), Decision::Pending(_)));
+}
+
+#[test]
+fn another_browser_can_confirm_its_own_attempt() {
+    let mut policy = policy();
+    let returned = Callback {
+        context: OTHER_BROWSER,
+        ..super::callback(FIRST, 1)
+    };
+    let result = SignInAttempt::begin(&policy, FIRST, OTHER_BROWSER, Nonce(1))
+        .expect("enabled issuer")
+        .accept(&policy, FIRST, returned)
+        .expect("matching browser and attempt")
+        .finish(&policy, FIRST, INITIAL, verified(FIRST, 1));
+    let Decision::Pending(waiting) = result else {
+        panic!("initial confirmation required");
+    };
+    assert_eq!(
+        waiting.confirm(&mut policy, OTHER_BROWSER, LOCAL, FIRST, INITIAL),
+        Ok(ACCOUNT.id)
+    );
+    assert_eq!(sign_in(&policy, FIRST, 2), Decision::Recognised(ACCOUNT.id));
+}
+
+#[test]
+fn a_parallel_confirmation_cannot_link_the_other_subject() {
+    let mut policy = policy();
+    let first = pending(&policy, 1);
+    let mut second = verified(FIRST, 2);
+    second.identity.subject = Subject(8);
+    let Decision::Pending(other) = finish_attempt(&policy, FIRST, 2, INITIAL, second) else {
+        panic!("second subject requires confirmation");
+    };
+    assert_eq!(
+        first.confirm(&mut policy, super::context(2), LOCAL, FIRST, INITIAL),
+        Err(Refused)
+    );
+    assert_eq!(
+        other.confirm(&mut policy, super::context(2), LOCAL, FIRST, INITIAL),
+        Ok(ACCOUNT.id)
+    );
+    assert!(matches!(sign_in(&policy, FIRST, 3), Decision::Pending(_)));
+    let linked = VerifiedSignIn {
+        identity: second.identity,
+        ..verified(FIRST, 4)
+    };
+    assert_eq!(
+        finish_attempt(&policy, FIRST, 4, INITIAL, linked),
+        Decision::Recognised(ACCOUNT.id)
+    );
+}
+
+#[test]
 fn retirement_during_confirmation_requires_a_new_sign_in() {
     let mut policy = policy();
     let waiting = pending(&policy, 1);
     let rotated = &[NEW, OTHER];
     assert_eq!(with_key(&policy, 2, OLD, rotated), Decision::Denied);
     assert_eq!(
-        waiting.confirm(&mut policy, LOCAL, FIRST, rotated),
+        waiting.confirm(&mut policy, super::context(1), LOCAL, FIRST, rotated),
         Err(Refused)
     );
 
@@ -91,7 +162,7 @@ fn retirement_during_confirmation_requires_a_new_sign_in() {
         panic!("replacement key requires a new proposal");
     };
     assert_eq!(
-        fresh.confirm(&mut policy, LOCAL, FIRST, rotated),
+        fresh.confirm(&mut policy, super::context(3), LOCAL, FIRST, rotated),
         Ok(ACCOUNT.id)
     );
     assert_eq!(
@@ -106,7 +177,7 @@ fn overlap_keeps_the_original_proposal_valid_until_withdrawal() {
     let waiting = pending(&policy, 1);
     let overlap = &[NEW, OTHER, OLD];
     assert_eq!(
-        waiting.confirm(&mut policy, LOCAL, FIRST, overlap),
+        waiting.confirm(&mut policy, super::context(1), LOCAL, FIRST, overlap),
         Ok(ACCOUNT.id)
     );
     assert_eq!(
@@ -121,7 +192,7 @@ fn confirmation_requires_the_original_issuer_source_and_material() {
         let mut policy = policy();
         let waiting = pending(&policy, 1);
         assert_eq!(
-            waiting.confirm(&mut policy, LOCAL, FIRST, trusted),
+            waiting.confirm(&mut policy, super::context(1), LOCAL, FIRST, trusted),
             Err(Refused)
         );
         assert!(matches!(sign_in(&policy, FIRST, 2), Decision::Pending(_)));
@@ -136,7 +207,13 @@ fn changed_registration_cannot_confirm_even_with_both_signers_trusted() {
         let waiting = pending(&policy, 1);
         let replacement = super::initial_key(current);
         assert_eq!(
-            waiting.confirm(&mut policy, LOCAL, current, &[OLD, replacement]),
+            waiting.confirm(
+                &mut policy,
+                super::context(1),
+                LOCAL,
+                current,
+                &[OLD, replacement]
+            ),
             Err(Refused)
         );
         assert!(matches!(sign_in(&policy, FIRST, 2), Decision::Pending(_)));
@@ -149,7 +226,7 @@ fn disabling_the_issuer_prevents_confirmation_with_a_trusted_key() {
     let waiting = pending(&policy, 1);
     policy.disable_issuer(FIRST.issuer);
     assert_eq!(
-        waiting.confirm(&mut policy, LOCAL, FIRST, INITIAL),
+        waiting.confirm(&mut policy, super::context(1), LOCAL, FIRST, INITIAL),
         Err(Refused)
     );
     assert!(matches!(sign_in(&policy, SECOND, 2), Decision::Pending(_)));

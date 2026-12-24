@@ -12,5 +12,5 @@ pub use crate::identity_policy::{Decision, IdentityPolicy, Proposal};
 pub use crate::session_book::{SessionId, SessionLimits};
 pub use crate::sign_in_attempt::{
     BrowserId, Callback, ClientId, CodeExchange, Endpoint, KeyMaterial, Nonce, ProviderProposal,
-    Registration, SignInAttempt, SignInState, SigningKey, VerifiedSignIn,
+    Registration, SignInAttempt, SignInContext, SignInState, SigningKey, VerifiedSignIn,
 };

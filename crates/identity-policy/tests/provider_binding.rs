@@ -11,7 +11,7 @@ mod confirmation;
 use spwk_depot_identity_policy::api::{
     AccountId, AddressId, BrowserId, Callback, Claim, ClientId, Decision, Endpoint, ExistingMethod,
     Identity, IdentityPolicy, Issuer, KeyMaterial, LocalAccount, Nonce, ProviderProposal, Refused,
-    Registration, SignInAttempt, SignInState, SigningKey, Subject, VerifiedSignIn,
+    Registration, SignInAttempt, SignInContext, SignInState, SigningKey, Subject, VerifiedSignIn,
 };
 
 const ACCOUNT: LocalAccount = LocalAccount {
@@ -56,10 +56,16 @@ fn policy() -> IdentityPolicy {
     IdentityPolicy::new(&[FIRST.issuer, SECOND.issuer], &[ACCOUNT]).expect("distinct issuers")
 }
 
-fn callback(provider: Registration, id: u32) -> Callback {
-    Callback {
+const fn context(id: u32) -> SignInContext {
+    SignInContext {
         browser: BrowserId(1),
         state: SignInState(id),
+    }
+}
+
+fn callback(provider: Registration, id: u32) -> Callback {
+    Callback {
+        context: context(id),
         issuer: provider.issuer,
         redirect: provider.redirect,
     }
@@ -79,8 +85,7 @@ fn verified(provider: Registration, id: u32) -> VerifiedSignIn {
 }
 
 fn start(policy: &IdentityPolicy, provider: Registration, id: u32) -> SignInAttempt {
-    SignInAttempt::begin(policy, provider, BrowserId(1), SignInState(id), Nonce(id))
-        .expect("enabled provider")
+    SignInAttempt::begin(policy, provider, context(id), Nonce(id)).expect("enabled provider")
 }
 
 fn sign_in(policy: &IdentityPolicy, provider: Registration, id: u32) -> Decision<ProviderProposal> {
@@ -108,7 +113,7 @@ fn shared_return_address_and_subject_keep_separate_links() {
             panic!("each issuer requires its own confirmation");
         };
         assert_eq!(
-            proposal.confirm(&mut policy, LOCAL, provider, INITIAL),
+            proposal.confirm(&mut policy, context(id), LOCAL, provider, INITIAL),
             Ok(ACCOUNT.id)
         );
     }
@@ -126,11 +131,14 @@ fn foreign_callback_cannot_advance_to_exchange() {
     for incoming in [
         callback(SECOND, 1),
         Callback {
-            browser: BrowserId(2),
+            context: SignInContext {
+                browser: BrowserId(2),
+                ..valid.context
+            },
             ..valid
         },
         Callback {
-            state: SignInState(2),
+            context: context(2),
             ..valid
         },
         Callback {
@@ -221,7 +229,7 @@ fn another_attempt_cannot_complete_a_known_link() {
             panic!("initial confirmation required");
         };
         proposal
-            .confirm(&mut policy, LOCAL, FIRST, INITIAL)
+            .confirm(&mut policy, context(1), LOCAL, FIRST, INITIAL)
             .expect("confirmed link");
         let exchange = start(&policy, FIRST, 2)
             .accept(&policy, FIRST, callback(FIRST, 2))
@@ -265,7 +273,7 @@ fn provider_withdrawal_stops_both_stages() {
         .expect("matching callback");
     policy.disable_issuer(FIRST.issuer);
     assert!(matches!(
-        SignInAttempt::begin(&policy, FIRST, BrowserId(1), SignInState(3), Nonce(3)),
+        SignInAttempt::begin(&policy, FIRST, context(3), Nonce(3)),
         Err(Refused)
     ));
     assert!(matches!(
@@ -299,7 +307,7 @@ fn restore_cancels_a_verified_return_even_for_an_existing_link() {
         panic!("initial confirmation required");
     };
     proposal
-        .confirm(&mut policy, LOCAL, FIRST, INITIAL)
+        .confirm(&mut policy, context(1), LOCAL, FIRST, INITIAL)
         .expect("confirmed link");
     let exchange = start(&policy, FIRST, 2)
         .accept(&policy, FIRST, callback(FIRST, 2))
@@ -320,14 +328,14 @@ fn restore_requires_new_evidence_before_confirmation() {
     };
     policy.invalidate_on_restore();
     assert_eq!(
-        stale.confirm(&mut policy, LOCAL, FIRST, INITIAL),
+        stale.confirm(&mut policy, context(1), LOCAL, FIRST, INITIAL),
         Err(Refused)
     );
     let Decision::Pending(fresh) = sign_in(&policy, FIRST, 2) else {
         panic!("unconfirmed link");
     };
     assert_eq!(
-        fresh.confirm(&mut policy, LOCAL, FIRST, INITIAL),
+        fresh.confirm(&mut policy, context(2), LOCAL, FIRST, INITIAL),
         Ok(ACCOUNT.id)
     );
 }
@@ -352,7 +360,7 @@ fn identical_provider_settings_do_not_transfer_authority() {
         Decision::Denied
     );
     assert_eq!(
-        proposal.confirm(&mut other, LOCAL, FIRST, INITIAL),
+        proposal.confirm(&mut other, context(3), LOCAL, FIRST, INITIAL),
         Err(Refused)
     );
     assert!(matches!(sign_in(&other, FIRST, 4), Decision::Pending(_)));
