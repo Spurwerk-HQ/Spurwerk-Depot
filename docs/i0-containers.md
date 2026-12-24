@@ -351,9 +351,9 @@ to request no process cap. Corrected 2026-12-17 after the
 [hosted negative test](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50055485598)
 failed to match the local diagnostic. Distinguish an unlimited value from a different
 finite host limit. Both must fail in the probe. Require status 1 and the exact affected
-control. Report the observed reason. If Podman is absent the workflow reports the missing
-coverage. If present, an unexpected version, failed rootless check or missing control
-fails the trial.
+control. Report the observed reason. A missing engine, unapproved version,
+failed rootless check or missing control stops the trial. See the
+[engine preflight](#engine-support-for-syscall-filtering).
 
 On 17 December 2026 the [native Linux trial](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50056117339)
 passed on both architectures. Each runner built the two static debug binaries locally.
@@ -370,6 +370,33 @@ the finite values above instead of 16. Podman reported an unlimited process coun
 The probe rejected both. These checks cover isolation of the two test programs.
 Production image choice, memory enforcement on the reference engines and the complete
 installation profiles remain open.
+
+### Engine support for syscall filtering
+
+Corrected 2026-12-24. The hosted trials require both local engines.
+The [preflight](../crates/xtask/src/offline.rs) now checks seccomp support
+alongside versions and rootless mode before the gallery and worker trials,
+the PostgreSQL checks and the signed offline installation. It requests
+only the decision from each engine. No host paths or full configuration
+reports enter the log.
+
+- Docker 28.0.4 must report its built-in seccomp profile. The
+  [daemon](https://github.com/moby/moby/blob/v28.0.4/daemon/info.go#L180-L190)
+  lists that option when supported. Match the exact
+  [default profile name](https://github.com/moby/moby/blob/v28.0.4/daemon/config/config.go#L64-L68)
+  using a [Docker info template](https://docs.docker.com/reference/cli/docker/system/info/).
+- Podman 4.9.3 must report both rootless mode and enabled seccomp support.
+  Use the [Go template names](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/define/info.go#L19-L26)
+  with [Podman info](https://docs.podman.io/en/v4.9.3/markdown/podman-info.1.html).
+  The [Linux result](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/info_linux.go#L48-L53)
+  reports availability. It does not identify the active rules.
+
+Sources checked on 24 December 2026. The [command tests](../crates/xtask/src/offline/tests.rs)
+stop at each missing reply and reject empty, negative, unresolved, duplicate
+and contradictory filter results for either engine. Keep the per-container
+[settings inspection](i0-native-install.md#same-settings-at-exit) and both
+[running worker observations](i0-worker-identity.md#local-evidence).
+Engine support alone cannot prove which system calls the kernel blocks.
 
 ### Complete gallery page
 

@@ -59,15 +59,20 @@ impl Engine {
         if version != self.version() {
             return Err(format!("unreviewed {self:?} version").into());
         }
-        if self == Self::Podman {
-            let rootless =
-                query(
-                    self.command()
-                        .args(["info", "--format", "{{.Host.Security.Rootless}}"]),
-                )?;
-            if rootless != "true" {
-                return Err("expected rootless Podman".into());
+        let mut info = |template: &str| query(self.command().args(["info", "--format", template]));
+        let filter = match self {
+            Self::Docker => {
+                r#"{{range .SecurityOptions}}{{if eq . "name=seccomp,profile=builtin"}}true{{end}}{{end}}"#
             }
+            Self::Podman => {
+                if info("{{.Host.Security.Rootless}}")? != "true" {
+                    return Err("expected rootless Podman".into());
+                }
+                "{{.Host.Security.SECCOMPEnabled}}"
+            }
+        };
+        if info(filter)? != "true" {
+            return Err(format!("missing {self:?} seccomp evidence").into());
         }
         Ok(())
     }
@@ -153,7 +158,7 @@ pub(super) fn check_engines() -> CheckResult {
     verify_engines(checked)?;
     writeln!(
         io::stdout().lock(),
-        "Verified {host} with Docker {} and rootless Podman {}",
+        "Verified {host} with Docker {} and rootless Podman {} including seccomp checks",
         Engine::Docker.version(),
         Engine::Podman.version(),
     )?;

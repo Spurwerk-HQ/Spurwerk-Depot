@@ -18,6 +18,8 @@ fn confines_the_trial_to_approved_hosts() {
     assert!(!super::approved_host("false", "github-hosted"));
 }
 
+const APPROVED_ENGINES: [&str; 5] = ["28.0.4", "true", "4.9.3", "true", "true"];
+
 fn verify_engines_with(replies: &[&str]) -> CheckResult {
     let mut replies = replies.iter();
     let result = super::verify_engines(|_| {
@@ -31,7 +33,7 @@ fn verify_engines_with(replies: &[&str]) -> CheckResult {
 #[test]
 fn requires_both_local_engines_before_any_image_access() {
     let mut queries = Vec::new();
-    let mut replies = ["28.0.4", "4.9.3", "true"].into_iter();
+    let mut replies = APPROVED_ENGINES.into_iter();
     super::verify_engines(|command| {
         let mut words = vec![command.get_program()];
         words.extend(command.get_args());
@@ -49,16 +51,21 @@ fn requires_both_local_engines_before_any_image_access() {
         queries,
         [
             "docker --host=unix:///var/run/docker.sock version --format {{.Server.Version}}",
+            concat!(
+                "docker --host=unix:///var/run/docker.sock info --format ",
+                r#"{{range .SecurityOptions}}{{if eq . "name=seccomp,profile=builtin"}}true{{end}}{{end}}"#,
+            ),
             "podman --remote=false version --format {{.Client.Version}}",
             "podman --remote=false info --format {{.Host.Security.Rootless}}",
+            "podman --remote=false info --format {{.Host.Security.SECCOMPEnabled}}",
         ]
     );
 }
 
 #[test]
-fn missing_engine_or_failed_rootless_query_stops_the_trial() {
-    for replies in [&[][..], &["28.0.4"], &["28.0.4", "4.9.3"]] {
-        assert!(verify_engines_with(replies).is_err());
+fn stops_on_any_missing_engine_reply() {
+    for length in 0..APPROVED_ENGINES.len() {
+        assert!(verify_engines_with(&APPROVED_ENGINES[..length]).is_err());
     }
 }
 
@@ -66,11 +73,23 @@ fn missing_engine_or_failed_rootless_query_stops_the_trial() {
 fn stops_at_the_first_unapproved_version_or_host_mode() {
     for replies in [
         &["29.10.2"][..],
-        &["28.0.4", "6.2.1"],
-        &["28.0.4", "4.9.3", "false"],
-        &["28.0.4", "4.9.3", ""],
+        &["28.0.4", "true", "6.2.1"],
+        &["28.0.4", "true", "4.9.3", "false"],
+        &["28.0.4", "true", "4.9.3", ""],
     ] {
         assert!(verify_engines_with(replies).is_err());
+    }
+}
+
+#[test]
+fn requires_unambiguous_seccomp_evidence_from_each_engine() {
+    for evidence in ["", "false", "<no value>", "truetrue", "true\nfalse"] {
+        let docker = ["28.0.4", evidence];
+        let podman = ["28.0.4", "true", "4.9.3", "true", evidence];
+        for replies in [&docker[..], &podman[..]] {
+            let error = verify_engines_with(replies).unwrap_err();
+            assert!(error.to_string().contains("seccomp"));
+        }
     }
 }
 
