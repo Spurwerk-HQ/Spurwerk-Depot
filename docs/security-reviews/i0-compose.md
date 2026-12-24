@@ -108,3 +108,14 @@ The [operator checklist](#owner-checklist) covers the read-only CLI.
 The execution path relies on an exclusive runner and the staged inputs
 remaining unchanged between verification and use. It requires its own
 review before any change of scope.
+
+### Shared inspection at exit
+
+On 24 December 2026 a separate agent session reviewed the
+[exit checks](../i0-native-install.md#same-settings-at-exit) for the
+installed images and supervised workers. It found no blocking defect
+on the assumed exclusive runner. It identified a missing test for a
+successful start followed by a failed inspection. The shared execution
+test changes the reported image after start, checks the same container
+ID on both inspections and requires cleanup before the error returns.
+The earlier owner review remains limited to the two read-only stages.

@@ -58,7 +58,7 @@ pub(super) fn sequence<'a>(
 ) -> CheckResult {
     perform(Step::Check(ExpectedState::Created))?;
     perform(Step::Start(Case::Gallery, pair.gallery.id))?;
-    perform(Step::Check(ExpectedState::CleanExit))?;
+    perform(Step::Check(ExpectedState::CLEAN_EXIT))?;
     perform(Step::Start(Case::Cpu, pair.worker.id))
 }
 

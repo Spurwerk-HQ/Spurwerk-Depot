@@ -1,6 +1,6 @@
 # I0 continuous integration
 
-> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-24.
 
 The [check workflow](../.github/workflows/check.yml) covers pull requests and pushes to
 `main`. Its only permission is read access to repository contents. Checkout fetches full
@@ -406,7 +406,8 @@ worker has no mounts, network access, extra capabilities or writable root.
    [terminate](https://docs.docker.com/reference/cli/docker/container/kill/)
    an outstanding container at the deadline. A normal result requires both
    a successful client exit and a stopped container with exit code zero
-   and no out-of-memory kill. Check the programme output before accepting it.
+   and no out-of-memory kill. Require the [same configuration at exit](i0-native-install.md#same-settings-at-exit)
+   for the original container and inspect the programme output before acceptance.
 4. [Remove](https://docs.docker.com/reference/cli/docker/container/rm/)
    only the container created by this invocation. Require its ID to be
    absent before reporting success. Keep the workflow timeout as a separate

@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use super::super::deadline::{self, CASE_LIMIT, Outcome};
 
-use super::super::container::{self, Launch, Profile};
+use super::super::container::{Launch, Probe, Profile};
 use super::{Engine, Role};
 use crate::CheckResult;
 
@@ -52,11 +52,18 @@ pub(in crate::offline) fn launch(case: Case) -> (Profile, Launch) {
 pub(super) fn exercise(engine: Engine, case: Case, image: &str, id: &str) -> CheckResult {
     let (profile, launch) = launch(case);
     // The other role may have been prepared or run since the first inspection.
-    container::inspect(engine, id, image, profile, launch)?;
-    check_output(case, |writer, budget| {
-        deadline::attach(engine, id, budget, Some(writer))
-    })?;
-    profile.completion().inspect(engine, id)
+    let probe = Probe {
+        engine,
+        launch,
+        image,
+        profile,
+    };
+    probe.run(id, crate::offline::raw_output, |id| {
+        check_output(case, |writer, budget| {
+            deadline::attach(engine, id, budget, Some(writer))
+        })?;
+        Ok(profile.completion())
+    })
 }
 
 pub(super) fn check_output(

@@ -110,20 +110,20 @@ fn installation_requires_success_from_the_engine_after_attach() {
     for (case, _) in OUTPUTS {
         let (profile, _) = run::launch(case);
         let expected = profile.completion();
-        assert!(expected.verify("single|exited:0:false").is_ok());
+        assert!(expected.verify("exited:0:false").is_ok());
         assert_eq!(
-            expected.verify("single|exited:0:true").is_ok(),
+            expected.verify("exited:0:true").is_ok(),
             matches!(case, Case::Limits)
         );
         for report in [
             "",
-            "single|created:0:false",
-            "single|running:0:false",
-            "single|exited:1:false",
-            "single|exited:137:false",
-            "single|exited:137:true",
-            "single|exited:0:",
-            "single|exited:0:false\nsingle|exited:0:false",
+            "created:0:false",
+            "running:0:false",
+            "exited:1:false",
+            "exited:137:false",
+            "exited:137:true",
+            "exited:0:",
+            "exited:0:false\nexited:0:false",
         ] {
             assert!(expected.verify(report).is_err(), "{case:?} {report}");
         }

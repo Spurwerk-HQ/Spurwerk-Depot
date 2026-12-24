@@ -3,7 +3,7 @@
 
 //! Expected engine state after a successful trial or a deliberate deadline test.
 
-use super::{Engine, Profile, SINGLE_RUN, checked, require_single_run};
+use super::Profile;
 use crate::CheckResult;
 
 const EXIT_STATE: &str = "{{.State.Status}}:{{.State.ExitCode}}:{{.State.OOMKilled}}";
@@ -11,28 +11,34 @@ const EXIT_STATE: &str = "{{.State.Status}}:{{.State.ExitCode}}:{{.State.OOMKill
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum ExpectedState {
     Created,
-    CleanExit,
+    Exited(Completion),
 }
 
 impl ExpectedState {
+    pub(super) const CLEAN_EXIT: Self = Self::Exited(Completion::Clean);
+
     pub(super) fn projection(self, command: &str) -> String {
         let (guard, result) = match self {
             Self::Created => (r#"(eq .State.Status "created") "#, "ready"),
-            Self::CleanExit => ("", EXIT_STATE),
+            Self::Exited(_) => ("", EXIT_STATE),
         };
         format!("{{{{if and {guard}{command}}}}}{result}{{{{else}}}}unexpected{{{{end}}}}|")
     }
 
-    pub(super) fn verify(self, field: &str) -> CheckResult {
+    pub(super) fn verify(self, profile: Profile, field: &str) -> CheckResult {
         match self {
             Self::Created if field == "ready" => Ok(()),
             Self::Created => Err("unexpected container command or initial state".into()),
-            Self::CleanExit => Completion::Clean.verify_exit(field),
+            Self::Exited(expected) if expected == profile.completion() => expected.verify(field),
+            Self::Exited(Completion::ForcedStop) if profile == Profile::Small => {
+                Completion::ForcedStop.verify(field)
+            }
+            Self::Exited(_) => Err("unexpected completion for container profile".into()),
         }
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(in crate::offline) enum Completion {
     Clean,
     ChildLimit,
@@ -49,22 +55,7 @@ impl Profile {
 }
 
 impl Completion {
-    pub(in crate::offline) fn inspect(self, engine: Engine, id: &str) -> CheckResult {
-        let state = checked(engine.command().args([
-            "container",
-            "inspect",
-            "--format",
-            &format!("{SINGLE_RUN}{EXIT_STATE}"),
-            id,
-        ]))?;
-        self.verify(&state)
-    }
-
     pub(in crate::offline) fn verify(self, state: &str) -> CheckResult {
-        self.verify_exit(require_single_run(state)?)
-    }
-
-    fn verify_exit(self, state: &str) -> CheckResult {
         let valid = match self {
             Self::Clean => state == "exited:0:false",
             // The limit probe separately proves a single child OOM kill from cgroup counters.

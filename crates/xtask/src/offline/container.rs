@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Inspect a stopped trial container before running its entry point.
+//! Check the same trial container before starting and after stopping its entry point.
 
 mod completion;
 pub(super) mod compose;
+#[cfg(test)]
+mod exit_tests;
 mod launch;
 #[cfg(test)]
 mod tests;
@@ -18,7 +20,7 @@ use completion::ExpectedState;
 pub(super) use launch::Launch;
 
 use super::images::{USER, validate_id};
-use super::{Engine, checked, finish};
+use super::{self as offline, Engine, checked, finish};
 use crate::CheckResult;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -198,7 +200,10 @@ fn verify(
             return Err(format!("unexpected container {description} limit").into());
         }
     }
-    state.verify(fields.next().ok_or("missing container process state")?)?;
+    state.verify(
+        profile,
+        fields.next().ok_or("missing container process state")?,
+    )?;
     if fields.next() != Some("private") {
         return Err("unexpected cgroup, PID, IPC or UTS namespace mode".into());
     }
@@ -219,34 +224,54 @@ fn verify(
     Ok(())
 }
 
-pub(super) fn inspect(
-    engine: Engine,
-    id: &str,
-    image: &str,
-    profile: Profile,
-    launch: Launch,
-) -> CheckResult {
-    let output = engine
-        .command()
-        .args([
+pub(super) struct Probe<'a> {
+    pub(super) engine: Engine,
+    pub(super) launch: Launch,
+    pub(super) image: &'a str,
+    pub(super) profile: Profile,
+}
+
+impl Probe<'_> {
+    fn inspect(
+        &self,
+        id: &str,
+        state: ExpectedState,
+        query: impl FnOnce(&mut Command) -> CheckResult<String>,
+    ) -> CheckResult {
+        let report = query(self.engine.command().args([
             "container",
             "inspect",
             "--format",
-            &projection(engine, launch, ExpectedState::Created)?,
+            &projection(self.engine, self.launch, state)?,
             id,
-        ])
-        .output()?;
-    if !output.status.success() {
-        return Err(format!("{engine:?} container inspection failed: {}", output.status).into());
+        ]))?;
+        verify(self.engine, id, self.image, self.profile, state, &report)
     }
-    verify(
-        engine,
-        id,
-        image,
-        profile,
-        ExpectedState::Created,
-        str::from_utf8(&output.stdout)?,
-    )
+
+    pub(super) fn run(
+        &self,
+        id: &str,
+        mut query: impl FnMut(&mut Command) -> CheckResult<String>,
+        start: impl FnOnce(&str) -> CheckResult<Completion>,
+    ) -> CheckResult {
+        self.inspect(id, ExpectedState::Created, &mut query)?;
+        let expected = start(id)?;
+        self.inspect(id, ExpectedState::Exited(expected), query)
+    }
+
+    fn with_new(&self, next: impl FnOnce(&str) -> CheckResult) -> CheckResult {
+        let id = checked(&mut self.launch.create(self.engine, self.image, self.profile))?;
+        with_created(&id, next, |id| remove(self.engine, id))
+    }
+}
+
+fn with_created(
+    id: &str,
+    next: impl FnOnce(&str) -> CheckResult,
+    cleanup: impl FnOnce(&str) -> CheckResult,
+) -> CheckResult {
+    validate_id(id)?;
+    finish(next(id), cleanup(id))
 }
 
 pub(super) fn exercise(
@@ -256,9 +281,13 @@ pub(super) fn exercise(
     profile: Profile,
     start: impl FnOnce(&str) -> CheckResult<Completion>,
 ) -> CheckResult {
-    with_stopped(engine, launch, image, profile, |id| {
-        start(id)?.inspect(engine, id)
-    })
+    let probe = Probe {
+        engine,
+        launch,
+        image,
+        profile,
+    };
+    probe.with_new(|id| probe.run(id, offline::raw_output, start))
 }
 
 pub(super) fn with_stopped(
@@ -268,10 +297,16 @@ pub(super) fn with_stopped(
     profile: Profile,
     next: impl FnOnce(&str) -> CheckResult,
 ) -> CheckResult {
-    let id = checked(&mut launch.create(engine, image, profile))?;
-    validate_id(&id)?;
-    let result = inspect(engine, &id, image, profile, launch).and_then(|()| next(&id));
-    finish(result, remove(engine, &id))
+    let probe = Probe {
+        engine,
+        launch,
+        image,
+        profile,
+    };
+    probe.with_new(|id| {
+        probe.inspect(id, ExpectedState::Created, offline::raw_output)?;
+        next(id)
+    })
 }
 
 /// Removes a trial container and confirms that the engine no longer lists it.

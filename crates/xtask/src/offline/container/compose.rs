@@ -19,7 +19,7 @@ const USAGE: &str = concat!(
 fn gallery_state(mut tail: impl Iterator<Item = OsString>) -> CheckResult<ExpectedState> {
     match (tail.next(), tail.next()) {
         (None, None) => Ok(ExpectedState::Created),
-        (Some(flag), None) if flag == "--after-gallery" => Ok(ExpectedState::CleanExit),
+        (Some(flag), None) if flag == "--after-gallery" => Ok(ExpectedState::CLEAN_EXIT),
         _ => Err(USAGE.into()),
     }
 }

@@ -7,7 +7,7 @@ use spwk_depot_container_check::api as container_check;
 
 use super::{Engine, ExpectedState, Launch, Profile};
 
-const GALLERY: Launch = Launch::Entrypoint {
+pub(super) const GALLERY: Launch = Launch::Entrypoint {
     program: "spwk-depot-gallery",
     arguments: &["--render", "de-DE-fitted.html"],
 };
@@ -20,7 +20,8 @@ const PODMAN: &str = concat!(
     "single|no-healthcheck|clear|blocked|container|image|65532:65532|false|none|false|true|false|no-new-privileges:true,|none|",
     "67108864|67108864|16|100000000|ready|private|none|\n",
 );
-const ENGINES: [(Engine, &str); 2] = [(Engine::Docker, DOCKER), (Engine::Podman, PODMAN)];
+pub(super) const ENGINES: [(Engine, &str); 2] =
+    [(Engine::Docker, DOCKER), (Engine::Podman, PODMAN)];
 
 fn accepted(engine: Engine, profile: Profile, report: &str) -> bool {
     super::verify(
@@ -35,7 +36,7 @@ fn accepted(engine: Engine, profile: Profile, report: &str) -> bool {
 }
 
 #[test]
-fn requires_a_single_run_before_start_and_after_exit() {
+fn requires_a_single_run_before_start() {
     for (engine, report) in ENGINES {
         let template = super::projection(engine, GALLERY, ExpectedState::Created).unwrap();
         for condition in [
@@ -50,16 +51,6 @@ fn requires_a_single_run_before_start_and_after_exit() {
         for prefix in ["", "unexpected|", "single|single|"] {
             let altered = format!("{prefix}{settings}");
             assert!(!accepted(engine, Profile::Small, &altered));
-        }
-    }
-    for (expected, state) in [
-        (super::Completion::Clean, "exited:0:false"),
-        (super::Completion::ChildLimit, "exited:0:true"),
-        (super::Completion::ForcedStop, "exited:137:false"),
-    ] {
-        assert!(expected.verify(&format!("single|{state}")).is_ok());
-        for prefix in ["", "unexpected|", "single|single|"] {
-            assert!(expected.verify(&format!("{prefix}{state}")).is_err());
         }
     }
 }
@@ -255,15 +246,17 @@ fn requires_the_exact_limits_of_each_preview_profile() {
     }
 }
 
+pub(super) fn scratch_options(engine: Engine) -> &'static str {
+    match engine {
+        Engine::Docker => "/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777;",
+        Engine::Podman => "/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777,rprivate,tmpcopyup;",
+    }
+}
+
 #[test]
 fn accepts_only_the_requested_private_filesystem() {
     for (engine, report) in ENGINES {
-        let options = match engine {
-            Engine::Docker => "/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777;",
-            Engine::Podman => {
-                "/scratch:rw,nosuid,nodev,noexec,size=1m,mode=1777,rprivate,tmpcopyup;"
-            }
-        };
+        let options = scratch_options(engine);
         let worker = report.replace('\n', &format!("{options}\n"));
         assert!(accepted(engine, Profile::LimitTrial, &worker));
         assert!(!accepted(engine, Profile::LimitTrial, report));

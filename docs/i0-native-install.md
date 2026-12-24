@@ -846,6 +846,33 @@ and [Podman 4.9.3](https://github.com/podman-container-tools/podman/blob/v4.9.3/
 [supervision tests](../crates/xtask/src/offline/watch/tests.rs) exercise
 missing, incomplete and inconsistent results separately.
 
+### Same settings at exit
+
+Corrected 2026-12-24. The short exit report could confirm a single run
+and an expected process result without checking the final configuration.
+Use the [same inspection](../crates/xtask/src/offline/container.rs)
+at both boundaries for each installed image, including a Compose launch,
+and for each supervised preview. Require the original container and image
+IDs, command, user, namespace and network settings, capabilities, health
+and proxy controls, mount restrictions and resource limits. Only the
+process state changes from created to the expected exit result.
+Reuse the existing inspection call. Keep engine-supplied argument and
+environment values out of the report.
+
+The [regression cases](../crates/xtask/src/offline/container/exit_tests.rs)
+reject the abbreviated report, a different image, changed limits or
+mounts and a child memory kill reported under a different profile.
+The supervisor must independently confirm the deliberate stall before
+expecting a forced stop. An inspection failure still requires cleanup.
+A matching pair of observations cannot rule out a temporary change
+between checks or establish trust in the engine itself. The worker's
+[own refusal](i0-worker-identity.md#limits-of-this-evidence) still applies.
+
+Checked the inspection fields on 24 December 2026 against
+[Docker 28.0.4](https://github.com/moby/moby/blob/v28.0.4/daemon/inspect.go)
+and [Podman 4.9.3](https://github.com/containers/podman/blob/v4.9.3/libpod/container_inspect.go).
+The same synthetic profiles and approved hosted engines apply.
+
 ## Installation results
 
 On 17 December 2026 the [first run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50124666645)

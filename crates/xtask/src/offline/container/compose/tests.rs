@@ -187,7 +187,7 @@ fn only_the_exact_final_flag_selects_a_completed_gallery() {
     assert_eq!(parse(&[]).unwrap(), ExpectedState::Created);
     assert_eq!(
         parse(&["--after-gallery"]).unwrap(),
-        ExpectedState::CleanExit
+        ExpectedState::CLEAN_EXIT
     );
     for args in [
         &["--after-gallery", "--after-gallery"][..],
@@ -212,7 +212,7 @@ fn the_worker_preflight_accepts_a_completed_gallery() {
         members,
     ]
     .into_iter();
-    pair.inspect(ExpectedState::CleanExit, |command| {
+    pair.inspect(ExpectedState::CLEAN_EXIT, |command| {
         let arguments = command.get_args().collect::<Vec<_>>();
         if arguments[1] == "container" {
             let template = arguments[4].to_str().unwrap();
@@ -249,7 +249,7 @@ fn a_clean_exit_is_required_only_for_the_gallery_in_the_second_check() {
         let mut replies = [members.as_str(), first, second, last].into_iter();
         pair.inspect(state, |_| Ok(replies.next().unwrap().to_owned()))
     };
-    let after = ExpectedState::CleanExit;
+    let after = ExpectedState::CLEAN_EXIT;
     assert!(check(ExpectedState::Created, &exited, &waiting, &members).is_err());
     assert!(check(after, &created, &waiting, &members).is_err());
     assert!(check(after, &exited, &started, &members).is_err());

@@ -23,7 +23,7 @@ fn starts_each_original_id_only_after_both_inspections_for_that_stage() {
         let check = |state| {
             let page = match state {
                 ExpectedState::Created => &ready,
-                ExpectedState::CleanExit => &exited,
+                ExpectedState::Exited(_) => &exited,
             };
             let mut replies = [&members, page, &waiting, &members].into_iter();
             pair.inspect(state, |_| {
@@ -43,7 +43,7 @@ fn starts_each_original_id_only_after_both_inspections_for_that_stage() {
         let expected = [
             Step::Check(ExpectedState::Created),
             Step::Start(Case::Gallery, &gallery),
-            Step::Check(ExpectedState::CleanExit),
+            Step::Check(ExpectedState::CLEAN_EXIT),
             Step::Start(Case::Cpu, &worker),
         ];
         let stop = (1..=expected.len()).contains(&failure);
