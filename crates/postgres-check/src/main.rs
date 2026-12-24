@@ -84,6 +84,7 @@ impl Check {
                     Both original links restored in both profiles. \
                     Restricted readers checked each archive without the live original. \
                     Runtime isolation during recovery passed on both profiles. \
+                    Old stock claims denied before and after re-pairing on both profiles. \
                     Restricted login checks and rollback controls passed on both profiles. \
                     Temporary tables denied to both logins on both sources and recovery targets. \
                     Two distinct PostgreSQL restarts confirmed in the same cluster. \

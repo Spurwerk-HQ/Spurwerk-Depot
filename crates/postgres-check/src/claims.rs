@@ -3,6 +3,9 @@
 
 //! Two-session stock claims in the isolated database.
 
+/// Checks stock authority after restoring each database profile.
+pub(super) mod recovery;
+
 use super::Trial;
 use super::cluster::{Cluster, Profile};
 use super::session::{Login, Response, Session};
@@ -10,6 +13,9 @@ use super::session::{Login, Response, Session};
 const ATTEMPTS: u8 = 2;
 const LIVE: &str = "inventory";
 const BEGIN: &str = "BEGIN ISOLATION LEVEL SERIALIZABLE;";
+
+#[derive(Clone, Copy)]
+struct Inventory(u32);
 
 #[derive(Clone, Copy)]
 struct Generation(u32);
@@ -34,6 +40,7 @@ struct Slot(u32);
 
 #[derive(Clone, Copy)]
 struct Claim {
+    inventory: Inventory,
     member: Member,
     generation: Generation,
     pairing: Pairing,
@@ -46,6 +53,7 @@ struct Claim {
 }
 
 const TURNOUT: Claim = Claim {
+    inventory: Inventory(1),
     member: Member(1),
     generation: Generation(1),
     pairing: Pairing(1),
@@ -69,11 +77,12 @@ enum Outcome {
 }
 
 impl Claim {
-    fn submit(self, session: &mut Session) -> Trial {
+    fn request(self, session: &mut Session) -> Trial {
         session.write("PREPARE movement AS")?;
         session.write(include_str!("../sql/move.sql"))?;
         session.write(&format!(
-            "EXECUTE movement(1, {}, {}, {}, {}, {}, {}, {}, {}, {});",
+            "EXECUTE movement({}, {}, {}, {}, {}, {}, {}, {}, {}, {});",
+            self.inventory.0,
             self.member.0,
             self.generation.0,
             self.pairing.0,
@@ -84,7 +93,11 @@ impl Claim {
                 .map_or_else(|| "NULL".to_owned(), |id| id.0.to_string()),
             self.reserved,
             self.installed,
-        ))?;
+        ))
+    }
+
+    fn submit(self, session: &mut Session) -> Trial {
+        self.request(session)?;
         session.write("COMMIT;")
     }
 
@@ -267,27 +280,5 @@ pub(super) fn check_replays(cluster: &Cluster) -> Trial {
     INSTALL.expect(cluster, Outcome::Denied)?;
     RESERVE.expect(cluster, Outcome::Replay)?;
 
-    check_restored(cluster)
-}
-
-fn check_restored(cluster: &Cluster) -> Trial {
-    let restored = Profile::Bundled.recovery_target();
-    let retry = || TURNOUT.run(cluster, restored, |_| Ok(()));
-    verify(retry()?, Outcome::Denied, 1)?;
-    cluster.expect(
-        restored,
-        "INSERT INTO depot.pairing (inventory, generation, pairing, member, can_move)
-         VALUES (1, 2, 1, 1, true);",
-        "",
-    )?;
-    verify(retry()?, Outcome::Denied, 1)?;
-    let fresh = Claim {
-        generation: Generation(2),
-        ..TURNOUT
-    };
-    verify(
-        fresh.run(cluster, restored, |_| Ok(()))?,
-        Outcome::Review,
-        1,
-    )
+    recovery::check_restored(cluster, Profile::Bundled)
 }

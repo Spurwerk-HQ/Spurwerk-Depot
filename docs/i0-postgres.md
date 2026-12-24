@@ -559,7 +559,7 @@ PostgreSQL 19 references checked on 22 December 2026.
 
 Check the recovered quantities and [original bytes](#binary-snapshot-check)
 in both profiles. Also check the provided history and the bundled event
-count. Repeat these checks after exercising runtime access. For both, [replace the generation](../crates/postgres-check/src/profiles.rs)
+count. Repeat these checks after exercising runtime access. For both, [replace the generation](../crates/postgres-check/src/claims/recovery.rs)
 and require generation 2 and zero pairings **after commit**. Verify the
 schema version and ownership before granting `CONNECT` directly to the
 runtime account. Require the restricted login and rollback checks to succeed.
@@ -715,6 +715,42 @@ PostgreSQL 19 references checked on 21 December 2026 include
 [composite keys](https://www.postgresql.org/docs/19/ddl-constraints.html),
 [returning rows from modifying statements](https://www.postgresql.org/docs/19/queries-with.html#QUERIES-WITH-MODIFYING)
 and [psql output control](https://www.postgresql.org/docs/19/app-psql.html).
+
+### Active pairings across recovery
+
+Corrected 2026-12-24. The provided database used a direct update and
+its archive held no pairing. The first check for a usable grant failed
+on that archive. Use the same [stock statement](../crates/postgres-check/sql/move.sql)
+in both profiles. Require the [migration login](../crates/postgres-check/src/claims/recovery.rs)
+to find the saved member and an active movement grant in the target
+while runtime access is still closed. In the same transaction replace
+generation 1. Check generation 2 and zero pairings after commit.
+
+Exercise each original request from the runtime login. Require denial
+without a receipt before and after the migration login issues the same
+pairing number to the same member in generation 2. Change only the
+request generation for the positive control.
+
+- In the provided database, reserve one item in inventory 9 after
+  exporting the snapshot. Its source movement and event must agree.
+  The restored lot is still at revision zero. Require a fresh reservation,
+  read its revision and movement before [rollback](https://www.postgresql.org/docs/19/sql-rollback.html)
+  and confirm the original target balance and history afterwards.
+- In the bundled database, the snapshot already includes the turnout
+  movement. The fresh request must require review of the stale revision.
+  It cannot claim the earlier receipt.
+
+In an isolated copy, omitting the generation from the grant check
+allowed a stale request to reserve stock after re-pairing. The trial
+stopped at that unexpected success. It also rejected a replacement
+for the wrong member and a source replay directed to the target.
+
+Both sources must still return the original receipt in one attempt.
+The trial uses a private Unix socket, synthetic identifiers and fixed
+generations. It does not exercise browser sessions, live tokens or
+generation allocation after repeated recovery. PostgreSQL 19
+[foreign key actions](https://www.postgresql.org/docs/19/ddl-constraints.html)
+and rollback checked on 24 December 2026.
 
 ## Lost lot creation reply
 

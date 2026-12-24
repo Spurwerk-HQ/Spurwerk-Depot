@@ -5,6 +5,7 @@
 
 mod migration;
 
+use super::claims::recovery;
 use super::cluster::{Cluster, Profile, ServerAction};
 use super::roles::Database;
 use super::session::{Login, Response, Session};
@@ -164,7 +165,12 @@ fn existing_database(cluster: &Cluster) -> Trial {
     migrate(cluster, Profile::Provided)?;
     let mut migration = cluster.login(PROVIDED, Login::Migration)?;
     migration.write(include_str!("../sql/seed-original.sql"))?;
-    migration.write("INSERT INTO depot.lot (inventory, article, owned) VALUES (9, 1, 2);")?;
+    migration.write(
+        "INSERT INTO depot.lot (inventory, article, owned) VALUES (9, 1, 2);
+         INSERT INTO depot.permission VALUES (9, 1);
+         INSERT INTO depot.pairing (inventory, generation, pairing, member, can_move)
+         VALUES (9, 1, 1, 1, true);",
+    )?;
     migration.finish()?;
     cluster.expect(
         PROVIDED,
@@ -179,20 +185,22 @@ fn existing_database(cluster: &Cluster) -> Trial {
          DROP ROLE depot_retired;",
         "",
     )?;
-    snapshot::capture(cluster, Profile::Provided, ARCHIVE, reserve_provided)?;
+    snapshot::capture(
+        cluster,
+        Profile::Provided,
+        ARCHIVE,
+        recovery::reserve_provided,
+    )?;
     restore_provided(cluster)?;
     cluster.expect(PROVIDED, BALANCE, "2|1|1")?;
+    cluster.expect(
+        PROVIDED,
+        "SELECT m.generation, m.pairing, m.operation FROM depot.movement m
+         JOIN depot.event USING (inventory, generation, pairing, operation)
+         WHERE m.inventory = 9;",
+        "1|1|1",
+    )?;
     verify_neighbour(cluster, PROVIDED, observer, SOURCE_MARKER)
-}
-
-fn reserve_provided(cluster: &Cluster) -> Trial {
-    let mut runtime = cluster.login(PROVIDED, Login::Runtime)?;
-    runtime.write(PROVIDED_LOT)?;
-    runtime.write(RESERVE)?;
-    if runtime.finish()? != "2|1|1" {
-        return Err("unexpected live reservation during the dump".into());
-    }
-    Ok(())
 }
 
 fn restore_provided(cluster: &Cluster) -> Trial {
@@ -213,6 +221,9 @@ fn restore_provided(cluster: &Cluster) -> Trial {
     verify_provided_snapshot(cluster)?;
     cluster.expect(RECOVERY, SENTINEL, &TARGET_MARKER.to_string())?;
     verify_recovery(cluster, Profile::Provided)?;
+    recovery::check_restored(cluster, Profile::Provided)?;
+    cluster.expect(RECOVERY, "SELECT count(*) FROM depot.movement;", "1")?;
+    cluster.expect(RECOVERY, "SELECT count(*) FROM depot.event;", "1")?;
     verify_provided_snapshot(cluster)?;
     verify_neighbour(cluster, RECOVERY, observer, TARGET_MARKER)
 }
@@ -230,17 +241,7 @@ fn verify_provided_snapshot(cluster: &Cluster) -> Trial {
 pub(super) fn verify_recovery(cluster: &Cluster, profile: Profile) -> Trial {
     let database = profile.recovery_target();
     roles::require_closed(cluster, database)?;
-    let mut migration = cluster.login(database, Login::Migration)?;
-    migration.write(
-        "BEGIN;
-         DELETE FROM depot.sync_state WHERE generation = 1 RETURNING generation;
-         INSERT INTO depot.sync_state (generation) VALUES (2);
-         COMMIT;
-         SELECT generation, (SELECT count(*) FROM depot.pairing) FROM depot.sync_state;",
-    )?;
-    if migration.finish()? != "1\n2|0" {
-        return Err("unexpected recovery generation or retained pairing".into());
-    }
+    recovery::invalidate(cluster, profile)?;
     let (lot, expected) = match profile {
         Profile::Provided => (PROVIDED_LOT, "2|1|1\n2|0|0"),
         Profile::Bundled => ("\\set inventory 1\n\\set article 2", "12|1|1\n12|0|0"),
