@@ -365,7 +365,8 @@ uses the same approved tool image and inputs on amd64 and arm64.
 
 Before each individual load, reconstruct the listing from the two
 local archives, their executables and all three inventories.
-Require equality with the authenticated bytes. Use
+Require equality with the authenticated bytes. Separately require the
+[reviewed Compose file](i0-offline.md#staged-configuration-checks) at each load. Use
 [Docker load](https://docs.docker.com/reference/cli/docker/image/load/) and
 [rootless Podman load](https://docs.podman.io/en/v4.9.3/markdown/podman-load.1.html)
 without any fallback import. Require the [imported configuration identity](#imported-configuration-identity)

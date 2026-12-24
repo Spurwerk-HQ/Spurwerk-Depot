@@ -73,6 +73,53 @@ fn refuses_missing_duplicate_or_malformed_service_ids() {
     }
 }
 
+fn configuration_change(after_membership_check: bool) -> crate::CheckResult<usize> {
+    use std::fs;
+
+    let root = crate::offline::staging::scratch("compose-replacement")?.canonicalize()?;
+    let path = root.join("compose.i0.json");
+    let original = include_bytes!("../../../../fixtures/compose.i0.json");
+    let mut changed = *original;
+    let offset = changed
+        .iter()
+        .position(|byte| *byte == b' ')
+        .expect("indented fixture");
+    changed[offset] = b'\t';
+    fs::write(
+        &path,
+        if after_membership_check {
+            original
+        } else {
+            &changed
+        },
+    )?;
+    let project = Project::new(&root, PROJECT, ["local:g", "local:w"])?;
+    let mut calls = 0;
+    let result = project.execute(
+        |_| {
+            calls += 1;
+            if calls == 2 {
+                fs::write(&path, changed)?;
+            }
+            Ok(String::new())
+        },
+        |_, _| panic!("unverified start"),
+        |_| panic!("unverified removal"),
+    );
+    fs::remove_file(path)?;
+    fs::remove_dir(root)?;
+    result.expect_err("changed configuration must fail");
+    Ok(calls)
+}
+
+#[test]
+fn rejects_a_changed_configuration_before_either_provider_call() -> crate::CheckResult {
+    let before_validation = configuration_change(false)?;
+    let before_creation = configuration_change(true)?;
+    assert_eq!((before_validation, before_creation), (0, 2));
+    Ok(())
+}
+
 #[test]
 fn provider_uses_only_the_staged_configuration_and_local_images() {
     let directory = Path::new("staged");
@@ -102,8 +149,9 @@ fn provider_uses_only_the_staged_configuration_and_local_images() {
 #[test]
 fn cleans_up_only_recognised_services_after_partial_creation_or_inspection_failure() {
     let [gallery, _, worker, _] = tests::inputs();
-    let project = Project::new(Path::new("stage"), PROJECT, ["local:g", "local:w"])
-        .expect("valid test input");
+    let directory = super::configuration::fixtures();
+    let project =
+        Project::new(&directory, PROJECT, ["local:g", "local:w"]).expect("valid test input");
     let first = format!("{gallery}\n");
     let second = format!("{worker}\n");
     let owner = format!("owned|{first}");
@@ -155,8 +203,9 @@ fn cleans_up_only_recognised_services_after_partial_creation_or_inspection_failu
 
 #[test]
 fn leaves_a_preexisting_project_alone() {
-    let project = Project::new(Path::new("stage"), PROJECT, ["local:g", "local:w"])
-        .expect("valid test input");
+    let directory = super::configuration::fixtures();
+    let project =
+        Project::new(&directory, PROJECT, ["local:g", "local:w"]).expect("valid test input");
     let mut replies = ["", "occupied\n"].into_iter();
     assert!(
         project
@@ -176,8 +225,9 @@ fn leaves_a_preexisting_project_alone() {
 #[test]
 fn cleanup_failure_prevents_success_and_still_attempts_both_removals() {
     let [gallery, _, worker, _] = tests::inputs();
-    let project = Project::new(Path::new("stage"), PROJECT, ["local:g", "local:w"])
-        .expect("valid test input");
+    let directory = super::configuration::fixtures();
+    let project =
+        Project::new(&directory, PROJECT, ["local:g", "local:w"]).expect("valid test input");
     for failure in [None, Some("remove"), Some("remaining")] {
         let mut replies = [
             String::new(),

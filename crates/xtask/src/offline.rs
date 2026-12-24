@@ -18,6 +18,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+use container::compose;
 pub(crate) use container::compose::inspect_pair as inspect_compose;
 use images::{Case, Role, deployment::Inventory};
 use tool::{Tool, isolated};
@@ -172,12 +173,13 @@ pub(super) fn run() -> CheckResult {
     if actual != platform()? {
         return Err("unexpected signing tool platform".into());
     }
-    staging::with_archives(&source, |root| {
-        isolated(|tool| install(root, &source, tool))
+    let directory = source.join("depot-compose");
+    staging::with_archives(&source, &directory, |root| {
+        isolated(|tool| install(root, &source, &directory, tool))
     })
 }
 
-fn install(root: &Path, source: &Path, digests: &Tool) -> CheckResult {
+fn install(root: &Path, source: &Path, directory: &Path, digests: &Tool) -> CheckResult {
     let archives = [
         images::save(root, Role::Gallery, digests)?,
         images::save(root, Role::Preview, digests)?,
@@ -201,13 +203,13 @@ fn install(root: &Path, source: &Path, digests: &Tool) -> CheckResult {
         for engine in [Engine::Podman, Engine::Docker] {
             let provider = || match engine {
                 Engine::Docker => {
-                    container::compose::trial::run(source, &archives)?;
+                    compose::trial::run(directory, &archives)?;
                     writeln!(report, "Verified both Compose probes on {}.", platform()?)?;
                     Ok(())
                 }
                 Engine::Podman => Ok(()),
             };
-            install_pair(engine, &archives, signed, provider, || {
+            install_pair(engine, &archives, signed, directory, provider, || {
                 Inventory::capture(&archives, source, digests)?.checked_listing(source, digests)
             })?;
             writeln!(
@@ -247,16 +249,21 @@ fn install_pair(
     engine: Engine,
     [gallery, worker]: &[impl TrialImage; 2],
     signed: &[u8],
+    directory: &Path,
     provider: impl FnOnce() -> CheckResult,
     mut inventory: impl FnMut() -> CheckResult<Vec<u8>>,
 ) -> CheckResult {
+    let mut check_inputs = || {
+        verify_inventory(signed, &inventory()?)?;
+        compose::configuration::verify(directory)
+    };
     gallery.require_free_tag(engine)?;
     worker.require_free_tag(engine)?;
-    verify_inventory(signed, &inventory()?)?;
+    check_inputs()?;
     gallery.require_free_tag(engine)?;
     gallery.with_loaded(engine, || {
         gallery.with_stopped(engine, Case::Gallery, |gallery_id| {
-            verify_inventory(signed, &inventory()?)?;
+            check_inputs()?;
             worker.require_free_tag(engine)?;
             worker.with_loaded(engine, || {
                 exercise_workers(engine, worker, gallery_id, || {

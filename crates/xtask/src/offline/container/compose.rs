@@ -43,6 +43,7 @@ pub(crate) fn inspect_pair(mut args: impl Iterator<Item = OsString>) -> CheckRes
     pair.inspect(state, raw_output)
 }
 
+pub(in crate::offline) mod configuration;
 pub(in crate::offline) mod trial;
 
 fn validate_project(project: &str) -> CheckResult {

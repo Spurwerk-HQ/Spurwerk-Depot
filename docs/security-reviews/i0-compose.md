@@ -54,6 +54,24 @@ health command is printed and that a failed second inspection prevents
 the worker from starting. The engine must remain under exclusive control
 between inspection and use.
 
+## Staged configuration
+
+On 24 December 2026 a separate agent session reviewed the
+[file comparison](../../crates/xtask/src/offline/container/compose/configuration.rs)
+and [load order](../../crates/xtask/src/offline.rs). A follow-up checked
+the [initial check](../../crates/xtask/src/offline/staging.rs) before any
+image copy. No blocking finding remains for the isolated scope. The
+workflow pin and the fixture agreed on all 1,731 bytes.
+
+The Windows tests reproduced continued execution after a same-length
+change before validation and after the membership check. The corrected
+sequence made zero and two calls respectively. No creation followed.
+Removing the file before either simulated load on each engine stopped
+that load. A prepared gallery was removed without starting either role.
+A missing configuration also prevented entry to image preparation.
+The Unix symlink case runs on Linux. Keep exclusive control until both
+calls finish. The check cannot stop a concurrent writer after verification.
+
 ## Owner checklist
 
 - Check the fixed local socket, hosted Linux guard and version check.

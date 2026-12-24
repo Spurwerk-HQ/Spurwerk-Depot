@@ -6,7 +6,7 @@
 use std::cell::RefCell;
 
 use crate::CheckResult;
-use crate::offline::{Case, Engine, TrialImage, finish, install_pair};
+use crate::offline::{Case, Engine, TrialImage, finish, install_pair, staging};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Event {
@@ -89,6 +89,7 @@ fn rehearse(
         engine,
         &pair,
         SIGNED,
+        &crate::offline::compose::configuration::fixtures(),
         || Ok(()),
         || {
             events.borrow_mut().push(Event::Verify);
@@ -103,6 +104,52 @@ const GALLERY: &str = "gallery";
 const WORKER: &str = "worker";
 const CPU: &str = "cpu";
 const ROLES: [&str; 2] = [GALLERY, WORKER];
+
+#[test]
+fn missing_configuration_stops_each_load_and_unwinds_the_gallery() -> CheckResult {
+    use std::fs;
+
+    let directory = staging::scratch("compose-load")?.canonicalize()?;
+    let path = directory.join("compose.i0.json");
+    for engine in [Engine::Docker, Engine::Podman] {
+        for missing_at in [GALLERY, WORKER] {
+            let trace = RefCell::new(Vec::new());
+            let pair = ROLES.map(|id| Probe {
+                id,
+                trace: &trace,
+                failure: None,
+            });
+            fs::write(&path, include_bytes!("../../../fixtures/compose.i0.json"))?;
+            let mut roles = ROLES.into_iter();
+            let result = install_pair(
+                engine,
+                &pair,
+                SIGNED,
+                &directory,
+                || Ok(()),
+                || {
+                    if roles.next() == Some(missing_at) {
+                        fs::remove_file(&path)?;
+                    }
+                    Ok(SIGNED.to_vec())
+                },
+            );
+            let events = trace.into_inner();
+            assert!(
+                result.is_err(),
+                "{engine:?} loaded {missing_at} without configuration"
+            );
+            assert!(!events.contains(&Event::Load(engine, missing_at)));
+            assert!(!events.iter().any(|event| matches!(event, Event::Start(_))));
+            if missing_at == WORKER {
+                assert!(events.contains(&Event::Load(engine, GALLERY)));
+                assert_eq!(events.last(), Some(&Event::Remove(GALLERY)));
+            }
+        }
+    }
+    fs::remove_dir(directory)?;
+    Ok(())
+}
 
 #[test]
 fn occupied_worker_tag_prevents_loading_the_gallery() {

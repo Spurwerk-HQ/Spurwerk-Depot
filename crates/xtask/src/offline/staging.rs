@@ -9,6 +9,7 @@ use std::path::Path;
 #[cfg(test)]
 use std::path::PathBuf;
 
+use super::compose::configuration;
 use super::images::Role;
 use super::{finish, tool};
 use crate::CheckResult;
@@ -18,8 +19,10 @@ const DIRECTORY: &str = "depot-offline-images";
 
 pub(super) fn with_archives(
     source: &Path,
+    configuration_dir: &Path,
     install: impl FnOnce(&Path) -> CheckResult,
 ) -> CheckResult {
+    configuration::verify(configuration_dir)?;
     let root = source.join(DIRECTORY);
     create_private(&root)?;
     let result = stage(source, &root).and_then(|()| install(&root));
@@ -85,6 +88,28 @@ mod tests {
 
     use super::scratch;
     use crate::CheckResult;
+    use crate::offline::compose::configuration::fixtures;
+
+    #[test]
+    fn refuses_missing_configuration_before_preparing_images() -> CheckResult {
+        let source = scratch("missing-config")?.canonicalize()?;
+        let inputs = ["gallery.tar", "preview-probe.tar"];
+        for name in inputs {
+            fs::write(source.join(name), name)?;
+        }
+        let mut prepared = false;
+        let result = super::with_archives(&source, &source, |_| {
+            prepared = true;
+            Ok(())
+        });
+        for name in inputs {
+            fs::remove_file(source.join(name))?;
+        }
+        fs::remove_dir(source)?;
+        assert!(!prepared);
+        assert!(result.is_err());
+        Ok(())
+    }
 
     #[test]
     fn refuses_an_existing_directory_and_rolls_back_a_partial_copy() -> CheckResult {
@@ -96,11 +121,11 @@ mod tests {
         super::create_private(&root)?;
         fs::write(&existing, b"keep")?;
         let unexpected = |_: &Path| panic!("installation requires both fresh copies");
-        assert!(super::with_archives(&source, unexpected).is_err());
+        assert!(super::with_archives(&source, &fixtures(), unexpected).is_err());
         assert_eq!(fs::read(&existing)?, b"keep");
         fs::remove_file(existing)?;
         fs::remove_dir(&root)?;
-        assert!(super::with_archives(&source, unexpected).is_err());
+        assert!(super::with_archives(&source, &fixtures(), unexpected).is_err());
         assert!(!root.try_exists()?);
         assert_eq!(fs::read(&seed)?, b"seed");
         fs::remove_file(seed)?;
@@ -117,7 +142,7 @@ mod tests {
             fs::write(source.join(name), name)?;
         }
 
-        let error = super::with_archives(&source, |staged| {
+        let error = super::with_archives(&source, &fixtures(), |staged| {
             for name in inputs {
                 assert_eq!(fs::read(staged.join(name))?, name.as_bytes());
             }

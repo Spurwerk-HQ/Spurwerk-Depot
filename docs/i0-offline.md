@@ -272,6 +272,25 @@ on 23 December 2026. Never inherit a tracing endpoint or Docker Desktop context.
 The provider trial covers the gallery and CPU-only worker. A full service
 installation with persistent data remains separate.
 
+### Staged configuration checks
+
+Corrected 2026-12-24. The workflow checked the configuration when it
+staged the file. The Rust trial checked the path and file type before
+calling Compose but could still use different bytes. Keep the workflow
+digest check. The [installer](../crates/xtask/src/offline.rs) also checks
+the staged input before preparing the images and before each gallery and
+worker load on Docker and rootless Podman. Check it again before Compose
+validation and after the membership check immediately before creation.
+
+The [comparison](../crates/xtask/src/offline/container/compose/configuration.rs)
+requires the regular file at the canonical path. Compare exactly the
+1,731 bytes of the [reviewed example](../crates/xtask/fixtures/compose.i0.json)
+embedded at build time and require end of file. Even a whitespace change
+fails. Stop without using the affected input. If the gallery was already
+prepared, follow the normal cleanup path. The file remains separate from
+the signed image inventory. Keep exclusive control of the private
+directory because Compose opens the named file itself.
+
 ### Proxy settings for both probes
 
 Corrected 2026-12-22. A clean shell still allows the [Docker client configuration](https://docs.docker.com/engine/cli/proxy/)

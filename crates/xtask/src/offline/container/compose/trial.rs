@@ -6,22 +6,19 @@
 use std::path::Path;
 use std::process::Command;
 
-use super::{ExpectedState, Pair};
+use super::{ExpectedState, Pair, configuration};
 use crate::CheckResult;
 use crate::offline::images::{self, Archive, Case};
 use crate::offline::{self, Engine, SOCKET, container};
 
-pub(in crate::offline) fn run(source: &Path, [gallery, worker]: &[Archive; 2]) -> CheckResult {
+pub(in crate::offline) fn run(directory: &Path, [gallery, worker]: &[Archive; 2]) -> CheckResult {
     use crate::offline::TrialImage;
 
-    let directory = source.join("depot-compose");
     let name = std::env::var("SPWK_I0_PROJECT")?;
-    let project = Project::new(&directory, &name, [gallery.tag(), worker.tag()])?;
-    for file in ["docker-compose", "compose.i0.json"] {
-        let path = directory.join(file);
-        if path.canonicalize()? != path || !path.is_file() {
-            return Err("expected staged Compose inputs".into());
-        }
+    let project = Project::new(directory, &name, [gallery.tag(), worker.tag()])?;
+    let client = directory.join("docker-compose");
+    if client.canonicalize()? != client || !client.is_file() {
+        return Err("expected the staged Compose client".into());
     }
     project.execute(
         offline::raw_output,
@@ -91,7 +88,7 @@ impl<'a> Project<'a> {
             .env("COMPOSE_DISABLE_ENV_FILE", "1")
             .env("SPWK_I0_GALLERY", self.tags[0])
             .env("SPWK_I0_WORKER", self.tags[1])
-            .args([SOCKET, "-p", self.name, "-f", "compose.i0.json"]);
+            .args([SOCKET, "-p", self.name, "-f", configuration::NAME]);
         command
     }
 
@@ -107,8 +104,10 @@ impl<'a> Project<'a> {
         exercise: impl FnOnce(&str, &str) -> CheckResult,
         mut remove: impl FnMut(&str) -> CheckResult,
     ) -> CheckResult {
+        configuration::verify(self.directory)?;
         query(self.command().args(["config", "--quiet"]))?;
         self.confirm_empty(&mut query)?;
+        configuration::verify(self.directory)?;
         let created = query(&mut self.create());
         // A failed create can still leave either service behind.
         let gallery = self.locate("gallery", &mut query);
