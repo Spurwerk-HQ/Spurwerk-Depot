@@ -12,6 +12,7 @@ use super::output::Step;
 use super::{Trial, removal, roles};
 
 const DATA: &str = "/var/lib/postgresql/depot";
+pub(super) const SERVER_LOG: &str = "/var/lib/postgresql/log";
 const SOCKET: &str = "/var/run/postgresql";
 
 /// Installation profile whose snapshot is under test.
@@ -229,22 +230,15 @@ impl Cluster {
         };
         let options = format!(
             "-h {address} -k {SOCKET} -c statement_timeout=15000 \
-             -c idle_in_transaction_session_timeout=30000"
+             -c idle_in_transaction_session_timeout=30000 \
+             -c log_min_error_statement=panic -c log_error_verbosity=terse \
+             -c log_parameter_max_length=0 -c log_parameter_max_length_on_error=0"
         );
         Step::ServerControl.verified(
             &self
                 .command("pg_ctl")
                 .args([
-                    "-D",
-                    DATA,
-                    "-l",
-                    "/var/lib/postgresql/log",
-                    "-o",
-                    &options,
-                    "-w",
-                    "-t",
-                    "20",
-                    verb,
+                    "-D", DATA, "-l", SERVER_LOG, "-o", &options, "-w", "-t", "20", verb,
                 ])
                 .output()?,
         )?;

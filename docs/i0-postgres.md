@@ -586,6 +586,41 @@ Checked [Rust error reporting](https://doc.rust-lang.org/std/process/trait.Termi
 and the [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
 on 24 December 2026.
 
+### Server log markers
+
+Approved on 24 December 2026 for the [isolated database trials](i0-trust.md#data-flows-and-approvals).
+For T07 and T11 the [observer](../crates/postgres-check/src/diagnostics.rs)
+starts a local operator session in each empty recovery database. It records
+the size of the disposable server log with `psql` inside the container.
+The migration login then fails a transaction with SQLSTATE `23514`. Its
+application name, statement, detail and hint carry synthetic markers.
+Run the [rejected restore](#restricted-restore) before reading the interval.
+
+The [in-container check](../crates/postgres-check/sql/server-log.sql) requires
+the transaction error for this database followed by the missing role for
+this profile. Reject a missing marker, a reversed sequence, a private
+marker, restore grant text, statement or context output. Read at most
+64 KiB plus one byte from the checkpoint and reject overflow. Only the
+check result leaves the container. Neither restricted login may execute
+the three-argument file reader. No role receives a new grant.
+
+The initial local Docker test failed with the default server settings.
+For the disposable server, keep ordinary statement logging off, limit
+statement logging on errors to `PANIC`, select terse error output and
+set both bind parameter logging limits to zero. Check all five effective
+settings. The error messages themselves remain visible and may include
+identifiers. The hint is a synthetic value. The probe checks the two
+parameter settings without sending a real bind payload. Host collection,
+operator policy, retention and deployed log review remain separate.
+
+Checked the PostgreSQL 19 references on 24 December 2026 for
+[logging](https://www.postgresql.org/docs/19/runtime-config-logging.html),
+[file access](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-ADMIN-GENFILE),
+[function privileges](https://www.postgresql.org/docs/19/functions-info.html),
+[effective settings](https://www.postgresql.org/docs/19/view-pg-settings.html),
+[psql](https://www.postgresql.org/docs/19/app-psql.html) and
+[error reporting](https://www.postgresql.org/docs/19/plpgsql-errors-and-messages.html).
+
 ### Object grants before runtime access
 
 Corrected 2026-12-23. In a separate copy of the isolated trial at `cd8e14a`,

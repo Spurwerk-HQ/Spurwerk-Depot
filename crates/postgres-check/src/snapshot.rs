@@ -95,8 +95,10 @@ pub(super) fn check_rollback(cluster: &Cluster, profile: Profile) -> Trial {
     const EMPTY: &str = "SELECT to_regnamespace('depot') IS NULL;";
     let target = profile.recovery_target();
     cluster.expect(target, EMPTY, "t")?;
-    let failed = cluster.restore(profile, stale_archive(profile))?;
-    require_missing_recipient(&failed, profile)?;
+    crate::diagnostics::check(cluster, profile, || {
+        let failed = cluster.restore(profile, stale_archive(profile))?;
+        require_missing_recipient(&failed, profile)
+    })?;
     cluster.expect(target, EMPTY, "t")
 }
 

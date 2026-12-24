@@ -7,6 +7,7 @@ mod claims;
 mod cluster;
 mod contention;
 mod creation;
+mod diagnostics;
 mod driver;
 mod engine;
 mod grants;
@@ -87,6 +88,7 @@ impl Check {
                     Runtime isolation during recovery passed on both profiles. \
                     Old stock claims denied before and after re-pairing on both profiles. \
                     Missing grant recipient rolled back on both profiles. \
+                    Server log markers checked on both profiles. \
                     Restricted login checks and rollback controls passed on both profiles. \
                     Temporary tables denied to both logins on both sources and recovery targets. \
                     Two distinct PostgreSQL restarts confirmed in the same cluster. \
