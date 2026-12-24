@@ -1,6 +1,6 @@
 # I0 preview worker identity and isolation
 
-> **Doc type:** Living reference — isolated Linux trials. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — isolated Linux trials. Last reviewed: 2026-12-24.
 
 [Worker limits](i0-containers.md#task-and-scratch-enforcement) ·
 [Admission](i0-containers.md#worker-admission) ·
@@ -31,8 +31,8 @@ connection or accepts a host path. Sources below were checked on 17 December 202
   [scratch controls](../crates/preview-probe/src/mounts.rs) and root mount.
   Require exactly one mount at `/` with the per-mount mode `ro`. The
   [kernel](https://github.com/torvalds/linux/blob/master/fs/proc_namespace.c)
-  can report a writable backing superblock for that mount. Separate writable
-  child mounts still require individual review.
+  can report a writable backing superblock for that mount. Check
+  [additional writable mounts](#additional-writable-mounts) separately.
 - [Link state](../crates/preview-probe/src/links.rs). Enumerate the interfaces
   reported by [procfs](https://docs.kernel.org/networking/statistics.html)
   in `/proc/self/net/dev`. Validate unique, single-component names and the
@@ -53,7 +53,7 @@ Reject a missing mount point or any mount at or below `/dev/shm`, even
 a read-only one. A source name or a sibling such as `/dev/shm-other`
 cannot establish such a mount. See [Linux man-pages 6.20](https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html)
 and the [engine settings](i0-native-install.md#ipc-and-hostname-checks)
-checked on 21 December 2026. Other child mounts need separate review.
+checked on 21 December 2026.
 
 Two fresh Docker 29.10.2 Linux amd64 containers ran the same musl probe
 with the 1 MiB scratch mount and account 65532 on 21 December 2026.
@@ -93,6 +93,46 @@ passed again on Docker 29.10.2 for Linux amd64. The configured worker
 matched the entire reference report, including refusal of the byte after
 1 MiB and continued denial of preview admission. The other two cases
 stopped at the missing scratch mount and the wrong account respectively.
+
+## Additional writable mounts
+
+Corrected 2026-12-24. The worker could accept an extra writable mount
+outside the bounded scratch area. Both snapshots now check the per-mount
+mode of every record. Require one mode and a complete filesystem suffix.
+Reject raw ASCII control bytes other than the line delimiter before splitting
+fields. A carriage return or form feed inside a path could otherwise shift
+the mode into the optional fields. See the [kernel path escapes](https://github.com/torvalds/linux/blob/master/fs/proc_namespace.c)
+checked on 24 December 2026. A read-only mount can still have a writable
+backing filesystem.
+The scratch and shared memory checks above take precedence.
+
+Outside scratch, allow writable records only for procfs at `/proc`, tmpfs
+at `/dev`, devpts at `/dev/pts` and mqueue at `/dev/mqueue`, each rooted
+at its filesystem root. Also recognise individual tmpfs or devtmpfs bindings
+for the matching standard device nodes and null-device masks below `/proc`.
+Reject other writable records, including temporary directories, mounts under
+system paths and the cgroup hierarchy. The records alone cannot prove device
+identity, ownership or effective permissions. Keep the
+[engine checks](i0-native-install.md#stopped-container-checks) and denial
+of admission.
+
+The [tests](../crates/preview-probe/src/mounts.rs) use synthetic records
+in both orders, with lookalike names, escaped spaces, contradictory modes,
+missing fields, device bindings and masked files. No extra storage is
+attached. Sources checked on 24 December 2026 include
+[Linux man-pages 6.20](https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html),
+[Docker 28.0.4 defaults](https://github.com/moby/moby/blob/v28.0.4/oci/defaults.go),
+[Podman 4.9.3 mounts](https://github.com/containers/podman/blob/v4.9.3/pkg/specgen/generate/oci_linux.go),
+[read-only tmpfs settings](https://docs.podman.io/en/v4.9.3/markdown/podman-run.1.html#read-only-tmpfs)
+and the [runc 1.3.3 masking example](https://github.com/opencontainers/runc/blob/v1.3.3/libcontainer/rootfs_linux.go).
+The example illustrates file masks without fixing a runtime version for either engine.
+
+On 24 December 2026 all 41 worker tests passed on Windows x86-64.
+The musl builds passed for both Linux targets. Local Docker 29.10.2 on
+Linux amd64 rejected missing storage and the wrong account. The bounded
+worker returned the exact reference report, including refusal of preview
+admission. An independent review identified the pathname delimiter case.
+The regression reproduced it and the follow-up review found no blockers.
 
 ## Repeat the check
 

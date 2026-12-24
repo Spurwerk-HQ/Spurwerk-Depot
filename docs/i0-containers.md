@@ -1,6 +1,6 @@
 # I0 container evidence
 
-> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-24.
 
 [Service boundaries](adr/0001-service-and-storage.md) · [OPS-01, OPS-03 and BUILD-01–04](plan/03-security-and-deployment.md) · [T06, T11 and T12](plan/04-roadmap.md)
 
@@ -245,7 +245,8 @@ one disposable cgroup. Never combine observations from separate runs.
   refusal identifying process enforcement.
 - The [combined trial](#task-and-scratch-enforcement) supplies all four measured limits.
   It also checks [local identity and isolation evidence](i0-worker-identity.md). The root
-  mount must be read-only. [Reject mounts at or below `/dev/shm`](i0-worker-identity.md#shared-memory-check).
+  mount must be read-only. [Reject extra writable storage](i0-worker-identity.md#additional-writable-mounts)
+  in both snapshots. [Reject mounts at or below `/dev/shm`](i0-worker-identity.md#shared-memory-check).
   Require a refusal identifying `Unprivileged`, the first
   outstanding control. [Policy tests](../crates/preview-policy/tests/worker.rs) also verify
   that an isolated worker without a confirmed exclusive slot refuses the job.

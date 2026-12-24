@@ -12,6 +12,12 @@ use crate::probe;
 pub(super) fn verify(input: impl Read) -> ProbeResult<()> {
     const MAX_MOUNT_BYTES: u64 = 64 * 1024;
     let text = probe::bounded_text(input, MAX_MOUNT_BYTES)?;
+    if text
+        .bytes()
+        .any(|byte| byte.is_ascii_control() && byte != b'\n')
+    {
+        return Err("unexpected control byte in worker mount information".into());
+    }
     if !text.ends_with('\n') {
         return Err("incomplete worker mount information".into());
     }
@@ -19,12 +25,12 @@ pub(super) fn verify(input: impl Read) -> ProbeResult<()> {
     let mut scratch = None;
     for line in text.lines() {
         let mut fields = line.split_ascii_whitespace();
-        let source_root = fields.nth(3);
+        let source_root = fields.nth(3).ok_or("missing worker mount root")?;
         let point = fields.next().ok_or("missing worker mount point")?;
         match point {
-            "/" if root.is_none() => root = Some(fields),
+            "/" if root.is_none() => root = Some((source_root, fields)),
             "/" => return Err("duplicate worker root mount".into()),
-            "/scratch" if scratch.is_none() && source_root == Some("/") => scratch = Some(fields),
+            "/scratch" if scratch.is_none() && source_root == "/" => scratch = Some(fields),
             "/scratch" => return Err("invalid /scratch tmpfs".into()),
             _ if point.starts_with("/scratch/") => {
                 return Err("unexpected mount below /scratch".into());
@@ -32,27 +38,57 @@ pub(super) fn verify(input: impl Read) -> ProbeResult<()> {
             _ if point == "/dev/shm" || point.starts_with("/dev/shm/") => {
                 return Err("unexpected worker shared memory mount".into());
             }
-            _ => (),
+            _ => check_mount(point, source_root, fields)?,
         }
     }
     check_tmpfs(scratch.ok_or("missing private /scratch tmpfs")?)?;
-    check_root(root.ok_or("missing worker root mount")?)
+    let (source_root, fields) = root.ok_or("missing worker root mount")?;
+    check_mount("/", source_root, fields)
 }
 
-fn check_root(mut fields: std::str::SplitAsciiWhitespace<'_>) -> ProbeResult<()> {
+fn check_mount(
+    point: &str,
+    source_root: &str,
+    mut fields: std::str::SplitAsciiWhitespace<'_>,
+) -> ProbeResult<()> {
     // The per-mount mode can differ from the backing filesystem's superblock mode.
     let mut options = fields
         .next()
-        .ok_or("missing worker root options")?
+        .ok_or("missing worker mount options")?
         .split(',');
-    if options.next() != Some("ro")
-        || options.any(|flag| matches!(flag, "" | "rw" | "ro"))
-        || !fields.any(|field| field == "-")
-        || fields.count() != 3
-    {
-        return Err("expected a single read-only worker root mount".into());
+    let mode = options.next();
+    if options.any(|flag| matches!(flag, "" | "rw" | "ro")) || !fields.any(|field| field == "-") {
+        return Err("invalid worker mount information".into());
     }
-    Ok(())
+    let filesystem = fields.next().ok_or("missing worker filesystem")?;
+    if fields.count() != 2 {
+        return Err("invalid worker mount suffix".into());
+    }
+    match mode {
+        Some("ro") => Ok(()),
+        Some("rw") if system_mount(point, source_root, filesystem) => Ok(()),
+        _ => Err("unexpected worker mount mode".into()),
+    }
+}
+
+fn system_mount(point: &str, source_root: &str, filesystem: &str) -> bool {
+    match (point, source_root, filesystem) {
+        ("/proc", "/", "proc")
+        | ("/dev", "/", "tmpfs")
+        | ("/dev/pts", "/", "devpts")
+        | ("/dev/mqueue", "/", "mqueue") => true,
+        // Runtimes can bind individual device nodes and mask proc files with /dev/null.
+        (_, "/null", "tmpfs" | "devtmpfs") if point.starts_with("/proc/") => point
+            .split('/')
+            .skip(2)
+            .all(|part| !matches!(part, "" | "." | "..")),
+        (
+            _,
+            "/null" | "/zero" | "/full" | "/random" | "/urandom" | "/tty",
+            "tmpfs" | "devtmpfs",
+        ) => point.strip_prefix("/dev") == Some(source_root),
+        _ => false,
+    }
 }
 
 fn writable(options: &str, required: &[&str]) -> bool {
@@ -95,6 +131,78 @@ mod tests {
     }
 
     const MOUNT: &str = "81 72 0:27 / /scratch rw,nodev,nosuid,noexec - tmpfs tmpfs rw,size=1024k";
+
+    #[test]
+    fn rejects_other_writable_storage_in_either_order() {
+        for target in [
+            "/tmp",
+            "/var/tmp",
+            "/run",
+            "/work",
+            "/scratch-other",
+            "/proc-backup",
+            "/device",
+            "/system",
+            "/etc/hosts",
+            "/work/my\\040files",
+        ] {
+            let mount = format!("82 72 0:28 /proc {target} rw,nodev - tmpfs tmpfs ro");
+            for layout in [format!("{mount}\n{MOUNT}\n"), format!("{MOUNT}\n{mount}\n")] {
+                assert!(verify(&layout).is_err(), "{layout}");
+            }
+        }
+    }
+
+    #[test]
+    fn path_bytes_cannot_change_the_mount_mode() {
+        for separator in ['\r', '\u{c}', '\t'] {
+            let mount = format!("82 72 0:28 / /work{separator}ro rw - tmpfs tmpfs rw");
+            assert!(verify(&format!("{MOUNT}\n{mount}\n")).is_err());
+        }
+    }
+
+    #[test]
+    fn rejects_ambiguous_children_including_system_paths() {
+        for fields in [
+            "/sys/fs/cgroup rw - cgroup2 cgroup rw",
+            "/work ro,rw - ext4 disk rw",
+            "/work ro ext4 disk rw",
+            "/work ro - ext4 disk",
+            "/dev/pts rw,ro - devpts devpts rw",
+            "/sys/../work rw - tmpfs tmpfs rw",
+            "/proc//child rw - proc proc rw",
+            "/dev/. rw - tmpfs tmpfs rw",
+            "proc rw - proc proc rw",
+        ] {
+            let layout = format!("{MOUNT}\n82 72 0:28 / {fields}\n");
+            assert!(verify(&layout).is_err(), "{fields}");
+        }
+    }
+
+    #[test]
+    fn refuses_writable_storage_inside_system_trees() {
+        for target in ["/proc/data", "/sys/cache", "/dev/data", "/dev/pts", "/proc"] {
+            let layout = format!("{MOUNT}\n82 72 0:28 / {target} rw - tmpfs tmpfs rw\n");
+            assert!(verify(&layout).is_err(), "{target}");
+        }
+        let mask = "82 72 0:28 /null /proc/kcore rw - tmpfs tmpfs rw";
+        let device = "83 72 0:29 /zero /dev/zero rw - devtmpfs udev rw";
+        assert!(verify(&format!("{MOUNT}\n{mask}\n{device}\n")).is_ok());
+    }
+
+    #[test]
+    fn accepts_read_only_children_and_system_mounts() {
+        for fields in [
+            "/etc/hosts ro,relatime shared:2 - ext4 disk rw",
+            "/proc rw,nosuid - proc proc rw",
+            "/dev rw,nosuid - tmpfs tmpfs rw",
+            "/dev/pts rw,nosuid - devpts devpts rw",
+            "/sys ro,nodev - sysfs sysfs rw",
+        ] {
+            let layout = format!("{MOUNT}\n82 72 0:28 / {fields}\n");
+            assert!(verify(&layout).is_ok(), "{fields}");
+        }
+    }
 
     #[test]
     fn refuses_any_mount_below_the_capacity_probe() {
