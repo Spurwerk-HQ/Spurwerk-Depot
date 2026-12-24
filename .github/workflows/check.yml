@@ -449,15 +449,24 @@ jobs:
             if ($LASTEXITCODE) { throw 'PostgreSQL reference or Rust TLS trial failed.' }
           }
           Test-Cluster docker
-          $archive = Join-Path $env:RUNNER_TEMP 'postgres-trial.tar'
+          $transfer = [IO.Directory]::CreateTempSubdirectory('depot-postgres-')
+          $archive = Join-Path $transfer.FullName 'postgres-trial.tar'
+          $failure = $null
           try {
             docker --host $engine image save --platform $expected --output $archive $image
             if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the pinned local image.' }
             podman --remote=false load --input $archive
             if ($LASTEXITCODE -ne 0) { throw 'Cannot load the local database image.' }
-          } finally {
-            if (Test-Path -LiteralPath $archive) { Remove-Item -LiteralPath $archive }
+          } catch { $failure = $_ }
+          try {
+            [IO.File]::Delete($archive)
+            $transfer.Delete()
+          } catch {
+            if ($failure) { throw "$failure PostgreSQL archive cleanup also failed. $_" }
+            throw "PostgreSQL archive cleanup failed. $_"
           }
+          if ($failure) { throw $failure }
+          Write-Output 'Removed the private PostgreSQL transfer archive and directory.'
           Test-Cluster podman
 
       - &offline-images

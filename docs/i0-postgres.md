@@ -223,6 +223,26 @@ checks the index together with both native configuration IDs.
 | amd64 | `aaedd39cfb96d19ad2b279709e36360b25a6e1fd6251e65979eb71d3e96dd021` |
 | arm64 | `a09de41b8d74e956fbfa3e5c426351a472cc319f63e998d0bc783e7ea7c048f6` |
 
+### Private image transfer
+
+Corrected 2026-12-24. The fixed path in the runner's shared temporary
+directory could overwrite a pre-existing archive and delete it on failure.
+The [hosted job](../.github/workflows/check.yml) gives each transfer a
+[private temporary directory](https://learn.microsoft.com/en-us/dotnet/api/system.io.directory.createtempsubdirectory)
+with mode 0700 on Linux. Export only the native platform of the pinned
+image. Load it into local rootless Podman after a successful export.
+Delete the archive even after a partial export or failed load. Remove
+the directory only when empty. A cleanup error stops the trial before
+the Podman profile tests and retains any transfer error. The engine
+still checks the native configuration ID before running PostgreSQL.
+
+In a local PowerShell simulation, keep an unrelated file at the old
+path throughout. Exercise success, failed export with and without a
+partial archive, failed import, unexpected directory contents and
+combined export and cleanup failure. All six cases preserved the
+unrelated file. Neither cleanup failure removed the extra file.
+The simulation used no container engine.
+
 ### Original platform checks
 
 On 17 December 2026 the [official tag](https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/19.0-trixie)
