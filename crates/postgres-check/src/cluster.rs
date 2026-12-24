@@ -8,7 +8,7 @@ use std::process::{Command, Output};
 use super::driver::Driver;
 use super::engine::Engine;
 use super::isolation::{self, DriverMount, Phase};
-use super::{Trial, roles, verified};
+use super::{Trial, removal, roles, verified};
 
 const DATA: &str = "/var/lib/postgresql/depot";
 const SOCKET: &str = "/var/run/postgresql";
@@ -91,29 +91,33 @@ impl Cluster {
         let activation = isolation::check(engine, &cluster.id, driver, Phase::Created)
             .and_then(|()| cluster.transition(ContainerAction::Start));
         if let Err(error) = activation {
-            if let Err(cleanup) = cluster.transition(ContainerAction::Discard) {
-                return Err(format!("{error}. Cleanup failed: {cleanup}").into());
-            }
-            return Err(error);
+            return crate::with_cleanup(Err(error), cluster.transition(ContainerAction::Discard));
         }
         Ok(cluster)
     }
 
     fn transition(&self, action: ContainerAction) -> Trial {
-        let output = self
-            .engine
-            .command()
-            .args(action.arguments())
-            .arg(&self.id)
-            .output()?;
-        if !output.status.success() {
-            return Err(format!(
-                "database container action {action:?} failed: {}",
-                output.status
-            )
-            .into());
+        let apply = || {
+            let status = self
+                .engine
+                .command()
+                .args(action.arguments())
+                .arg(&self.id)
+                .output()?
+                .status;
+            if !status.success() {
+                return Err(
+                    format!("database container action {action:?} failed: {status}").into(),
+                );
+            }
+            Ok(())
+        };
+        match action {
+            ContainerAction::Start => apply(),
+            ContainerAction::Stop | ContainerAction::Discard => {
+                removal::confirm(self.engine, &self.id, apply)
+            }
         }
-        Ok(())
     }
 
     pub(super) fn stop(self) -> Trial {

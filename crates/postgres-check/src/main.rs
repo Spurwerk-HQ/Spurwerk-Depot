@@ -13,6 +13,7 @@ mod grants;
 mod isolation;
 mod profiles;
 mod proofs;
+mod removal;
 mod renewals;
 mod roles;
 mod scenarios;
@@ -120,9 +121,17 @@ fn main() -> Trial {
     let check = Check::parse(args)?;
     let cluster = Cluster::start(engine, check.mount())?;
     let result = cluster.initialise().and_then(|()| check.run(&cluster));
-    let cleanup = cluster.stop();
+    let message = with_cleanup(result, cluster.stop())?;
+    writeln!(
+        io::stdout(),
+        "{message} Database container removal confirmed."
+    )?;
+    Ok(())
+}
+
+fn with_cleanup<T>(result: Trial<T>, cleanup: Trial) -> Trial<T> {
     match (result, cleanup) {
-        (Ok(message), Ok(())) => writeln!(io::stdout(), "{message}").map_err(Into::into),
+        (Ok(value), Ok(())) => Ok(value),
         (Err(first), Err(second)) => Err(format!("{first}. Cleanup failed: {second}").into()),
         (Err(error), Ok(())) | (Ok(_), Err(error)) => Err(error),
     }

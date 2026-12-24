@@ -62,6 +62,41 @@ the selected native manifest is mandatory for an index ID. A configuration ID
 must be the reviewed one for this architecture. Podman continues to require
 that exact native ID without a digest prefix or a separate manifest.
 
+## Database container removal
+
+Corrected 2026-12-24. The trial reported the result of the stop command
+without checking whether the engine had removed the container. Every
+[database run](../crates/postgres-check/src/cluster.rs) now requires
+[confirmation](../crates/postgres-check/src/removal.rs) before reporting success.
+The same check applies when discarding a container after failed activation.
+
+Use the local engine with `ps --all --quiet --no-trunc` and an `id` filter
+containing the full ID returned by creation. Require exactly that ID before
+cleanup, including for a container that never started. Attempt cleanup even
+if the lookup fails. Only after both the lookup and the cleanup command
+succeed, repeat the same query including stopped containers. Require
+successful completion with empty output to confirm removal. Allow up to
+30 observations, waiting 100 ms between attempts while the same container
+remains visible. Never retry a failed lookup as evidence of absence. The
+engine calls have no separate time limit.
+No other container is selected for removal. Keep IDs and engine output out
+of the report.
+
+Checked the [Docker listing options](https://docs.docker.com/reference/cli/docker/container/ls/)
+and [Podman 4.9.3 filters](https://docs.podman.io/en/v4.9.3/markdown/podman-ps.1.html)
+on 24 December 2026. The test only confirms removal from the local engine's
+container list. It does not establish persistent volume retention or erasure.
+
+On 24 December 2026 three of six regression tests failed with the original
+stop-only verdict. All six passed with the additional checks. An independent
+static review found no outstanding defect. On Docker Desktop 29.10.2 the
+first socket trial ended with status 137 after five minutes during the
+80,000-reference workload. The lookup already found no container before
+cleanup and the trial failed. After the parallel workspace build finished,
+the unchanged trial completed both populations with 10,000 lookups each.
+The socket and TLS runs each confirmed removal. The five-minute lifetime,
+memory limit and fixture sizes stayed unchanged.
+
 ## Proxy checks for the database
 
 Corrected 2026-12-23. The database launcher cleared the proxy settings but
