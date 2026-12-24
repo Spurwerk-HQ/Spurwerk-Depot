@@ -54,8 +54,16 @@ fn main() -> CheckResult {
         (Some(command), None) if command == OsStr::new("sbom") => {
             sbom::write(&mut std::io::stdout().lock(), None)
         }
-        (Some(command), None) if command == OsStr::new("deployment-sbom") => {
-            deployment::write(&mut std::io::stdout().lock())
+        (Some(command), package) if command == OsStr::new("deployment-sbom") => {
+            let mut output = std::io::stdout().lock();
+            match package {
+                None => deployment::write(&mut output),
+                Some(name) if args.next().is_none() => deployment::write_package(
+                    name.to_str().ok_or("invalid package name")?,
+                    &mut output,
+                ),
+                Some(_) => Err("expected at most one package name".into()),
+            }
         }
         (Some(command), None) if command == OsStr::new("check") => check(root),
         (Some(command), None) if command == OsStr::new("check-apps") => {
@@ -64,7 +72,7 @@ fn main() -> CheckResult {
         (Some(command), None) if command == OsStr::new("check-engines") => offline::check_engines(),
         (Some(command), None) if command == OsStr::new("offline-images") => offline::run(),
         _ => Err(concat!(
-            "usage: cargo xtask check | check-apps | sbom | probe-sbom | deployment-sbom | ",
+            "usage: cargo xtask check | check-apps | sbom | probe-sbom | deployment-sbom [package] | ",
             "check-engines | offline-images | inspect-compose | ",
             "watch-preview <docker|podman> <image> <program> [case]"
         )

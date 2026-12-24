@@ -112,3 +112,63 @@ fn binds_each_pin_and_lists_the_five_shared_components_as_leaves() {
         }
     }
 }
+
+#[test]
+fn each_package_matches_its_own_inventory_and_only_its_dependencies() {
+    use std::collections::BTreeSet;
+    use std::path::Path;
+
+    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../signature-check/fixtures");
+    for arch in ["amd64", "arm64"] {
+        for role in ["bundled", "provided", "web", "worker"] {
+            let name = format!("{role}-linux-{arch}");
+            let mut bytes = Vec::new();
+            super::write_package(&name, &mut bytes).unwrap();
+            let expected = fixtures.join(format!("{name}.cdx.json"));
+            assert_eq!(bytes, std::fs::read(expected).unwrap(), "{name}");
+
+            let bill: Value = serde_json::from_slice(&bytes).unwrap();
+            let components = bill["components"].as_array().unwrap();
+            let names: BTreeSet<_> = components
+                .iter()
+                .map(|item| item["name"].as_str().unwrap())
+                .collect();
+            let image = |role: &str| format!("{role}-linux-{arch}");
+            let mut required = BTreeSet::from([
+                image(role),
+                image("base"),
+                image("library"),
+                "font".to_owned(),
+            ]);
+            if matches!(role, "bundled" | "provided") {
+                required.extend([image("web"), image("worker")]);
+            }
+            if role == "bundled" {
+                required.insert(image("postgres"));
+            }
+            assert_eq!(components.len(), required.len(), "{name}");
+            assert!(
+                names.into_iter().eq(required.iter().map(String::as_str)),
+                "{name}"
+            );
+        }
+    }
+}
+
+#[test]
+fn leaves_and_unknown_packages_produce_no_document() {
+    for name in [
+        "",
+        "font",
+        "base-linux-arm64",
+        "library-linux-amd64",
+        "postgres-linux-arm64",
+        "web-linux",
+        "worker-linux-riscv64",
+        "provided-linux-amd64.cdx.json",
+    ] {
+        let mut bytes = Vec::new();
+        assert!(super::write_package(name, &mut bytes).is_err(), "{name}");
+        assert!(bytes.is_empty(), "{name}");
+    }
+}

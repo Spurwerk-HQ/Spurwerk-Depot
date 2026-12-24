@@ -178,8 +178,10 @@ expect verifier results normalised to manifest order. They bind each result
 to its algorithm, the exact signed list and the delivered payloads. A missing
 or swapped report, a duplicate, a changed payload or a list that includes a
 checksum file blocks acceptance. Even matching omissions from the manifest
-and the delivery fail. The per-package SBOMs and lists are placeholders.
-This test does not parse them or choose a distribution layout.
+and the delivery fail. On 24 December 2026 the trial used the eight generated
+[package inventories](i0-deployment-sbom.md#package-inventories) verbatim.
+The checksum lists and verifier results remain synthetic. This test does
+not parse external documents or choose a distribution layout.
 
 The inventory must match the expected version, PostgreSQL pin, ordered names and
 delivered bytes. Require exactly one bundle for each file. A bundle must match

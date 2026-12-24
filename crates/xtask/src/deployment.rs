@@ -27,9 +27,13 @@ enum Asset {
     Library(Architecture),
     Web(Architecture),
     Worker(Architecture),
+    Postgres(Architecture),
+    Bundled(Architecture),
+    Provided(Architecture),
 }
 
 impl Asset {
+    #[must_use]
     fn name(self) -> String {
         let (role, architecture) = match self {
             Self::Base(arch) => ("base", arch),
@@ -37,6 +41,9 @@ impl Asset {
             Self::Library(arch) => ("library", arch),
             Self::Web(arch) => ("web", arch),
             Self::Worker(arch) => ("worker", arch),
+            Self::Postgres(arch) => ("postgres", arch),
+            Self::Bundled(arch) => ("bundled", arch),
+            Self::Provided(arch) => ("provided", arch),
         };
         let target = match architecture {
             Architecture::Amd64 => "amd64",
@@ -45,21 +52,31 @@ impl Asset {
         format!("{role}-linux-{target}")
     }
 
+    #[must_use]
     fn kind(self) -> &'static str {
         match self {
-            Self::Base(_) | Self::Web(_) | Self::Worker(_) => "container",
+            Self::Base(_) | Self::Web(_) | Self::Worker(_) | Self::Postgres(_) => "container",
             Self::Library(_) => "library",
-            Self::Font => "file",
+            Self::Font | Self::Bundled(_) | Self::Provided(_) => "file",
         }
     }
 
-    fn dependencies(self) -> Option<[Self; 3]> {
-        match self {
-            Self::Web(arch) | Self::Worker(arch) => {
-                Some([Self::Base(arch), Self::Font, Self::Library(arch)])
-            }
-            Self::Base(_) | Self::Font | Self::Library(_) => None,
-        }
+    fn dependencies(self) -> impl Iterator<Item = Self> {
+        let edges = match self {
+            Self::Web(arch) | Self::Worker(arch) => [
+                Some(Self::Base(arch)),
+                Some(Self::Font),
+                Some(Self::Library(arch)),
+            ],
+            Self::Bundled(arch) => [
+                Some(Self::Web(arch)),
+                Some(Self::Worker(arch)),
+                Some(Self::Postgres(arch)),
+            ],
+            Self::Provided(arch) => [Some(Self::Web(arch)), Some(Self::Worker(arch)), None],
+            Self::Base(_) | Self::Font | Self::Library(_) | Self::Postgres(_) => [None; 3],
+        };
+        edges.into_iter().flatten()
     }
 }
 
@@ -108,6 +125,64 @@ const PINS: &[(Asset, &str)] = {
     ]
 };
 
+const ARCHIVE_PINS: &[(Asset, &str)] = {
+    use Architecture::{Amd64, Arm64};
+    use Asset::{Bundled, Postgres, Provided};
+
+    &[
+        (
+            Bundled(Amd64),
+            "a58f8e62a77b1d292de9037ac759548206c947919e51ba17d243fc15f58d7841",
+        ),
+        (
+            Bundled(Arm64),
+            "7faa6f47e29329af5fb3079e5a6601a0b509b763d414d9e92baa12cef4f3f5ac",
+        ),
+        (
+            Provided(Amd64),
+            "453ac67a83b68626c28c980b6fbd8a73950d254e207b01bc36f50470d3421094",
+        ),
+        (
+            Provided(Arm64),
+            "e266cdb7bee1821234170a746d58be5e2c8c755b9957058b221d2e312d4cf8cd",
+        ),
+        (
+            Postgres(Amd64),
+            "9e1f31c1ff817866d13bdb69e8f077b069fdb8da4acc7dca9d5ecc864d239aa8",
+        ),
+        (
+            Postgres(Arm64),
+            "9993f3dc524d5e10c8c903ad7ed1bdfc0e734a97dbf16cc6df57da5a011e79d5",
+        ),
+    ]
+};
+
+/// Writes one synthetic package and its transitive dependencies.
+///
+/// # Errors
+/// Returns an error for an unknown package, incomplete graph or output failure.
+pub(super) fn write_package(name: &str, writer: &mut impl Write) -> CheckResult {
+    let pins = PINS.iter().chain(ARCHIVE_PINS);
+    let root = pins
+        .clone()
+        .map(|&(asset, _)| asset)
+        .find(|asset| {
+            matches!(
+                asset,
+                Asset::Web(_) | Asset::Worker(_) | Asset::Bundled(_) | Asset::Provided(_)
+            ) && asset.name() == name
+        })
+        .ok_or("unknown synthetic package")?;
+    let mut selected = BTreeSet::new();
+    let mut pending = vec![root];
+    while let Some(asset) = pending.pop() {
+        if selected.insert(asset) {
+            pending.extend(asset.dependencies());
+        }
+    }
+    write_graph(pins.filter(|(asset, _)| selected.contains(asset)), writer)
+}
+
 /// Writes the synthetic deployment graph with its pinned fixture hashes.
 ///
 /// # Errors
@@ -117,6 +192,20 @@ pub(super) fn write(writer: &mut impl Write) -> CheckResult {
 }
 
 fn generate(pins: &[(Asset, &str)], writer: &mut impl Write) -> CheckResult {
+    for arch in [Architecture::Amd64, Architecture::Arm64] {
+        for image in [Asset::Web(arch), Asset::Worker(arch)] {
+            if !pins.iter().any(|&(asset, _)| asset == image) {
+                return Err("missing platform image".into());
+            }
+        }
+    }
+    write_graph(pins, writer)
+}
+
+fn write_graph<'a>(
+    pins: impl IntoIterator<Item = &'a (Asset, &'a str)>,
+    writer: &mut impl Write,
+) -> CheckResult {
     let mut assets = BTreeMap::new();
     for &(asset, digest) in pins {
         let name = asset.name();
@@ -129,21 +218,14 @@ fn generate(pins: &[(Asset, &str)], writer: &mut impl Write) -> CheckResult {
             return Err("duplicate deployment component".into());
         }
     }
-    for arch in [Architecture::Amd64, Architecture::Arm64] {
-        if !assets.contains_key(&Asset::Web(arch)) || !assets.contains_key(&Asset::Worker(arch)) {
-            return Err("missing platform image".into());
-        }
-    }
     let mut graph = BTreeMap::new();
     for (asset, (reference, _)) in &assets {
         let mut targets = BTreeSet::new();
-        if let Some(dependencies) = asset.dependencies() {
-            for dependency in dependencies {
-                let (target, _) = assets
-                    .get(&dependency)
-                    .ok_or("missing deployment dependency")?;
-                targets.insert(target.as_str());
-            }
+        for dependency in asset.dependencies() {
+            let (target, _) = assets
+                .get(&dependency)
+                .ok_or("missing deployment dependency")?;
+            targets.insert(target.as_str());
         }
         graph.insert(reference.as_str(), targets);
     }
