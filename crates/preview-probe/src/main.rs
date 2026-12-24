@@ -6,6 +6,8 @@
 mod admission;
 mod caps;
 #[cfg(any(test, target_os = "linux"))]
+mod descriptors;
+#[cfg(any(test, target_os = "linux"))]
 mod identity;
 #[cfg(any(test, target_os = "linux"))]
 mod links;
@@ -35,20 +37,21 @@ fn main() -> ProbeResult<()> {
         use std::fs::File;
         use std::io;
 
-        use admission::Evidence;
-
         if mode == "--memory-trial" {
             memory::supervise()?;
-            return admission::report(io::stdout().lock(), Evidence::CpuAndMemory);
+            return admission::memory_only(io::stdout().lock());
         }
         if mode == "--limits-trial" {
-            let snapshot =
-                || identity::observe(File::open("/proc/self/mountinfo")?, probe::read_control);
-            snapshot()?;
-            memory::supervise()?;
-            scratch::measure()?;
-            task_limit()?;
-            return admission::report(io::stdout().lock(), Evidence::AllLimits(snapshot()?));
+            return admission::limits(
+                io::stdout(),
+                || identity::observe(File::open("/proc/self/mountinfo")?, probe::read_control),
+                descriptors::verify,
+                || {
+                    memory::supervise()?;
+                    scratch::measure()?;
+                    task_limit()
+                },
+            );
         }
         if mode == memory::CHILD {
             return memory::allocate();

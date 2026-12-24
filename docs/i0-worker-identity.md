@@ -134,6 +134,39 @@ worker returned the exact reference report, including refusal of preview
 admission. An independent review identified the pathname delimiter case.
 The regression reproduced it and the follow-up review found no blockers.
 
+## Open file descriptors
+
+The [descriptor check](../crates/preview-probe/src/descriptors.rs) runs twice
+in the single-threaded Linux musl probe. It runs after the other snapshot files
+have closed, first before the resource trials and then after the last task joins.
+A failure stops the sequence without a success report.
+
+- Enumerate [the process's own descriptors](https://man7.org/linux/man-pages/man5/proc_pid_fd.5.html).
+  Expect exactly 0, 1 and 2 plus 3 for the
+  [directory iterator](https://doc.rust-lang.org/std/fs/fn.read_dir.html).
+  Match names once in any order. Reject missing or additional entries and
+  read errors. Drop each [directory entry](https://doc.rust-lang.org/std/fs/struct.DirEntry.html)
+  after taking its name. Never follow a link or report its target.
+- [Duplicate](https://doc.rust-lang.org/std/os/fd/struct.BorrowedFd.html#method.try_clone_to_owned)
+  each standard stream in turn. Require descriptor 3 and inspect its
+  [file type](https://doc.rust-lang.org/std/os/unix/fs/trait.FileTypeExt.html)
+  without reading its contents. Accept a pipe or FIFO, or a character device
+  matching [Linux null](https://docs.kernel.org/admin-guide/devices.html)
+  ([device number](https://github.com/torvalds/linux/blob/master/include/linux/kdev_t.h)
+  1, 3). Reject sockets, regular files and other devices.
+- While each duplicate is held, require exactly 0 through 4 including
+  the new iterator. Repeat the original check after all duplicates close.
+  This control shows the extra handle is visible. The snapshots establish
+  neither the peer nor the direction of a pipe, nor what was open between checks.
+
+Sources checked on 24 December 2026. All 46 probe tests passed on Windows
+x86-64, including a failure at each boundary. Only the second case ran the
+resource trial. Neither emitted a report. On local Docker 29.10.2 for Linux
+amd64 the ordinary run matched the complete report. Two separate test builds
+held an extra copy of standard error at the first or second boundary. Both
+exited with code 1 and only the unexpected descriptor error. The images were
+removed after the trials.
+
 ## Repeat the check
 
 Use Rust 1.100.1 under [ADR-0004](adr/0004-i0-toolchain.md). Run
@@ -177,7 +210,7 @@ after the run. The arm64 cross-build provides compilation evidence only.
 Only `ReadOnlyRoot` is confirmed by the new snapshots for the
 [isolation policy](../crates/preview-policy/src/isolation.rs). The local
 observations cannot establish the engine's privilege setting, provenance of
-the network namespace, inherited descriptors, confinement profile, contents
+the network namespace, the other ends of pipes, confinement profile, contents
 of image layers, access to other data or exclusive job ownership. Conditions
 can also change between observations. The [admission adapter](../crates/preview-probe/src/admission.rs)
 therefore retains the refusal at `Unprivileged`. No preview is authorised.
