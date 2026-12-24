@@ -78,6 +78,7 @@ impl Check {
                 scenarios::run(cluster)?;
                 Ok("Disposable PostgreSQL checks passed. \
                     Migration version and rollback checks passed on both profiles. \
+                    Runtime isolation during migration passed on both profiles. \
                     Binary snapshots passed on both profiles. \
                     Both original links restored in both profiles. \
                     Runtime isolation during recovery passed on both profiles. \

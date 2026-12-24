@@ -13,8 +13,24 @@ const RESTRICTED: &str = "depot_owner|f|t\ndepot_runtime|f|t";
 const CLOSED: &str = "depot_owner|f|t\ndepot_runtime|f|f";
 const RESTORING: &str = "depot_owner|t|t\ndepot_runtime|f|f";
 
-pub(super) fn create_target(cluster: &Cluster, profile: Profile) -> Trial {
-    let database = profile.recovery_target();
+/// A disposable database whose connection grants the operator manages.
+#[derive(Clone, Copy)]
+pub(super) enum Database {
+    Source(Profile),
+    Recovery(Profile),
+}
+
+impl Database {
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Source(profile) => profile.source(),
+            Self::Recovery(profile) => profile.recovery_target(),
+        }
+    }
+}
+
+pub(super) fn create_closed(cluster: &Cluster, target: Database) -> Trial {
+    let database = target.name();
     cluster.expect(
         "postgres",
         &format!(
@@ -30,8 +46,8 @@ pub(super) fn create_target(cluster: &Cluster, profile: Profile) -> Trial {
     require_closed(cluster, database)
 }
 
-pub(super) fn admit_runtime(cluster: &Cluster, profile: Profile) -> Trial {
-    let database = profile.recovery_target();
+pub(super) fn admit_runtime(cluster: &Cluster, target: Database) -> Trial {
+    let database = target.name();
     require_closed(cluster, database)?;
     grants::check(cluster, database)?;
     cluster.expect(
@@ -80,9 +96,9 @@ pub(super) fn negative_controls(cluster: &Cluster, database: &str) -> Trial {
     session.write("BEGIN; CREATE ROLE depot_group NOLOGIN; SAVEPOINT baseline;")?;
     for (change, remaining) in [
         ("GRANT depot_group TO depot_runtime;", "depot_owner|f|t"),
-        ("GRANT depot_group TO depot_owner;", "depot_runtime|f|t"),
+        ("GRANT depot_group TO depot_owner;", "depot_runtime|f|f"),
         ("ALTER ROLE depot_runtime NOLOGIN;", "depot_owner|f|t"),
-        ("ALTER ROLE depot_owner NOLOGIN;", "depot_runtime|f|t"),
+        ("ALTER ROLE depot_owner NOLOGIN;", "depot_runtime|f|f"),
     ] {
         session.write(change)?;
         session.write(REPORT)?;
@@ -96,5 +112,5 @@ pub(super) fn negative_controls(cluster: &Cluster, database: &str) -> Trial {
     if !session.finish()?.is_empty() {
         return Err("unexpected extra login in the profile controls".into());
     }
-    restricted(cluster, database)
+    require_closed(cluster, database)
 }

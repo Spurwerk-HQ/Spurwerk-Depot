@@ -5,6 +5,7 @@
 
 use crate::Trial;
 use crate::cluster::Cluster;
+use crate::roles;
 use crate::session::{Login, Response};
 
 /// Transaction under test for both rejected and accepted upgrades.
@@ -97,6 +98,7 @@ pub(super) fn check_rollback(cluster: &Cluster, database: &str) -> Trial {
         Fault::FinalUpdate,
     ] {
         fault.check(cluster, database)?;
+        roles::require_closed(cluster, database)?;
         if snapshot(cluster, database, fault.restore())? != original {
             return Err(format!("failed to restore the initial fixture after {fault:?}").into());
         }

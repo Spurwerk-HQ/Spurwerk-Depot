@@ -6,6 +6,7 @@
 mod migration;
 
 use super::cluster::{Cluster, Profile, ServerAction};
+use super::roles::Database;
 use super::session::{Login, Response, Session};
 use super::{Trial, grants, roles, snapshot};
 
@@ -25,31 +26,31 @@ const HISTORY: &str = "SELECT m.generation, m.pairing, m.member, m.article, m.re
 pub(super) fn run(cluster: &Cluster) -> Trial {
     cluster.expect("postgres", include_str!("../sql/peer-logins.sql"), "")?;
     cluster.control(ServerAction::Restart)?;
-    cluster.expect("postgres", "CREATE DATABASE provided;", "")?;
-    provision(cluster, PROVIDED)?;
+    provision(cluster, Profile::Provided)?;
     cluster.expect("postgres", include_str!("../sql/stage-originals.sql"), "")?;
     existing_database(cluster)?;
 
-    cluster.expect("postgres", "CREATE DATABASE inventory;", "")?;
-    provision(cluster, "inventory")?;
-    migrate(cluster, "inventory")
+    provision(cluster, Profile::Bundled)?;
+    migrate(cluster, Profile::Bundled)
 }
 
-fn provision(cluster: &Cluster, database: &str) -> Trial {
+fn provision(cluster: &Cluster, profile: Profile) -> Trial {
+    roles::create_closed(cluster, Database::Source(profile))?;
     cluster.expect(
-        database,
+        profile.source(),
         "REVOKE CREATE ON SCHEMA public FROM PUBLIC;
         CREATE SCHEMA depot AUTHORIZATION depot_owner;",
         "",
     )
 }
 
-fn migrate(cluster: &Cluster, database: &str) -> Trial {
-    roles::restricted(cluster, database)?;
+fn migrate(cluster: &Cluster, profile: Profile) -> Trial {
+    let database = profile.source();
+    roles::require_closed(cluster, database)?;
     roles::negative_controls(cluster, database)?;
     let mut migration = cluster.login(database, Login::Migration)?;
     migration.write(include_str!("../sql/001-stock.sql"))?;
-    if database == PROVIDED {
+    if matches!(profile, Profile::Provided) {
         migration.write(
             "INSERT INTO depot.lot (inventory, article, owned, reserved, revision)
                 VALUES (8, 1, 1, 1, 1);
@@ -60,12 +61,18 @@ fn migrate(cluster: &Cluster, database: &str) -> Trial {
         )?;
     }
     migration.finish()?;
+    roles::require_closed(cluster, database)?;
     migration::check_rollback(cluster, database)?;
     let mut upgrade = cluster.login(database, Login::Migration)?;
     upgrade.write(migration::PAIRING)?;
     verify_schema(upgrade)?;
+    roles::require_closed(cluster, database)?;
+    if matches!(profile, Profile::Provided) {
+        cluster.expect(database, HISTORY, "0|0|1|1|1")?;
+    }
     grants::check(cluster, database)?;
     grants::negative_controls(cluster, database)?;
+    roles::admit_runtime(cluster, Database::Source(profile))?;
     verify_runtime_permissions(cluster, database)?;
     roles::restricted(cluster, database)
 }
@@ -142,8 +149,7 @@ fn verify_neighbour(
 fn existing_database(cluster: &Cluster) -> Trial {
     const SOURCE_MARKER: u32 = 17;
     let observer = observe_neighbour(cluster, PROVIDED, SOURCE_MARKER)?;
-    migrate(cluster, PROVIDED)?;
-    cluster.expect(PROVIDED, HISTORY, "0|0|1|1|1")?;
+    migrate(cluster, Profile::Provided)?;
     let mut migration = cluster.login(PROVIDED, Login::Migration)?;
     migration.write(include_str!("../sql/seed-original.sql"))?;
     migration.write("INSERT INTO depot.lot (inventory, article, owned) VALUES (9, 1, 2);")?;
@@ -180,7 +186,7 @@ fn reserve_provided(cluster: &Cluster) -> Trial {
 fn restore_provided(cluster: &Cluster) -> Trial {
     const TARGET_MARKER: u32 = 29;
     const EMPTY: &str = "SELECT to_regnamespace('depot') IS NULL;";
-    roles::create_target(cluster, Profile::Provided)?;
+    roles::create_closed(cluster, Database::Recovery(Profile::Provided))?;
     let observer = observe_neighbour(cluster, RECOVERY, TARGET_MARKER)?;
     cluster.expect(RECOVERY, EMPTY, "t")?;
     let failed = cluster.restore(Profile::Provided, WITH_STALE_GRANT)?;
@@ -228,7 +234,7 @@ pub(super) fn verify_recovery(cluster: &Cluster, profile: Profile) -> Trial {
         Profile::Bundled => ("\\set inventory 1\n\\set article 2", "12|1|1\n12|0|0"),
     };
     verify_schema(cluster.login(database, Login::Migration)?)?;
-    roles::admit_runtime(cluster, profile)?;
+    roles::admit_runtime(cluster, Database::Recovery(profile))?;
     verify_runtime_permissions(cluster, database)?;
     let mut runtime = cluster.login(database, Login::Runtime)?;
     runtime.write(lot)?;

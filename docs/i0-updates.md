@@ -1,6 +1,6 @@
 # I0 daily version review
 
-> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-24.
 
 [BUILD-01 and BUILD-04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [CI](i0-ci.md) · [Dependency review](i0.md#dependency-review)
@@ -30,6 +30,13 @@ native code, advisories and compatibility before updating a pin. Repeat the affe
 and document any owner-approved exception with its expiry and retest.
 
 ## Local evidence
+
+On 24 December 2026 the embedded review passed locally at `1a86ac2`.
+It checked 321 registry pins across ten lockfiles, both database image
+tags, workflow references and the stable compiler channel. The channel
+still reported Rust 1.100.1. The [temporary exception](adr/0004-i0-toolchain.md)
+ends when 1.101 becomes stable or I0 ends, whichever comes first.
+Scheduled execution on the default branch remains unverified.
 
 On 17 December 2026 the embedded PowerShell step ran locally with PowerShell 7.6.9
 against the following primary sources. The trial used the actual SHA-256 checkout.

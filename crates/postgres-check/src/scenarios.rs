@@ -69,7 +69,7 @@ fn verify_restored_snapshot(cluster: &Cluster) -> Trial {
 
 fn backup(cluster: &Cluster) -> Trial {
     snapshot::capture(cluster, Profile::Bundled, CHECKPOINT, claims::split_lot)?;
-    roles::create_target(cluster, Profile::Bundled)?;
+    roles::create_closed(cluster, roles::Database::Recovery(Profile::Bundled))?;
     super::verified(cluster.restore(Profile::Bundled, CHECKPOINT)?)?;
     Ok(())
 }

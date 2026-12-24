@@ -280,6 +280,49 @@ passed both profiles on native amd64 and arm64 with Docker and rootless Podman.
 They used a single operating-system peer in each container. Independent client
 credentials and server authentication require separate tests.
 
+### Runtime isolation during migration
+
+Corrected 2026-12-24. The source databases granted the runtime login `CONNECT`
+before migration through the default `PUBLIC` grant. The first closed-state
+check on the original provided fixture reported `CONNECT` for both logins.
+On 24 December 2026 we checked the PostgreSQL 19 references for
+[default privileges](https://www.postgresql.org/docs/19/ddl-priv.html),
+[database creation](https://www.postgresql.org/docs/19/sql-createdatabase.html),
+[connection settings](https://www.postgresql.org/docs/19/sql-alterdatabase.html)
+and [effective privileges](https://www.postgresql.org/docs/19/functions-info.html).
+
+For OPS-01, OPS-03 and T11 the disposable operator prepares both sources
+using the [same closed setup](../crates/postgres-check/src/roles.rs) as
+the recovery targets. Create each database with connections disabled.
+Revoke public `CONNECT`, grant the migration login `CONNECT` and enable
+connections in one transaction. The operator keeps its own access.
+
+1. Check both accounts and require a fresh runtime connection to fail
+   specifically for lack of permission on the selected database. Repeat
+   before migration, after the role controls and after schema version 1.
+2. Repeat after each of the [five rejected upgrades](#migration-entry-and-rollback)
+   and after the successful upgrade. Verify version 2 and ownership.
+   In the provided profile check the migrated movement and event together
+   before admitting the runtime.
+3. Check the [object grants](#object-grants-before-runtime-access) and
+   their rollback controls. Recheck the closed state and grants before
+   giving the runtime login `CONNECT`. Verify effective permissions, then
+   run the restricted session checks. The socket trial reports
+   `Runtime isolation during migration passed on both profiles.`
+
+A separate agent session reviewed the order and scope of the checks.
+The provided history check moved ahead of admission during review.
+The reviewer confirmed the new order and the controls on both sides
+of the grant tests. Both the socket and TLS reference runs passed on
+Linux amd64 under Docker Desktop Engine 29.10.2 with PostgreSQL 19.0.
+The socket run exercised ten refused upgrades across the two profiles.
+Neither run left a test database container behind.
+
+This proves the observable states in two fresh fixtures. The provided
+profile simulates provisioning by an operator. The trial applies these
+database-wide changes only to new databases in the isolated container.
+A fresh login check cannot cover existing sessions or an in-place upgrade.
+
 ### Migration entry and rollback
 
 Corrected 2026-12-22. With the version row missing, the second migration
@@ -479,8 +522,8 @@ failed and a fresh runtime login was still denied. The TLS reference
 run also passed. Require the socket result
 `Runtime isolation during recovery passed on both profiles.` per hosted engine.
 
-This rehearsal only controls access to the disposable recovery databases.
-No source database privileges change. Real operator approval, fresh generation
+During recovery the operator changes database privileges only on the disposable target.
+The source keeps its post-migration privileges. Real operator approval, fresh generation
 identifiers, session invalidation and re-pairing still need the I1 service.
 
 ### Recovery of the provided profile
