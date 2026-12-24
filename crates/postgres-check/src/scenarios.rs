@@ -6,6 +6,7 @@
 use super::Trial;
 use super::claims;
 use super::cluster::{Cluster, Profile, ServerAction};
+use super::output::Step;
 use super::server_run::ServerRun;
 use super::{profiles, roles, snapshot};
 
@@ -75,6 +76,7 @@ fn verify_restored_snapshot(cluster: &Cluster) -> Trial {
 fn backup(cluster: &Cluster) -> Trial {
     snapshot::capture(cluster, Profile::Bundled, CHECKPOINT, claims::split_lot)?;
     roles::create_closed(cluster, roles::Database::Recovery(Profile::Bundled))?;
-    super::verified(cluster.restore(Profile::Bundled, CHECKPOINT)?)?;
+    snapshot::check_rollback(cluster, Profile::Bundled)?;
+    Step::Restore.verified(&cluster.restore(Profile::Bundled, CHECKPOINT)?)?;
     Ok(())
 }

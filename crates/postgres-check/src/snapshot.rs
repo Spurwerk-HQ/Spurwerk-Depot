@@ -5,9 +5,10 @@
 
 use std::process::Command;
 
+use crate::Trial;
 use crate::cluster::{Cluster, Profile};
+use crate::output::{Step, require_missing_recipient};
 use crate::session::Login;
-use crate::{Trial, verified};
 
 const VERIFY: &str = include_str!("../sql/verify-original.sql");
 const LINKS: &str = "SELECT string_agg(inventory || '/' || object_id || '/' || storage_id,
@@ -41,7 +42,7 @@ impl Original {
         let mut reader = cluster.login(database, Login::Migration)?;
         reader.write(&self.script(VERIFY))?;
         if reader.finish()? != expected {
-            return Err(format!("unexpected original bytes, digest or links in {database}").into());
+            return Err("unexpected original bytes, digest or links".into());
         }
         Ok(())
     }
@@ -58,7 +59,48 @@ pub(super) fn dump(cluster: &Cluster, profile: Profile, path: &str) -> Command {
     command
 }
 
-/// Keeps a read-only snapshot open across the change, file copy and dump.
+fn stale_archive(profile: Profile) -> &'static str {
+    match profile {
+        Profile::Provided => "/var/lib/postgresql/stale-grant.dump",
+        Profile::Bundled => "/var/lib/postgresql/bundled-stale-grant.dump",
+    }
+}
+
+fn capture_stale_grant(cluster: &Cluster, profile: Profile) -> Trial {
+    let recipient = profile.retired_recipient();
+    cluster.expect(
+        profile.source(),
+        &format!(
+            "CREATE ROLE {recipient} NOLOGIN;
+         GRANT SELECT ON depot.lot TO {recipient};"
+        ),
+        "",
+    )?;
+    Step::Dump.verified(&dump(cluster, profile, stale_archive(profile)).output()?)?;
+    cluster.expect(
+        profile.source(),
+        &format!(
+            "REVOKE SELECT ON depot.lot FROM {recipient};
+         DROP ROLE {recipient};"
+        ),
+        "",
+    )
+}
+
+/// Requires a missing recipient to roll back the entire restore.
+///
+/// # Errors
+/// Fails on an unexpected diagnostic, residual schema or changed privileges.
+pub(super) fn check_rollback(cluster: &Cluster, profile: Profile) -> Trial {
+    const EMPTY: &str = "SELECT to_regnamespace('depot') IS NULL;";
+    let target = profile.recovery_target();
+    cluster.expect(target, EMPTY, "t")?;
+    let failed = cluster.restore(profile, stale_archive(profile))?;
+    require_missing_recipient(&failed, profile)?;
+    cluster.expect(target, EMPTY, "t")
+}
+
+/// Captures a rollback control and a consistent dump across the change and file copy.
 ///
 /// # Errors
 /// Returns an error if the original changes in the snapshot or any operation fails.
@@ -68,6 +110,7 @@ pub(super) fn capture(
     path: &str,
     change: impl FnOnce(&Cluster) -> Trial,
 ) -> Trial {
+    capture_stale_grant(cluster, profile)?;
     let database = profile.source();
     let mut observer = cluster.login(database, Login::Migration)?;
     observer.write(
@@ -95,8 +138,8 @@ pub(super) fn capture(
     }
     let copy = Original::Archive(profile).script(include_str!("../sql/archive-original.sql"));
     cluster.expect("postgres", &copy, "")?;
-    verified(
-        dump(cluster, profile, path)
+    Step::Dump.verified(
+        &dump(cluster, profile, path)
             .args(["--snapshot", &snapshot])
             .output()?,
     )?;

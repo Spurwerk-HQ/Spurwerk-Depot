@@ -9,8 +9,9 @@ use std::process::Command;
 
 use spwk_depot_container_check::api as container_check;
 
+use super::Trial;
 use super::driver::Driver;
-use super::{Trial, verified};
+use super::output::Step;
 
 const IDLE_SECONDS: &str = "300";
 
@@ -57,12 +58,11 @@ impl Engine {
             if !cfg!(target_os = "linux") {
                 return Err("rootless Podman trial requires native Linux".into());
             }
-            let rootless = verified(
-                self.command()
-                    .args(["info", "--format", "{{.Host.Security.Rootless}}"])
-                    .output()?,
-            )?;
-            if rootless != "true" {
+            let report = self
+                .command()
+                .args(["info", "--format", "{{.Host.Security.Rootless}}"])
+                .output()?;
+            if Step::RootlessCheck.verified(&report)? != "true" {
                 return Err("expected a rootless Podman engine".into());
             }
         }

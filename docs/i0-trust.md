@@ -2592,7 +2592,7 @@ history under its inventory rights and separate from diagnostics.
 |---|---|
 | Web service and sign-in | Trace a success, denial and revoked session. Check credentials, address markers, private fields and raw request contents stay out of output. |
 | Direct HTTPS and configured proxy | Compare a failed handshake and a denied request. Inspect access and error output for query strings, cookies, proofs and authorisation headers. |
-| Both PostgreSQL profiles | Exercise a failed transaction and restore. Check statements, parameters, connection details and receipt contents cannot surface in diagnostics. Record the operator boundary for an external database. |
+| Both PostgreSQL profiles | Exercise a failed transaction and restore. Check statements, parameters, connection details and receipt contents cannot surface in diagnostics. Inspect the [trial executable](i0-postgres.md#database-trial-diagnostics), database server and host collector separately. For a provided database, obtain the logging and retention evidence from its operator. |
 | Preview worker and container runtime | Reject a malformed synthetic image and stop an over-budget job. Inspect both output streams and runtime diagnostics for filenames, image data and private paths. |
 | Host collection and analysis | Correlate received events using approved metadata only. Verify time ordering, protected retention, local detection and an operator response without exposing personal data in health output. |
 

@@ -3,11 +3,13 @@
 
 //! Short transactions and synchronisation points between two local sessions.
 
+use std::fmt;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::process::{Child, ChildStdout, Stdio};
 
 use super::Trial;
 use super::cluster::Cluster;
+use super::output::{Step, require_rows};
 
 mod login;
 
@@ -31,7 +33,7 @@ impl Cluster {
              SELECT session_user, current_user, system_user, current_setting('is_superuser');",
         )?;
         if session.row()? != format!("{role}|{role}|peer:postgres|off") {
-            return Err(format!("expected a restricted peer login as {role}").into());
+            return Err("expected a restricted peer login".into());
         }
         Ok(session)
     }
@@ -66,11 +68,7 @@ impl Cluster {
     }
 
     pub(super) fn expect(&self, database: &str, sql: &str, expected: &str) -> Trial {
-        let actual = self.sql(database, sql)?;
-        if actual != expected {
-            return Err(format!("expected {expected:?}, found {actual:?}").into());
-        }
-        Ok(())
+        require_rows(&self.sql(database, sql)?, expected)
     }
 }
 
@@ -91,7 +89,6 @@ impl Session {
     }
 }
 
-#[derive(Debug)]
 pub(super) enum Response {
     Rows(String),
     Serialisation,
@@ -99,6 +96,19 @@ pub(super) enum Response {
     PermissionDenied,
     WrongSchema,
     CheckViolation,
+}
+
+impl fmt::Debug for Response {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(match self {
+            Self::Rows(_) => "Rows",
+            Self::Serialisation => "Serialisation",
+            Self::UniqueViolation => "UniqueViolation",
+            Self::PermissionDenied => "PermissionDenied",
+            Self::WrongSchema => "WrongSchema",
+            Self::CheckViolation => "CheckViolation",
+        })
+    }
 }
 
 impl Session {
@@ -132,7 +142,7 @@ impl Session {
                 _ => {}
             }
         }
-        super::verified(output)?;
+        Step::Query.verified(&output)?;
         Ok(Response::Rows(result.trim().to_owned()))
     }
 }

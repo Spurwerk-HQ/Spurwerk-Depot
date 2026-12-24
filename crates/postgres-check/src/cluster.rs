@@ -8,7 +8,8 @@ use std::process::{Command, Output};
 use super::driver::Driver;
 use super::engine::Engine;
 use super::isolation::{self, DriverMount, Phase};
-use super::{Trial, removal, roles, verified};
+use super::output::Step;
+use super::{Trial, removal, roles};
 
 const DATA: &str = "/var/lib/postgresql/depot";
 const SOCKET: &str = "/var/run/postgresql";
@@ -26,6 +27,14 @@ impl Profile {
         match self {
             Self::Provided => "provided",
             Self::Bundled => "inventory",
+        }
+    }
+
+    /// Returns the non-login role found only in this profile's rollback archive.
+    pub(super) const fn retired_recipient(self) -> &'static str {
+        match self {
+            Self::Provided => "depot_retired",
+            Self::Bundled => "bundled_retired",
         }
     }
 
@@ -72,10 +81,7 @@ impl Cluster {
     pub(super) fn start(engine: Engine, driver: Option<&Driver>) -> Trial<Self> {
         engine.check_host()?;
         let created = engine.create(driver)?.output()?;
-        if !created.status.success() {
-            return Err("database container creation failed".into());
-        }
-        let id = String::from_utf8(created.stdout)?.trim().to_owned();
+        let id = Step::ContainerCreation.verified(&created)?.to_owned();
         if id.len() != 64
             || !id
                 .bytes()
@@ -204,8 +210,9 @@ impl Cluster {
 
     pub(super) fn initialise(&self) -> Trial {
         isolation::check(self.engine, &self.id, self.driver, Phase::Running)?;
-        verified(
-            self.command("initdb")
+        Step::Initialise.verified(
+            &self
+                .command("initdb")
                 .args(["-D", DATA, "--auth-local=peer", "--auth-host=reject"])
                 .output()?,
         )?;
@@ -224,8 +231,9 @@ impl Cluster {
             "-h {address} -k {SOCKET} -c statement_timeout=15000 \
              -c idle_in_transaction_session_timeout=30000"
         );
-        verified(
-            self.command("pg_ctl")
+        Step::ServerControl.verified(
+            &self
+                .command("pg_ctl")
                 .args([
                     "-D",
                     DATA,

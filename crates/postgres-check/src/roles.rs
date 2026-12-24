@@ -78,7 +78,7 @@ pub(super) fn require_closed(cluster: &Cluster, database: &str) -> Trial {
         || !output.stdout.is_empty()
         || !std::str::from_utf8(&output.stderr)?.contains(&denial)
     {
-        return Err(format!("expected runtime connection refusal on {database}").into());
+        return Err("expected runtime connection refusal".into());
     }
     Ok(())
 }

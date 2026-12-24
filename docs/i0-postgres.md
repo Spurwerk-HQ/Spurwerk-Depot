@@ -531,17 +531,60 @@ changes, retain grants and stop on the first error within one transaction. Revok
 the temporary grant before evaluating the process result, including on launch failure.
 Check that neither Depot role has database CREATE before or after each attempt.
 
-For the provided database, capture an extra archive while a temporary role holds
-SELECT on the stock table. Revoke that grant and remove the role before taking
-the normal snapshot. Restoring the first archive must fail specifically on the
-missing grant recipient. Require the Depot schema to be absent and the unrelated
-marker to remain 29. Restore the normal snapshot into that same target without
-cleaning or recreating it.
+Corrected 2026-12-24. The failed restore covered only the provided
+database. [Capture a separate control archive](../crates/postgres-check/src/snapshot.rs)
+for each profile while a temporary non-login role holds SELECT on the
+stock table. Revoke that grant and remove the role before the normal
+snapshot. Keep grants in both [dumps](https://www.postgresql.org/docs/19/app-pgdump.html).
+Check exit code 1 and the missing recipient for the expected profile.
+
+| Profile | Control archive | Required missing recipient |
+|---|---|---|
+| Provided | `stale-grant.dump` | `depot_retired` |
+| Bundled | `bundled-stale-grant.dump` | `bundled_retired` |
+
+A single shared recipient accepted a diagnostic from the opposite profile
+in a synthetic test. Check both directions. Require the Depot schema to
+be absent before and after each failed restore. In the provided target
+also require the unrelated marker to remain 29. Restore the normal snapshot
+into the same target without cleaning or recreating it.
 
 On 20 December 2026 both restricted restores passed under Docker 29.10.2 on
 Linux amd64. The stale grant failed as expected, the target could be reused
 and both logins lacked database CREATE after all three attempts. The same
 socket run completed 100 lookups at each of 40,000 and 80,000 photos.
+
+### Database trial diagnostics
+
+Corrected 2026-12-24. The test executable could repeat a child process's
+error stream, raw bytes of an invalid response, expected and actual
+query results or receipt rows in an error. Three isolated tests reproduced
+these paths with synthetic text. The [output checks](../crates/postgres-check/src/output.rs)
+compare both displayed and debug errors with fixed expectations. Keep
+the failing step, exit status and any separate cleanup failure. Never
+attach either child stream to the error. Compare grant errors in memory.
+[Session diagnostics](../crates/postgres-check/src/session.rs) name the
+outcome without printing its rows. The query checks still compare the
+complete expected value.
+
+For T07 and T11, exercise the failed migrations and the rejected grant
+in each profile. Check the [restricted restore](#restricted-restore)
+before admitting the runtime login. Include a wrong failure reason, a
+success status with the expected error text, invalid UTF-8, line breaks
+and a second error during cleanup. Capture the probe's output separately
+from the server's own logs.
+
+This control covers the Rust trial executable. The cluster keeps its
+own log in disposable memory. In a provided installation the database
+operator controls statement and parameter logging, forwarding, access
+and retention. Verify those settings and the operator's collected output
+independently for both profiles before deployment. See the [log isolation
+assessment](i0-trust.md#local-log-isolation-assessment).
+
+Checked [Rust error reporting](https://doc.rust-lang.org/std/process/trait.Termination.html),
+[PostgreSQL 19 logging](https://www.postgresql.org/docs/19/runtime-config-logging.html)
+and the [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+on 24 December 2026.
 
 ### Object grants before runtime access
 

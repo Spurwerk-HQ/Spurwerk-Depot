@@ -7,6 +7,7 @@ mod migration;
 
 use super::claims::recovery;
 use super::cluster::{Cluster, Profile, ServerAction};
+use super::output::Step;
 use super::roles::Database;
 use super::session::{Login, Response, Session};
 use super::{Trial, grants, roles, snapshot};
@@ -14,7 +15,6 @@ use super::{Trial, grants, roles, snapshot};
 const PROVIDED: &str = Profile::Provided.source();
 const RECOVERY: &str = Profile::Provided.recovery_target();
 const ARCHIVE: &str = "/var/lib/postgresql/provided.dump";
-const WITH_STALE_GRANT: &str = "/var/lib/postgresql/stale-grant.dump";
 const SENTINEL: &str = "SELECT marker FROM neighbour.sentinel;";
 const PROVIDED_LOT: &str = "\\set inventory 9\n\\set article 1";
 const RESERVE: &str = "UPDATE depot.lot SET reserved = reserved + 1, revision = revision + 1
@@ -120,11 +120,7 @@ fn require_denial(cluster: &Cluster, database: &str, login: Login, statement: &s
     let mut restricted = cluster.login(database, login)?;
     restricted.write(statement)?;
     if !matches!(restricted.response()?, Response::PermissionDenied) {
-        return Err(format!(
-            "expected a permission refusal for {} on {database}",
-            login.role()
-        )
-        .into());
+        return Err("expected permission refusal during profile check".into());
     }
     Ok(())
 }
@@ -172,19 +168,6 @@ fn existing_database(cluster: &Cluster) -> Trial {
          VALUES (9, 1, 1, 1, true);",
     )?;
     migration.finish()?;
-    cluster.expect(
-        PROVIDED,
-        "CREATE ROLE depot_retired NOLOGIN;
-         GRANT SELECT ON depot.lot TO depot_retired;",
-        "",
-    )?;
-    super::verified(snapshot::dump(cluster, Profile::Provided, WITH_STALE_GRANT).output()?)?;
-    cluster.expect(
-        PROVIDED,
-        "REVOKE SELECT ON depot.lot FROM depot_retired;
-         DROP ROLE depot_retired;",
-        "",
-    )?;
     snapshot::capture(
         cluster,
         Profile::Provided,
@@ -205,19 +188,11 @@ fn existing_database(cluster: &Cluster) -> Trial {
 
 fn restore_provided(cluster: &Cluster) -> Trial {
     const TARGET_MARKER: u32 = 29;
-    const EMPTY: &str = "SELECT to_regnamespace('depot') IS NULL;";
     roles::create_closed(cluster, Database::Recovery(Profile::Provided))?;
     let observer = observe_neighbour(cluster, RECOVERY, TARGET_MARKER)?;
-    cluster.expect(RECOVERY, EMPTY, "t")?;
-    let failed = cluster.restore(Profile::Provided, WITH_STALE_GRANT)?;
-    let reason = std::str::from_utf8(&failed.stderr)?;
-    if failed.status.code() != Some(1) || !reason.contains(r#"role "depot_retired" does not exist"#)
-    {
-        return Err(format!("expected the missing grant recipient: {reason}").into());
-    }
-    cluster.expect(RECOVERY, EMPTY, "t")?;
+    snapshot::check_rollback(cluster, Profile::Provided)?;
     cluster.expect(RECOVERY, SENTINEL, &TARGET_MARKER.to_string())?;
-    super::verified(cluster.restore(Profile::Provided, ARCHIVE)?)?;
+    Step::Restore.verified(&cluster.restore(Profile::Provided, ARCHIVE)?)?;
     verify_provided_snapshot(cluster)?;
     cluster.expect(RECOVERY, SENTINEL, &TARGET_MARKER.to_string())?;
     verify_recovery(cluster, Profile::Provided)?;
@@ -259,7 +234,7 @@ pub(super) fn verify_recovery(cluster: &Cluster, profile: Profile) -> Trial {
          WHERE inventory = :inventory AND article = :article;",
     )?;
     if runtime.finish()? != expected {
-        return Err(format!("unexpected recovered balance or runtime grants in {database}").into());
+        return Err("unexpected recovered balance or runtime grants".into());
     }
     require_denial(
         cluster,

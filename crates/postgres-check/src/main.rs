@@ -11,6 +11,7 @@ mod driver;
 mod engine;
 mod grants;
 mod isolation;
+mod output;
 mod profiles;
 mod proofs;
 mod removal;
@@ -28,7 +29,6 @@ use std::error::Error;
 use std::ffi::OsString;
 use std::io::{self, Write};
 use std::path::Path;
-use std::process::Output;
 
 use cluster::Cluster;
 use driver::{Driver, Harness};
@@ -86,6 +86,7 @@ impl Check {
                     Restricted readers checked each archive without the live original. \
                     Runtime isolation during recovery passed on both profiles. \
                     Old stock claims denied before and after re-pairing on both profiles. \
+                    Missing grant recipient rolled back on both profiles. \
                     Restricted login checks and rollback controls passed on both profiles. \
                     Temporary tables denied to both logins on both sources and recovery targets. \
                     Two distinct PostgreSQL restarts confirmed in the same cluster. \
@@ -135,18 +136,6 @@ fn with_cleanup<T>(result: Trial<T>, cleanup: Trial) -> Trial<T> {
         (Err(first), Err(second)) => Err(format!("{first}. Cleanup failed: {second}").into()),
         (Err(error), Ok(())) | (Ok(_), Err(error)) => Err(error),
     }
-}
-
-fn verified(output: Output) -> Trial<String> {
-    if !output.status.success() {
-        return Err(format!(
-            "{}: {}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr)
-        )
-        .into());
-    }
-    Ok(String::from_utf8(output.stdout)?.trim().to_owned())
 }
 
 #[cfg(test)]

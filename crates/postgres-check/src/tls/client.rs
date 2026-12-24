@@ -42,7 +42,7 @@ impl Refusal {
         let output = connect(cluster, database, Login::Runtime, trust, Some(self))?;
         let error = std::str::from_utf8(&output.stderr)?;
         if !self.matches(output.status.code(), &output.stdout, error) {
-            return Err(format!("expected PostgreSQL {self:?} refusal for {database}").into());
+            return Err(format!("expected PostgreSQL {self:?} refusal").into());
         }
         Ok(())
     }
@@ -113,10 +113,9 @@ pub(super) fn confirm(cluster: &Cluster, database: &str, trust: Identity) -> Tri
     for login in [Login::Migration, Login::Runtime] {
         let output = connect(cluster, database, login, trust, None)?;
         let result = std::str::from_utf8(&output.stdout)?.trim();
-        let role = login.role();
         let expected = login.expected_session(database);
         if !output.status.success() || result != expected {
-            return Err(format!("unverified PostgreSQL TLS login for {database} as {role}").into());
+            return Err("unverified PostgreSQL TLS login".into());
         }
     }
     Ok(())
