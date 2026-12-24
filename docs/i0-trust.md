@@ -320,6 +320,35 @@ matched an independent positional reference on Windows x86-64.
 The comparison covers trusted field classifications. It cannot certify
 an actual update or the behaviour of partially visible stored records.
 
+### Write targets and inherited equipment restrictions
+
+On 24 December 2026 the isolated T08 trial reproduced an incorrect grant
+for a lot with a custom field inheriting a vehicle measurement. The
+[shared draft](https://github.com/Spurwerk-HQ/Spurwerk/blob/4731c848bef7fb21143cc23bb0c1fc875623a789991a6e942ca44a370a480ba2/docs/spec/depot/0.1.0-draft.3/raw-writes.md)
+excludes measurements and technical groups on lot writes. Apply the same
+restriction to custom values that inherit one of these fields.
+
+- For creation use the requested kind. For editing resolve the ID and kind
+  from the same trusted snapshot as both grants. Use
+  [FieldPolicy::write](../crates/inventory-policy/src/field_policy.rs) for
+  affected standard fields. The lower-level grant comparison alone has no
+  record kind. It cannot authorise a write.
+- For custom values check both the proposed and stored definitions. If a
+  replacement would drop a restricted value, deny the entire change.
+  Check explicit clears in the same way. An ordinary note remains writable
+  on a lot with matching grants.
+- Keep the record kind independent of the grant checks. For an article or
+  object, supplying one technical value on creation needs that value's
+  permissions. Replacing the group affects all 22 fields. A complete set
+  of grants cannot make an equipment change valid on a lot.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test custom write_scope`.
+The [five tests](../crates/inventory-policy/tests/custom/write_scope.rs)
+exercise all eight measurement and 22 technical restrictions, mixed
+writes, withdrawn grants, stale generations and read-only values.
+They use classified synthetic fields. Schema validation, initial lot
+quantities, partial visibility and transaction checks remain separate.
+
 ### Custom field permissions
 
 Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test custom`.

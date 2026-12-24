@@ -10,6 +10,8 @@ mod common;
 mod comparison;
 #[path = "custom/definition.rs"]
 mod definition;
+#[path = "custom/write_scope.rs"]
+mod write_scope;
 
 use common::{ACCESS, LINK};
 use spwk_depot_inventory_policy::api::{

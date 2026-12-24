@@ -7,7 +7,7 @@ use core::fmt::{self, Debug, Formatter};
 
 use crate::authority::{Authority, Binding, Generation};
 use crate::custom_field::{CustomDefinition, CustomField};
-use crate::field::{Dimension, Field, Intent};
+use crate::field::{Dimension, Field, FieldWrite, Intent};
 use crate::scope::{Decision, RecordId, RecordKind, RecordRef};
 
 /// One exact permission within a current pairing.
@@ -206,8 +206,23 @@ impl<'a> FieldPolicy<'a> {
         }
     }
 
+    /// Checks the target family and both grants for every affected standard field.
+    /// Resolve edits and their permissions from the same trusted snapshot.
+    pub fn write(
+        &self,
+        binding: Binding,
+        generation: Generation,
+        target: FieldWrite,
+        fields: &[Field],
+    ) -> Decision {
+        if !fields.iter().all(|&field| target.accepts(field)) {
+            return Decision::Deny;
+        }
+        self.check(binding, generation, target.intent(), fields)
+    }
+
     /// Checks complete dimensions on every operation and complete technical rights on replacement.
-    /// This checks grants only. Use `read` for disclosure after resolving the record kind.
+    /// Checks grants only. Use `read` or `write` to enforce the resolved record kind.
     pub fn check(
         &self,
         binding: Binding,

@@ -5,7 +5,7 @@
 
 use crate::authority::{Binding, Generation};
 use crate::custom_field::{CustomDefinition, CustomField};
-use crate::field::Intent;
+use crate::field::{FieldWrite, Intent};
 use crate::field_policy::{Disclosure, FieldGrant, FieldPolicy};
 use crate::scope::{Decision, RecordId, RecordKind, RecordRef};
 
@@ -42,10 +42,10 @@ pub enum CustomChange<'a> {
 }
 
 impl CustomChange<'_> {
-    fn kind(&self) -> RecordKind {
+    fn target(&self) -> FieldWrite {
         match self {
-            Self::Create { kind, .. } => *kind,
-            Self::Replace { record, .. } | Self::Clear { record, .. } => record.kind,
+            Self::Create { kind, .. } => FieldWrite::Create(*kind),
+            Self::Replace { record, .. } | Self::Clear { record, .. } => FieldWrite::Edit(*record),
         }
     }
 }
@@ -113,23 +113,19 @@ impl<'a> CustomPolicy<'a> {
         generation: Generation,
         change: CustomChange<'_>,
     ) -> Decision {
-        if !self.rights.permits(binding, generation) || !change.kind().permits_generic_write() {
+        let target = change.target();
+        if !self.rights.permits(binding, generation) || !target.kind().permits_generic_write() {
             return Decision::Deny;
         }
         let allowed = match change {
-            CustomChange::Create { proposed, .. } => self.can_write(Intent::Create, proposed),
+            CustomChange::Create { proposed, .. } => self.can_write(target, proposed),
             CustomChange::Replace {
-                record,
-                stored,
-                proposed,
+                stored, proposed, ..
             } => {
-                let edit = Intent::Edit(record.id);
-                self.can_write(edit, proposed)
-                    && (stored.is_empty() || self.can_write(edit, stored))
+                self.can_write(target, proposed)
+                    && (stored.is_empty() || self.can_write(target, stored))
             }
-            CustomChange::Clear { record, stored } => {
-                self.can_write(Intent::Edit(record.id), stored)
-            }
+            CustomChange::Clear { stored, .. } => self.can_write(target, stored),
         };
         if allowed {
             Decision::Allow
@@ -138,11 +134,16 @@ impl<'a> CustomPolicy<'a> {
         }
     }
 
-    fn can_write(&self, intent: Intent, fields: &[CustomField]) -> bool {
+    fn can_write(&self, target: FieldWrite, fields: &[CustomField]) -> bool {
         (1..=MAX_CUSTOM_VALUES).contains(&fields.len())
-            && fields
-                .iter()
-                .all(|&field| self.authorised(intent, field).is_some())
+            && fields.iter().all(|&field| {
+                self.authorised(target.intent(), field)
+                    .is_some_and(|definition| {
+                        definition
+                            .inherits
+                            .is_none_or(|inherited| target.accepts(inherited))
+                    })
+            })
     }
 
     fn authorised(&self, intent: Intent, field: CustomField) -> Option<&CustomDefinition> {

@@ -1,6 +1,6 @@
 # Spurwerk Depot | Bidirectional inventory exchange
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-23.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-24.
 
 [Planning index](../README.md) · [Security and deployment](03-security-and-deployment.md) · [Acceptance tests](04-roadmap.md)
 
@@ -75,7 +75,7 @@ a contribution to Spurwerk-Articles.
 | Owned objects and lots | Read individual records, lot identities, quantities, units and revisions. | Create objects or lots and edit descriptive fields. | Depot commits shared revisions. A planned article does not establish ownership. |
 | Availability and stock changes | Read confirmed availability, balances and outcomes. | Request explicit stock operations such as allocation, split or movement with the corresponding permission. | Depot decides availability. Commit each operation atomically. Never overwrite an available count. |
 | Exact locations and movements | Read permitted storage positions and placement history. | Request a movement between authorised locations. | Grant exact location access and movement separately. A link, drawing or change to a Project never moves stock. |
-| Equipment and technical details | Read descriptive vehicle, decoder, function, track, turnout, signal and scenery data. | Create or edit supported descriptive values. Require [all technical permissions](../i0-trust.md#technical-equipment-permissions) for a replacement or clear. | Map at most one mobile decoder per Spurwerk Vehicle. Retain other modules in Depot and show omissions before confirmation. |
+| Equipment and technical details | Read descriptive vehicle, decoder, function, track, turnout, signal and scenery data. | Create or edit supported descriptive values. Keep [equipment changes and inherited restrictions](../i0-trust.md#write-targets-and-inherited-equipment-restrictions) on articles and objects. Require [all technical permissions](../i0-trust.md#technical-equipment-permissions) for a replacement or clear. | Map at most one mobile decoder per Spurwerk Vehicle. Retain other modules in Depot and show omissions before confirmation. |
 | [Vehicle measurements and clearances](01-product-and-inventory.md) | Read RAIL-01 measurements and profiles. | Create or edit the corresponding R-COL-10 values. | Preserve units, measuring points, configuration, source and individual overrides. Check the [complete measurement group](../i0-trust.md#vehicle-dimension-permissions) before disclosure, replacement or clear. Actual layout openings stay in Spurwerk. |
 | Maintenance | Read permitted service records. | Add or edit manual service entries. | Require a maintenance grant. Costs follow the financial rules. No automatic transfer of usage counters in the first version. |
 | Custom fields | Read permitted definitions and values. | Edit permitted values with a known definition and version. | Require a custom field grant. The underlying data restrictions still apply. |

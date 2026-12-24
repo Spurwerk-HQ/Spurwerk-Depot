@@ -3,7 +3,7 @@
 
 //! Inventory field classifications, supported directions and whole-group constraints.
 
-use crate::scope::{RecordId, RecordKind, SlotId};
+use crate::scope::{RecordId, RecordKind, RecordRef, SlotId};
 
 /// One complete part of an article or individual vehicle's measurement group.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -203,6 +203,39 @@ pub enum Intent {
     Create,
     /// Change or explicitly clear a field of an existing object.
     Edit(RecordId),
+}
+
+/// Target of a generic field change in the current inventory snapshot.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum FieldWrite {
+    /// Record family selected for creation.
+    Create(RecordKind),
+    /// Existing record resolved by Depot for replacement or clearing.
+    Edit(RecordRef),
+}
+
+impl FieldWrite {
+    pub(crate) fn intent(self) -> Intent {
+        match self {
+            Self::Create(_) => Intent::Create,
+            Self::Edit(record) => Intent::Edit(record.id),
+        }
+    }
+
+    pub(crate) fn kind(self) -> RecordKind {
+        match self {
+            Self::Create(kind) => kind,
+            Self::Edit(record) => record.kind,
+        }
+    }
+
+    pub(crate) fn accepts(self, field: Field) -> bool {
+        let kind = self.kind();
+        kind.permits_generic_write()
+            && !(kind == RecordKind::Lot
+                && matches!(field, Field::Dimension(_) | Field::Technical(_)))
+    }
 }
 
 impl Field {

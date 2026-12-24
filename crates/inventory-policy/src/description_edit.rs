@@ -6,10 +6,10 @@
 use core::fmt;
 
 use crate::authority::{Binding, Generation};
-use crate::field::{Field, Intent};
+use crate::field::{Field, FieldWrite, Intent};
 use crate::field_policy::FieldPolicy;
 use crate::replay::Revision;
-use crate::scope::{Decision, RecordId, RecordKind};
+use crate::scope::{Decision, RecordId, RecordKind, RecordRef};
 
 /// A fully visible description. An absent note here means an explicit clear.
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -135,11 +135,18 @@ impl DescriptionEdit<'_> {
         let Some(changed) = DescriptionFields::select(name, notes) else {
             return DescriptionReview::Unchanged;
         };
-        let permitted = |intent, fields: DescriptionFields| {
-            policy.check(self.binding, self.generation, intent, fields.fields()) == Decision::Allow
-        };
-        if !permitted(Intent::Read(self.record), DescriptionFields::Both)
-            || !permitted(Intent::Edit(self.record), changed)
+        let target = FieldWrite::Edit(RecordRef {
+            kind,
+            id: self.record,
+        });
+        if policy.check(
+            self.binding,
+            self.generation,
+            Intent::Read(self.record),
+            DescriptionFields::Both.fields(),
+        ) == Decision::Deny
+            || policy.write(self.binding, self.generation, target, changed.fields())
+                == Decision::Deny
         {
             return DescriptionReview::Denied;
         }
