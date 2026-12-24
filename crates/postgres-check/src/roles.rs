@@ -36,7 +36,7 @@ pub(super) fn create_closed(cluster: &Cluster, target: Database) -> Trial {
         &format!(
             "CREATE DATABASE {database} ALLOW_CONNECTIONS false;
              BEGIN;
-             REVOKE CONNECT ON DATABASE {database} FROM PUBLIC;
+             REVOKE CONNECT, TEMPORARY ON DATABASE {database} FROM PUBLIC;
              GRANT CONNECT ON DATABASE {database} TO depot_owner;
              ALTER DATABASE {database} ALLOW_CONNECTIONS true;
              COMMIT;"
@@ -92,19 +92,45 @@ pub(super) fn restoring(cluster: &Cluster, database: &str) -> Trial {
 }
 
 pub(super) fn negative_controls(cluster: &Cluster, database: &str) -> Trial {
+    const OWNER_ONLY: Option<&str> = Some("depot_owner|f|t");
+    const RUNTIME_ONLY: Option<&str> = Some("depot_runtime|f|f");
     let mut session = cluster.session(database)?;
     session.write("BEGIN; CREATE ROLE depot_group NOLOGIN; SAVEPOINT baseline;")?;
     for (change, remaining) in [
-        ("GRANT depot_group TO depot_runtime;", "depot_owner|f|t"),
-        ("GRANT depot_group TO depot_owner;", "depot_runtime|f|f"),
-        ("ALTER ROLE depot_runtime NOLOGIN;", "depot_owner|f|t"),
-        ("ALTER ROLE depot_owner NOLOGIN;", "depot_runtime|f|f"),
+        ("GRANT depot_group TO depot_runtime;", OWNER_ONLY),
+        ("GRANT depot_group TO depot_owner;", RUNTIME_ONLY),
+        ("ALTER ROLE depot_runtime NOLOGIN;", OWNER_ONLY),
+        ("ALTER ROLE depot_owner NOLOGIN;", RUNTIME_ONLY),
+        (
+            r#"GRANT TEMPORARY ON DATABASE :"DBNAME" TO depot_runtime;"#,
+            OWNER_ONLY,
+        ),
+        (
+            r#"GRANT TEMPORARY ON DATABASE :"DBNAME" TO depot_owner;"#,
+            RUNTIME_ONLY,
+        ),
+        (
+            r#"GRANT CONNECT ON DATABASE :"DBNAME" TO depot_owner WITH GRANT OPTION;"#,
+            RUNTIME_ONLY,
+        ),
+        (
+            r#"GRANT CONNECT ON DATABASE :"DBNAME" TO depot_runtime WITH GRANT OPTION;"#,
+            OWNER_ONLY,
+        ),
+        (
+            r#"GRANT CREATE ON DATABASE :"DBNAME" TO depot_owner WITH GRANT OPTION;"#,
+            RUNTIME_ONLY,
+        ),
+        (r#"GRANT CONNECT ON DATABASE :"DBNAME" TO PUBLIC;"#, None),
+        (r#"GRANT TEMPORARY ON DATABASE :"DBNAME" TO PUBLIC;"#, None),
     ] {
         session.write(change)?;
         session.write(REPORT)?;
         session.write("SELECT 'end';")?;
-        if session.row()? != remaining || session.row()? != "end" {
-            return Err("profile check did not isolate the changed login".into());
+        for expected in remaining.into_iter().chain(["end"]) {
+            if session.row()? != expected {
+                return Err("profile check did not isolate the changed grant or login".into());
+            }
         }
         session.write("ROLLBACK TO SAVEPOINT baseline;")?;
     }

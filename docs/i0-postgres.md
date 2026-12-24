@@ -300,8 +300,9 @@ and [effective privileges](https://www.postgresql.org/docs/19/functions-info.htm
 For OPS-01, OPS-03 and T11 the disposable operator prepares both sources
 using the [same closed setup](../crates/postgres-check/src/roles.rs) as
 the recovery targets. Create each database with connections disabled.
-Revoke public `CONNECT`, grant the migration login `CONNECT` and enable
-connections in one transaction. The operator keeps its own access.
+Revoke public `CONNECT` and `TEMPORARY`, grant the migration login
+`CONNECT` and enable connections in one transaction. The operator keeps
+its own access.
 
 1. Check both accounts and require a fresh runtime connection to fail
    specifically for lack of permission on the selected database. Repeat
@@ -392,7 +393,8 @@ Attempt revocation even on a failed grant check or process launch.
 Recheck both roles after revocation, including the failed restore with a
 missing grant recipient. A cleanup failure fails the trial.
 
-Run four controls per profile on the operator's private socket in a
+Run four login controls and [seven database grant controls](#temporary-tables-and-database-grants)
+per profile on the operator's private socket in a
 transaction. For each login separately, add membership of an empty
 group and disable login in separate cases. Only the unaffected login
 may pass each check. Roll back to the same savepoint between cases.
@@ -416,6 +418,47 @@ error confirmed that neither login retained database `CREATE` and that
 the target still lacked the Depot schema. All role controls used disposable
 databases over a private socket. No operator database or external host
 took part.
+
+### Temporary tables and database grants
+
+Corrected 2026-12-24. The previous installation removed public
+`CONNECT` alone. Separate local checks on the provided source showed
+that both logins could create a temporary table. Even after removing
+the default grant, the previous report missed a direct temporary-table
+grant to the runtime role.
+
+For OPS-01, OPS-03 and T11, revoke both default database privileges
+while creating the four disposable databases. Require the [role
+report](../crates/postgres-check/sql/profile-roles.sql) to reject
+effective `TEMPORARY`, any database privilege granted to `PUBLIC` and
+the ability of either login to delegate a database privilege. Apply
+the same checks during the limited restore grant. After admission,
+[attempt temporary table creation](../crates/postgres-check/src/profiles.rs)
+through each login and require SQLSTATE `42501`. Use the private socket
+for the role checks in both test modes. The operator owns these test
+databases. Do not apply these fixture changes to an existing server.
+
+Check seven additional changes on each source. Grant each login
+`TEMPORARY` and then delegable `CONNECT` in separate trials. Grant the
+owner delegable database `CREATE`. In each case require only the unaffected
+login to remain in the report. Grant `CONNECT` and `TEMPORARY` separately
+to `PUBLIC` and require both rows to disappear. Roll back each grant,
+then require the original closed state. A successful socket run checks
+all eleven controls per source and both logins on both sources and
+recovery targets. The TLS setup omits the bundled recovery.
+
+Checked the PostgreSQL 19 references on 24 December 2026 for
+[default privileges](https://www.postgresql.org/docs/19/ddl-priv.html),
+[revocation](https://www.postgresql.org/docs/19/sql-revoke.html),
+[database access lists](https://www.postgresql.org/docs/19/catalog-pg-database.html),
+[effective privileges and grant options](https://www.postgresql.org/docs/19/functions-info.html)
+and [psql identifier quoting](https://www.postgresql.org/docs/19/app-psql.html).
+
+On 24 December 2026 the Windows x86-64 harness with Docker 29.10.2
+passed all 22 rollback controls, eight temporary table denials and
+both restores in socket mode. The separate TLS run passed both profiles
+including certificate rotation. An independent static review found no
+blocking issue in the isolated changes.
 
 ### Restricted restore
 
@@ -503,7 +546,7 @@ For OPS-04 and T11, [create each fresh target](../crates/postgres-check/src/role
 with [connections disabled](https://www.postgresql.org/docs/19/sql-createdatabase.html).
 PostgreSQL grants [database CONNECT](https://www.postgresql.org/docs/19/ddl-priv.html)
 to `PUBLIC` by default and checks it at login. In one transaction revoke
-that grant, give the migration login access and [enable connections](https://www.postgresql.org/docs/19/sql-alterdatabase.html).
+that grant and `TEMPORARY`, give the migration login access and [enable connections](https://www.postgresql.org/docs/19/sql-alterdatabase.html).
 Keep the runtime blocked during the restore, including the failed attempt,
 and across the two bundled restarts.
 

@@ -73,7 +73,7 @@ fn migrate(cluster: &Cluster, profile: Profile) -> Trial {
     grants::check(cluster, database)?;
     grants::negative_controls(cluster, database)?;
     roles::admit_runtime(cluster, Database::Source(profile))?;
-    verify_runtime_permissions(cluster, database)?;
+    verify_permissions(cluster, database)?;
     roles::restricted(cluster, database)
 }
 
@@ -91,7 +91,15 @@ fn verify_schema(mut owner: Session) -> Trial {
     Ok(())
 }
 
-fn verify_runtime_permissions(cluster: &Cluster, database: &str) -> Trial {
+fn verify_permissions(cluster: &Cluster, database: &str) -> Trial {
+    for login in [Login::Runtime, Login::Migration] {
+        require_denial(
+            cluster,
+            database,
+            login,
+            "BEGIN; CREATE TEMPORARY TABLE depot_probe (id integer); ROLLBACK;",
+        )?;
+    }
     require_denial(cluster, database, Login::Runtime, "SET ROLE depot_owner;")?;
     require_denial(
         cluster,
@@ -111,7 +119,11 @@ fn require_denial(cluster: &Cluster, database: &str, login: Login, statement: &s
     let mut restricted = cluster.login(database, login)?;
     restricted.write(statement)?;
     if !matches!(restricted.response()?, Response::PermissionDenied) {
-        return Err("expected a permission refusal".into());
+        return Err(format!(
+            "expected a permission refusal for {} on {database}",
+            login.role()
+        )
+        .into());
     }
     Ok(())
 }
@@ -235,7 +247,7 @@ pub(super) fn verify_recovery(cluster: &Cluster, profile: Profile) -> Trial {
     };
     verify_schema(cluster.login(database, Login::Migration)?)?;
     roles::admit_runtime(cluster, Database::Recovery(profile))?;
-    verify_runtime_permissions(cluster, database)?;
+    verify_permissions(cluster, database)?;
     let mut runtime = cluster.login(database, Login::Runtime)?;
     runtime.write(lot)?;
     runtime.write("BEGIN;")?;

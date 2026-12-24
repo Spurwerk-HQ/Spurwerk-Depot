@@ -83,6 +83,7 @@ impl Check {
                     Both original links restored in both profiles. \
                     Runtime isolation during recovery passed on both profiles. \
                     Restricted login checks and rollback controls passed on both profiles. \
+                    Temporary tables denied to both logins on both sources and recovery targets. \
                     Proof contention and restart passed on both profiles. \
                     Slot reclamation and second restart passed on both profiles. \
                     Renewal contention and persistent revocation passed on both profiles. \
