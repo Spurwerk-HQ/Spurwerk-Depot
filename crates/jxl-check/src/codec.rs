@@ -5,7 +5,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, ExitStatus, Output};
 use std::time::{Duration, Instant};
 
 use crate::Trial;
@@ -59,24 +59,34 @@ pub(super) struct Observations {
     pub(super) staging_bytes: u64,
 }
 
-fn invoke(directory: &Path, binary: &str, args: &[&str]) -> Trial<Output> {
-    Ok(Command::new(binary)
-        .env_clear()
-        .current_dir(directory)
-        .args(args)
-        .output()?)
+#[derive(Clone, Copy)]
+pub(super) enum Tool {
+    Encoder,
+    Decoder,
 }
 
-pub(super) fn require_success(binary: &str, result: &Output) -> Trial {
-    if !result.status.success() {
-        return Err(format!(
-            "{binary} exited with {}: {}",
-            result.status,
-            String::from_utf8_lossy(&result.stderr)
-        )
-        .into());
+impl Tool {
+    fn executable(self) -> &'static str {
+        match self {
+            Self::Encoder => "/cjxl",
+            Self::Decoder => "/djxl",
+        }
     }
-    Ok(())
+
+    fn invoke(self, directory: &Path, args: &[&str]) -> Trial<Output> {
+        Ok(Command::new(self.executable())
+            .env_clear()
+            .current_dir(directory)
+            .args(args)
+            .output()?)
+    }
+
+    pub(super) fn require_success(self, status: ExitStatus) -> Trial {
+        if !status.success() {
+            return Err(format!("{} exited with {status}", self.executable()).into());
+        }
+        Ok(())
+    }
 }
 
 pub(super) fn stage(name: &'static str, original: &[u8]) -> Trial<PathBuf> {
@@ -94,9 +104,8 @@ pub(super) fn stage(name: &'static str, original: &[u8]) -> Trial<PathBuf> {
 }
 
 pub(super) fn encode(directory: &Path, effort: Effort) -> Trial<Output> {
-    invoke(
+    Tool::Encoder.invoke(
         directory,
-        "/cjxl",
         &[
             "--lossless_jpeg=1",
             "--allow_jpeg_reconstruction=1",
@@ -118,7 +127,7 @@ pub(super) fn run(
     let input = directory.join("input.jpg");
     let payload = directory.join("trial.jxl");
     let start = Instant::now();
-    require_success("/cjxl", &encode(&directory, effort)?)?;
+    Tool::Encoder.require_success(encode(&directory, effort)?.status)?;
     let encoded = fs::read(&payload)?;
     let restored = reconstruct(&directory)?;
     if fs::read(&input)? != original {
@@ -164,9 +173,8 @@ fn replay(encoded: &[u8], expected: &[u8]) -> Trial<Duration> {
 }
 
 fn reconstruct(directory: &Path) -> Trial<Vec<u8>> {
-    let result = invoke(
+    let result = Tool::Decoder.invoke(
         directory,
-        "/djxl",
         &[
             "--reconstruct_jpeg",
             "--num_threads=0",
@@ -174,6 +182,6 @@ fn reconstruct(directory: &Path) -> Trial<Vec<u8>> {
             RESTORED,
         ],
     )?;
-    require_success("/djxl", &result)?;
+    Tool::Decoder.require_success(result.status)?;
     Ok(fs::read(directory.join(RESTORED))?)
 }

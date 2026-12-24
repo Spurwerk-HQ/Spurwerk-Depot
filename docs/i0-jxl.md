@@ -1,6 +1,6 @@
 # I0 reversible JPEG test tools
 
-> **Doc type:** Living reference — storage study closed. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — storage study closed. Last reviewed: 2026-12-24.
 
 On 17 December 2026 @greluc approved the native `cjxl` and `djxl` tools from
 [libjxl 0.13.0](https://github.com/libjxl/libjxl/releases/tag/v0.13.0) for the
@@ -296,6 +296,21 @@ excludes other memory, transient codec allocations and persistent storage overhe
 The [standalone recovery check](i0-jxl-restore.md) stages one candidate in a fresh
 image with only the decoder. The [independent decoder](i0-independent-jxl.md)
 also recovered the thumbnail on both native architectures.
+
+## Diagnostics in the isolated worker
+
+Corrected 2026-12-24. An unexpected encoder or decoder failure could expose
+raw diagnostics. The extended JPEG control could also report both captured
+streams. For SEC-07 and T11, the success check receives only the fixed tool
+identity and process status. The refusal check inspects the status and
+diagnostic suffix locally. An unexpected result reports only the step and
+status. A leftover candidate fails separately.
+
+The regression tests check both display and debug output with synthetic
+markers, a private path, line breaks and malformed bytes. These checks cover
+the Rust wrapper. The binary fixture streams used for preview and recovery
+remain separate from diagnostics. Container runtime logs and the deployed
+preview worker require their own checks.
 
 ## Refusal and interruption
 
