@@ -45,7 +45,7 @@ pub(super) fn start(
     id: &str,
     mut query: impl FnMut(&mut Command) -> CheckResult<String>,
 ) -> CheckResult {
-    let template = container_check::preflight_projection()
+    let template = container_check::docker_preflight()
         + "{{.Image}}|"
         + container_check::DOCKER_MANIFEST
         + "|"
@@ -101,7 +101,8 @@ mod tests {
     }
 
     fn inspection_replies(id: &str, reference: &str, manifest: &str) -> [String; 3] {
-        let prefix = format!("no-healthcheck|clear|blocked|{reference}|{manifest}|{id}");
+        let prefix =
+            format!("no-healthcheck|no-added-groups|clear|blocked|{reference}|{manifest}|{id}");
         [
             format!("{prefix}|created|false|0|none|true|idle\n"),
             format!("{id}\n"),
@@ -180,7 +181,7 @@ mod tests {
                 assert_eq!(args.len(), 6);
                 assert_eq!(&args[..4], [HOST, "container", "inspect", "--format"]);
                 let fields = args[4]
-                    .strip_prefix(&container_check::preflight_projection())
+                    .strip_prefix(&container_check::docker_preflight())
                     .unwrap();
                 assert!(fields.starts_with(
                     "{{.Image}}|{{with .ImageManifestDescriptor}}{{.Digest}}{{end}}|{{.ID}}|"
@@ -245,6 +246,8 @@ mod tests {
                 response.replace("clear|blocked|", ""),
                 response.replace("no-healthcheck|", "extra|"),
                 response.replace("no-healthcheck|", ""),
+                response.replace("no-added-groups|", "extra|"),
+                response.replace("no-added-groups|", ""),
                 response.replace("|0|", "|1|"),
                 response.replace("|none|", "|bridge|"),
                 response.replace("|true|idle", "|false|idle"),

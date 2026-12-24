@@ -37,7 +37,8 @@ fn report(engine: Engine) -> String {
         Engine::RootlessPodman => "",
     };
     format!(
-        "no-healthcheck|clear|blocked|{CONTAINER}|{identity}|true|true|true|true|postgres|running|true|bounded|\
+        "no-healthcheck|no-added-groups|clear|blocked|{CONTAINER}|{identity}|\
+         true|true|true|true|postgres|running|true|bounded|\
          none|false|true|false|\
          no-new-privileges,||\
          536870912|536870912|64|1000000000||{storage}|{controls}\n"
@@ -72,6 +73,10 @@ fn created_and_running_reports_are_not_interchangeable() {
                     );
                 }
                 check(phase, valid).unwrap();
+                for decision in ["", "extra|", "no-added-groups|no-added-groups|"] {
+                    let changed = valid.replacen("no-added-groups|", decision, 1);
+                    assert!(check(phase, &changed).is_err(), "{engine:?} {phase:?}");
+                }
                 for decision in ["", "extra|", "no-healthcheck|no-healthcheck|"] {
                     let changed = valid.replacen("no-healthcheck|", decision, 1);
                     assert!(check(phase, &changed).is_err(), "{engine:?} {phase:?}");
@@ -298,8 +303,14 @@ fn require_capability_and_shared_memory_controls_on_both_engines() {
 fn keep_host_paths_and_environment_values_out_of_inspection() {
     for engine in [Engine::Docker, Engine::RootlessPodman] {
         let template = super::projection(engine);
+        assert_eq!(template.matches(".HostConfig.GroupAdd").count(), 1);
+        let field = match engine {
+            Engine::Docker => ".HostConfig.Annotations",
+            Engine::RootlessPodman => ".Config.Annotations",
+        };
+        assert!(template.contains(field));
         let template = template
-            .strip_prefix(&container_check::preflight_projection())
+            .strip_prefix(&super::preflight(engine))
             .expect("exact preflight before the database fields");
         for field in [".Source", ".Env", ".Config.Cmd", ".CreateCommand"] {
             assert!(

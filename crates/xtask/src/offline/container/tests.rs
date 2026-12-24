@@ -3,8 +3,6 @@
 
 //! Controls that must hold before either entry point can run.
 
-use spwk_depot_container_check::api as container_check;
-
 use super::{Engine, ExpectedState, Launch, Profile};
 
 pub(super) const GALLERY: Launch = Launch::Entrypoint {
@@ -13,11 +11,13 @@ pub(super) const GALLERY: Launch = Launch::Entrypoint {
 };
 
 const DOCKER: &str = concat!(
-    "single|no-healthcheck|clear|blocked|container|image|65532:65532|false|none|false|true|false|no-new-privileges,|none|",
+    "single|no-healthcheck|no-added-groups|clear|blocked|container|image|",
+    "65532:65532|false|none|false|true|false|no-new-privileges,|none|",
     "67108864|67108864|16|100000000|ready|private|ALL,|none|\n",
 );
 const PODMAN: &str = concat!(
-    "single|no-healthcheck|clear|blocked|container|image|65532:65532|false|none|false|true|false|no-new-privileges:true,|none|",
+    "single|no-healthcheck|no-added-groups|clear|blocked|container|image|",
+    "65532:65532|false|none|false|true|false|no-new-privileges:true,|none|",
     "67108864|67108864|16|100000000|ready|private|none|\n",
 );
 pub(super) const ENGINES: [(Engine, &str); 2] =
@@ -33,6 +33,24 @@ fn accepted(engine: Engine, profile: Profile, report: &str) -> bool {
         report,
     )
     .is_ok()
+}
+
+#[test]
+fn rejects_missing_or_additional_groups_before_start() {
+    for (engine, report) in ENGINES {
+        let template = super::projection(engine, GALLERY, ExpectedState::Created).unwrap();
+        assert_eq!(template.matches(".HostConfig.GroupAdd").count(), 1);
+        let field = match engine {
+            Engine::Docker => ".HostConfig.Annotations",
+            Engine::Podman => ".Config.Annotations",
+        };
+        assert!(template.contains(field));
+        assert!(accepted(engine, Profile::Small, report));
+        for verdict in ["", "extra|", "no-added-groups|no-added-groups|"] {
+            let changed = report.replace("no-added-groups|", verdict);
+            assert!(!accepted(engine, Profile::Small, &changed));
+        }
+    }
 }
 
 #[test]
@@ -57,8 +75,8 @@ fn requires_a_single_run_before_start() {
 
 #[test]
 fn includes_one_preflight_without_environment_values() {
-    let check = container_check::preflight_projection();
     for (engine, _) in ENGINES {
+        let check = super::preflight(engine);
         let template = super::projection(engine, GALLERY, ExpectedState::Created).unwrap();
         assert_eq!(template.matches(&check).count(), 1);
         assert_eq!(template.matches(".Config.Env").count(), 1);
@@ -288,6 +306,7 @@ fn rejects_missing_or_changed_engine_evidence() {
         let replacements = [
             "unexpected",
             "extra",
+            "extra",
             "blocked",
             "clear",
             "wrong-id",
@@ -374,7 +393,7 @@ fn projects_the_engine_specific_limits_without_host_data() {
         for field in required {
             assert!(template.contains(field), "{engine:?} lacks {field}");
         }
-        let template = template.replacen(&container_check::preflight_projection(), "", 1);
+        let template = template.replacen(&super::preflight(engine), "", 1);
         for field in [excluded, ".Config.Env", ".Source", "{{.HostConfig.Binds}}"] {
             assert!(!template.contains(field), "{engine:?} projects {field}");
         }

@@ -47,6 +47,13 @@ const MOUNTS: &str = concat!(
     "{{range $path, $options := .HostConfig.Tmpfs}}{{$path}}:{{$options}};{{end}}|",
 );
 
+fn preflight(engine: Engine) -> String {
+    match engine {
+        Engine::Docker => container_check::docker_preflight(),
+        Engine::RootlessPodman => container_check::podman_preflight(),
+    }
+}
+
 fn projection(engine: Engine) -> String {
     let (manifest, namespaces, cpu, limits) = match engine {
         Engine::Docker => (
@@ -71,7 +78,7 @@ fn projection(engine: Engine) -> String {
             "{{if or .BoundingCaps .EffectiveCaps}}extra{{end}}",
         ),
     };
-    let preflight = container_check::preflight_projection();
+    let preflight = preflight(engine);
     format!("{preflight}{IDENTITY}{manifest}{IPC}{namespaces}{SETTINGS}{cpu}{MOUNTS}{limits}")
 }
 
@@ -88,7 +95,7 @@ pub(super) fn check(engine: Engine, id: &str, driver: DriverMount, phase: Phase)
 
 fn verify(engine: Engine, id: &str, driver: DriverMount, phase: Phase, report: &str) -> Trial {
     let line = container_check::strip_preflight(report)
-        .ok_or("database health check, proxy settings or failed control")?
+        .ok_or("database health check, supplementary groups, proxy settings or failed control")?
         .strip_suffix('\n')
         .ok_or("incomplete database inspection")?;
     let mut fields = line.split('|');

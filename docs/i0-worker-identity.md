@@ -207,7 +207,11 @@ after the run. The arm64 cross-build provides compilation evidence only.
 
 ## Limits of this evidence
 
-Only `ReadOnlyRoot` is confirmed by the new snapshots for the
+The [host group check](i0-native-install.md#supplementary-groups)
+rejects extra grants before start. Keep both process snapshots because
+a clean configuration cannot establish the groups of the running task.
+
+Only `ReadOnlyRoot` is confirmed by the snapshots for the
 [isolation policy](../crates/preview-policy/src/isolation.rs). The local
 observations cannot establish the engine's privilege setting, provenance of
 the network namespace, the other ends of pipes, confinement profile, contents

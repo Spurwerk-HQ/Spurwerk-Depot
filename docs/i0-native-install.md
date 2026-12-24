@@ -654,7 +654,7 @@ additional command when it is created. The stopped inspection checked its
 main command but did not require a separate decision on that setting.
 
 The [shared template](../crates/container-check/src/api.rs) now requires
-an absent `Config.Healthcheck` before the two proxy decisions. A configured
+an absent `Config.Healthcheck` before the group and proxy decisions. A configured
 object fails even if it requests a disabled check. Only the single
 `no-healthcheck` marker passes. Never print the command or its arguments.
 A missing inspection result, failure or duplicate marker stops the trial.
@@ -672,6 +672,50 @@ and Podman 4.9.3
 and [timer setup](https://github.com/containers/podman/blob/v4.9.3/libpod/container_internal.go#L1267-L1273).
 Podman rejects a startup check without a regular one. It starts the
 timer only when the regular check is configured and enabled. Recheck this on any engine change.
+
+## Supplementary groups
+
+Corrected 2026-12-24. Checking the primary account alone left additional
+group grants outside the engine verdict. The
+[worker snapshots](i0-worker-identity.md#local-evidence) check the running
+process only. Neither snapshot can prevent a start.
+
+In the [shared inspection](../crates/container-check/src/api.rs) require an
+empty `HostConfig.GroupAdd` on both engines. Reject any explicit addition,
+even one naming the primary group again. Also reject the presence of
+`run.oci.keep_original_groups` in Docker's `HostConfig.Annotations`
+or Podman's `Config.Annotations`, including an empty value. Podman removes
+`keep-groups` from the ordinary group list and records the request separately.
+Never print group names, IDs or annotations from these fields. Require exactly one
+`no-added-groups` decision between the health and proxy checks.
+
+Apply this gate at creation and exit for the gallery and worker, including
+the supervised previews. Check both roles at both Compose stages. For the
+database and signing tool repeat it after starting the idle process and
+before using the tool. A missing verdict or an inspection error stops the
+trial. Engine configuration alone cannot prove effective process identity
+or exclude all inherited access. Keep the existing worker refusal.
+
+Checked on 24 December 2026 against Docker
+[28.0.4](https://github.com/moby/moby/blob/v28.0.4/api/types/container/hostconfig.go)
+and [29.10.2](https://github.com/moby/moby/blob/docker-v29.10.2/api/types/container/hostconfig.go)
+including the forwarding of annotations to the runtime in
+[Docker 28](https://github.com/moby/moby/blob/v28.0.4/daemon/oci_linux.go#L1026)
+and [Docker 29](https://github.com/moby/moby/blob/docker-v29.10.2/daemon/oci_linux.go).
+For Podman 4.9.3 check the
+[group options](https://docs.podman.io/en/v4.9.3/markdown/podman-create.1.html),
+[option handling](https://github.com/podman-container-tools/podman/blob/v4.9.3/cmd/podman/containers/create.go#L262-L275),
+[annotation key](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/define/annotations.go#L7-L9)
+and [inspection fields](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/container_inspect.go#L397-L489).
+
+Two regression tests exposed the missing field and the accepted
+incomplete report. Independent review identified a second gap. A check
+limited to explicit additions still accepted an OCI inheritance annotation
+in Docker. Compare the same decision on four stopped Docker 29.10.2
+containers. Accept the control. Reject a supplementary group, an empty
+inheritance value and the value `1`. Never start these containers.
+The Podman path has separate template and native clean-run checks.
+The trial makes no assumption about which runtime honours this key.
 
 ## Stopped container checks
 

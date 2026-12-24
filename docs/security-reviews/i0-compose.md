@@ -119,3 +119,13 @@ successful start followed by a failed inspection. The shared execution
 test changes the reported image after start, checks the same container
 ID on both inspections and requires cleanup before the error returns.
 The earlier owner review remains limited to the two read-only stages.
+
+### Supplementary group checks
+
+On 24 December 2026 a separate agent session reviewed the
+[group decisions](../i0-native-install.md#supplementary-groups) for
+both engines. It found that Docker could also pass the inheritance
+annotation to the runtime. Stopped container controls reproduced the
+omission. Both engines now reject the key regardless of its value.
+The independent follow-up found no outstanding security issue in the
+shared inspection. The owner review above retains its original scope.

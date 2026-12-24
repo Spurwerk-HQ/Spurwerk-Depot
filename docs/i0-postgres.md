@@ -67,6 +67,7 @@ that exact native ID without a digest prefix or a separate manifest.
 Corrected 2026-12-23. The database launcher cleared the proxy settings but
 accepted inspection reports without evidence of the resulting configuration.
 Require [no container health check](i0-native-install.md#container-health-checks)
+or [added groups](i0-native-install.md#supplementary-groups)
 and use the [shared proxy check](../crates/container-check/src/api.rs) for each engine,
 with and without a mounted driver. Inspect the stopped container before
 starting its idle process and inspect it again before database initialisation.

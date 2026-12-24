@@ -125,6 +125,13 @@ const SETTINGS: &str = concat!(
 );
 const TMPFS: &str = "{{range $path, $options := .HostConfig.Tmpfs}}{{$path}}:{{$options}};{{end}}";
 
+fn preflight(engine: Engine) -> String {
+    match engine {
+        Engine::Docker => container_check::docker_preflight(),
+        Engine::Podman => container_check::podman_preflight(),
+    }
+}
+
 fn projection(engine: Engine, launch: Launch, state: ExpectedState) -> CheckResult<String> {
     let cpu = match engine {
         Engine::Docker => "{{.HostConfig.NanoCPUs}}|",
@@ -146,7 +153,7 @@ fn projection(engine: Engine, launch: Launch, state: ExpectedState) -> CheckResu
         ),
     };
     let process = state.projection(&launch.condition(engine)?);
-    let preflight = container_check::preflight_projection();
+    let preflight = preflight(engine);
     Ok(format!(
         "{SINGLE_RUN}{preflight}{SETTINGS}{cpu}{process}{confinement}{TMPFS}"
     ))
@@ -161,7 +168,7 @@ fn verify(
     report: &str,
 ) -> CheckResult {
     let line = container_check::strip_preflight(require_single_run(report)?)
-        .ok_or("unexpected health check, proxy settings or failed control")?
+        .ok_or("unexpected health check, supplementary groups, proxy settings or failed control")?
         .strip_suffix('\n')
         .ok_or("incomplete container inspection")?;
     let mut fields = line.split('|');

@@ -35,6 +35,8 @@ fn an_exit_code_and_restart_policy_alone_cannot_confirm_the_container() {
             for (original, changed) in [
                 ("single|", "unexpected|"),
                 ("no-healthcheck|", "unexpected|"),
+                ("no-added-groups|", "extra|"),
+                ("no-added-groups|", ""),
                 ("clear|blocked", "clear|clear"),
                 ("|container|", "|other|"),
                 ("|image|", "|other|"),
