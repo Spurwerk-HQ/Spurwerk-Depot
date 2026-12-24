@@ -853,8 +853,9 @@ no rows. The bundled snapshot also used the cluster operator for its dump.
 The [shared trial](../crates/postgres-check/src/snapshot.rs) now runs
 the snapshot reader and dump as `depot_owner` in both profiles. The
 [argument check](../crates/postgres-check/src/cluster.rs) requires the
-schema filter only for the provided database. The operator still prepares
-the fixtures and checks the contents.
+schema filter only for the provided database. The operator prepares the
+fixtures. The [archive reader](#archive-only-recovery) checks the contents as
+`depot_owner`.
 
 1. Stage the two immutable files once. Seed each live database with
    [two references to file 100](../crates/postgres-check/sql/seed-original.sql).
@@ -873,8 +874,8 @@ the fixtures and checks the contents.
    references checked on 23 December 2026.
 4. [Verify the bytes and digest for every reference](../crates/postgres-check/sql/verify-original.sql)
    before admitting the runtime and again after its rollback. The source
-   must return only `1|1|101|replacement`. The recovery target must return
-   exactly `1|1|100|archive` and `1|2|100|archive` in order. Require zero
+   must return only `1|1|101|replacement|t`. The recovery target must return
+   exactly `1|1|100|archive|t` and `1|2|100|archive|t` in order. Require zero
    retained large objects. The bundled checks run after two restarts.
 
 On 23 December 2026 both profiles passed the shared drawing trial on
@@ -892,6 +893,33 @@ target. Copying file 101 in place of file 100 failed the exact byte
 check. The unmodified trial reports `Binary snapshots passed on both profiles.`
 This exercises small synthetic originals in one disposable cluster.
 Scheduled encryption and clean-host recovery remain separate checks.
+
+### Archive-only recovery
+
+Corrected 2026-12-24. The recovery query opened the later live file 101 as
+well as the archive. The [regression test](../crates/postgres-check/src/snapshot.rs)
+detected both imports. Each recovery session now reads only its own copy
+of 100. A separate session checks the live replacement. Both use the
+restricted migration login over the local socket. The runtime has no access
+to the recovery database during the first check.
+
+The [query](../crates/postgres-check/sql/verify-original.sql) compares the
+stored digest with the two known fixture values and the shortened input.
+The final column must be true for every row. It requires the imported bytes
+to equal the expected fixture and their SHA-256 to equal the stored digest.
+An unmatched row stays visible. Each import rolls back. The operator checks
+that no large object remains. Checked the PostgreSQL 19 references for
+[client imports](https://www.postgresql.org/docs/19/app-psql.html),
+[large objects](https://www.postgresql.org/docs/19/lo-funcs.html) and
+[binary functions](https://www.postgresql.org/docs/19/functions-binarystring.html)
+on 24 December 2026.
+
+On local Docker 29.10.2 with PostgreSQL 19.0 on Linux AMD64 both profiles
+passed before and after the runtime rollback. In separate disposable runs,
+substituting file 101 or copying just the six-byte prefix instead of 100
+failed in each selected recovery database before runtime admission. The
+source and recovery databases still share a temporary cluster. This leaves
+persistence across container recreation and clean-host recovery open.
 
 ### Original bundled trial
 

@@ -9,16 +9,42 @@ use crate::cluster::{Cluster, Profile};
 use crate::session::Login;
 use crate::{Trial, verified};
 
+const VERIFY: &str = include_str!("../sql/verify-original.sql");
 const LINKS: &str = "SELECT string_agg(inventory || '/' || object_id || '/' || storage_id,
                                        ',' ORDER BY inventory, object_id) FROM depot.original;";
 const SHARED: &str = "1/1/100,1/2/100";
 
-fn with_archive(profile: Profile, script: &str) -> String {
-    let path = match profile {
-        Profile::Provided => "\\set archive_path /var/lib/postgresql/provided-100.bin",
-        Profile::Bundled => "\\set archive_path /var/lib/postgresql/archive-100.bin",
-    };
-    format!("{path}\n{script}")
+#[derive(Clone, Copy)]
+enum Original {
+    Archive(Profile),
+    Replacement(Profile),
+}
+
+impl Original {
+    fn script(self, sql: &str) -> String {
+        let file = match self {
+            Self::Archive(Profile::Provided) => "provided-100.bin",
+            Self::Archive(Profile::Bundled) => "archive-100.bin",
+            Self::Replacement(_) => "source-101.bin",
+        };
+        format!("\\set file_path /var/lib/postgresql/{file}\n{sql}")
+    }
+
+    fn verify(self, cluster: &Cluster) -> Trial {
+        let (database, expected) = match self {
+            Self::Archive(profile) => (
+                profile.recovery_target(),
+                "1|1|100|archive|t\n1|2|100|archive|t",
+            ),
+            Self::Replacement(profile) => (profile.source(), "1|1|101|replacement|t"),
+        };
+        let mut reader = cluster.login(database, Login::Migration)?;
+        reader.write(&self.script(VERIFY))?;
+        if reader.finish()? != expected {
+            return Err(format!("unexpected original bytes, digest or links in {database}").into());
+        }
+        Ok(())
+    }
 }
 
 /// Restricts the provided database dump to Depot's schema.
@@ -67,7 +93,7 @@ pub(super) fn capture(
     if observer.row()? != SHARED {
         return Err("snapshot links changed during backup".into());
     }
-    let copy = with_archive(profile, include_str!("../sql/archive-original.sql"));
+    let copy = Original::Archive(profile).script(include_str!("../sql/archive-original.sql"));
     cluster.expect("postgres", &copy, "")?;
     verified(
         dump(cluster, profile, path)
@@ -84,13 +110,8 @@ pub(super) fn capture(
 /// # Errors
 /// Returns an error on missing, stale or inconsistent data.
 pub(super) fn verify(cluster: &Cluster, profile: Profile) -> Trial {
-    let sql = with_archive(profile, include_str!("../sql/verify-original.sql"));
-    cluster.expect(profile.source(), &sql, "1|1|101|replacement")?;
-    cluster.expect(
-        profile.recovery_target(),
-        &sql,
-        "1|1|100|archive\n1|2|100|archive",
-    )?;
+    Original::Archive(profile).verify(cluster)?;
+    Original::Replacement(profile).verify(cluster)?;
     for database in ["postgres", profile.source(), profile.recovery_target()] {
         cluster.expect(
             database,
@@ -99,4 +120,28 @@ pub(super) fn verify(cluster: &Cluster, profile: Profile) -> Trial {
         )?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Original, VERIFY};
+    use crate::cluster::Profile;
+
+    #[test]
+    fn recovery_imports_only_the_profile_archive() {
+        for (profile, file) in [
+            (Profile::Bundled, "archive-100.bin"),
+            (Profile::Provided, "provided-100.bin"),
+        ] {
+            let sql = Original::Archive(profile).script(VERIFY);
+            let imports: Vec<_> = sql
+                .lines()
+                .map(str::trim)
+                .filter(|line| line.starts_with("\\lo_import"))
+                .collect();
+            assert_eq!(imports, ["\\lo_import :file_path"]);
+            assert!(sql.starts_with(&format!("\\set file_path /var/lib/postgresql/{file}\n")));
+            assert!(!sql.contains("source-"));
+        }
+    }
 }

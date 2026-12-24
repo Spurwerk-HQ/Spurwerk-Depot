@@ -81,6 +81,7 @@ impl Check {
                     Runtime isolation during migration passed on both profiles. \
                     Binary snapshots passed on both profiles. \
                     Both original links restored in both profiles. \
+                    Restricted readers checked each archive without the live original. \
                     Runtime isolation during recovery passed on both profiles. \
                     Restricted login checks and rollback controls passed on both profiles. \
                     Temporary tables denied to both logins on both sources and recovery targets. \
