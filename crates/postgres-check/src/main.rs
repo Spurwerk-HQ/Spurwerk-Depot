@@ -16,6 +16,7 @@ mod proofs;
 mod renewals;
 mod roles;
 mod scenarios;
+mod server_run;
 mod session;
 mod snapshot;
 mod tls;
@@ -85,6 +86,7 @@ impl Check {
                     Runtime isolation during recovery passed on both profiles. \
                     Restricted login checks and rollback controls passed on both profiles. \
                     Temporary tables denied to both logins on both sources and recovery targets. \
+                    Two distinct PostgreSQL restarts confirmed in the same cluster. \
                     Proof contention and restart passed on both profiles. \
                     Slot reclamation and second restart passed on both profiles. \
                     Renewal contention and persistent revocation passed on both profiles. \

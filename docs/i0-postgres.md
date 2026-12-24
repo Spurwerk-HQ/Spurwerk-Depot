@@ -608,9 +608,42 @@ The schema filter covers
 the self-contained test tables and their contents. It does not back up cluster
 roles, unrelated schemas, large objects or external originals.
 
+### Evidence for both server restarts
+
+Corrected 2026-12-24. The socket trial reported a second successful restart
+when a disposable copy omitted the second call. The same rows survived
+without the server stopping. The [stock rehearsal](../crates/postgres-check/src/scenarios.rs)
+therefore checks the server immediately before and after each requested
+restart as well as checking the data. The earlier restart that loads the
+peer rules does not count towards these two.
+
+The [observer](../crates/postgres-check/src/server_run.rs) reads the system
+identifier and server start time in one local operator session per observation.
+The identifier must stay the same. Each start time must advance strictly
+across its own restart. The two observations between restarts must agree
+on both values. An unchanged or earlier start cannot confirm a restart.
+Keep both values in memory and exclude them from the report. Grant neither
+application login additional privileges.
+
+Checked the PostgreSQL 19 references for
+[`pg_ctl restart`](https://www.postgresql.org/docs/19/app-pg-ctl.html),
+[`pg_control_system` and `pg_postmaster_start_time`](https://www.postgresql.org/docs/19/functions-info.html)
+and [epoch conversion](https://www.postgresql.org/docs/19/functions-datetime.html)
+at [microsecond precision](https://www.postgresql.org/docs/19/datatype-datetime.html)
+on 24 December 2026.
+
+On local Docker 29.10.2 with PostgreSQL 19.0 on Linux AMD64, omitting either
+call separately failed because the server start did not advance. The intact
+run passed both transitions. Unit tests also reject a changed cluster
+identifier and a different start during the intermediate checks.
+These observations concern one disposable container. They cannot distinguish
+a physical copy of the same cluster or establish volume identity after
+container replacement. The [persistent installation check](i0-containers.md#outstanding-deployment-checks)
+remains open.
+
 ### Recovery of the bundled profile
 
-After the server restart, the [stock rehearsal](../crates/postgres-check/src/scenarios.rs)
+After the two verified restarts, the [stock rehearsal](../crates/postgres-check/src/scenarios.rs)
 repeats the [role checks](../crates/postgres-check/src/profiles.rs) on the restored
 bundled database. A peer rule limited to the other three databases stopped the
 test at login. With all four database names listed, both recovery targets must

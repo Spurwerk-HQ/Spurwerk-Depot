@@ -6,6 +6,7 @@
 use super::Trial;
 use super::claims;
 use super::cluster::{Cluster, Profile, ServerAction};
+use super::server_run::ServerRun;
 use super::{profiles, roles, snapshot};
 
 const BALANCE: &str = "SELECT owned, owned-installed, installed, reserved,
@@ -21,11 +22,15 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
     super::proofs::before_restart(cluster)?;
     super::renewals::before_restart(cluster)?;
     let lots = super::creation::before_restart(cluster)?;
+    let initial = ServerRun::observe(cluster)?;
     cluster.control(ServerAction::Restart)?;
+    let first = initial.restarted(ServerRun::observe(cluster)?)?;
     super::proofs::after_restart(cluster)?;
     super::renewals::after_restart(cluster)?;
     super::creation::after_restart(cluster, lots)?;
+    first.require_same(&ServerRun::observe(cluster)?)?;
     cluster.control(ServerAction::Restart)?;
+    first.restarted(ServerRun::observe(cluster)?)?;
     super::proofs::check_survivors(cluster)?;
     super::renewals::check_survivors(cluster)?;
     super::creation::check_survivors(cluster, lots)?;
