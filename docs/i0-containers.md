@@ -206,7 +206,8 @@ mount options and Linux interfaces reviewed on 17 December 2026.
    with the required protections and `size=1024k`. Omitting this mount must give exit 1
    and `missing private /scratch tmpfs` before the CPU or memory trial starts.
 2. Repeat the CPU observation and supervised memory kill in this cgroup. Create a new
-   [scratch file](../crates/preview-probe/src/scratch.rs) and unlink it immediately.
+   [scratch file](../crates/preview-probe/src/scratch.rs), confirm it is visible while empty
+   and unlink it. Check the [empty directory at both boundaries](i0-worker-identity.md#empty-scratch-at-both-boundaries).
    Write 1 MiB, try one extra byte and require [`ENOSPC`](https://man7.org/linux/man-pages/man2/write.2.html).
    Check the synchronised file length before closing it. An early refusal, a different
    error or a successful extra write fails the trial.

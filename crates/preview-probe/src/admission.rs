@@ -58,11 +58,15 @@ pub(super) fn memory_only(output: impl std::io::Write) -> ProbeResult<()> {
 pub(super) fn limits(
     output: impl std::io::Write,
     mut identity: impl FnMut() -> ProbeResult<crate::identity::Snapshot>,
+    mut scratch: impl FnMut() -> ProbeResult<crate::scratch::Contents>,
     mut descriptors: impl FnMut() -> ProbeResult<()>,
     trial: impl FnOnce() -> ProbeResult<()>,
 ) -> ProbeResult<()> {
     let mut snapshot = || -> ProbeResult<_> {
         let evidence = identity()?;
+        if scratch()? != crate::scratch::Contents::Empty {
+            return Err("unexpected worker scratch entry".into());
+        }
         descriptors()?;
         Ok(evidence)
     };
@@ -86,6 +90,7 @@ fn report(mut output: impl std::io::Write, evidence: Evidence) -> ProbeResult<()
             worker.scratch.observed = Enforcement::Enforced(SCRATCH);
             format!(
                 "pids.max={} max_delta=1 scratch.bytes={} overflow=ENOSPC \
+                 scratch.entries=empty-occupied-empty \
                  uid={ACCOUNT} gid={ACCOUNT} caps=empty no_new_privs=1 \
                  seccomp=filter root=ro links=loopback-only fds=stdio-only ",
                 TRIAL.processes.0, SCRATCH.0
@@ -107,6 +112,7 @@ mod tests {
     use spwk_depot_preview_policy::api::{Control, Enforcement, PreviewRefusal};
 
     use crate::probe::TRIAL;
+    use crate::scratch::Contents;
 
     #[test]
     fn observing_a_process_cap_does_not_demonstrate_enforcement() {
@@ -126,15 +132,36 @@ mod tests {
         assert_eq!(refusal, PreviewRefusal::Missing(Control::Memory));
     }
 
+    fn require_stop(
+        scratch: impl FnMut() -> crate::ProbeResult<Contents>,
+        descriptors: impl FnMut() -> crate::ProbeResult<()>,
+        expected: &str,
+        expected_trials: usize,
+    ) {
+        let mut output = Vec::new();
+        let mut trials = 0;
+        let error = super::limits(
+            &mut output,
+            || Ok(crate::identity::tests::complete()),
+            scratch,
+            descriptors,
+            || {
+                trials += 1;
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert_eq!(error.to_string(), expected);
+        assert_eq!(trials, expected_trials);
+        assert_eq!(output, [0_u8; 0]);
+    }
+
     #[test]
     fn descriptor_failures_stop_the_trial_before_reporting() {
         for failure in [1, 2] {
-            let mut output = Vec::new();
             let mut checks = 0;
-            let mut trials = 0;
-            let error = super::limits(
-                &mut output,
-                || Ok(crate::identity::tests::complete()),
+            require_stop(
+                || Ok(Contents::Empty),
                 || {
                     checks += 1;
                     if checks == failure {
@@ -142,17 +169,41 @@ mod tests {
                     }
                     Ok(())
                 },
-                || {
-                    trials += 1;
-                    Ok(())
-                },
-            )
-            .unwrap_err();
-            assert_eq!(error.to_string(), "descriptor check failed");
+                "descriptor check failed",
+                failure - 1,
+            );
             assert_eq!(checks, failure);
-            assert_eq!(trials, failure - 1);
-            assert_eq!(output, [0_u8; 0]);
         }
+    }
+
+    #[test]
+    fn stale_scratch_refuses_the_trial_and_leftovers_withhold_the_report() {
+        for failure in [1, 2] {
+            let mut checks = 0;
+            require_stop(
+                || {
+                    checks += 1;
+                    if checks == failure {
+                        return Ok(Contents::Occupied);
+                    }
+                    Ok(Contents::Empty)
+                },
+                || Ok(()),
+                "unexpected worker scratch entry",
+                failure - 1,
+            );
+            assert_eq!(checks, failure);
+        }
+    }
+
+    #[test]
+    fn a_failed_directory_read_is_not_a_clean_directory() {
+        require_stop(
+            || Err("scratch read failed".into()),
+            || Ok(()),
+            "scratch read failed",
+            0,
+        );
     }
 
     #[test]
@@ -161,6 +212,7 @@ mod tests {
         super::limits(
             &mut output,
             || Ok(crate::identity::tests::complete()),
+            || Ok(Contents::Empty),
             || Ok(()),
             || Ok(()),
         )

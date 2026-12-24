@@ -380,6 +380,7 @@ Only the limits probe deliberately exhausts memory in a child.
 can set the container's OOM flag for a memory event. For this probe require
 a timely parent exit with code zero, a boolean OOM field and the exact
 [enforcement report](../crates/preview-probe/limits-trial.txt).
+Require `scratch.entries=empty-occupied-empty` for the [scratch checks](i0-worker-identity.md#empty-scratch-at-both-boundaries).
 The report must include `fds=stdio-only` after the
 [two descriptor checks](i0-worker-identity.md#open-file-descriptors).
 The [probe](../crates/preview-probe/src/memory.rs) must observe one new

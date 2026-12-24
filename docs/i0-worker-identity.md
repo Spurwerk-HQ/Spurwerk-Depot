@@ -94,6 +94,41 @@ matched the entire reference report, including refusal of the byte after
 1 MiB and continued denial of preview admission. The other two cases
 stopped at the missing scratch mount and the wrong account respectively.
 
+## Empty scratch at both boundaries
+
+Corrected 2026-12-24. Filling the byte budget leaves a gap in the staging
+check. An empty file or directory can occupy a name without consuming
+a data block. The [Linux tmpfs limits](https://docs.kernel.org/filesystems/tmpfs.html)
+distinguish blocks and inodes.
+
+The [combined probe](../crates/preview-probe/src/admission.rs) checks
+`/scratch` after verifying the mount and identity and before inspecting
+open descriptors. Require an empty directory both before the resource
+trials and after all tasks have joined. The [directory check](../crates/preview-probe/src/scratch.rs)
+asks for at most one entry. Treat an opening or iteration error as a failure.
+Drop the iterator and entry before counting descriptors. Never open an
+unexpected entry, follow a link, report its name or remove it individually.
+
+As a positive control the probe must detect its own empty capacity file
+before unlinking it. Fill the open file and check the extra byte as in the
+[capacity trial](i0-containers.md#task-and-scratch-enforcement). Require
+`scratch.entries=empty-occupied-empty` in the exact report. The synthetic
+tests reject an entry at either boundary and a read error. A failed
+initial check prevents the workload. A failed final check withholds the
+entire report.
+
+On 24 December 2026 all 49 probe tests passed on Windows x86-64.
+Both Linux musl builds passed Clippy. Local Docker 29.10.2 on Linux amd64
+rejected a missing scratch mount and the wrong account. The combined
+trial detected the empty control file, confirmed both empty boundaries
+and still refused admission. This evidence covers a fresh disposable
+container. It cannot detect a file created and removed between checks
+or establish [exclusive scheduling](i0-worker-slots.md).
+
+Checked [Rust directory iteration](https://doc.rust-lang.org/std/fs/fn.read_dir.html),
+[entry lifetimes](https://doc.rust-lang.org/std/fs/struct.DirEntry.html)
+and the Linux tmpfs reference above on 24 December 2026.
+
 ## Additional writable mounts
 
 Corrected 2026-12-24. The worker could accept an extra writable mount

@@ -8,6 +8,24 @@ use std::io::Read;
 use crate::ProbeResult;
 use crate::admission::SCRATCH;
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Contents {
+    Empty,
+    Occupied,
+}
+
+fn inspect<T>(mut entries: impl Iterator<Item = std::io::Result<T>>) -> std::io::Result<Contents> {
+    match entries.next().transpose()? {
+        None => Ok(Contents::Empty),
+        Some(_) => Ok(Contents::Occupied),
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub(super) fn contents() -> std::io::Result<Contents> {
+    inspect(std::fs::read_dir("/scratch")?)
+}
+
 fn fill(output: &mut impl std::io::Write) -> ProbeResult<()> {
     use std::io::{self, ErrorKind};
 
@@ -28,6 +46,9 @@ pub(super) fn measure() -> ProbeResult<()> {
 
     const PATH: &str = "/scratch/.capacity";
     let mut file = File::create_new(PATH)?;
+    if contents()? != Contents::Occupied {
+        return Err("worker scratch control was invisible".into());
+    }
     fs::remove_file(PATH)?;
     fill(&mut file)?;
     file.sync_data()?;
@@ -39,6 +60,22 @@ pub(super) fn measure() -> ProbeResult<()> {
 
 #[cfg(test)]
 mod tests {
+    use super::{Contents, inspect};
+
+    #[test]
+    fn only_a_successfully_exhausted_directory_counts_as_empty() {
+        use std::io::{Error, ErrorKind};
+
+        assert_eq!(
+            inspect(std::iter::empty::<std::io::Result<()>>()).unwrap(),
+            Contents::Empty
+        );
+        let mut entries = [Ok(()), Err(Error::from(ErrorKind::PermissionDenied))].into_iter();
+        assert_eq!(inspect(&mut entries).unwrap(), Contents::Occupied);
+        let failure = inspect(entries).unwrap_err();
+        assert_eq!(failure.kind(), ErrorKind::PermissionDenied);
+    }
+
     #[test]
     fn only_a_full_mebibyte_followed_by_enospc_is_evidence() {
         use std::io::{self, ErrorKind, Write};

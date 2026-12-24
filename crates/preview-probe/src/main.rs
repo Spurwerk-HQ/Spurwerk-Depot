@@ -45,6 +45,7 @@ fn main() -> ProbeResult<()> {
             return admission::limits(
                 io::stdout(),
                 || identity::observe(File::open("/proc/self/mountinfo")?, probe::read_control),
+                || Ok(scratch::contents()?),
                 descriptors::verify,
                 || {
                     memory::supervise()?;
