@@ -56,6 +56,12 @@ read-only file mount for the test executable. The [native TLS client](i0-driver-
 uses the same single-file rule with its own executable on the two authorised
 Linux CI runners. The regular profiles run without it.
 
+The [platform checks](../crates/container-check/src/postgres.rs) also protect the
+[offline signing tools](i0-native-install.md#signing-tool-image-identity). On Docker
+the selected native manifest is mandatory for an index ID. A configuration ID
+must be the reviewed one for this architecture. Podman continues to require
+that exact native ID without a digest prefix or a separate manifest.
+
 ## Proxy checks for the database
 
 Corrected 2026-12-23. The database launcher cleared the proxy settings but

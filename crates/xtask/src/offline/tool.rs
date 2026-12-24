@@ -11,10 +11,11 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
+pub(super) use spwk_depot_container_check::api::POSTGRES_IMAGE as IMAGE;
+
 use super::{Engine, checked, container, docker, finish, images, raw_output, runner_temp};
 use crate::CheckResult;
 
-pub(super) const IMAGE: &str = include_str!("../../../postgres-check/postgres-image.txt");
 const MAX_ARCHIVE_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_PUBLIC_BYTES: usize = 4096;
 pub(super) const MAX_MEMBER_BYTES: u64 = 64 * 1024;

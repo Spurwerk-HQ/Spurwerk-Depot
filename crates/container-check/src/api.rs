@@ -5,6 +5,11 @@
 
 use std::process::Command;
 
+pub use crate::postgres::{
+    DOCKER_MANIFEST, IMAGE as POSTGRES_IMAGE, Platform as PostgresPlatform,
+    platform as postgres_platform,
+};
+
 const PROXY_NAMES: [&str; 5] = [
     "HTTP_PROXY",
     "HTTPS_PROXY",

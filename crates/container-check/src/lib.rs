@@ -4,3 +4,4 @@
 //! Local container inspection shared by the isolated I0 test tools.
 
 pub mod api;
+mod postgres;

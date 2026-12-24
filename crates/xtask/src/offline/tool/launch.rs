@@ -45,7 +45,11 @@ pub(super) fn start(
     id: &str,
     mut query: impl FnMut(&mut Command) -> CheckResult<String>,
 ) -> CheckResult {
-    let template = container_check::preflight_projection() + STATE;
+    let template = container_check::preflight_projection()
+        + "{{.Image}}|"
+        + container_check::DOCKER_MANIFEST
+        + "|"
+        + STATE;
     let inspect = || {
         let mut command = docker();
         command.args(["container", "inspect", "--format", &template, id]);
@@ -60,7 +64,15 @@ pub(super) fn start(
 
 fn verify(report: &str, id: &str, state: &str) -> CheckResult {
     let expected = format!("{id}|{state}|0|none|true|idle\n");
-    if container_check::strip_preflight(report) != Some(expected.as_str()) {
+    let platform = container_check::postgres_platform(std::env::consts::ARCH)
+        .ok_or("expected a reviewed signing tool platform")?;
+    let (image, rest) = container_check::strip_preflight(report)
+        .and_then(|fields| fields.split_once('|'))
+        .ok_or("missing signing tool image or failed preflight")?;
+    let (manifest, status) = rest
+        .split_once('|')
+        .ok_or("missing signing tool manifest field")?;
+    if !platform.matches_docker(image, manifest) || status != expected {
         return Err("unexpected signing tool settings or failed preflight".into());
     }
     Ok(())
@@ -72,12 +84,83 @@ mod tests {
 
     const HOST: &str = "--host=unix:///var/run/docker.sock";
 
+    fn image() -> (container_check::PostgresPlatform, &'static str) {
+        let platform =
+            container_check::postgres_platform(std::env::consts::ARCH).expect("native image");
+        let index = container_check::POSTGRES_IMAGE
+            .trim()
+            .split_once('@')
+            .expect("pinned index")
+            .1;
+        (platform, index)
+    }
+
     fn replies(id: &str) -> [String; 3] {
+        let (platform, index) = image();
+        inspection_replies(id, index, &format!("sha256:{}", platform.manifest))
+    }
+
+    fn inspection_replies(id: &str, reference: &str, manifest: &str) -> [String; 3] {
+        let prefix = format!("no-healthcheck|clear|blocked|{reference}|{manifest}|{id}");
         [
-            format!("no-healthcheck|clear|blocked|{id}|created|false|0|none|true|idle\n"),
+            format!("{prefix}|created|false|0|none|true|idle\n"),
             format!("{id}\n"),
-            format!("no-healthcheck|clear|blocked|{id}|running|true|0|none|true|idle\n"),
+            format!("{prefix}|running|true|0|none|true|idle\n"),
         ]
+    }
+
+    #[test]
+    fn native_configuration_without_a_manifest_passes_both_inspections() {
+        let id = "a".repeat(64);
+        let (platform, _) = image();
+        let config = format!("sha256:{}", platform.config);
+        let mut responses = inspection_replies(&id, &config, "").into_iter();
+        super::start(&id, |_| Ok(responses.next().expect("expected command")))
+            .expect("native image");
+        assert!(responses.next().is_none());
+    }
+
+    #[test]
+    fn missing_image_evidence_stops_the_tool_before_package_inspection() {
+        let id = "a".repeat(64);
+        let (platform, index) = image();
+        let identity = format!("{index}|sha256:{}|", platform.manifest);
+        for rejected in [0, 2] {
+            for substitute in [
+                String::new(),
+                format!("{index}||"),
+                format!("{index}|sha256:{}|", platform.config),
+                format!("unknown|sha256:{}|", platform.manifest),
+                format!("{identity}{identity}"),
+            ] {
+                let mut responses = replies(&id);
+                assert!(responses[rejected].contains(&identity));
+                responses[rejected] = responses[rejected].replace(&identity, &substitute);
+                let mut calls = 0;
+                let mut removed = false;
+                let result = super::super::with_started(
+                    id.clone(),
+                    |_| {
+                        let response = responses[calls].clone();
+                        calls += 1;
+                        Ok(response)
+                    },
+                    |engine, target| {
+                        assert_eq!(engine, crate::offline::Engine::Docker);
+                        assert_eq!(target, id);
+                        removed = true;
+                        Ok(())
+                    },
+                    |_| -> crate::CheckResult { panic!("unexpected package inspection") },
+                );
+                assert!(
+                    result.is_err(),
+                    "accepted inspection {rejected} with {substitute}"
+                );
+                assert!(removed);
+                assert_eq!(calls, rejected + 1);
+            }
+        }
     }
 
     #[test]
@@ -99,6 +182,9 @@ mod tests {
                 let fields = args[4]
                     .strip_prefix(&container_check::preflight_projection())
                     .unwrap();
+                assert!(fields.starts_with(
+                    "{{.Image}}|{{with .ImageManifestDescriptor}}{{.Digest}}{{end}}|{{.ID}}|"
+                ));
                 assert!(!fields.contains("Env"));
                 assert_eq!(args[5], id);
             }

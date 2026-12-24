@@ -361,6 +361,34 @@ socket and simulate both inspections. Failures at each command must skip
 package inspection and preserve a concurrent cleanup error. The [native trial](#signing-and-verification)
 uses the same approved tool image and inputs on amd64 and arm64.
 
+### Signing tool image identity
+
+Corrected 2026-12-24. The trial checked the [local image platform](../crates/xtask/src/offline.rs)
+before creating the tools. The later container inspections checked the
+container ID and execution settings but omitted the actual image identity.
+Apply the [same image check](../crates/container-check/src/postgres.rs) as the
+[database](i0-postgres.md#run-the-experiment) to each digest, signing and verification
+container. Require it before starting the idle command and again before
+copying the package record. Compare the full image and platform digest
+fields returned by Docker 28.0.4 [inspection](https://github.com/moby/moby/blob/v28.0.4/daemon/inspect.go)
+against the reviewed pins. The [manifest descriptor](https://github.com/moby/moby/blob/v28.0.4/api/types/container/container.go)
+is optional in the inspection response. Sources checked 24 December 2026.
+
+- Accept the pinned index only with its matching native manifest.
+- Accept the native configuration ID with an absent or matching manifest.
+  Reject a foreign configuration even with the expected manifest.
+- On failure stop, remove the original container and verify its absence.
+  No package read or signing operation may follow.
+
+The regression accepted a report without image evidence at the first
+inspection. The [launch tests](../crates/xtask/src/offline/tool/launch.rs)
+exercise both success forms and five invalid reports at each inspection.
+Independent review found no blocking fault in identity matching or cleanup.
+It prompted the native configuration test and keeping the implementation
+private behind the existing [container API](../crates/container-check/src/api.rs).
+The tests assume a trusted local engine and client. Package versions,
+archive hashes and signature checks remain separate.
+
 ## Offline installation
 
 Before each individual load, reconstruct the listing from the two

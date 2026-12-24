@@ -7,14 +7,14 @@ use std::env;
 
 use spwk_depot_container_check::api as container_check;
 
-use crate::engine::{self, Engine};
+use crate::engine::Engine;
 
 use super::{DriverMount, Phase};
 
 const CONTAINER: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
 fn report(engine: Engine) -> String {
-    let platform = engine::platform(env::consts::ARCH).unwrap();
+    let platform = container_check::postgres_platform(env::consts::ARCH).unwrap();
     let identity = match engine {
         Engine::Docker => format!("sha256:{}|", platform.config),
         Engine::RootlessPodman => format!("{}|", platform.config),
@@ -138,8 +138,11 @@ fn the_running_container_must_match_the_native_image() {
         } else {
             "aarch64"
         };
-        let platform = engine::platform(env::consts::ARCH).unwrap();
-        let foreign = valid.replace(platform.config, engine::platform(other).unwrap().config);
+        let platform = container_check::postgres_platform(env::consts::ARCH).unwrap();
+        let foreign = valid.replace(
+            platform.config,
+            container_check::postgres_platform(other).unwrap().config,
+        );
         assert!(
             super::verify(
                 engine,
@@ -155,8 +158,12 @@ fn the_running_container_must_match_the_native_image() {
 
 #[test]
 fn a_docker_index_requires_its_native_manifest() {
-    let platform = engine::platform(env::consts::ARCH).unwrap();
-    let index = engine::IMAGE.trim().split_once('@').unwrap().1;
+    let platform = container_check::postgres_platform(env::consts::ARCH).unwrap();
+    let index = container_check::POSTGRES_IMAGE
+        .trim()
+        .split_once('@')
+        .unwrap()
+        .1;
     let valid = report(Engine::Docker).replace(
         &format!("sha256:{}||", platform.config),
         &format!("{index}|sha256:{}|", platform.manifest),

@@ -10,7 +10,7 @@ use std::{env, str};
 
 use spwk_depot_container_check::api as container_check;
 
-use crate::engine::{self, Engine};
+use crate::engine::Engine;
 use crate::{Trial, driver};
 
 #[derive(Clone, Copy)]
@@ -50,7 +50,7 @@ const MOUNTS: &str = concat!(
 fn projection(engine: Engine) -> String {
     let (manifest, namespaces, cpu, limits) = match engine {
         Engine::Docker => (
-            "{{with .ImageManifestDescriptor}}{{.Digest}}{{end}}",
+            container_check::DOCKER_MANIFEST,
             concat!(
                 r#"{{eq .HostConfig.PidMode ""}}|{{eq .HostConfig.UTSMode ""}}|"#,
                 r#"{{eq .HostConfig.CgroupnsMode "private"}}"#,
@@ -193,18 +193,11 @@ fn tmpfs(engine: Engine, phase: Phase) -> String {
 }
 
 fn verify_image(engine: Engine, image: &str, manifest: &str) -> Trial {
-    let platform = engine::platform(env::consts::ARCH)?;
+    let platform = container_check::postgres_platform(env::consts::ARCH)
+        .ok_or("expected a reviewed PostgreSQL image platform")?;
     let matches = match engine {
         Engine::RootlessPodman => image == platform.config && manifest.is_empty(),
-        Engine::Docker => {
-            let native = image.strip_prefix("sha256:") == Some(platform.config);
-            let index = engine::IMAGE
-                .trim()
-                .split_once('@')
-                .map(|(_, digest)| digest);
-            let reviewed = manifest.strip_prefix("sha256:") == Some(platform.manifest);
-            (native && manifest.is_empty()) || ((native || index == Some(image)) && reviewed)
-        }
+        Engine::Docker => platform.matches_docker(image, manifest),
     };
     if !matches {
         return Err("unexpected database image or native platform".into());
