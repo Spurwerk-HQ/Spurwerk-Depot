@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 PostgreSQL TLS reference trial
 
-> **Doc type:** Living reference — isolated reference client. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — isolated reference client. Last reviewed: 2026-12-25.
 
 [Approvals](i0.md#postgresql-test-tools) · [Data flows](i0-trust.md#data-flows-and-approvals) · [SEC-06 and OPS-01](plan/03-security-and-deployment.md) · [T11](plan/04-roadmap.md#9-verification-plan)
 
@@ -97,6 +97,29 @@ operating-system user. Separate service processes, real network topologies, key
 custody, revocation, session resumption and early-data behaviour under load remain
 outside the trial. A Rust database TLS implementation still requires its own
 approval, dependency checks and native tests on both architectures.
+
+## Group failure diagnostics
+
+On 25 December 2026 the [ARM64 Docker job](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/51816054294/job/160191893675)
+at `742c73b` stopped at the separate group check. The [AMD64 job](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/51816054294/job/160191893143)
+passed. The log identified neither the certificate phase nor the failing condition.
+The local reference command passed on Docker 29.10.2 with Rust 1.101.0.
+In a temporary copy of that revision, 24 observations per certificate phase
+all passed in one new disposable AMD64 cluster. The check stopped on any
+failure and the harness confirmed container removal after the trial.
+These results do not establish the cause of the ARM64 failure.
+
+The [probe](../crates/postgres-check/src/tls/client.rs) identifies the initial or
+renewed certificate, the container command's exit code when available and four
+flags for the established connection, TLS 1.3, certificate verification and
+X25519. The flags describe the observed lines. A missing line alone cannot
+identify a different protocol or group. Invalid UTF-8 produces a fixed error
+with the phase and exit status. Keep both output streams out of diagnostics.
+
+The [controls](../crates/postgres-check/src/tls/tests.rs) require a zero exit
+and all four flags. Reject a missing exit code even with a complete report.
+Compare failures against fixed messages with a private marker in the input.
+Do not retry or bypass a failed check.
 
 ## Local result
 

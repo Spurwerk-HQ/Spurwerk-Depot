@@ -149,23 +149,30 @@ pub(super) fn observe_group(cluster: &Cluster, trust: Identity) -> Trial {
             &client.key(),
         ])
         .output()?;
-    if !output.status.success() || !verified_group(std::str::from_utf8(&output.stderr)?) {
-        return Err("unverified PostgreSQL TLS group".into());
-    }
-    Ok(())
+    require_group(trust, output.status.code(), &output.stderr)
 }
 
-pub(super) fn verified_group(report: &str) -> bool {
-    [
-        "CONNECTION ESTABLISHED",
-        "Protocol version: TLSv1.3",
-        "Verification: OK",
-    ]
-    .iter()
-    .all(|expected| report.lines().any(|line| line == *expected))
-        && report.lines().any(|line| {
-            line.starts_with("Peer Temp Key: X25519, ")
-                || line == "Peer Temp Key: X25519"
-                || line == "Negotiated TLS1.3 group: X25519"
-        })
+pub(super) fn require_group(trust: Identity, status: Option<i32>, stderr: &[u8]) -> Trial {
+    let Ok(report) = std::str::from_utf8(stderr) else {
+        return Err(
+            format!("PostgreSQL {trust:?} TLS probe: exit={status:?}, invalid UTF-8").into(),
+        );
+    };
+    let has = |expected: &str| report.lines().any(|line| line == expected);
+    let established = has("CONNECTION ESTABLISHED");
+    let tls13 = has("Protocol version: TLSv1.3");
+    let verified = has("Verification: OK");
+    let x25519 = report.lines().any(|line| {
+        line.starts_with("Peer Temp Key: X25519, ")
+            || line == "Peer Temp Key: X25519"
+            || line == "Negotiated TLS1.3 group: X25519"
+    });
+    if status != Some(0) || !established || !tls13 || !verified || !x25519 {
+        return Err(format!(
+            "PostgreSQL {trust:?} TLS probe: exit={status:?}, established={established}, \
+             tls13={tls13}, verified={verified}, x25519={x25519}"
+        )
+        .into());
+    }
+    Ok(())
 }
