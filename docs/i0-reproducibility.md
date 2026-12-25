@@ -1,4 +1,4 @@
-# I0 debug build reproducibility
+# I0 build reproducibility
 
 > **Doc type:** Living reference — in progress. Last reviewed: 2026-12-25.
 
@@ -194,6 +194,42 @@ contains a binary compiled for its own platform.
 This comparison covers the uncompressed filesystems used for import.
 It does not cover engine-generated image configuration, saved image
 archives or signed releases.
+
+## Release profile trial
+
+On 25 December 2026 the [workspace](../Cargo.toml) adopted
+[Cargo path trimming](https://doc.rust-lang.org/cargo/reference/profiles.html#trim-paths)
+for the release profile under Spurwerk O-51 and O-76. The `object` scope
+covers paths in executables and libraries and leaves local diagnostics
+readable. Exclude any `.trim-paths.json` debugger mappings from packages.
+
+The trial used the archive of `66ad975766bf52fceb71164953ede8461eb0ce22961bba5b2c7cde5a47a9b97c`
+(SHA-256 `85f8246b3f7cb2d6826fac35296de742862dc9400e5428f4c6976bd84466e310`)
+on Windows x86-64 MSVC with Rust and Cargo 1.101.0, PowerShell 7.7.1
+and the bundled `rust-lld`. Repeat in two fresh directories with different
+path lengths. Use separate empty target directories per root, architecture
+and scope. Set `SOURCE_DATE_EPOCH` to the commit timestamp,
+`CARGO_INCREMENTAL=0` and `RUSTFLAGS=-D warnings`. For each target
+and tool, run `cargo build --locked --offline --release -p spwk-depot-<tool> --target <target>`
+with `CARGO_PROFILE_RELEASE_TRIM_PATHS=none` and then `object`.
+Build a third time with the profile in the manifest and no scope override.
+Compare the executable sizes and SHA-256 values across all three roots.
+
+| Linux musl target | Tool | Bytes with object trimming | SHA-256 |
+|---|---|---:|---|
+| AMD64 | `preview-probe` | 826560 | `ed0ba24c1851ef721e7df4389a0ebc97d24f2618c8d30cac3056e9f12701c88d` |
+| AMD64 | `jxl-check` | 804928 | `73d211094f1b91a1413a0e5a869481b08ba8d8afc2e419135c3d86716913af98` |
+| ARM64 | `preview-probe` | 862648 | `893d208370b946db695ab86536224c94b58ca3ccb05405a05c0036171dbb6c0c` |
+| ARM64 | `jxl-check` | 823488 | `bfab819f788458175a6d66952049dd7b8c44dbb627f514019a340f726f7eb998` |
+
+All four trimmed pairs matched. Each manifest build reproduced the
+trimmed digest and differed from the untrimmed controls. The untrimmed
+pairs also matched across directories. A byte search found neither spelling
+of the absolute source directory in any of the sixteen original binaries.
+This result covers those specific strings and builds. It does not show
+that trimming alone guarantees reproducibility. The trial shared a host,
+toolchain and registry cache. It ran no binaries and produced no distribution
+package. The independent release comparison remains open.
 
 ## Limits
 
