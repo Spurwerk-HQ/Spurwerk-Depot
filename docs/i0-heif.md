@@ -1,6 +1,6 @@
 # I0 HEIC and AVIF preview trial
 
-> **Doc type:** Living reference — isolated synthetic evidence. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — isolated synthetic evidence. Last reviewed: 2026-12-25.
 
 [MED-02 and MED-03](plan/01-product-and-inventory.md#34-media-documents-and-extensibility)
 require bounded processing and previews subject to [ADR-0005](adr/0005-heic-without-a-decoder.md). In this part of [T06](plan/04-roadmap.md), an
@@ -40,7 +40,7 @@ separately as [upstream advises](https://github.com/HarpeLm/Heifer/tree/v1.7.0#l
 
 ## Repeating the experiment
 
-Use a disposable workspace with Depot's lint settings and Rust 1.100.1 development
+Use a disposable workspace with Depot's lint settings and Rust 1.101.0 development
 builds. Pin `heifer` to `=1.7.0`, disable defaults and enable only `heic` and `avif`.
 The decoder then uses the first four packages above. Build the fixture generator
 separately on amd64, also enabling `avif-encoder` and accessing `heifer-isobmff`

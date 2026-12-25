@@ -1,6 +1,6 @@
 # Spurwerk Depot | Security and deployment
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-24.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-25.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -270,7 +270,7 @@ These are candidates checked on 17 December 2026. Registry values were checked a
 
 | Candidate | Observed stable release | Verification and open question |
 |---|---|---|
-| Rust | 1.100.1 | [Rust releases](https://blog.rust-lang.org/releases/). [Depot ADR-0004](../adr/0004-i0-toolchain.md) permits this pin for I0 development and tests only until 1.101 is stable. Release builds remain blocked. |
+| Rust | 1.100.1 | [Rust releases](https://blog.rust-lang.org/releases/). [Depot ADR-0004](../adr/0004-i0-toolchain.md) expired on 24 December. See the [1.101.0 baseline](../i0-updates.md#local-evidence). |
 | HTTP and async | axum 0.8.9, tokio 1.54.2 | [axum registry](https://crates.io/crates/axum), [upstream](https://github.com/tokio-rs/axum/releases), [Tokio registry](https://crates.io/crates/tokio), [upstream](https://github.com/tokio-rs/tokio/releases). Check minimum features and cancellation. |
 | TLS | rustls 0.23.49 | [Registry](https://crates.io/crates/rustls), [upstream release](https://github.com/rustls/rustls/releases/tag/v%2F0.23.49), [groups](https://docs.rs/rustls/latest/rustls/crypto/aws_lc_rs/kx_group/index.html). Verify the strict profile explicitly. The [AWS-LC](https://github.com/aws/aws-lc) provider requires native-code review. |
 | Database | PostgreSQL 19.0 and tokio-postgres 0.7.19 | [PostgreSQL versions](https://www.postgresql.org/support/versioning/), [driver registry](https://crates.io/crates/tokio-postgres/0.7.19) and [upstream manifest](https://github.com/rust-postgres/rust-postgres/blob/tokio-postgres-v0.7.19/tokio-postgres/Cargo.toml). PostgreSQL is decided. See the [I0 server support matrix](../i0-postgres.md#i0-server-support-matrix) for the driver, TLS trials and pinned image. |

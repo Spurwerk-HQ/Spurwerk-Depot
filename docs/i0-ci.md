@@ -1,6 +1,6 @@
 # I0 continuous integration
 
-> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-25.
 
 The [check workflow](../.github/workflows/check.yml) covers pull requests and pushes to
 `main`. Its only permission is read access to repository contents. Checkout fetches full
@@ -32,7 +32,7 @@ lists Git 2.56.1, PowerShell 7.6.10 and rustup 1.29.3. The image can change unde
 label. [rustup](https://rust-lang.github.io/rustup/overrides.html) installs the
 [project toolchain](../rust-toolchain.toml) with Clippy and rustfmt. The toolchain file includes
 `wasm32-unknown-unknown` before running the [locked alias](../.cargo/config.toml).
-[ADR-0004](adr/0004-i0-toolchain.md) limits Rust 1.100.1 to I0 development and tests.
+The [Rust 1.101.0 pin](i0-updates.md#local-evidence) matches the minimum in all ten workspaces.
 
 ## Release asset retries
 

@@ -1,6 +1,6 @@
 # I0 PostgreSQL driver trial
 
-> **Doc type:** Living reference — isolated socket trials. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — isolated socket trials. Last reviewed: 2026-12-25.
 
 [PostgreSQL test tools](i0.md#postgresql-test-tools) · [Database trials](i0-postgres.md) ·
 [BUILD-01–04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
@@ -283,7 +283,7 @@ tokio = { version = "=1.54.2", default-features = false, features = ["rt", "net"
    `cargo tree --locked --offline --target <target>`. The alternative with the driver's
    `runtime` feature and Tokio’s `rt` selected the same packages but also enabled
    Tokio's time support. The smaller feature set accepts an already opened socket.
-2. On Windows amd64 select [Rust 1.100.1](adr/0004-i0-toolchain.md) for Cargo, rustfmt
+2. On Windows amd64 select the [project toolchain](../rust-toolchain.toml) for Cargo, rustfmt
    and Clippy. Use the bundled rust-lld as target linker. Run `cargo fmt --all --check`,
    `cargo test --locked --offline --lib --no-run --target <target>` and
    `cargo clippy --locked --offline --lib --tests --target <target> -- -D warnings`.

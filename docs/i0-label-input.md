@@ -1,6 +1,6 @@
 # I0 label input checks
 
-> **Doc type:** Living reference — isolated CI trial. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — isolated CI trial. Last reviewed: 2026-12-25.
 
 [Scope and command lines](../fuzz/README.md) · [Trial page](i0-phone.md) ·
 [T05](plan/04-roadmap.md#9-verification-plan) · [Dependency policy](development.md#dependencies-and-trust)
@@ -141,7 +141,7 @@ On 22 December 2026 the [PR run at f2b3da3](https://github.com/Spurwerk-HQ/Spurw
 reported a scanner input timeout. The runner discarded the private case.
 The following comparison measures known synthetic frames independently.
 
-On Windows x86-64 use Rust 1.100.1 in a temporary development package
+On Windows x86-64 use Rust 1.101.0 in a temporary development package
 with the same locked label reader. Apply the [frame target](../fuzz/fuzz_targets/label_frame.rs)
 to all six tracked seeds without the native fuzz runtime. Keep debug
 assertions and overflow checks. Try levels 2 and 3 for `anyd` 0.3.1 with

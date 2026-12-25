@@ -34,8 +34,8 @@ boundary. Never relax a hard rule to make a check pass.
 - Use British English with -ise for repository prose, UI source texts, commits, issues and PRs.
   Keep translated catalogues and guides in their target language. Preserve verbatim texts.
 - Follow the [Rust and architecture rules](docs/development.md#rust-and-architecture).
-  Rust 2024, stable only. [ADR-0004](docs/adr/0004-i0-toolchain.md) permits 1.100.1 for I0
-  until 1.101 is stable. No release builds under the exception. Forbid unsafe code in
+  Rust 2024, stable only. Use Rust 1.101 or newer under Spurwerk O-76 and the exact
+  [project pin](rust-toolchain.toml) for checks. Forbid unsafe code in
   our crates. Inherit the workspace lints and deny warnings. Keep failures typed and
   responsibilities small. Write the failing test before domain logic and fixes.
 - Write application code and build tooling in Rust. Render HTML on the server and use Rust

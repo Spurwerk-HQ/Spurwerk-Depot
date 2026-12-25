@@ -1,6 +1,6 @@
 # I0 raster preview trial
 
-> **Doc type:** Living reference — isolated feasibility check. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — isolated feasibility check. Last reviewed: 2026-12-25.
 
 [Additional I0 trial approvals](i0.md#additional-i0-trial-approvals) ·
 [Worker limits](i0-containers.md#worker-limit-experiment) ·
@@ -109,7 +109,7 @@ build compiled it or `crunchy`. cargo-deny 0.22.3 passed with the unmodified
 [policy](../deny.toml) at [RustSec revision 79da0be](https://github.com/RustSec/advisory-db/commit/79da0be5562ad9d0ef2455b2ec0144c376375db4)
 on the full graph and both targets. The duplicate miniz_oxide warning remains visible.
 
-1. Follow the [build checks](../crates/preview-probe/raster/README.md) with Rust 1.100.1.
+1. Follow the [build checks](../crates/preview-probe/raster/README.md) with Rust 1.101.0.
    Remap the source directory to `/depot` and the Cargo home to `/cargo`. Run the
    [worker limit checks](i0-containers.md#worker-limit-experiment) on the host.
 2. Stage only `/spwk-depot-raster` with mode 0555 and user `65532:65532`. Import locally
@@ -143,7 +143,7 @@ the same toolchain, lints and exact image dependency as the
 [current manifest](../crates/preview-probe/raster/Cargo.toml). The following procedure
 describes that original seven-test run.
 
-1. On Windows amd64 select [Rust 1.100.1](adr/0004-i0-toolchain.md) and its bundled
+1. On Windows amd64 select the [project toolchain](../rust-toolchain.toml) and its bundled
    rust-lld as linker for `x86_64-unknown-linux-musl`. After source verification, build
    the synthetic library tests using `cargo test --locked --offline --lib --no-run --target x86_64-unknown-linux-musl`.
    The experiment also passed `cargo clippy --locked --offline --lib --tests --target x86_64-unknown-linux-musl -- -D warnings`.

@@ -1,6 +1,6 @@
 # I0 phone label check
 
-> **Doc type:** Living reference — owner-only optical trial. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — owner-only optical trial. Last reviewed: 2026-12-25.
 
 [Interaction](i0-web-design.md#scanner-interaction) · [Test label](i0-labels.md) ·
 [Default simulated profile](i0-camera.md) · [T05](plan/04-roadmap.md#9-verification-plan)
@@ -142,7 +142,7 @@ worker options and type, dedicated scope and message events in web-sys 0.3.107.
 The default profile still requires an injected synthetic source.
 Windows x86-64, Rust 1.100.1, [custom development profile](https://doc.rust-lang.org/cargo/reference/profiles.html#custom-profiles)
 `phone` with optimisation level 2, debug assertions and overflow checks enabled,
-remapped paths and warnings denied. The compiler exception excludes release builds.
+remapped paths and warnings denied. This trial excluded release builds.
 
 Keep the 1,432,423-byte input WebAssembly in the build directory. Its
 SHA-256 was `3fa0de23b1a4e34a18034e39a783eabf20c36139856ade2280035420a20fed30`.

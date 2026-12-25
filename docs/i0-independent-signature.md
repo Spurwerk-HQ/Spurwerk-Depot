@@ -1,6 +1,6 @@
 # I0 independent verification of ML-DSA signatures
 
-> **Doc type:** Living reference — isolated verification trial. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — isolated verification trial. Last reviewed: 2026-12-25.
 
 [Original CMS trial](i0-signatures.md) · [I0 evidence](i0.md) ·
 [Release requirements](plan/03-security-and-deployment.md) · [T12](plan/04-roadmap.md)
@@ -24,7 +24,7 @@ publication, external trust service or release build is covered.
 The [OpenSSL release index](https://github.com/openssl/openssl/releases/latest)
 and [stable Rust channel](https://static.rust-lang.org/dist/channel-rust-stable.toml)
 reported 4.1.1 and 1.100.1 respectively on 17 December 2026. Use the
-[I0 compiler exception](adr/0004-i0-toolchain.md). Apply the Depot workspace
+[project toolchain](../rust-toolchain.toml). Apply the Depot workspace
 lints and warn-as-error settings to a disposable, unpublished Rust 2024 test
 library named `spwk-depot-signature-trial`, version 0.1.0, resolver 3.
 

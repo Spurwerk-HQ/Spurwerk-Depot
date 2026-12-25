@@ -47,7 +47,7 @@ See the [review](../docs/security-reviews/i0-length.md).
 ## Running in CI
 
 Use [Check synthetic inputs](../.github/workflows/label-inputs.yml)
-on the approved Linux x86-64 runner. Follow the [I0 toolchain limits](../docs/adr/0004-i0-toolchain.md)
+on the approved Linux x86-64 runner. Follow the [project toolchain](../rust-toolchain.toml)
 and [fuzzing rules](../docs/development.md#per-change). Native builds and
 runs are confined to CI. From the repository root, prepare the disposable
 runner with the pinned stable toolchain and the reviewed C++ tools. Verify the

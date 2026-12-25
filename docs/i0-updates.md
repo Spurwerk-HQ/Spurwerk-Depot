@@ -1,6 +1,6 @@
 # I0 daily version review
 
-> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-25.
 
 [BUILD-01 and BUILD-04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [CI](i0-ci.md) · [Dependency review](i0.md#dependency-review)
@@ -31,19 +31,26 @@ and document any owner-approved exception with its expiry and retest.
 
 ## Local evidence
 
+On 25 December 2026 the [stable distribution](https://static.rust-lang.org/dist/channel-rust-stable.toml)
+confirmed the [24 December release](https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/).
+The [I0 exception](adr/0004-i0-toolchain.md) expired on release. The project pin and
+all ten workspace minima are 1.101.0. On Windows x86-64 MSVC, rustc `4fe83d837`,
+Cargo `6b5fa4792`, rustfmt 1.12.0 and Clippy 0.1.101 came from that toolchain.
+Earlier measurements and binary hashes refer to their recorded compilers.
+
 On 24 December 2026 the embedded review passed locally at `1a86ac2`.
 It checked 321 registry pins across ten lockfiles, both database image
 tags, workflow references and the stable compiler channel. The channel
 still reported Rust 1.100.1. The [temporary exception](adr/0004-i0-toolchain.md)
-ends when 1.101 becomes stable or I0 ends, whichever comes first.
+still applied at the time of this check.
 Scheduled execution on the default branch remains unverified.
 
 On 17 December 2026 the embedded PowerShell step ran locally with PowerShell 7.6.9
 against the following primary sources. The trial used the actual SHA-256 checkout.
 
 - The [stable Rust channel](https://static.rust-lang.org/dist/channel-rust-stable.toml)
-  matched 1.100.1. Stable 1.101 ends [ADR-0004](adr/0004-i0-toolchain.md) and requires
-  a minimum compiler review. The exception also expires at the end of I0.
+  matched 1.100.1. Stable 1.101 would end [ADR-0004](adr/0004-i0-toolchain.md) and require
+  a minimum compiler review.
 - The [crates.io sparse index](https://doc.rust-lang.org/cargo/reference/registry-index.html)
   confirmed all 28 locked registry versions and checksums, including transitive packages.
   Only validated crates.io names from [Cargo.lock](../Cargo.lock) enter the request paths.

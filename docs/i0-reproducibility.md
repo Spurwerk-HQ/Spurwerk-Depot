@@ -1,6 +1,6 @@
 # I0 debug build reproducibility
 
-> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-22.
+> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-25.
 
 [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [T12](plan/04-roadmap.md#9-verification-plan) · [I0 evidence](i0.md)
@@ -48,7 +48,7 @@ with either slash convention. This check covers only those specific strings.
    matching the lockfile. Check each record for the locked checksum. With an empty index
    Cargo failed to resolve the gallery's `fluent-bundle` dependency offline. Only Depot
    crates were compiled. The trials used no credentials, crate archives or registry sources.
-3. Select Cargo and rustc from the same `rustc +1.100.1 --print sysroot`. Set both
+3. Select Cargo and rustc from the same `rustc --print sysroot` under the [project pin](../rust-toolchain.toml). Set both
    [target linkers](https://doc.rust-lang.org/cargo/reference/config.html#targettuplelinker)
    (`CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER` and
    `CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER`) to
@@ -200,5 +200,4 @@ archives or signed releases.
 The initial Windows trials shared one host and one toolchain installation. The Linux executables were
 compared without running them. The external JPEG XL tools, service and worker binaries,
 container layers and distribution archives were outside the trial. BUILD-03 and T12
-still require independent release builds and checks of the actual distribution artefacts
-once the temporary compiler exception ends.
+still require independent release builds and checks of the actual distribution artefacts.

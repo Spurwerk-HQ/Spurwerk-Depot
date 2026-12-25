@@ -6,7 +6,7 @@ of a whole club. The owner has confirmed the [planning decisions](docs/adr/READM
 
 ## Development
 
-The [temporary I0 toolchain](docs/adr/0004-i0-toolchain.md) is Rust 1.100.1 with rustfmt
+The [project toolchain](rust-toolchain.toml) is Rust 1.101.0 with rustfmt
 and Clippy. Use the checked-in lock file. Run the synthetic vehicle clearance example
 as an integration test from the repository root.
 

@@ -1,8 +1,9 @@
 # Depot ADR-0004 — Temporary stable compiler for I0
 
-> **Doc type:** Decision record — accepted. Last reviewed: 2026-12-17.
+> **Doc type:** Decision record — expired. Last reviewed: 2026-12-25.
 
-- **Status** — Accepted by @greluc on 17 December 2026 for Depot I0 only.
+- **Status** — Expired on 24 December 2026 with [Rust 1.101.0](https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/).
+  Accepted by @greluc on 17 December 2026 for Depot I0 only. See the [toolchain review](../i0-updates.md#local-evidence).
 - **Related** — BUILD-01, BUILD-02, BUILD-03, T12 and Spurwerk O-76.
 
 ## Context

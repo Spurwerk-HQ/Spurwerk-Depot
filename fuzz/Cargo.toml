@@ -3,7 +3,7 @@ resolver = "3"
 members = ["entry", "fields"]
 
 [workspace.package]
-rust-version = "1.100.1"
+rust-version = "1.101.0"
 
 [workspace.dependencies]
 libfuzzer-sys = { version = "=0.4.13", default-features = false, features = ["link_libfuzzer"] }

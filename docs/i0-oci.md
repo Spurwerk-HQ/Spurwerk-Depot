@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 offline OCI archive checks
 
-> **Doc type:** Living reference — isolated debug trial verified. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — isolated debug trial verified. Last reviewed: 2026-12-25.
 
 [Trial approval](i0.md#additional-i0-trial-approvals) · [Signature trial](i0-signatures.md) · [Container checks](i0-containers.md#single-binary-scratch-trials) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
 
@@ -43,7 +43,7 @@ The outer `index.json` contains the reference and the temporary local tag.
    sparse index entries and 31 locally cached crate archives. Verify every archive
    against its locked digest. Keep the experiment offline.
 3. Follow the [musl linker and compiler procedure](i0-reproducibility.md#procedure)
-   with rustc and Cargo 1.100.1, incremental compilation off and warnings denied.
+   with the [project toolchain](../rust-toolchain.toml), incremental compilation off and warnings denied.
    Remap the source root, Cargo home, target directory and toolchain root, in that
    order, to `/depot`, `/cargo`, `/target` and `/rust`. For each of
    `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl` run
@@ -156,5 +156,4 @@ It establishes no production key custody, registry identity, release signature p
 or independent build reproducibility. [T12](plan/04-roadmap.md#9-verification-plan)
 still needs the real service and worker, the complete release inventory, the standard
 Spurwerk artefact signatures alongside ML-DSA, independent builders, native platform
-checks and offline installation under both supported engines. The
-[temporary compiler exception](adr/0004-i0-toolchain.md) excludes distribution.
+checks and offline installation under both supported engines. Distribution remains outside this trial.

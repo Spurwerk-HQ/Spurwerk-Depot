@@ -5,7 +5,7 @@ Do not connect a physical device. Follow the [permissions, scope and browser
 procedure](../../../docs/i0-camera.md). The gallery and product do not load this
 module. The generated files stay in a private test directory.
 
-From the repository root, use the [I0 toolchain](../../../docs/adr/0004-i0-toolchain.md)
+From the repository root, use the [project toolchain](../../../rust-toolchain.toml)
 on the approved Windows x86-64 host. Use a separate Cargo target directory.
 The input for the reviewed generator is `wasm32-unknown-unknown/debug/spwk_depot_camera_check.wasm`
 under that directory. Use the verified CLI by path. Inspect the generated code

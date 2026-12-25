@@ -1,6 +1,6 @@
 # I0 preview worker identity and isolation
 
-> **Doc type:** Living reference — isolated Linux trials. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — isolated Linux trials. Last reviewed: 2026-12-25.
 
 [Worker limits](i0-containers.md#task-and-scratch-enforcement) ·
 [Admission](i0-containers.md#worker-admission) ·
@@ -204,7 +204,7 @@ removed after the trials.
 
 ## Repeat the check
 
-Use Rust 1.100.1 under [ADR-0004](adr/0004-i0-toolchain.md). Run
+Use the [project toolchain](../rust-toolchain.toml). Run
 `cargo test --locked --offline -p spwk-depot-preview-probe` on the build host.
 Prepare the single-binary scratch image and apply all
 [worker settings](i0-containers.md#worker-limit-experiment). Disable proxies,

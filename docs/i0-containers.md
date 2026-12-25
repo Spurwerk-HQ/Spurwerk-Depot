@@ -1,6 +1,6 @@
 # I0 container evidence
 
-> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-25.
 
 [Service boundaries](adr/0001-service-and-storage.md) · [OPS-01, OPS-03 and BUILD-01–04](plan/03-security-and-deployment.md) · [T06, T11 and T12](plan/04-roadmap.md)
 
@@ -152,7 +152,7 @@ tested the local Docker Desktop 4.103.0 Linux amd64 engine 29.10.2, kernel
 7.0.14-linuxkit with a private [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html).
 No media files or database were involved.
 
-1. With Rust 1.100.1 build the development binary using
+1. With Rust 1.101.0 build the development binary using
    `cargo build --locked --target x86_64-unknown-linux-musl -p spwk-depot-preview-probe`.
    [Both musl targets](https://doc.rust-lang.org/rustc/platform-support.html) built using
    the toolchain's rust-lld as Cargo's target linker on Windows x86-64. The arm64 target
@@ -268,7 +268,7 @@ On 17 December 2026 the same local Docker engine ran the [offline gallery](../cr
 and [cgroup probe](../crates/preview-probe/src/main.rs) from commit `6e99f88`. They exercise
 the HTML renderer and worker limits respectively. Neither is a deployable service.
 
-1. Extract the tracked workspace. With Rust 1.100.1, the [isolated build settings](i0-reproducibility.md#procedure)
+1. Extract the tracked workspace. With Rust 1.101.0, the [isolated build settings](i0-reproducibility.md#procedure)
    and locally cached crates checked against the lockfile, build each package separately
    with `cargo build --locked --offline --target <target> -p <package>`. Use
    `spwk-depot-gallery` and `spwk-depot-preview-probe` on both musl targets.

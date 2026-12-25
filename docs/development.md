@@ -1,6 +1,6 @@
 # Development rules for Spurwerk Depot
 
-> **Doc type:** Living reference — binding. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — binding. Last reviewed: 2026-12-25.
 
 [Planning index](README.md) · [Agent instructions](../AGENTS.md) · [Decision register](adr/README.md)
 
@@ -54,10 +54,10 @@ about 400 lines. Split by responsibility earlier where appropriate.
 
 ### Toolchain and lints
 
-- Use edition 2024 and stable features only. Apply the [I0 exception](adr/0004-i0-toolchain.md)
-  to the 1.101 minimum (Spurwerk O-76). Recheck [stable releases](https://blog.rust-lang.org/releases/)
-  before each toolchain change. Update `rust-version` and `rust-toolchain.toml` together
-  when the exception expires. No nightly or bootstrap override. Resolve versions under [BUILD-01 to BUILD-04](plan/03-security-and-deployment.md).
+- Use edition 2024 and stable features only. The minimum is Rust 1.101 (Spurwerk O-76).
+  Recheck [stable releases](https://blog.rust-lang.org/releases/)
+  before each toolchain change. Keep the floor consistent across all workspaces.
+  Test it separately when the stable pin is newer. No nightly or bootstrap override. Resolve versions under [BUILD-01 to BUILD-04](plan/03-security-and-deployment.md).
 - Adopt the full rustc, rustdoc and Clippy list from
   [Spurwerk architecture §12](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/04-architecture.md#12-build-and-ci-from-m0).
   Declare it once in `[workspace.lints]`. Every member opts in with `workspace = true`

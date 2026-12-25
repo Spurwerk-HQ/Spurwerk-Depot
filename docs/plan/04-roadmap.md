@@ -1,6 +1,6 @@
 # Spurwerk Depot | Verification and roadmap
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-24.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-25.
 
 [Planning index](../README.md) · [Inventory](01-product-and-inventory.md) · [Joint acceptance](02-spurwerk-interface.md) · [Security](03-security-and-deployment.md)
 
@@ -97,7 +97,7 @@ Parallel work on the two products uses a released contract and isolated test dat
 | Milestone | What a user can do at acceptance | Dependencies and gates |
 |---|---|---|
 | **Plan review** | Complete. The owner confirmed the [28 decisions](../adr/README.md) and clarified account linking. | This confirms scope. Implementation, network flows, native dependencies and publication retain their separate approvals. |
-| **I0 · Feasibility** | Review the [I0 evidence and remaining decisions](../i0.md#feasibility-review) for the control gallery, sample equipment record, two installation profiles and technical checks below. | In progress under [Depot ADR-0004](../adr/0004-i0-toolchain.md). Prepare the versioned contract and resolve each prerequisite before the work it governs. Use synthetic data. Apply security, signing and dependency checks before distributing any pre-release. |
+| **I0 · Feasibility** | Review the [I0 evidence and remaining decisions](../i0.md#feasibility-review) for the control gallery, sample equipment record, two installation profiles and technical checks below. | In progress with the [project toolchain](../../rust-toolchain.toml). Prepare the versioned contract and resolve each prerequisite before the work it governs. Use synthetic data. Apply security, signing and dependency checks before distributing any pre-release. |
 | **I1 · Inventory and access** | Set up a private inventory, add another, configure local and external sign-in, record purchases, split lots, search and restore a backup. | I0. Enforce rights, encrypted transport, exact amounts and durable history. Capture receipt references now and attach originals in I3. |
 | **I2 · Storage and first link** | Label a box with QR or Code 128, scan it, transfer a train and find an item. Read and link stock from Spurwerk. | I1 and an approved published contract. Pass the Spurwerk M2 read and link checks. Keep standalone workflows usable without pairing. |
 | **I3 · Technical records and media** | Record vehicle dimensions, clearance profiles, wheelsets, decoder changes, lighting, signals, track compatibility, custom functions, spares, photos and drawings. Include direct phone photography on an article (MED-05). | I1. Can proceed alongside I2. Approve codec isolation and licence evidence before media release. |

@@ -1,6 +1,6 @@
 # I0 reversible JPEG test tools
 
-> **Doc type:** Living reference — storage study closed. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — storage study closed. Last reviewed: 2026-12-25.
 
 On 17 December 2026 @greluc approved the native `cjxl` and `djxl` tools from
 [libjxl 0.13.0](https://github.com/libjxl/libjxl/releases/tag/v0.13.0) for the
@@ -192,7 +192,7 @@ in another APP1 segment. These cases test marker preservation only. They make no
 The noise case fills all 63 AC coefficients of every block with seeded six-bit
 amplitudes. Sources checked on 17 December 2026.
 
-1. With Rust 1.100.1 build `spwk-depot-jxl-check` separately per musl target
+1. With Rust 1.101.0 build `spwk-depot-jxl-check` separately per musl target
    using the [probe build procedure](i0-containers.md#worker-limit-experiment).
    In a fresh context put only the binary named `probe`, the verified `cjxl` and
    `djxl` for that target and the [Dockerfile](../crates/jxl-check/Dockerfile).
