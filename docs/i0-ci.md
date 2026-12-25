@@ -140,13 +140,14 @@ tests only inside the fresh TLS container, alongside psql and OpenSSL.
 Require all three certificate phases on both engines.
 
 The [cross-host comparison](i0-reproducibility.md#cross-host-comparison)
-compares all three tools for both targets on two independent builders per
-host architecture. The initial jobs also check the inventoried gallery and
+compares all three tools in the [development and release profiles](i0-reproducibility.md#independent-release-profile-checks)
+for both targets on two independent builders per host architecture.
+The initial jobs also check the inventoried gallery and
 preview executables against their isolated builds before packaging.
 The repeat jobs reuse checkout, toolchain, build and native packaging steps through
 [YAML anchors](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)
 and run no containers. Only the comparison job receives all four sets
-of eight digests, six for executables and two for [native tar files](i0-reproducibility.md#native-filesystem-archives).
+of fourteen digests, twelve for executables and two for [native tar files](i0-reproducibility.md#native-filesystem-archives).
 It enforces the [host comparison rules](i0-reproducibility.md#host-architecture)
 and needs no checkout, token permissions, external
 service, build cache or artefact upload.
@@ -314,8 +315,8 @@ redaction test in CI.
 
 - Demonstrate a separate minimum-version
   build once the project's stable pin exceeds its floor.
-- Confirm [daily scheduling](i0-updates.md) on main. Track independent builds beyond the
-  [debug experiment](i0-reproducibility.md), release signatures, SBOM and
+- Confirm [daily scheduling](i0-updates.md) on main. Track independent distribution builds beyond the
+  [probe comparisons](i0-reproducibility.md#cross-host-comparison), release signatures, SBOM and
   remaining [BUILD-01–04 evidence](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
   separately. This workflow grants no release or deployment authority.
 

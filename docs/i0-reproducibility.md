@@ -78,23 +78,76 @@ and two Linux arm64 hosts. Every host independently compiles the preview
 probe, JPEG XL check and gallery, in that order for x86-64 then arm64.
 Use separate locked offline Cargo invocations with explicit package and
 binary selection, an empty build directory per host, Rust's bundled
-linker, source path remapping and no incremental compilation. No builder
+linker and no incremental compilation. Repeat the six builds in the
+[release profile](#independent-release-profile-checks). No builder
 shares a build cache. No codec tool runs in the comparison.
 
 One host per architecture also builds the two [native image inputs](#native-image-inputs)
-in its ordinary build directory with the same compiler settings. Require
+in its ordinary build directory with the same development settings. Require
 each digest to match its isolated counterpart before packaging. The other
 host uses [locked fetching](https://doc.rust-lang.org/cargo/commands/cargo-fetch.html)
 for both targets and repeats the isolated builds without containers.
-Each exports six executable hashes and two archive hashes (SHA-256)
+Each exports twelve executable hashes and two archive hashes (SHA-256)
 as [job outputs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs).
 Rechecked GitHub job outputs and [YAML anchors](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)
 on 22 December 2026.
-The comparison job requires eight distinct uppercase digests in the same
-order for each pair of hosts of the same architecture. Check the comparator
-with a valid pair, two absent galleries, a shared empty field and swapped
-gallery values. Also reject missing or swapped archives. The comparison
-needs no checkout, token permissions, executable transfer or key transfer.
+The comparison job requires fourteen distinct uppercase digests in the same
+order for each pair of hosts of the same architecture. Check a complete pair,
+then test an empty field, a duplicate and a swap at every position. Reject
+results missing the entire release profile or the archives, even if both
+builders omit the same items. The comparison needs no checkout, token
+permissions, executable transfer or key transfer.
+
+### Independent release profile checks
+
+From 25 December 2026 use [Cargo profile selection](https://doc.rust-lang.org/cargo/commands/cargo-build.html#compilation-options)
+for each binary on each target. Confirmed the Cargo options and the
+[GitHub job output mechanism](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs)
+on that date. Keep the following order across all four builders.
+
+| Positions | Producer | Comparison |
+|---|---|---|
+| 1–6 | `--profile dev` with the workspace remapped to `/depot` | Read the six executables from the target's `debug` directory. |
+| 7–12 | `--profile release` with the workspace [object trimming policy](#release-profile-trial) | Read the corresponding six executables from `release`. Reject reuse of any development digest. |
+| 13–14 | Native development builds of the gallery and preview probe | Compare the two [filesystem archives](#native-filesystem-archives) on like hosts only. |
+
+Both profiles deny warnings. For optimised probes, set `SOURCE_DATE_EPOCH`
+to the [committer time](https://git-scm.com/docs/pretty-formats) of the
+tested revision. The primary jobs use the checkout, UTC and the C locale.
+The two repeat jobs require a clean index matching HEAD. They
+[export tracked files](https://git-scm.com/docs/git-checkout-index)
+to another directory, use a fresh target path and set `TZ=Europe/Berlin`
+and `LC_ALL=C.UTF-8`. Select the role by the
+[GitHub job ID](https://docs.github.com/en/actions/reference/workflows-and-actions/variables).
+Reject an unknown job or existing export or target directory. Both builders
+use the same approved Ubuntu label per architecture and the runner's default
+user and file creation mask. The full release environment matrix in Spurwerk
+O-51 and O-68 remains separate from this feasibility check.
+
+Apply the [host comparison rules](#host-architecture)
+separately to each set of six. The release executables stay on the builder.
+No step runs, packages, signs or distributes these optimised probes. Only
+the development inputs feed the offline installation and inventory trials.
+
+On 25 December 2026 the PowerShell 7 check on Windows used the workflow's
+comparison step with synthetic inputs. It rejected 148 invalid combinations.
+They comprised changes to each position on one of four hosts (56), changes
+to a required executable on both builders of one architecture (8) and six
+malformed or duplicate values per position shared by all hosts (84). Four
+paired gallery changes reported exactly one differing target and profile each.
+
+Two local builds per profile and target on Windows x86-64 with Rust 1.101.0
+and the bundled linker matched in all twelve positions. The second release
+build used the exported source and a fresh output directory. Recomputing
+SHA-256 over all 24 executables confirmed both lists. The four optimised
+preview and JPEG XL digests matched the [local trial](#release-profile-trial).
+The two optimised gallery digests in target order were
+`e73bbd297b07d94af15a3037bac8c0672ab25ca83ecec41401aea547bd723b17`
+and `9a6a1ebc32fcbeb2aa3019948b4ba530992a63fec591562426d9dba29149f2ff`.
+These observations share a machine and Cargo registry. The environment
+controls separately checked the two primary roles and the export, rejected
+an unknown builder and refused a pre-existing source or target directory
+on either repeat job.
 
 ### Host architecture
 
@@ -114,7 +167,7 @@ fetch options on 21 December 2026. Rechecked the host and dependency
 inputs in Cargo 1.100.1 on 22 December 2026.
 
 On 21 December 2026 the owner approved independent repeats per host
-architecture for I0. Require all twelve same-architecture comparisons. Also require the
+architecture for I0. For each profile require all twelve same-architecture comparisons. Also require the
 four preview and JPEG XL matches across host architectures. Record the two
 additional gallery comparisons with both digests and their equality result.
 A difference here gives no evidence of cross-architecture reproducibility.
@@ -229,11 +282,12 @@ of the absolute source directory in any of the sixteen original binaries.
 This result covers those specific strings and builds. It does not show
 that trimming alone guarantees reproducibility. The trial shared a host,
 toolchain and registry cache. It ran no binaries and produced no distribution
-package. The independent release comparison remains open.
+package. The [four CI builders](#independent-release-profile-checks) check the
+optimised probes separately on Linux.
 
 ## Limits
 
 The initial Windows trials shared one host and one toolchain installation. The Linux executables were
 compared without running them. The external JPEG XL tools, service and worker binaries,
 container layers and distribution archives were outside the trial. BUILD-03 and T12
-still require independent release builds and checks of the actual distribution artefacts.
+still require independent builds and checks of the actual distribution artefacts.
