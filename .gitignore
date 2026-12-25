@@ -1,4 +1,8 @@
 /target/
+/crates/postgres-check/driver/target/
+/crates/jxl-check/independent/target/
+/crates/preview-probe/*/target/
+/crates/gallery/keyboard/target/
 /out/
 .idea/
 *.iml

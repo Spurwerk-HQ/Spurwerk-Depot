@@ -1,6 +1,6 @@
 # Spurwerk Depot | Security and deployment
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-17.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-25.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -24,17 +24,34 @@ Depot owns its local users and inventory permissions. A server may also accept s
 | Preset | Ordinary actions | Additional grants needed |
 |---|---|---|
 | Viewer | Browse permitted objects and available counts | Exact location, price, originals and export |
-| Storekeeper | Viewer plus stocktake and movements for assigned locations | Delete, price changes, administration |
-| Editor | Maintain articles, objects, equipment and permitted media | Financial details, sensitive documents, bulk export |
+| Storekeeper | Viewer plus stocktake and movements for assigned locations. Check the slot number, occupancy and expected stock at each assigned slot. | Other locations, movement history, deletion, price changes, administration |
+| Editor | Maintain articles, objects, equipment and permitted media. Check available quantities of permitted articles. | Financial details, sensitive documents, bulk export |
 | Inventory owner | Full rights within the owned inventory, including membership, grants and recovery. The first private inventory starts with its owner alone. | Host operation and other inventories |
 | Instance administrator | Configure service, backups, updates and local users | Application access to each inventory is explicit. Host administrators remain trusted at machine level. |
 | Paired installation | Acts only within the intersection of user rights and device grants | Separate grants for creation, editing, movement, locations, maintenance, media and custom fields. Finance and warranty grants are read-only in Spurwerk. No hardware rights exist here. |
+
+Only the inventory owner can delegate custom field definition rights under EXT-01.
+A delegate cannot pass them on. Field values retain their own restrictions.
+[In-memory decisions](../i0-trust.md#inventory-role-trial) use current membership
+within one inventory. A stocktake assignment grants no general location
+or movement history access.
+
+**Browser session limits (SEC-04).** On 21 December 2026 the owner chose
+60 minutes of inactivity and twelve hours from authentication. At either
+deadline require a fresh sign-in. Count confirmed user actions on that
+session. Background refreshes and privilege changes cannot extend the
+deadlines. Apply the same limits after local or federated sign-in.
+The [Spurwerk grant](02-spurwerk-interface.md#review-of-the-device-profile)
+has separate lifetimes and activity rules.
 
 **Local authority and external sign-in.** OpenID Connect (OIDC) is optional. Configure each
 trusted issuer independently, including its client registration, permitted HTTPS endpoints
 and exact return address. Use the authorisation code flow with PKCE. Bind each sign-in to
 its intended issuer, state and nonce. Verify the issuer, audience, signature, nonce and time
-constraints before creating a local session.
+constraints before creating a local session. The [I0 provider binding trial](../i0-trust.md#provider-binding-trial)
+checks both sides of the simulated code exchange with synthetic identifiers.
+The [restore trial](../i0-trust.md#sign-in-isolation-on-restore) covers
+pending sign-ins and link proposals as well as browser sessions.
 
 **One account per e-mail address.** An invitation creates at most one Depot account for
 a verified address. If another provider reports that same verified address, hold the new
@@ -44,14 +61,16 @@ recovery procedure. Link the additional issuer and subject pair atomically, reta
 existing memberships and permissions. Subsequent sign-ins through either provider open
 the same account directly. Never reassign a link on the strength of a changed e-mail claim.
 Do not link on an unverified claim or grant rights from provider groups. Require an
-authenticated account change for a new address or link removal. Prevent removing the last
+authenticated account change for a [new address](../i0-trust.md#verified-address-reassignment)
+or link removal. Prevent removing the last
 working sign-in method. Keep a tested local administrator recovery path during outages.
 
 Record the endpoints, client identifiers, requested claims, key refresh, retention and
 revocation in the data-flow register before implementation. Request minimal identity claims.
 Never send inventory content to a provider. Isolate provider secrets from images and backups.
 Test two issuers with equal subject values and matching e-mail addresses, removal of one
-issuer, key rotation and complete provider outage. End affected sessions when a provider
+issuer, [key rotation](../i0-trust.md#key-withdrawal-before-link-confirmation) and complete
+provider outage. End affected sessions when a provider
 or its account link is disabled. Local sign-in and independent providers remain usable.
 Test an unconfirmed match, a verified match confirmed once, repeat sign-in, two simultaneous
 link attempts, an unverified or reassigned address and an existing link to a different
@@ -61,14 +80,27 @@ and [Discovery 1.0](https://openid.net/specs/openid-connect-discovery-1_0.html),
 errata set 2, checked 2026-12-17.
 
 **Spurwerk pairing.** Depot issues separate grants for each user, installation and inventory.
-The desktop uses a browser and a verified application link with PKCE where supported. The
-protected local headless console uses device authorisation. Test the latter for desktop
-platforms lacking verified links. Open no local HTTP listener. Show the service, device,
-inventory, requested operations and expiry on the trusted approval screen. Start read-only.
-Evaluate sender-constrained credentials such as DPoP with proof on renewal. Keep secrets
-outside settings, exports, logs and backups. Never share an administrator credential.
+Corrected 2026-12-20 following [O-87](02-spurwerk-interface.md). Both builds use device
+authorisation (RFC 8628) without registration, a redirect into Spurwerk or a local HTTP
+listener. Confirm the service, device, inventory, requested operations and expiry in Depot.
+Start read-only. Honour cancellation, polling intervals and expiry. Use short-lived access
+credentials only in the authorisation header. Rotate renewal credentials on every use
+and revoke the grant on reuse with fresh evidence from the bound key. On 21 December 2026 the owner selected the two
+public clients, same-origin paths and lifetimes in the [device profile](02-spurwerk-interface.md#review-of-the-device-profile).
+Measure inactivity at Depot per pairing. Successful scheduled inventory reads count
+even without changes. Token rotation alone cannot prolong a pairing.
+Corrected 2026-12-23. Apply the [accepted DPoP profile](02-spurwerk-interface.md#review-of-the-device-profile).
+The client signs with a per-pairing P-256 software key inside `store-secrets`.
+The headless service retains the key. Its console never receives it. Test
+platform protection in M2. Review hardware keys after 1.0.
+OpenID Connect sign-in retains its own PKCE flow.
+
+Keep Spurwerk credentials and private keys under `store-secrets` in the user's data root, outside settings,
+exports, logs, the Collection and backups. Test DPAPI, Keychain, Secret Service and the
+Flatpak secret portal. On Linux without a keyring allow a user-confirmed private file
+(mode 0600) only where protection is enforceable. Warn that copying this file
+gives access to the pairing. Refuse persistence on FAT and exFAT.
 Enforce the [field, save and disconnection rules](02-spurwerk-interface.md) on both builds.
-The exact protocol and storage require O-87 before connector implementation.
 
 References include [WebAuthn Level 3, 25 August 2026](https://www.w3.org/TR/webauthn-3/), [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/), [Argon2, RFC 9106](https://www.rfc-editor.org/rfc/rfc9106.html), [OAuth security BCP, RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html), [native apps, RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252), [device grant, RFC 8628](https://datatracker.ietf.org/doc/html/rfc8628) and [DPoP, RFC 9449](https://www.rfc-editor.org/rfc/rfc9449.html). Validate the chosen flow on every target. Apply [OWASP ASVS 5.0.0](https://asvs.owasp.org/downloads/), [upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) and [session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
 
@@ -77,7 +109,7 @@ References include [WebAuthn Level 3, 25 August 2026](https://www.w3.org/TR/weba
 | Channel | Required release profile | Evidence required |
 |---|---|---|
 | Browser to inventory | Prefer hybrid `X25519MLKEM768` with TLS 1.3. For browsers without hybrid support, allow a documented classical TLS 1.3 group such as P-384 in the compatibility profile. Offer a hybrid-only site policy. Use a trusted certificate for the configured DNS name. | Verify actual negotiated groups on supported phones and browsers, including a reverse proxy when used. The admin view reports a classical exchange accurately. No fallback to HTTP. |
-| Spurwerk desktop or headless adapter to service | Require hybrid `X25519MLKEM768` and verified server identity. Reject classic-only negotiation. Bind the installation and user separately. | Test successful hybrid negotiation and refusal with missing support, incorrect name, expired trust and after revocation. The native client enforces the hybrid group. With a proxy, give the adapter a separate TLS endpoint that requires hybrid negotiation at the edge and upstream. TLS negotiation precedes HTTP path selection. |
+| Spurwerk desktop or headless adapter to service | Require hybrid `X25519MLKEM768` and verified server identity. Reject classic-only negotiation. Bind the installation and user separately. | Test successful hybrid negotiation and refusal with missing support, incorrect name, expired trust and after grant revocation. Check certificate status separately under the [Spurwerk trust decisions](02-spurwerk-interface.md#spurwerk-transport-and-trust). Connect directly to the confirmed origin. Reject proxies and redirects. Require system trust or a certificate pinned after comparing the SHA-256 fingerprint with Depot. Check validity and name in either case. The browser proxy option is independent. |
 | Database and optional identity providers | Verify the configured host name and chain over TLS 1.3, including network traffic within the deployment. | Reject incorrect destinations and untrusted or expired chains. Rehearse renewal. Document the negotiated group for each supported topology. |
 | Signatures and updates | Use browser-trusted conventional certificate chains. Keep the Spurwerk release signature on every artefact. From the first stable Depot release require an additional ML-DSA signature on the complete manifest (§8). | Verify both signatures against independently trusted keys and check every payload against the manifest. Rehearse offline verification, rotation, missing files and changed image digests. |
 
@@ -194,7 +226,7 @@ An operator's cluster recovery policy remains separate.
 
 Compare the two Depot workloads separately. Measure compressed and installed size, start time, peak memory for HEIC and JPEG XL, package and native dependency inventory, known advisories, patch turnaround and restoration. Prefer the smallest maintainable candidate that passes every functional and confinement check. Reject a worker that can reach the network or read unrelated records, regardless of image size.
 
-Sources checked on 17 December 2026 include [Distroless](https://github.com/GoogleContainerTools/distroless), [Docker scratch](https://docs.docker.com/build/building/base-images/), [Docker Hardened Images](https://docs.docker.com/dhi/), [Docker runtime controls](https://docs.docker.com/reference/cli/docker/container/run), [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/) and [Podman runtime controls](https://docs.podman.io/en/latest/markdown/podman-run.1.html). This is a feasibility assessment. No candidate image was built or measured. Review [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) distribution and offline installation separately (checked 2026-12-17).
+Sources checked on 17 December 2026 include [Distroless](https://github.com/GoogleContainerTools/distroless), [Docker scratch](https://docs.docker.com/build/building/base-images/), [Docker Hardened Images](https://docs.docker.com/dhi/), [Docker runtime controls](https://docs.docker.com/reference/cli/docker/container/run), [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/) and [Podman runtime controls](https://docs.podman.io/en/latest/markdown/podman-run.1.html). Corrected 2026-12-17. [Scratch probes](../i0-containers.md#single-binary-scratch-trials) and [Distroless trials](../i0-distroless.md) provide initial measurements. Complete service images, the DHI comparison and base selection remain open. Review [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) distribution and offline installation separately (checked 2026-12-17).
 
 ## 8. Version and supply-chain policy
 
@@ -222,17 +254,27 @@ and a rejected altered manifest with synthetic test material. Review the standar
 container, maintained tooling and any extra supply-chain exception before adoption. Keep
 the operator's release keys and release approval outside this plan.
 
+Corrected 2026-12-24. Under [Spurwerk ADR-0035 rule 6](https://github.com/Spurwerk-HQ/Spurwerk/blob/ebe8c8970cfa63db41794aacdbb4856b799a406b4c558753fc3fcdd66835eb48/docs/adr/0035-installer-and-portable-formats-and-the-release-checks.md)
+and O-46, include one SBOM per package and sign both `SHA256SUMS.txt` and
+`SHA3-512SUMS.txt` individually. The [joint proof trial](../i0-signatures.md#joint-proof-decision)
+checks synthetic results for both lists and both installation profiles.
+Release signing and a clean-host installation still need separate evidence.
+
+Corrected 2026-12-17. [Hosted CI](../i0-ci.md#hosted-evidence) has exercised checkout,
+the Rust checks and the isolated PostgreSQL trial. The approved Docker 28.0.4 exception
+applies only to the extra I0 compatibility run on GitHub.
+
 ### Dated feasibility snapshot
 
 These are candidates checked on 17 December 2026. Registry values were checked against crates.io and upstream project information. They are not implementation pins. Re-resolve all versions, including indirect dependencies, when implementation is approved.
 
 | Candidate | Observed stable release | Verification and open question |
 |---|---|---|
-| Rust | 1.100.1 | [Rust releases](https://blog.rust-lang.org/releases/). Honour the organisation's 1.101 floor (O-76). Before creating the workspace verify that a stable toolchain meeting the floor is available. |
+| Rust | 1.100.1 | [Rust releases](https://blog.rust-lang.org/releases/). [Depot ADR-0004](../adr/0004-i0-toolchain.md) expired on 24 December. See the [1.101.0 baseline](../i0-updates.md#local-evidence). |
 | HTTP and async | axum 0.8.9, tokio 1.54.2 | [axum registry](https://crates.io/crates/axum), [upstream](https://github.com/tokio-rs/axum/releases), [Tokio registry](https://crates.io/crates/tokio), [upstream](https://github.com/tokio-rs/tokio/releases). Check minimum features and cancellation. |
 | TLS | rustls 0.23.49 | [Registry](https://crates.io/crates/rustls), [upstream release](https://github.com/rustls/rustls/releases/tag/v%2F0.23.49), [groups](https://docs.rs/rustls/latest/rustls/crypto/aws_lc_rs/kx_group/index.html). Verify the strict profile explicitly. The [AWS-LC](https://github.com/aws/aws-lc) provider requires native-code review. |
-| Database | PostgreSQL 19.0 and tokio-postgres 0.7.19 | [PostgreSQL versions](https://www.postgresql.org/support/versioning/), [driver registry](https://crates.io/crates/tokio-postgres/0.7.19) and [upstream manifest](https://github.com/rust-postgres/rust-postgres/blob/tokio-postgres-v0.7.19/tokio-postgres/Cargo.toml). PostgreSQL is decided. Qualify the driver, TLS integration, server support matrix and image digests in I0. |
+| Database | PostgreSQL 19.0 and tokio-postgres 0.7.19 | [PostgreSQL versions](https://www.postgresql.org/support/versioning/), [driver registry](https://crates.io/crates/tokio-postgres/0.7.19) and [upstream manifest](https://github.com/rust-postgres/rust-postgres/blob/tokio-postgres-v0.7.19/tokio-postgres/Cargo.toml). PostgreSQL is decided. See the [I0 server support matrix](../i0-postgres.md#i0-server-support-matrix) for the driver, TLS trials and pinned image. |
 | Images | image 0.25.10, jxl 0.8.0 | [image registry](https://crates.io/crates/image), [project](https://github.com/image-rs/image), [jxl registry](https://crates.io/crates/jxl), [project releases](https://github.com/libjxl/jxl-rs/releases). Verify enabled formats, resource budgets and codec licences separately. |
-| CI checkout | actions/checkout v7.0.1 | [Releases](https://github.com/actions/checkout/releases). Resolve and verify the full commit ID before use. No workflow or image has been adopted. |
+| CI checkout | actions/checkout v7.0.1 | [Releases](https://github.com/actions/checkout/releases). The [I0 workflow](../i0-ci.md) pins the verified commit. [Hosted checks](../i0-ci.md#hosted-evidence) passed. Deployment images remain open. |
 
 Use the [Google Rust Style Guide](https://google.github.io/styleguide/rustguide.html) as required by the project, [Cargo locked builds](https://doc.rust-lang.org/cargo/commands/cargo-build.html), [GitHub secure use](https://docs.github.com/en/actions/reference/security/secure-use) and [Docker digest pinning](https://docs.docker.com/build/building/best-practices/). The installed application must not contact these services.

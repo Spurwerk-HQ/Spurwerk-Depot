@@ -1,0 +1,15 @@
+[package]
+name = "spwk-depot-purchase"
+description = "Synthetic purchase dates, warranties and cost allocation for Spurwerk Depot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 1
+kind = "domain"
+
+[lints]
+workspace = true

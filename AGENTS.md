@@ -13,9 +13,9 @@ boundary. Never relax a hard rule to make a check pass.
    affected plan section. For shared work, check the current
    [Spurwerk ADRs](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/adr/README.md)
    and [owner decisions](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/open-points.md).
-2. The owner confirmed the plan. Starting implementation still requires a separate instruction.
-   There is no Cargo workspace, build command or CI workflow yet. Check the actual tree before
-   claiming commands, paths or dependencies exist. I0 is Depot's first technical milestone.
+2. The owner authorised implementation starting with I0. Follow the [I0 evidence](docs/i0.md).
+   Use synthetic fixtures only. Production deployment, the Spurwerk connection and external
+   writes retain their separate approval gates.
 3. For Rust work, read the [Google Rust Style Guide](https://google.github.io/styleguide/rustguide.html)
    fresh from that page. Exclude rules marked `[chrome]` and other platform-specific rules
    outside Depot. Only @greluc can approve a specific deviation. Record it in a Depot ADR.
@@ -34,7 +34,8 @@ boundary. Never relax a hard rule to make a check pass.
 - Use British English with -ise for repository prose, UI source texts, commits, issues and PRs.
   Keep translated catalogues and guides in their target language. Preserve verbatim texts.
 - Follow the [Rust and architecture rules](docs/development.md#rust-and-architecture).
-  Rust 2024, stable only, minimum 1.101 when released and verified. Forbid unsafe code in
+  Rust 2024, stable only. Use Rust 1.101 or newer under Spurwerk O-76 and the exact
+  [project pin](rust-toolchain.toml) for checks. Forbid unsafe code in
   our crates. Inherit the workspace lints and deny warnings. Keep failures typed and
   responsibilities small. Write the failing test before domain logic and fixes.
 - Write application code and build tooling in Rust. Render HTML on the server and use Rust
@@ -47,6 +48,9 @@ boundary. Never relax a hard rule to make a check pass.
   [Depot ADR](docs/adr/README.md). Check main and open PRs for the next number. Supersede
   accepted decisions in new records. Keep the document type, status and review date under
   each title in `docs/`. Date factual corrections and explain them in the commit.
+- Download crates from crates.io for tests and prototypes without asking the owner.
+  This includes transitive dependencies. The [dependency checks](docs/development.md#dependencies-and-trust)
+  and separate approvals for native code and exceptions still apply before use.
 - Review dependencies, native code, external data flows and untrusted input under the
   [development rules](docs/development.md#dependencies-and-trust) before adoption. Use
   only synthetic fixtures with cleared rights. Keep credentials, private inventory data,
@@ -64,8 +68,9 @@ boundary. Never relax a hard rule to make a check pass.
 - The [shared inventory interface](docs/plan/02-spurwerk-interface.md) belongs to Spurwerk.
   Consume released schemas and validators. Never import Spurwerk Rust source, publish Depot
   crates or duplicate the shared contract. Pairing starts disabled. A finance or warranty grant
-  only permits reading in Spurwerk. Resolve O-87 before implementing the connection and O-14
-  and O-54 before Spurwerk's first TLS connection.
+  only permits reading in Spurwerk. Follow the [accepted Spurwerk decisions](docs/plan/02-spurwerk-interface.md#spurwerk-transport-and-trust)
+  on D7, O-87, O-14 and O-54. D9 covers only Spurwerk's operating-system verifier.
+  The separate approval gate for any Depot connection still applies.
 - Both Spurwerk builds must pass the bidirectional checks before Spurwerk 1.0. Depot never
   commands the railway, programs a decoder, changes CVs or touches real hardware. Test the
   integration with the virtual layout only. Spurwerk's hardware opt-in does not apply here.

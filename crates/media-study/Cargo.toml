@@ -1,0 +1,18 @@
+[package]
+name = "spwk-depot-media-study"
+description = "In-memory evaluation of synthetic reversible JPEG storage trials"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 2
+kind = "engine"
+
+[lints]
+workspace = true
+
+[dependencies]
+spwk-depot-units = { path = "../units", version = "0.1.0" }

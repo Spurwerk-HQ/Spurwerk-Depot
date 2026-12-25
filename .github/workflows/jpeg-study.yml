@@ -1,0 +1,438 @@
+name: Check reversible JPEG storage
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read # Read the commit under test.
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  study:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+            machine: x86_64
+            archive: 637599dae477dbb4e6d6ee71b0554e8a65c20dc25fd2892cf2bebb935d54d527
+            cjxl: 40ae9b84d12c29e69aea66f8a3899bb5dc7c3d766a0e6c385239f0bc4b83408c
+            djxl: 4e5b44ce62f2c8ee664c89874f00105f17222b3a6af6dd88b88ce5dc2d53c7c4
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+            machine: aarch64
+            archive: 387ccda06301ebda7128c33dc2cce39962cf978eca5ddb6fb288775fc53ee2fc
+            cjxl: af61194cee4614cc35cba5a56526d0c2a5e90158977fe08379afe3199f189d97
+            djxl: 2a4aa421972c1aa7e13acac8e82a3b81e5b04be8401240934c52fd49f90f1b49
+    name: Native JPEG trial (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      PLATFORM: ${{ matrix.arch }}
+      MACHINE: ${{ matrix.machine }}
+    steps:
+      - name: Read Depot sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Check native runner and extraction tools
+        run: |
+          $format = git rev-parse --show-object-format=storage
+          if ($LASTEXITCODE -ne 0 -or $format -cne 'sha256') { throw 'Expected a SHA-256 checkout.' }
+          $machine = uname -m
+          if ($LASTEXITCODE -ne 0 -or $machine -cne $env:MACHINE -or
+              (@{ X64 = 'x86_64'; ARM64 = 'aarch64' })[$env:RUNNER_ARCH] -cne $machine) {
+            throw 'Unexpected runner or kernel architecture.'
+          }
+          if ($PSVersionTable.PSVersion -lt [version]'7.4') { throw 'Binary redirection requires PowerShell 7.4.' }
+          foreach ($package in 'xz-utils', "liblzma5:$env:PLATFORM") {
+            $version = dpkg-query -W '--showformat=${Version}' $package
+            if ($LASTEXITCODE -ne 0 -or $version -cne '5.6.1+really5.4.5-1ubuntu0.4') {
+              throw "Review $package before extracting the tools."
+            }
+            Write-Output "$package $version"
+          }
+
+      - name: Build the locked native probe
+        run: |
+          rustup toolchain install --no-self-update
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot install the project toolchain.' }
+          $compiler = rustc -vV
+          if ($LASTEXITCODE -ne 0 -or $compiler -cnotcontains "host: $env:MACHINE-unknown-linux-gnu") {
+            throw 'Expected a native Rust compiler.'
+          }
+          $target = "$env:MACHINE-unknown-linux-musl"
+          rustup target add $target
+          if ($LASTEXITCODE -ne 0) { throw "Cannot install $target." }
+          cargo fetch --locked --target $target
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve the locked workspace.' }
+          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:RUSTFLAGS = '-D warnings'
+          cargo build --locked --offline --target $target -p spwk-depot-jxl-check
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot build the JPEG probe.' }
+          cargo run --locked --offline -p spwk-depot-xtask -- check-engines
+          if ($LASTEXITCODE) { throw 'Both reviewed local engines are required.' }
+          cargo build --locked --offline --target $target -p spwk-depot-preview-probe
+          if ($LASTEXITCODE) { throw 'Cannot build the host enforcement probe.' }
+          Copy-Item -LiteralPath "target/$target/debug/spwk-depot-preview-probe" -Destination $env:RUNNER_TEMP
+          $stage = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/jpeg-root"
+          Copy-Item -LiteralPath "target/$target/debug/spwk-depot-jxl-check" -Destination "$stage/probe"
+
+          $manifest = 'crates/jxl-check/independent/Cargo.toml'
+          $digest = (Get-FileHash -LiteralPath 'crates/jxl-check/independent/Cargo.lock' -Algorithm SHA256).Hash
+          if ($digest -cne '3DDDBAB9E6A314C5FE6BEDA76B383D9B61662A4CC248265AE828842B951A980D') {
+            throw 'Review the independent decoder and lock before compiling.'
+          }
+          cargo clippy --locked --manifest-path $manifest --all-targets --target $target -- -D warnings
+          if ($LASTEXITCODE) { throw 'Independent decoder lint failed.' }
+          cargo build --locked --offline --manifest-path $manifest --target $target
+          if ($LASTEXITCODE) { throw 'Cannot build the independent decoder.' }
+          $secondary = "crates/jxl-check/independent/target/$target/debug"
+          Copy-Item -LiteralPath "$secondary/spwk-depot-independent-jxl" -Destination "$env:RUNNER_TEMP/independent"
+          Copy-Item -LiteralPath "$secondary/spwk-depot-oxideav-preview" -Destination $env:RUNNER_TEMP
+
+      - name: Build the three isolated preview workspaces
+        run: |
+          $target = "$env:MACHINE-unknown-linux-musl"
+          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_ENCODED_RUSTFLAGS = @('-D', 'warnings', "--remap-path-prefix=$env:GITHUB_WORKSPACE=/depot",
+            "--remap-path-prefix=$HOME/.cargo=/cargo") -join [char]31
+          $locks = @{
+            raster = '26ABE177FCD499E7D95DA3D157914237E371FAE0DF0EA9AD4B20678D59454EBD'
+            jxl = '7F0B4345187FB5BDAA1CD18314C146839285CEF2A1C943DAEC219DED0C9809EC'
+            heif = '9594776FC4F4C6F98611FEA1E2BAA56056845EE0FAC08DE27DA1D605B58374C8'
+          }
+          foreach ($trial in $locks.Keys) {
+            $directory = "crates/preview-probe/$trial"
+            if ((Get-FileHash -LiteralPath "$directory/Cargo.lock" -Algorithm SHA256).Hash -cne $locks[$trial]) {
+              throw "Review the $trial preview lock before building."
+            }
+            $selection = @('--locked', '--manifest-path', "$directory/Cargo.toml")
+            cargo fetch @selection --target $target
+            if ($LASTEXITCODE) { throw "Cannot fetch the locked $trial sources." }
+            $metadata = cargo metadata @selection --offline --format-version 1 --filter-platform $target
+            if ($LASTEXITCODE) { throw "Cannot read the $trial package graph." }
+            $graph = $metadata | ConvertFrom-Json
+            if ($trial -ceq 'jxl') {
+              $libs = @($graph.resolve.nodes | Where-Object { $_.id -cmatch '#jxl(?:_macros|_simd|_transforms)?@0\.8\.0$' })
+              if ($libs.Count -ne 4 -or @($libs | Where-Object { $_.features.Count }).Count) {
+                throw 'Expected only the reviewed scalar JPEG XL implementation.'
+              }
+            }
+            cargo clippy @selection --offline --target $target --all-targets -- -D warnings
+            if ($LASTEXITCODE) { throw "$trial preview lint failed." }
+            cargo build @selection --offline --target $target
+            if ($LASTEXITCODE) { throw "Cannot build the $trial preview worker." }
+            $output = "$directory/target/$target/debug"
+            if ($trial -ceq 'jxl') {
+              $pins = @('float16.rs', 'lib.rs', 'scalar.rs', "$env:MACHINE/mod.rs") | Sort-Object
+              $records = @(Get-ChildItem -LiteralPath $output -Recurse -Filter 'jxl_simd-*.d')
+              if (!$records.Count) { throw 'Missing JPEG XL compiler inputs.' }
+              foreach ($file in $records) {
+                $sources = [regex]::Matches([IO.File]::ReadAllText($file.FullName), 'jxl_simd-0\.8\.0/src/([a-zA-Z0-9_/.]+\.rs)')
+                $actual = $sources | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
+                if (($actual -join ',') -cne ($pins -join ',')) { throw 'Unexpected JPEG XL compiler inputs.' }
+              }
+            }
+            $program = @{ raster = 'spwk-depot-raster'; heif = 'spwk-depot-heif-check'; jxl = 'spwk-depot-jxl-preview' }
+            Copy-Item -LiteralPath "$output/$($program[$trial])" -Destination $env:RUNNER_TEMP
+          }
+
+      - name: Verify the libjxl archive and both regular executables
+        env:
+          ARCHIVE_SHA: ${{ matrix.archive }}
+          CJXL_SHA: ${{ matrix.cjxl }}
+          DJXL_SHA: ${{ matrix.djxl }}
+        run: |
+          $archive = "$env:RUNNER_TEMP/libjxl.tar.lz"
+          $tar = "$env:RUNNER_TEMP/libjxl.tar"
+          $url = "https://github.com/libjxl/libjxl/releases/download/v0.13.0/jxl-linux-$env:MACHINE-static.tar.lz"
+          Invoke-WebRequest -Uri $url -OutFile $archive -TimeoutSec 90
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $env:ARCHIVE_SHA) {
+            throw 'Unexpected libjxl archive.'
+          }
+          $env:XZ_OPT = $env:XZ_DEFAULTS = $env:TAR_OPTIONS = ''
+          /usr/bin/xz --format=lzip --decompress --stdout --memlimit-decompress=128MiB -- $archive > $tar
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot decompress the verified archive.' }
+          $pins = @{ cjxl = $env:CJXL_SHA; djxl = $env:DJXL_SHA }
+          foreach ($tool in $pins.Keys) {
+            $entry = tar --list --verbose --file $tar -- "tools/$tool"
+            if ($LASTEXITCODE -ne 0 -or @($entry).Count -ne 1 -or $entry -cnotmatch "^-.*\stools/$tool$") {
+              throw "Expected a single regular tools/$tool."
+            }
+            $binary = "$env:RUNNER_TEMP/jpeg-root/$tool"
+            tar --extract --to-stdout --file $tar -- "tools/$tool" > $binary
+            if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash -ne $pins[$tool]) {
+              throw "Cannot verify $tool."
+            }
+          }
+
+      - name: Check JPEG recovery and nine preview formats in isolated workers
+        run: |
+          $stage = "$env:RUNNER_TEMP/jpeg-root"
+          function Invoke-DepotWorker($Engine, $Source, $Program, $InputFile, $Result, [string[]]$Flags, [string[]]$Options) {
+            $archive = "$env:RUNNER_TEMP/$Program.tar"
+            tar -cf $archive --mode=0555 --owner=0 --group=0 -C $Source $Program
+            if ($LASTEXITCODE) { throw "Cannot stage $Program." }
+            if ($InputFile) {
+              tar -rf $archive --mode=0444 --owner=0 --group=0 -C $env:RUNNER_TEMP $InputFile
+              if ($LASTEXITCODE) { throw "Cannot stage $InputFile." }
+            }
+            if ($Engine -ceq 'podman') {
+              if ($Flags.Count) { throw 'Podman runs only supervised jobs.' }
+              $decoder = podman --remote=false import --quiet --change 'USER 65532:65532' $archive
+              if ($LASTEXITCODE) { throw "Cannot import the $Program image into rootless Podman." }
+            } elseif ($Engine -ceq 'docker') {
+              $decoder = docker --host $socket import --change 'USER 65532:65532' $archive
+              if ($LASTEXITCODE) { throw "Cannot import the $Program image into Docker." }
+            } else {
+              throw 'Unsupported worker engine.'
+            }
+            if (@($decoder).Count -ne 1 -or $decoder -cnotmatch '^sha256:[0-9a-f]{64}\z') {
+              throw "Unexpected $Program import ID from $Engine."
+            }
+            if ($Engine -ceq 'podman') { $decoder = $decoder.Substring('sha256:'.Length) }
+            try {
+              if ($Flags.Count) {
+                $target = docker --host $socket image inspect --format '{{.Os}}/{{.Architecture}}' $decoder
+                if ($LASTEXITCODE -ne 0 -or $target -cne $platform) { throw 'Unexpected decoder platform.' }
+                $arguments = @('--host', $socket, 'run') + $Flags + @($decoder, "/$Program") + $Options
+                docker @arguments > $Result
+              } elseif ($InputFile -ceq 'previews.bin') {
+                & ./target/debug/spwk-depot-xtask watch-preview $Engine $decoder $Program @Options > $Result 2> "$Result.stderr"
+              } else {
+                & ./target/debug/spwk-depot-xtask watch-preview $Engine $decoder $Program @Options > $Result
+              }
+              if ($LASTEXITCODE) { throw "$Program failed." }
+            } finally {
+              if ($Engine -ceq 'podman') {
+                podman --remote=false rmi --no-prune $decoder
+                if ($LASTEXITCODE) { throw "Cannot remove the $Program image from Podman." }
+              } else {
+                docker --host $socket image rm --no-prune $decoder
+                if ($LASTEXITCODE) { throw "Cannot remove the $Program image from Docker." }
+              }
+            }
+          }
+
+          function Test-DepotEnforcement($Engine) {
+            $proof = "$env:RUNNER_TEMP/$Engine-preview-enforcement.txt"
+            Invoke-DepotWorker $Engine $env:RUNNER_TEMP 'spwk-depot-preview-probe' $null $proof @() @('--limits-trial')
+            $evidence = @(Get-Content -LiteralPath $proof)
+            $expected = @(Get-Content -LiteralPath 'crates/preview-probe/limits-trial.txt')
+            if ($expected.Count -ne 1 -or $evidence.Count -ne 1 -or
+                ![string]::Equals($evidence[0], $expected[0], [StringComparison]::Ordinal)) {
+              throw 'Missing enforcement evidence or unexpected admission.'
+            }
+            Write-Output "Verified isolated enforcement on $platform $Engine before decoding. $($evidence[0])"
+          }
+
+          $rootfs = "$env:RUNNER_TEMP/jpeg-root.tar"
+          $null = New-Item -ItemType Directory -Path "$stage/work"
+          tar -cf $rootfs --mode=0555 --owner=0 --group=0 -C $stage probe cjxl djxl work
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot stage the scratch worker.' }
+          $socket = 'unix:///var/run/docker.sock'
+          $id = docker --host $socket import --change 'USER 65532:65532' $rootfs
+          if ($LASTEXITCODE -ne 0 -or @($id).Count -ne 1 -or $id -cnotmatch '^sha256:[0-9a-f]{64}$') {
+            throw 'Cannot import the isolated worker.'
+          }
+          try {
+            $platform = docker --host $socket image inspect --format '{{.Os}}/{{.Architecture}}' $id
+            if ($LASTEXITCODE -ne 0 -or $platform -cne "linux/$env:PLATFORM") { throw 'Unexpected worker platform.' }
+            $common = @('--rm', '--network=none', '--pull=never', '--read-only', '--cap-drop=ALL',
+              '--security-opt=no-new-privileges', '--user=65532:65532', '--cgroupns=private',
+              '--ipc=none', '--pids-limit=16')
+            foreach ($proxy in 'HTTP_PROXY','HTTPS_PROXY','FTP_PROXY','ALL_PROXY','NO_PROXY') {
+              $common += "--env=$proxy=", "--env=$($proxy.ToLowerInvariant())="
+            }
+            Test-DepotEnforcement 'docker'
+            $limits = $common + @('--cpus=1', '--memory=256m', '--memory-swap=256m',
+              '--tmpfs', '/work:rw,noexec,nosuid,nodev,size=8m,uid=65532,gid=65532,mode=0700')
+            foreach ($effort in 5, 7, 9) {
+              Write-Output "Effort $effort on $platform"
+              $result = docker --host $socket run @limits $id /probe $effort
+              if ($LASTEXITCODE -ne 0) { throw "Reconstruction failed at effort $effort." }
+              Write-Output $result
+              $expected = if ($effort -eq 9) { 'stored=777163 saved=265395' } else { 'stored=794892 saved=247666' }
+              if (@($result -cmatch ' exact=true ').Count -ne 8 -or
+                  $result -cnotcontains "collection files=9 original=1042558 $expected" -or
+                  $result -cnotcontains 'no-saving files=1 original=139 stored=139 saved=0' -or
+                  $result -cnotcontains 'mismatch files=0 original=0 stored=0 saved=0' -or
+                  $result -cnotcontains 'duplicates=1') {
+                throw "Unexpected JPEG study results at effort $effort."
+              }
+              $extra = @(docker --host $socket run @limits $id /probe "--additional-$effort")
+              if ($LASTEXITCODE) { throw "Additional JPEG reconstruction failed at effort $effort." }
+              $supplement = if ($effort -eq 9) { 'stored=2101 saved=543' } else { 'stored=2119 saved=525' }
+              if (@($extra -cmatch '^(colour|lettering|profile) .* exact=true ').Count -ne 3 -or
+                  $extra -cnotcontains "collection files=4 original=2644 $supplement" -or
+                  $extra -cnotcontains 'no-saving files=1 original=169 stored=169 saved=0' -or
+                  $extra -cnotcontains 'duplicates=1') {
+                throw "Unexpected colour, lettering or profile results at effort $effort."
+              }
+              $extra | ForEach-Object { Write-Output "additional effort=$effort $_" }
+            }
+            $allocation = @(docker --host $socket run @limits $id /probe --allocation)
+            if ($LASTEXITCODE -ne 0 -or $allocation.Count -ne 6) { throw 'Incomplete file allocation trial.' }
+            $index = 0
+            foreach ($effort in 5, 7, 9) {
+              $stored = if ($effort -eq 9) { 777150 } else { 794879 }
+              foreach ($scope in "eligible files=8 original=1042545 stored=$stored",
+                  "collection files=9 original=1042558 stored=$($stored + 13)") {
+                $line = $allocation[$index++]
+                $expected = "^allocation effort=$effort scope=$scope " +
+                  'allocated_original=([1-9][0-9]*) allocated_stored=([1-9][0-9]*) allocated_saved=(-?[0-9]+)$'
+                if ($line -cnotmatch $expected) { throw "Invalid allocation record for $scope." }
+                $originalBytes, $storedBytes, $savedBytes = [long]$Matches[1], [long]$Matches[2], [long]$Matches[3]
+                if ($originalBytes % 512 -or $storedBytes % 512 -or $originalBytes - $storedBytes -ne $savedBytes) {
+                  throw 'Allocation counters disagree.'
+                }
+                Write-Output $line
+              }
+            }
+            $boundary = @(docker --host $socket run @limits $id /probe --limits)
+            if ($LASTEXITCODE -ne 0) { throw 'JPEG preflight failed.' }
+            $positive = '[1-9][0-9]*'
+            $retained = 'files=2 original=1758089 stored=1758089 saved=0'
+            $expectedLimits = @(
+              'preflight memory_max=268435456'
+              "tiny original=139 payload=185 exact=true import_us=$positive retrieval_us=$positive staging_bytes=$positive"
+              'jpeg pixels=200000000 original=781388 coefficient_bytes=400000000 result=limit-exceeded'
+              'jpeg pixels=250000000 original=976701 coefficient_bytes=500000000 result=limit-exceeded'
+              'jpeg pixels=250010000 original=977013 result=pixel-refusal'
+              "eligible $retained"
+              "collection $retained"
+              "limit-exceeded $retained"
+              "cpu_us=$positive peak_bytes=$positive"
+            )
+            if ($boundary.Count -ne $expectedLimits.Count) { throw 'Incomplete JPEG preflight.' }
+            for ($i = 0; $i -lt $boundary.Count; $i++) {
+              if ($boundary[$i] -cnotmatch ('^' + $expectedLimits[$i] + '$')) { throw "Invalid JPEG preflight row $i." }
+              Write-Output "boundary $($boundary[$i])"
+            }
+            $controls = docker --host $socket run @limits $id /probe --retention
+            if ($LASTEXITCODE -ne 0) { throw 'Retention experiment failed.' }
+            if ($controls -cnotcontains 'collection files=2 original=2035 stored=2035 saved=0' -or
+                $controls -cnotcontains 'eligible files=1 original=1896 stored=1896 saved=0' -or
+                $controls -cnotcontains 'unsupported files=1 original=139 stored=139 saved=0' -or
+                $controls -cnotcontains 'interrupted files=1 original=1896 stored=1896 saved=0') {
+              throw "Original retention failed on $platform."
+            }
+            Write-Output "Retained both originals on $platform, 2035 unchanged bytes."
+            $original = "$env:RUNNER_TEMP/thumbnail.jpg"
+            $candidate = "$env:RUNNER_TEMP/thumbnail.jxl"
+            docker --host $socket run @limits $id /probe --thumbnail-original > $original
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot export the synthetic original.' }
+            docker --host $socket run @limits $id /probe --thumbnail-backup > $candidate
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot export the verified candidate.' }
+            docker --host $socket run @limits $id /probe --preview-fixtures > "$env:RUNNER_TEMP/previews.bin"
+            if ($LASTEXITCODE) { throw 'Cannot prepare JPEG XL preview material.' }
+          } finally {
+            docker --host $socket image rm --no-prune $id
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot remove the isolated worker.' }
+          }
+
+          function Test-DepotCopy($Path, $Length, $Digest) {
+            (Test-Path -LiteralPath $Path -PathType Leaf) -and
+              (Get-Item -LiteralPath $Path).Length -eq $Length -and
+              (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ceq $Digest
+          }
+
+          function Confirm-DepotCopy($Path, $Length, $Digest) {
+            if (!(Test-DepotCopy $Path $Length $Digest)) { throw 'Invalid recovery material.' }
+            $damaged = "$Path.damaged"
+            if (Test-Path -LiteralPath $damaged) { throw 'Expected an unused damage-test path.' }
+            if (Test-DepotCopy $damaged $Length $Digest) { throw 'Accepted a missing copy.' }
+            $bytes = [IO.File]::ReadAllBytes($Path)
+            $bytes[-1] = $bytes[-1] -bxor 1
+            [IO.File]::WriteAllBytes($damaged, $bytes)
+            if (Test-DepotCopy $damaged $Length $Digest) { throw 'Accepted a bit flip.' }
+            [IO.File]::WriteAllBytes($damaged, $bytes[0..($Length - 2)])
+            if (Test-DepotCopy $damaged $Length $Digest) { throw 'Accepted a truncated copy.' }
+          }
+
+          $sourceSize = 1896
+          $storedSize = 628
+          $sourceHash = 'D3FD727EB0EEA52D208557F4B979EF320EF7FDD23574B47B371682F9FFB81489'
+          if (!(Test-DepotCopy $original $sourceSize $sourceHash)) { throw 'Unexpected thumbnail original.' }
+          $storedHash = '51B5DD1C61424AEF6263A2EB2AFF1996CE99530629410E70A557AA8645F78B04'
+          if (!(Test-DepotCopy $candidate $storedSize $storedHash)) { throw 'Unexpected JPEG XL candidate.' }
+          $backup = "$env:RUNNER_TEMP/backup.jxl"
+          Copy-Item -LiteralPath $candidate -Destination $backup
+          Confirm-DepotCopy $backup $storedSize $storedHash
+
+          function Test-DepotRecovery($Source, $Program, [string[]]$Options) {
+            $restored = "$env:RUNNER_TEMP/$Program.jpg"
+            Invoke-DepotWorker 'docker' $Source $Program 'backup.jxl' $restored $limits $Options
+            Confirm-DepotCopy $restored $sourceSize $sourceHash
+            if (![Linq.Enumerable]::SequenceEqual([IO.File]::ReadAllBytes($original), [IO.File]::ReadAllBytes($restored))) {
+              throw 'Recovered JPEG differs from the original.'
+            }
+            Write-Output "Verified $Program reconstruction of the exact reference JPEG on $platform."
+          }
+          Test-DepotRecovery $stage 'djxl' @('--reconstruct_jpeg', '--num_threads=0', '--output_format=jpg', '/backup.jxl', '-')
+          Test-DepotRecovery $env:RUNNER_TEMP 'independent' @()
+          Write-Output "Verified thumbnail recovery on $platform, $storedSize bytes to $sourceSize bytes."
+          Write-Output "Stored SHA-256 $storedHash and original SHA-256 $sourceHash."
+          Write-Output 'Rejected missing, truncated and bit-flipped copies of both files.'
+
+          function Test-DepotPreview($Engine, $Program, $Pattern, [string[]]$Options = @()) {
+            $result = "$env:RUNNER_TEMP/$Engine-$Program.txt"
+            Invoke-DepotWorker $Engine $env:RUNNER_TEMP $Program $null $result @() $Options
+            $lines = @(Get-Content -LiteralPath $result)
+            if ($lines.Count -ne 1 -or $lines[0] -cnotmatch $Pattern) { throw "Unexpected $Program output." }
+            Write-Output "Verified on $platform $Engine $($lines[0])"
+          }
+
+          $counters = 'elapsed_us=[1-9][0-9]* cpu_us=[1-9][0-9]* peak_bytes=[1-9][0-9]*$'
+          $frames = 'A13709438113A8F7D168400866E05ADBBDB3C76317A65E95DAF9CEB3880D0132'
+          if (!(Test-DepotCopy "$env:RUNNER_TEMP/previews.bin" 794952 $frames)) { throw 'Unexpected JPEG XL inputs.' }
+          $decoders = [ordered]@{
+            jxl = '762351C208B70B8447F8CFFD4F17BD9FF0F620C01D3456D9916AF2E83E1CCFF1'
+            oxideav = 'C1DDE2955E8BD960EB77969C79E9F1871F4A0F706CFB15FB5CDA16B607A6BB38'
+          }
+          foreach ($engine in 'docker','podman') {
+            if ($engine -ceq 'podman') { Test-DepotEnforcement $engine }
+            foreach ($codec in $decoders.Keys) {
+              $rgb = "$env:RUNNER_TEMP/$engine-$codec.rgb"
+              Invoke-DepotWorker $engine $env:RUNNER_TEMP "spwk-depot-$codec-preview" 'previews.bin' $rgb @() @()
+              $pixels = $decoders[$codec]
+              if (!(Test-DepotCopy $rgb 86400 $pixels)) { throw "Unexpected $codec preview pixels." }
+              $report = @(Get-Content -LiteralPath "$rgb.stderr")
+              if ($report.Count -ne 1 -or $report[0] -cnotmatch ('^' + $counters)) { throw "Invalid $codec counters." }
+              Write-Output "Verified on $platform $engine $codec previews=9 rgb_bytes=86400 sha256=$pixels $($report[0])"
+            }
+            $raster = '^raster previews=6 rejected=26 originals=unchanged metadata=stripped '
+            Test-DepotPreview $engine 'spwk-depot-raster' '^raster stall ready$' @('--stall-trial')
+            Test-DepotPreview $engine 'spwk-depot-raster' ($raster + $counters)
+            $memory = '^raster memory jpeg_pixels=12000000 decoded_bytes=36000000 png=400x300 ' +
+              'refused_pixels=200000000 reason=decoded-bytes '
+            Test-DepotPreview $engine 'spwk-depot-raster' ($memory + $counters) @('--memory-trial')
+            $detail = '^raster detail scene=railway jpeg_pixels=12000000 jpeg_bytes=[1-9][0-9]* ' +
+              'decoded_bytes=36000000 png=400x300 verified_pixels=120000 '
+            Test-DepotPreview $engine 'spwk-depot-raster' ($detail + $counters) @('--detail-trial')
+            $profiles = [ordered]@{
+              heic = 'previews=1 refusals=1'
+              avif = 'previews=1 refusals=0'
+              'grid-200' = 'previews=1 refusals=0'
+              'grid-250' = 'previews=1 refusals=0'
+              'over-limit' = 'previews=0 refusals=1'
+            }
+            foreach ($profileName in $profiles.Keys) {
+              $summary = "^heif input=$profileName $($profiles[$profileName]) max_pixels=250000000 "
+              Test-DepotPreview $engine 'spwk-depot-heif-check' ($summary + $counters) @("--$profileName")
+            }
+          }

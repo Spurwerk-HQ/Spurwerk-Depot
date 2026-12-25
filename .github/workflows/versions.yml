@@ -1,0 +1,487 @@
+name: Review Depot versions
+
+on:
+  schedule:
+    - cron: '37 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read # Read the scheduled or manually selected main commit.
+
+jobs:
+  review:
+    if: github.repository == 'Spurwerk-HQ/Spurwerk-Depot' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Read Depot pins
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Compare pins with public stable metadata
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Set-StrictMode -Version 3.0
+          $format = git rev-parse --show-object-format=storage
+          if ($LASTEXITCODE -ne 0 -or $format -cne 'sha256') { throw 'Expected a SHA-256 checkout.' }
+          $review = [Collections.Generic.List[string]]::new()
+          $registryVersions = @{}
+          function New-MetadataClient([int]$Limit) {
+            $handler = [Net.Http.HttpClientHandler]::new()
+            $handler.AllowAutoRedirect = $false
+            $client = [Net.Http.HttpClient]::new($handler)
+            $client.Timeout = [TimeSpan]::FromSeconds(15)
+            $client.MaxResponseContentBufferSize = $Limit
+            $client.DefaultRequestHeaders.UserAgent.ParseAdd('Spurwerk-Depot (+https://github.com/Spurwerk-HQ/Spurwerk-Depot)')
+            return $client
+          }
+
+          $http = New-MetadataClient 4MB
+          $webSys = New-MetadataClient 5MB
+
+          function Read-Metadata($Uri) {
+            $client = if ($Uri -ceq 'https://index.crates.io/we/b-/web-sys') { $webSys } else { $http }
+            $client.GetStringAsync($Uri).GetAwaiter().GetResult()
+          }
+
+          function Get-StableRelease($Repo, $Prefix) {
+            $json = Read-Metadata "https://api.github.com/repos/$Repo/releases/latest"
+            $item = ConvertFrom-Json $json -Depth 20
+            $pattern = '^' + [regex]::Escape($Prefix) + '[0-9]+\.[0-9]+\.[0-9]+\z'
+            if ($item.tag_name -cnotmatch $pattern -or $item.draft -isnot [bool] -or $item.draft -or
+                $item.prerelease -isnot [bool] -or $item.prerelease) { throw "Invalid release for $Repo." }
+            $item
+          }
+
+          function Test-RustChannel {
+            $data = Read-Metadata 'https://static.rust-lang.org/dist/channel-rust-stable.toml'
+            if ($data -cnotmatch '(?m)^\[pkg\.rust\]\r?\nversion = "([0-9]+\.[0-9]+\.[0-9]+) \(') {
+              throw 'Missing Rust stable release.'
+            }
+            $stable = $Matches[1]
+            $pin = Get-Content rust-toolchain.toml
+            if ($pin -cnotcontains "channel = `"$stable`"") { $review.Add("Rust stable is $stable.") }
+            $manifest = Get-Content Cargo.toml -Raw
+            if ($manifest -cnotmatch '(?m)^rust-version = "([0-9]+\.[0-9]+(?:\.[0-9]+)?)"\r?$') {
+              throw 'Missing Rust minimum.'
+            }
+            $floor = [version]$Matches[1]
+            if ([version]$stable -ge [version]'1.101' -and $floor -lt [version]'1.101') {
+              $review.Add('ADR-0004 has expired. Review the minimum compiler.')
+            }
+          }
+
+          function Get-RegistryVersions($Name) {
+            $prefix = switch ($Name.Length) {
+              1 { '1' }
+              2 { '2' }
+              3 { "3/$($Name[0])" }
+              default { "$($Name.Substring(0,2))/$($Name.Substring(2,2))" }
+            }
+            $index = Read-Metadata "https://index.crates.io/$prefix/$Name"
+            foreach ($line in ($index.TrimEnd() -split '\n')) {
+              $row = ConvertFrom-Json $line -Depth 20 -AsHashtable
+              if ($row.name -cne $Name -or $row.yanked -isnot [bool]) { throw "Invalid index for $Name." }
+              $version = [semver]$row.vers
+              if ($version.ToString() -cne $row.vers) { throw "Invalid version for $Name." }
+              if (!$row.yanked -and !$version.PreReleaseLabel) {
+                @{ vers = $row.vers; cksum = $row.cksum }
+              }
+            }
+          }
+
+          function Test-CompatibleUpdate([semver]$Locked, $Versions) {
+            foreach ($row in $Versions) {
+              $candidate = [semver]$row.vers
+              if ($candidate -le $Locked -or $candidate.Major -ne $Locked.Major) { continue }
+              if ($Locked.Major -gt 0 -or ($Locked.Minor -gt 0 -and $candidate.Minor -eq $Locked.Minor)) {
+                return $true
+              }
+            }
+            return $false
+          }
+
+          function Get-GalleryExceptions($Packages) {
+            $consumer = @($Packages -cmatch '(?m)^ "fluent-langneg[ "]')
+            $gallery = @($Packages -cmatch '(?m)^ "fluent-bundle[ "]')
+            if ($consumer.Count -eq 1 -and $gallery.Count -eq 1 -and
+                $consumer[0] -cmatch '^name = "fluent-bundle"\r?\nversion = "0\.16\.0"' -and
+                $gallery[0] -cmatch '^name = "spwk-depot-gallery"') {
+              $approved = @{ 'fluent-langneg@0.13.1' = '0.14.2' }
+              $buffers = @($Packages -cmatch '(?m)^ "smallvec[ "]')
+              if ($buffers.Count -eq 1 -and $buffers[0] -ceq $consumer[0]) {
+                $approved.Add('smallvec@1.16.7', '2.0.0')
+              }
+              return $approved
+            }
+            return @{}
+          }
+
+          function Get-TrackedLocks {
+            $entries = @(git ls-files --stage -- ':(top,glob)**/Cargo.lock')
+            if ($LASTEXITCODE -ne 0 -or !$entries.Count) { throw 'Cannot list tracked Cargo locks.' }
+            $locks = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+            foreach ($entry in $entries) {
+              if ($entry -cnotmatch '\A100(?:644|755) [0-9a-f]{64} 0\t(.+)\z' -or !$locks.Add($Matches[1])) {
+                throw 'Expected unique regular Cargo locks in the index.'
+              }
+            }
+            return ,$locks
+          }
+
+          function Test-LockedPackages($Path, $TrialName, $Digest, $TrialExceptions) {
+            if (!$remainingLocks.Remove($Path)) { throw "Repeated or untracked Cargo lock at $Path." }
+            $main = $Path -ceq 'Cargo.lock'
+            if (!$main -and (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -cne $Digest) {
+              throw "$Path has changed. Review the graph and exceptions."
+            }
+            $lock = Get-Content -LiteralPath $Path -Raw
+            $packages = $lock -csplit '(?m)^\[\[package\]\]\r?\n'
+            if ($packages[0] -cnotmatch '(?m)^version = 4\r?$') { throw 'Unexpected lockfile format.' }
+            $version = '[0-9]+\.[0-9]+\.[0-9]+'
+            if ($main) {
+              $local = '^name = "spwk-depot-'
+              $exceptions = Get-GalleryExceptions $packages
+            } else {
+              $names = ($TrialName | ForEach-Object { [regex]::Escape($_) }) -join '|'
+              $local = '^name = "(?:' + $names + ')"\r?\nversion = "0\.1\.0"(?:\r?\n|\z)'
+              $version += '(?:\+[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?'
+              $exceptions = $TrialExceptions
+            }
+            $pattern = '^name = "([a-z0-9][a-z0-9_-]{0,63})"\r?\nversion = "(' + $version + ')"\r?\n' +
+              'source = "registry\+https://github\.com/rust-lang/crates\.io-index"\r?\nchecksum = "([0-9a-f]{64})"'
+            $count = 0
+            foreach ($package in $packages | Select-Object -Skip 1) {
+              if ($package -cmatch $local -and $package -cnotmatch '(?m)^source\s*=') { continue }
+              if ($package -cnotmatch $pattern -or $Matches[1].StartsWith('spwk-')) { throw 'Unexpected lock entry.' }
+              $name, $locked, $checksum = $Matches[1], $Matches[2], $Matches[3]
+              if (!$registryVersions.ContainsKey($name)) {
+                $registryVersions.Add($name, @(Get-RegistryVersions $name))
+              }
+              $versions = $registryVersions[$name]
+              $count++
+              $active = @($versions | Where-Object vers -CEQ $locked)
+              if ($active.Count -ne 1 -or $active[0].cksum -cne $checksum) {
+                $review.Add("$Path - $name $locked unavailable, yanked or checksum changed.")
+                continue
+              }
+              $latest = ($versions | Sort-Object { [semver]$_.vers } -Descending -Top 1).vers
+              $key = "$name@$locked"
+              if ($exceptions.ContainsKey($key)) {
+                if ($latest -cne $exceptions[$key] -or (Test-CompatibleUpdate $locked $versions)) {
+                  $review.Add("$Path - review the exception for $key, upstream $latest.")
+                } else {
+                  Write-Output "$Path - I0 exception for $key applies."
+                }
+              } elseif ($locked -cne $latest) {
+                $review.Add("$Path - $name $locked, upstream $latest.")
+              }
+            }
+            if (!$count -or $count -ne [regex]::Matches($lock, '(?m)^checksum = ').Count) {
+              $review.Add("$Path - incomplete registry coverage.")
+            }
+            Write-Output "$Path - checked $count registry pins."
+          }
+
+          function Test-PreviewRegistry {
+            $heifLock = 'crates/preview-probe/heif/Cargo.lock'
+            $heifDigest = '9594776FC4F4C6F98611FEA1E2BAA56056845EE0FAC08DE27DA1D605B58374C8'
+            Test-LockedPackages $heifLock 'spwk-depot-heif-check' $heifDigest @{}
+
+            $jxlLock = 'crates/preview-probe/jxl/Cargo.lock'
+            $jxlDigest = '7F0B4345187FB5BDAA1CD18314C146839285CEF2A1C943DAEC219DED0C9809EC'
+            Test-LockedPackages $jxlLock 'spwk-depot-jxl-preview' $jxlDigest @{
+              'num-derive@0.4.2' = '0.5.1'
+              'syn@2.0.119' = '3.0.10'
+            }
+
+            $rasterLock = 'crates/preview-probe/raster/Cargo.lock'
+            $rasterDigest = '26ABE177FCD499E7D95DA3D157914237E371FAE0DF0EA9AD4B20678D59454EBD'
+            Test-LockedPackages $rasterLock 'spwk-depot-raster' $rasterDigest @{
+              'color_quant@1.1.0' = '2.0.0'
+              'fax@0.2.7' = '0.3.0'
+              'miniz_oxide@0.8.9' = '0.9.1'
+              'moxcms@0.8.2' = '0.9.3'
+              'syn@2.0.119' = '3.0.10'
+              'weezl@0.1.12' = '0.2.1'
+            }
+          }
+
+          function Test-DriverRegistry {
+            $driverLock = 'crates/postgres-check/driver/Cargo.lock'
+            $driverDigest = '54865CD96C5802C171140A0F4B364EBC7D96E11BDA9573C73A66B5740A793F17'
+            $driverExceptions = @{
+              'smallvec@1.16.7' = '2.0.0'
+              'fallible-iterator@0.2.0' = '0.3.0'
+              'lock_api@0.4.14' = '0.5.0'
+              'parking_lot@0.12.5' = '0.13.0'
+              'parking_lot_core@0.9.12' = '0.10.0'
+              'phf@0.13.1' = '0.14.0'
+              'phf_shared@0.13.1' = '0.14.0'
+              'libredox@0.1.25' = '0.2.3'
+              'redox_syscall@0.5.18' = '0.10.0'
+              'wasi@0.11.1+wasi-snapshot-preview1' = '0.14.7+wasi-0.2.4'
+              'wasip2@1.0.4+wasi-0.2.12' = '2.0.2+wasi-0.2.12'
+              'windows-link@0.2.1' = '0.101.0'
+              'windows-sys@0.61.2' = '0.101.0'
+              'wit-bindgen@0.57.1' = '0.64.1'
+            }
+            Test-LockedPackages $driverLock 'depot-i0-driver-review' $driverDigest $driverExceptions
+
+            $tlsLock = 'crates/postgres-check/tls-driver/Cargo.lock'
+            $tlsDigest = '4E34A2C00A0C7D566C73A1455A467CA85208899CA2056C94241EB791E3FF90FA'
+            $tlsExceptions = $driverExceptions + @{
+              'getrandom@0.2.17' = '0.4.4'
+              'windows-sys@0.52.0' = '0.101.0'
+              'windows-targets@0.52.6' = '0.53.5'
+            }
+            $windowsTargets = @(
+              'aarch64_gnullvm', 'aarch64_msvc', 'i686_gnu', 'i686_gnullvm', 'i686_msvc',
+              'x86_64_gnu', 'x86_64_gnullvm', 'x86_64_msvc'
+            )
+            foreach ($target in $windowsTargets) {
+              $tlsExceptions.Add("windows_$target@0.52.6", '0.53.1')
+            }
+            Test-LockedPackages $tlsLock 'depot-i0-tls-driver-review' $tlsDigest $tlsExceptions
+          }
+
+          function Test-ScannerArchive([string]$Workflow) {
+            $tool = Get-RegistryVersions 'cargo-fuzz' | Sort-Object { [semver]$_.vers } -Descending | Select-Object -First 1
+            if (!$tool -or $tool.cksum -cnotmatch '^[0-9a-f]{64}\z') { throw 'Invalid cargo-fuzz metadata.' }
+            $url = "https://static.crates.io/crates/cargo-fuzz/cargo-fuzz-$($tool.vers).crate"
+            $download = [regex]::Escape("Invoke-WebRequest '$url' -OutFile `$archive")
+            $check = [regex]::Escape("if ((Get-FileHash -LiteralPath `$archive).Hash -ne '$($tool.cksum)') {")
+            if ([regex]::Matches($Workflow, '/crates/cargo-fuzz/').Count -ne 1 -or
+                $Workflow -cnotmatch "(?m)^ +$download\r?\n +$check\r?$") {
+              $review.Add('Review the cargo-fuzz archive and its installation lock.')
+            }
+          }
+
+          function Test-Registry {
+            $remainingLocks = Get-TrackedLocks
+            Test-LockedPackages 'Cargo.lock'
+            $cameraLock = 'crates/label-check/browser/Cargo.lock'
+            $cameraDigest = '902F6DEDE35D9385A10BE1CDC24993FE37464D583594E56A31CCBE03AB9A82E8'
+            $cameraPackages = @('spwk-depot-camera-check', 'spwk-depot-label-check')
+            Test-LockedPackages $cameraLock $cameraPackages $cameraDigest @{}
+            $keyboardLock = 'crates/gallery/keyboard/Cargo.lock'
+            $keyboardDigest = '0794241322DEF96C18A29DA9C1F17489D66FF0E5334E3B47DD7CAF99386A2BA2'
+            $keyboardPackages = @('spwk-depot-keyboard-check', 'spwk-depot-equipment')
+            Test-LockedPackages $keyboardLock $keyboardPackages $keyboardDigest @{}
+            $fuzzLock = 'fuzz/Cargo.lock'
+            $fuzzDigest = 'AB6A7062A92685658D7EEEA1293E77B7534A1F3C15FA98273E795F68F0543BD4'
+            $fuzzPackages = @('spwk-depot-fuzz', 'spwk-depot-label-check', 'spwk-depot-equipment', 'spwk-depot-fuzz-entry', 'spwk-depot-fuzz-fields')
+            Test-LockedPackages $fuzzLock $fuzzPackages $fuzzDigest @{}
+            Test-ScannerArchive (Get-Content -LiteralPath .github/workflows/label-inputs.yml -Raw)
+            Test-DriverRegistry
+            $jpegLock = 'crates/jxl-check/independent/Cargo.lock'
+            $jpegDigest = '3DDDBAB9E6A314C5FE6BEDA76B383D9B61662A4CC248265AE828842B951A980D'
+            Test-LockedPackages $jpegLock 'spwk-depot-independent-jxl' $jpegDigest @{
+              'compcol@0.6.11' = '0.8.3'
+            }
+            Test-PreviewRegistry
+            if ($remainingLocks.Count) { throw 'Not all tracked Cargo locks were reviewed.' }
+          }
+
+          function Get-ActionCommit([string]$Repo) {
+            $tag = (Get-StableRelease $Repo 'v').tag_name
+            $json = Read-Metadata "https://api.github.com/repos/$Repo/git/ref/tags/$tag"
+            $ref = ConvertFrom-Json $json -Depth 20
+            if ($ref.ref -cne "refs/tags/$tag" -or $ref.object.type -cne 'commit' -or
+                $ref.object.sha -isnot [string] -or $ref.object.sha -cnotmatch '^[0-9a-f]{40}\z') {
+              throw "Review the $Repo tag target."
+            }
+            $ref.object.sha
+          }
+
+          function Test-ActionPins([string]$Name, [string[]]$Lines, $Pins) {
+            $expected = @("actions/checkout@$($Pins.checkout)")
+            if ($Name -ceq 'label-inputs.yml') {
+              $restore = "actions/cache/restore@$($Pins.cache)"
+              $expected += $restore, $restore, "actions/cache/save@$($Pins.cache)",
+                "actions/upload-artifact@$($Pins.upload)"
+            }
+            $declarations = $Lines -match '(?:^|[\s{,])[''"]?uses[''"]?\s*:'
+            $actual = @(foreach ($line in $declarations) {
+              if ($line -cnotmatch '^ +uses: ([a-z0-9/-]+@[0-9a-f]{40}) *\z') {
+                throw "Unexpected Action declaration in $Name."
+              }
+              $Matches[1]
+            })
+            if ($actual.Count -ne $expected.Count -or (Compare-Object $expected $actual -CaseSensitive)) {
+              $review.Add("Review Action names, counts and latest stable commit IDs in $Name.")
+            }
+          }
+
+          function Test-WorkflowInputs {
+            $pins = @{
+              checkout = Get-ActionCommit 'actions/checkout'
+              cache = Get-ActionCommit 'actions/cache'
+              upload = Get-ActionCommit 'actions/upload-artifact'
+            }
+            foreach ($file in Get-ChildItem -LiteralPath .github/workflows -Force -File -Filter '*.y*ml') {
+              Test-ActionPins $file.Name (Get-Content -LiteralPath $file.FullName -Encoding utf8) $pins
+            }
+
+            $ci = Get-Content .github/workflows/check.yml -Raw
+            if ($ci -cnotmatch '\$bundle = ''(cargo-deny-[0-9.]+-x86_64-unknown-linux-musl)''') {
+              throw 'Unexpected cargo-deny asset.'
+            }
+            $downloads = $ci.Replace('$bundle.tar.gz', "$($Matches[1]).tar.gz")
+            $tools = @{
+              'gitleaks/gitleaks' = 'gitleaks_{0}_linux_x64.tar.gz'
+              'rhysd/actionlint' = 'actionlint_{0}_linux_amd64.tar.gz'
+              'zizmorcore/zizmor' = 'zizmor-x86_64-unknown-linux-gnu.tar.gz'
+              'EmbarkStudios/cargo-deny' = 'cargo-deny-{0}-x86_64-unknown-linux-musl.tar.gz'
+            }
+            if ([regex]::Matches($ci, '(?m)^ +Install-DepotCheck ').Count -ne $tools.Count) {
+              throw 'Review changed CI tool inventory.'
+            }
+            foreach ($repo in $tools.Keys) {
+              $prefix = if ($repo -ceq 'EmbarkStudios/cargo-deny') { '' } else { 'v' }
+              $release = Get-StableRelease $repo $prefix
+              $tag = $release.tag_name
+              $name = $tools[$repo] -f $tag.TrimStart('v')
+              $asset = @($release.assets | Where-Object name -CEQ $name)
+              if ($asset.Count -ne 1 -or $asset[0].digest -cnotmatch '^sha256:([0-9a-f]{64})\z') {
+                throw "Invalid asset metadata for $repo."
+              }
+              $digest = $Matches[1]
+              $path = [regex]::Escape("$repo/releases/download/$tag/$name")
+              if ($downloads -cnotmatch "$path[`"'] \x60\r?\n +'$digest'") {
+                $review.Add("Check $repo against $tag and the published asset digest.")
+              }
+            }
+            $engine = (Get-StableRelease 'moby/moby' 'docker-v').tag_name.Substring('docker-v'.Length)
+            $deployment = Get-Content docs/i0-containers.md -Raw
+            $hosted = Get-Content crates/xtask/src/offline.rs -Raw
+            if (!$deployment.Contains("[Docker Engine $engine](")) {
+              $review.Add("Check the deployment reference against Docker Engine $engine.")
+            }
+            if (!$hosted.Contains('Self::Docker => "28.0.4",') -or
+                !$hosted.Contains('Self::Podman => "4.9.3",')) {
+              $review.Add('Review the hosted Docker and rootless Podman exceptions.')
+            }
+          }
+
+          function Test-JpegPins($Release, [string]$Workflow) {
+            $tag = $Release.tag_name
+            if (!$Workflow.Contains("libjxl/libjxl/releases/download/$tag/jxl-linux-`$env:MACHINE-static.tar.lz")) {
+              throw "Check the JPEG trial URL against $tag."
+            }
+            foreach ($machine in 'x86_64', 'aarch64') {
+              $name = "jxl-linux-$machine-static.tar.lz"
+              $assets = @($Release.assets | Where-Object name -CEQ $name)
+              if ($assets.Count -ne 1 -or $assets[0].digest -cnotmatch '^sha256:([a-f0-9]{64})\z') {
+                throw "Review JPEG trial asset metadata for $machine."
+              }
+              $pattern = "(?m)^ +machine: $machine\r?\n +archive: $($Matches[1])\r?$"
+              if ([regex]::Matches($Workflow, $pattern).Count -ne 1) {
+                throw "Review the JPEG trial digest for $machine at $tag."
+              }
+            }
+          }
+
+          function Test-PostgresImages {
+            $pin = (Get-Content crates/postgres-check/postgres-image.txt -Raw).Trim()
+            if ($pin -cnotmatch '^docker\.io/library/postgres:([0-9]+\.[0-9]+-trixie)@(sha256:[0-9a-f]{64})\z') {
+              throw 'Unexpected PostgreSQL image.'
+            }
+            $tags = $Matches[1], 'latest'
+            $index = $Matches[2]
+            $manifests = [ordered]@{}
+            foreach ($arch in 'amd64', 'arm64') {
+              $pin = Get-Content -LiteralPath "crates/postgres-check/postgres-$arch.sha256" -Raw
+              if ($pin -isnot [string] -or $pin -cnotmatch '^[0-9a-f]{64}(?:\r?\n)?\z' -or
+                  "sha256:$($pin.TrimEnd())" -cin $manifests.Values) {
+                throw "Invalid PostgreSQL manifest pin for $arch."
+              }
+              $manifests[$arch] = "sha256:$($pin.TrimEnd())"
+            }
+            foreach ($tag in $tags) {
+              $json = Read-Metadata "https://hub.docker.com/v2/namespaces/library/repositories/postgres/tags/$tag"
+              $image = ConvertFrom-Json $json -Depth 20 -NoEnumerate -AsHashtable
+              if ($image -isnot [Collections.IDictionary] -or $image.name -isnot [string] -or
+                  $image.name -cne $tag -or $image.images -isnot [array]) {
+                throw "Unexpected PostgreSQL metadata for $tag."
+              }
+              if ($image.digest -isnot [string] -or $image.digest -cne $index) {
+                $review.Add("Review PostgreSQL $tag index.")
+              }
+              foreach ($arch in $manifests.Keys) {
+                $rows = @($image.images | Where-Object {
+                  $_.os -is [string] -and $_.os -ceq 'linux' -and
+                  $_.architecture -is [string] -and $_.architecture -ceq $arch
+                })
+                if ($rows.Count -ne 1 -or $rows[0].digest -isnot [string] -or
+                    $rows[0].digest -cne $manifests[$arch]) {
+                  $review.Add("Review PostgreSQL $tag Linux $arch manifest.")
+                }
+              }
+            }
+          }
+
+          function Test-ComposePins {
+            $release = Get-StableRelease 'docker/compose' 'v'
+            $workflow = Get-Content .github/workflows/check.yml -Raw
+            $lines = ($workflow -split '\r?\n').Trim()
+            $url = '$uri = "https://github.com/docker/compose/releases/download/{0}/docker-compose-linux-$machine"' -f $release.tag_name
+            $lookup = '$machine, $digest = $files[$env:RUNNER_ARCH]'
+            $platforms = @{ X64 = 'x86_64'; ARM64 = 'aarch64' }
+            $start = [array]::IndexOf($lines, '$files = @{')
+            $end = $start + $platforms.Count + 1
+            if ($start -lt 0 -or $end -ge $lines.Count -or $lines[$end] -cne '}' -or
+                @($lines -match '\$files\b').Count -ne 2 -or $lines -cnotcontains $lookup -or
+                @($lines -match '^\$uri\s*=').Count -ne 1 -or $lines -cnotcontains $url) {
+              $review.Add("Review Compose runner selection and download URL for $($release.tag_name).")
+              return
+            }
+            $pins = $lines[($start + 1)..($end - 1)]
+            foreach ($arch in $platforms.Keys) {
+              $machine = $platforms[$arch]
+              $assets = @($release.assets | Where-Object {
+                $_.name -is [string] -and $_.name -ceq "docker-compose-linux-$machine"
+              })
+              if ($assets.Count -ne 1 -or $assets[0].digest -isnot [string] -or
+                  $assets[0].digest -cnotmatch '^sha256:([a-f0-9]{64})\z') {
+                throw "Invalid Compose asset metadata for $machine."
+              }
+              if ($pins -cnotcontains "$arch = @('$machine', '$($Matches[1])')") {
+                $review.Add("Review Compose digest for $arch at $($release.tag_name).")
+              }
+            }
+          }
+
+          function Test-Experiments {
+            Test-ComposePins
+            $native = Get-Content docs/i0.md -Raw
+            $openssl = (Get-StableRelease 'openssl/openssl' 'openssl-').tag_name.Substring('openssl-'.Length)
+            $release = Get-StableRelease 'libjxl/libjxl' 'v'
+            Test-JpegPins $release (Get-Content .github/workflows/jpeg-study.yml -Raw)
+            $jxl = $release.tag_name.Substring(1)
+            if (!$native.Contains("| [OpenSSL $openssl]")) { $review.Add("Review OpenSSL $openssl.") }
+            if (!$native.Contains("| [libjxl $jxl]")) { $review.Add("Review libjxl $jxl.") }
+
+            Test-PostgresImages
+          }
+
+          try {
+            Test-RustChannel
+            Test-Registry
+            Test-WorkflowInputs
+            Test-Experiments
+          } catch {
+            $review.Add('Version evidence incomplete. Check the metadata sources and local pin formats.')
+            throw
+          } finally {
+            $webSys.Dispose()
+            $http.Dispose()
+            if ($review.Count) {
+              $review | ForEach-Object { "- $_" } | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+            }
+          }
+          if ($review.Count) { throw 'Review outstanding version changes before updating pins.' }
+          'All checked pins match stable metadata under the approved I0 exceptions.' |
+            Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY

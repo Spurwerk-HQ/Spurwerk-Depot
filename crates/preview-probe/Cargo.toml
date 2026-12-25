@@ -1,0 +1,18 @@
+[package]
+name = "spwk-depot-preview-probe"
+description = "Linux cgroup v2 evidence for Depot preview deployments"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 4
+kind = "app"
+
+[lints]
+workspace = true
+
+[dependencies]
+spwk-depot-preview-policy = { path = "../preview-policy", version = "0.1.0" }

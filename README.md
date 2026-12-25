@@ -2,7 +2,117 @@
 
 A self-hosted web application for model railway collections, from a single wagon to the stock
 of a whole club. The owner has confirmed the [planning decisions](docs/adr/README.md).
-Implementation requires a separate instruction. There is no software release yet.
+[I0 feasibility work](docs/i0.md#feasibility-review) is in progress. There is no software release yet.
+
+## Development
+
+The [project toolchain](rust-toolchain.toml) is Rust 1.101.0 with rustfmt
+and Clippy. Use the checked-in lock file. Run the synthetic vehicle clearance example
+as an integration test from the repository root.
+
+```text
+cargo test --locked -p spwk-depot-equipment --test vehicle_clearance
+```
+
+This runs entirely offline once the toolchain and dependencies are available. It needs no
+database, railway connection, accounts or real inventory.
+
+For the standard workspace checks, install [cargo-deny](docs/i0.md#local-checks) and run
+`cargo xtask check`. The toolchain includes the WebAssembly target used by domain checks.
+
+Run the additional experiments separately with synthetic data only. Each needs its
+own verified tools and isolation settings.
+
+| Experiment | Reproduction and limits |
+|---|---|
+| Concurrent stock claims, recovery and transport | [Private socket checks](docs/i0-postgres.md) and [PostgreSQL TLS on container loopback](docs/i0-postgres-tls.md) |
+| Preview isolation | [CPU and memory trials in disposable containers](docs/i0-containers.md#worker-limit-experiment) |
+| Photo previews | [Nine formats, synthetic inputs and limits](docs/i0.md#preview-admission) and the [HEIC placeholder policy](docs/adr/0005-heic-without-a-decoder.md) |
+| JPEG XL reconstruction | [Synthetic image pilot](docs/i0-jxl.md#reproducing-the-pilot) |
+| QR and Code 128 | [Print the same synthetic box identifier on A4, 60 mm or 62 mm roll stock](docs/i0-labels.md) |
+| TLS 1.3 | [Loopback negotiation and trust rotation](docs/i0-tls.md) |
+| Independent debug builds | [Four digests on two Linux hosts](docs/i0-reproducibility.md#cross-host-comparison) |
+| Cargo dependency inventory | [Generate and validate a CycloneDX document](docs/i0-sbom.md) |
+| Synthetic deployment inventory | [Check platform images, libraries, base images and a font](docs/i0-deployment-sbom.md) |
+| ML-DSA verification | [Offline synthetic signing trial](docs/i0-signatures.md#synthetic-format-trial) |
+
+### Offline vehicle gallery
+
+Generate [the sample inspector](docs/i0.md#offline-control-gallery) in a new directory.
+
+```text
+cargo run --locked -p spwk-depot-gallery -- out
+```
+
+Open `out/en-GB.html` or `out/de-DE.html` in a browser. The gallery starts in Dark.
+Use the [appearance control](docs/i0-web-design.md#colour-scheme) to choose Light,
+System, Dimmed or either high-contrast theme for the current page.
+Filter by fitted pantograph
+drive or compare the two locomotives. Select the extra space above the locomotive to compare required heights for three pantograph positions. The gallery
+uses synthetic data and starts no server. Choose a different directory for another run.
+
+Open **Vehicle list** or `out/de-DE-results.html` to sort the four vehicles by
+number or length over couplings. Sorting uses micrometres. The gallery displays
+up to three decimal places in millimetres using the selected language.
+Select rows with Space and open the focused vehicle link with Enter. Ticks apply to the current page only.
+
+Follow **Wagon dimensions** on the unfiltered first locomotive page, or open
+`out/en-GB-wagon.html` or `out/de-DE-wagon.html`. The width of H0-003 is still
+unknown. This wagon has no buffers or pantograph, so those dimensions do not apply.
+The locomotive table also distinguishes the measured left curve from an unmeasured
+right curve of the same radius.
+
+Open H0-004 in **Vehicle list** or go to `out/de-DE-004-wagon.html`.
+It shares article 007-B with H0-003. The second wagon has no measurements.
+It appears last in both length orders. Try the 120 mm compartment with
+each wagon. Only H0-003 has a known overlength.
+
+The [length form trial](docs/i0-web-design.md#script-free-length-trial)
+uses a separate Rust response adapter. It checks exact millimetres and
+inches and allows steps of 0.1 and 1 mm without page scripts. It has no
+listener and does not change the exported vehicles. The separate
+[keyboard trial](docs/i0-web-design.md#isolated-keyboard-trial) adds exact
+arrow and page steps to the test form with the reviewed browser module.
+On [vehicle links](docs/i0-web-design.md#keyboard-on-result-links) the same
+module supports row movement, selection and lookup by vehicle number.
+
+Use the [manual browser test](docs/i0-wagon-test.md) on Windows x86-64
+to try the entire flow in Chrome or Edge with page scripts disabled.
+The separate [offline wagon session](docs/i0-web-design.md#offline-form-session)
+takes H0-005 from name and category through a length check, box lookup,
+confirmation, undo and a simulated conflict. The test adapter keeps the
+draft in memory for one session. It opens no port. The form stacks stage
+actions on narrow screens and separates them from the language switch.
+Switching language focuses the heading even before you choose a category.
+Press Tab to reach the name field.
+When an entry needs correction, the form returns focus to the field and
+links the explanation to it, even with scripts turned off.
+
+From either wagon follow **Find a box**. Enter `H0-017` or use the printed
+[trial label](docs/i0-labels.md) with a keyboard reader. Press Enter to
+[check compartment 04](docs/i0-web-design.md#box-lookup-before-placement). Try the occupied,
+unmeasured and short examples. Confirm a placement and undo it or continue
+to a conflicting move.
+
+Open `out/en-GB-move.html` or `out/de-DE-move.html` to [review a conflicting
+wagon move](docs/i0-conflict.md). Compare the box, layout and workshop, then cancel
+or confirm the proposed outcome. The simulation changes no stock.
+
+To try a keyboard scanner without a server or camera, run
+`cargo run --locked -p spwk-depot-gallery -- --keyboard-pages reader`.
+Open `reader/en-GB-box.html` or `reader/de-DE-box.html`. Focus the number field
+and [scan each printed symbol separately](docs/i0-labels.md#offline-keyboard-reader).
+The result shows H0-017 without changing stock.
+
+Render the [camera-free box form](docs/i0-labels.md#camera-free-box-lookup) with
+`cargo run --locked -p spwk-depot-gallery -- --box-form en-GB`. This writes HTML
+to standard output. The browser trial uses an offline test adapter for submissions.
+The separate [video trial](docs/i0-camera.md) exercises both symbols with synthetic
+streams. The [owner-only phone trial](docs/i0-phone.md) requires an explicit build.
+Its live view updates independently while a local worker reads one crop at a time.
+The standard gallery has no camera access. Generated bindings stay outside Git.
+
+## Planned workflows
 
 Record a purchase once, then follow each locomotive, coach, decoder or spare part separately.
 Keep interchangeable stock in quantities until a piece needs its own record. Scan a box
@@ -12,7 +122,8 @@ can keep its usual return slot while it is away.
 Depot works independently of [Spurwerk](https://github.com/Spurwerk-HQ/Spurwerk).
 **Before Spurwerk 1.0**, desktop and headless Spurwerk must both be able to search, link,
 create and edit records with Depot. Use of the connection is optional. Depot never controls
-the railway.
+the railway. The [offline retry trial](docs/i0-trust.md#lost-reply-trial) checks
+whether a lost reply may be recovered without duplicating a write.
 
 ## Plan
 

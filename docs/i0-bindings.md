@@ -1,0 +1,234 @@
+# I0 generated browser bindings
+
+> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-25.
+
+[Label readback](i0-labels.md) · [I0 evidence](i0.md) ·
+[Browser requirements](plan/01-product-and-inventory.md) · [T05](plan/04-roadmap.md)
+
+## Browser refresh on 25 December 2026
+
+@greluc authorised [wasm-bindgen 0.2.131](https://github.com/wasm-bindgen/wasm-bindgen/releases/tag/0.2.131)
+for the isolated Windows checks only. The matching [Rust sources](https://github.com/wasm-bindgen/wasm-bindgen/tree/8b1d0ffa7a9ac8cf50caa1faf43351628d0d889f)
+include the macro packages, js-sys and web-sys 0.3.108 (MIT OR Apache-2.0).
+Both build scripts matched the previous versions. The new js-sys dependency
+on Tokio requires Emscripten and an unstable configuration. Tokio 1.55.0
+and pin-project-lite 0.2.19 appear in both locks and neither selected
+`wasm32-unknown-unknown` graph.
+
+The immutable Windows x86-64 MSVC archive was 10,264,916 bytes.
+Its SHA-256 matched the release metadata
+`35616827d8492f35aaca103a83ef0fe8a8f6b09b0f3996b892a79b80e5aebae2`.
+Both extracted licences matched the crate. The CLI reported 0.2.131.
+Its SHA-256 was `b2c87dedda65a7519a552b51fe3b95a0c67622acf90f2fb20a6c4402a7239d77`.
+
+Rust 1.101.0 built three separate modules with the development profiles,
+including the optimised phone profile. The CLI used the Deno target without
+TypeScript. Each wrapper fetched only its adjacent WebAssembly module.
+The phone profile also started the local worker. The generated code review
+found no dynamic evaluation, image upload or persistent storage.
+
+| Test | File | Bytes | Local SHA-256 |
+|---|---|---:|---|
+| phone | `scan_bg.wasm` | 501897 | `345c8841a801d4a96e21ea6bdf8dacbb88b0ccbb825ac48a80c0be93490c611f` |
+| phone | `scan.js` | 26214 | `3817e70f0b1bb643316049eee5f2d0368739a98de2dd3e98d7b4c0ed9097007b` |
+| keyboard | `keys_bg.wasm` | 392478 | `8b01494710d465a6d809ad8f10c06f269294f923eeb179c9eefa024a14300688` |
+| keyboard | `keys.js` | 15988 | `081472372d4d6e0fd852659f0576019f2e01555657cb95455dc2a036b1d5f3ad` |
+| simulation | `scan_bg.wasm` | 1485731 | `2f2ca905eac89748caeaa03ef06c4d7eb72e5bf575ad064c4455fba189081cba` |
+| simulation | `scan.js` | 19154 | `8ed7eb569e02900d8439fb3acd294fa51a730134b3985fd4e9497349953deadb` |
+
+Playwright Core 1.66.1 and Node.js 26.15.1 ran the offline probes in
+Chrome 159.0.8154.59 and Edge 159.0.4402.78 in both languages.
+All sixteen contexts passed. In both camera profiles the synthetic
+720 × 288 feed identified the printed QR and Code 128 payloads as H0-017,
+stopped all three tracks after the two hits and manual stop, and handled
+denial. Blocking WebAssembly still allowed manual confirmation. The
+keyboard module applied Arrow Up and Page Down to 124 mm with the
+expected locale separator. No real camera, listener or installation.
+Keep the [physical phone result](i0-phone.md#owner-result) tied to its
+original build. Recheck the CLI and bindings before any change of scope.
+
+## Approval and native-code register
+
+On 17 December 2026 @greluc approved these two BUILD-02 entries for this isolated
+I0 test only. The scope covers automatic start and module failure with fixed QR and
+Code 128 rasters. It excludes camera access, user data, deployment, distribution
+and changes to the product dependency graph. Recheck and obtain fresh approval
+before changing either version or the scope.
+
+On 21 December 2026 @greluc also approved the same temporary Windows CLI,
+binding macros and compiler probe for the isolated gallery keyboard trial.
+The crates.io index confirmed wasm-bindgen and its CLI at 0.2.130 and
+proc-macro2 at 1.0.107. Use only synthetic lengths and table rows. Inspect
+the generated bindings before running them. No network service, camera,
+installation or production dependency.
+
+| Component and licence | Target, behaviour and limits |
+|---|---|
+| [wasm-bindgen CLI 0.2.130](https://github.com/wasm-bindgen/wasm-bindgen/releases/tag/0.2.130) · MIT OR Apache-2.0 | Prebuilt Windows x86-64 MSVC executable. Run only the [local generator](https://github.com/wasm-bindgen/wasm-bindgen/blob/c93b8ae848d4d9e6beaeaf9516e18a7cadd818a2/crates/cli/src/wasm_bindgen.rs) on the synthetic debug module. No installation, test runner invocation, TLS client use or linked native browser component. |
+| [proc-macro2 1.0.107](https://github.com/dtolnay/proc-macro2/blob/ed8a5497669cd63db33bf24646f261b012bbbc4a/build.rs) · MIT OR Apache-2.0 | Windows x86-64 host compiler probes for the binding macros. Emit dependency information and Rust metadata only. No linked probe, native library or download. |
+
+The [upstream release metadata](https://api.github.com/repos/wasm-bindgen/wasm-bindgen/releases/tags/0.2.130)
+identified 0.2.130 as the latest stable, immutable release on 17 December 2026.
+The checked archive `wasm-bindgen-0.2.130-x86_64-pc-windows-msvc.tar.gz` was
+7,979,162 bytes. Its SHA-256 matched the published digest
+`844d23f1b56097549b936dd2e0d561fadebc1e8c9e985d5068b6b919654104ad`.
+Only the two licences and `wasm-bindgen.exe` were extracted.
+Both licences matched the corresponding files in the verified crate. The measured
+executable SHA-256 was
+`7260ba9be5cc80e09d72a61160bc52849327c3fb54b64b5ecddf4cf9fb522b38`.
+The release digest verifies the download against the publisher's metadata.
+This check does not independently reproduce the executable.
+
+On 17 December 2026 @greluc separately extended these entries to the
+[synthetic stream adapter](i0-camera.md). The fixed readback below remains
+a distinct experiment with no DOM or media access.
+
+On 20 December 2026 @greluc extended both entries to the separate
+[owner-only phone trial](i0-phone.md), including the approved local decoder
+worker and its optimised development build. The default build still rejects a real source.
+
+## Keyboard build
+
+On 21 December 2026 the CLI archive, executable and both licences matched
+the verified inputs above. Build [the isolated trial](../crates/gallery/keyboard/Cargo.toml)
+with the Windows host, Rust 1.100.1, the development profile, warnings denied
+and remapped repository, home and temporary paths. Run the same CLI as below
+with output name `keys` on `spwk_depot_keyboard_check.wasm`.
+Only the offline adapter inserts an external module script for `keys.js`
+in the synthetic response. Block all destinations except the intercepted
+test origin and deny media permissions. Use the same CSP restrictions as
+the readback. The ordinary HTML export has no script.
+
+The [length control](../crates/gallery/keyboard/src/spin.rs) uses a length
+guard on the JavaScript string before copying it into WebAssembly. Check
+the UTF-8 byte limit again with the same parser as the form. It updates
+text and accessibility attributes and never submits a request.
+Inspection of the complete generated binding for this length-only trial
+found the expected DOM and event methods, value lookup, closure handling,
+string and reference conversions and one sibling WebAssembly fetch.
+No dynamic code evaluation, storage, camera, telemetry or external URL.
+SHA-256 of the 12,765-byte script was
+`4f22fc5ca36fecb1d933a092928108f6408dc0d18c67dec523a635ed5a6c70ef`.
+The 344,913-byte WebAssembly file was
+`e5837d88908e80d6f7dee6ec25c5859b270f0918f30606b3e031eda8ebd4a528`.
+Reinspect the pair after any change. Never package it for deployment.
+
+For [result links](i0-web-design.md#keyboard-on-result-links), the same
+build added DOM lookups, focus, row sizing, key timing, identity, repeat
+and checkbox state. Rechecking the generated changes found no new resource
+or destination. The combined 15,434-byte script had SHA-256
+`0baf47f3c844b84488b1677f43c2d995660b30ceea17a7ce1a07ae77ce59133d`.
+The 389,957-byte module had SHA-256
+`e14a7815655b0656bfa7a1f219c7095d265b6831091c5ab66c425b9863acf32b`.
+The same twelve length trials and twelve wagon sessions passed again with
+these files. Test the [row selection rules](../crates/gallery/keyboard/tests/rows.rs)
+on the host independently of browser support.
+
+## Locked inputs
+
+On 17 December 2026 each of the 16 registry archives matched its lock checksum
+and the latest stable, non-yanked version in the [crates.io index](https://index.crates.io/).
+All 2,394 unpacked package files matched the archives byte for byte, excluding
+Cargo's own extraction markers. The isolated lock file SHA-256 was
+`8097f72c9f938786848670676dce9c2f28bb938fbd822ceeb54a5f4d44e22591`.
+
+| Packages | Scope and source review |
+|---|---|
+| anyd 0.3.1, barcoders 2.0.0, qrcode 0.15.0 | [Label fixture](i0-labels.md). MIT for anyd, MIT OR Apache-2.0 for the encoders. |
+| wasm-bindgen, wasm-bindgen-macro, wasm-bindgen-macro-support and wasm-bindgen-shared 0.2.130, js-sys and web-sys 0.3.107 | [Binding sources](https://github.com/wasm-bindgen/wasm-bindgen/tree/c93b8ae848d4d9e6beaeaf9516e18a7cadd818a2). MIT OR Apache-2.0. Guest ABI, raw memory and JavaScript reference handling. Disable web-sys defaults and enable only `console`. |
+| bumpalo 3.20.4, cfg-if 1.0.5, proc-macro2 1.0.107, quote 1.0.47, rustversion 1.0.23, syn 3.0.10, unicode-ident 1.0.27 | MIT OR Apache-2.0, with Unicode-3.0 also required for unicode-ident. Arena allocation, token buffers, compiler checks and character table lookups. |
+
+The quote and rustversion scripts inspect compiler versions. The binding scripts
+set compilation flags, hash local schema sources and optionally query a local Git
+revision. No dependency build script needs a download. The disposable workspace
+uses the Depot lints, Rust 2024 and the [I0 toolchain](adr/0004-i0-toolchain.md).
+
+## Generation and inspection
+
+A disposable `depot-binding-trial` 0.1.0 library of type `cdylib` uses the
+`spwk-depot-label-check` 0.1.0 path dependency, wasm-bindgen 0.2.130 and web-sys
+0.3.107. Its only entry point, `verify_labels` with `#[wasm_bindgen(start)]`, calls
+`spwk_depot_label_check::api::sheets()`. It propagates failure as a JavaScript error
+value and logs `SPWK_I0_QR_AND_CODE128_OK` once on success. This exercises the two
+fixed raster readbacks entirely within the module. It takes no browser input.
+
+Rust 1.100.1, the [stable compiler](https://static.rust-lang.org/dist/channel-rust-stable.toml)
+on the test date, built the development profile with incremental compilation and
+debug information disabled, remapped source paths and warnings denied. Formatting,
+target Clippy and the locked build passed. cargo-deny 0.22.3 passed advisory, ban,
+licence and source checks offline against the prepared database. The tool binary
+and its dependencies are outside that Cargo check.
+
+```text
+cargo fmt --check
+cargo deny --locked --offline check
+cargo clippy --locked --offline --lib --target wasm32-unknown-unknown -- -D warnings
+cargo build --locked --offline --lib --target wasm32-unknown-unknown
+wasm-bindgen --target deno --no-typescript --out-dir deno --out-name labels <input.wasm>
+```
+
+Use the development build's `depot_binding_trial.wasm` as the input. The following
+SHA-256 values identify the exact tested files. The temporary crate, lock file
+and generated files stay outside the product workspace.
+
+| File | SHA-256 |
+|---|---|
+| Input WebAssembly | `61a4186d63bfb3c65427bd607f1938a4961239ca05996825d19dda6f04c2d1c6` |
+| `labels.js`, 2,127 bytes | `34a603ea71e490ae63882d59ff21acae708c616677d2d4a5af0419c8c66ad52a` |
+| `labels_bg.wasm`, 1,575,632 bytes | `c175260464422068da2ac681801d5c384ed19262fdb53b7d89b2498477049b7c` |
+
+Compare the [generator targets](https://wasm-bindgen.github.io/wasm-bindgen/reference/deployment.html).
+The `web` output requires an explicit initialiser call. The `module` output uses
+source-phase imports. All three targets produced identical WebAssembly bytes.
+For this experiment only, the unedited `deno` output starts on ES module evaluation
+using standard browser APIs. No Deno installation or Deno API is involved.
+Recheck every generated variant before use. Upstream targets this mode at Deno.
+
+Inspection of the entire selected script found one fetch for the sibling
+`labels_bg.wasm`, relative to the script URL. It calls
+[`WebAssembly.instantiateStreaming`](https://webassembly.github.io/spec/web-api/)
+and starts the instance. The binary imports exactly five functions for logging,
+throwing, rethrowing, string conversion and reference table initialisation.
+All five resolve to generated functions in the reviewed script. The internal
+`./labels_bg.js` import name causes no further request. There is no dynamic code
+evaluation, remote URL, camera, storage, telemetry or DOM access.
+
+Serve the script as an external module and the sibling as `application/wasm`
+on the same fixed test origin without redirects. Restrict resource loading to
+that origin. Limit [`'wasm-unsafe-eval'`](https://www.w3.org/TR/CSP3/) to the
+scanner page that may compile the module. Omit it for the policy refusal. Never grant general
+`'unsafe-eval'`. Verify manual entry independently of module success. This fixture
+does not establish camera capture, decoding arbitrary frames or UI-05 coverage.
+
+## Browser results
+
+On 17 December 2026 the host rechecked both file hashes before loading the reviewed
+module. Playwright 1.66.0 intercepted every request in fresh offline contexts for
+Chrome 159.0.8154.59 and Edge 159.0.4402.55 on Windows x86-64. The adapter added
+one external module to the initial [Rust form](i0-labels.md#camera-free-box-lookup)
+in memory. Allow only the form, local stylesheet and two generated files on the
+synthetic origin. No network listener, proxy, real camera or user session was used.
+Permissions Policy denied camera and microphone access. Service workers were blocked.
+
+Each browser exercised both languages at 320 CSS pixels in light and forced colours.
+Require one script request and one module request per page. Wait for the marker or
+the specific page error. Waiting for network inactivity timed out in the first
+policy refusal and did not verify why compilation stopped.
+
+| Eight runs per condition | Required and observed |
+|---|---|
+| Permit the two resources and WebAssembly compilation | Exactly one success marker after both local label readbacks, no script error |
+| Abort only the WebAssembly transfer | One aborted request, fetch failure and no marker |
+| Deliver both files but omit the WebAssembly allowance | Compilation refused under the content policy, no marker |
+
+All 24 runs completed four keyboard submissions each. The short number and the
+20-digit payload with its leading zero reached the same box review. A missing zero
+and literal markup retained the edit with an accessible correction and no result
+disclosure. Each response contained the ordinary form without script, one status
+and focus on the result. All 96 submissions stayed on the form path, without query
+parameters or horizontal overflow. Both controls retained visible keyboard focus
+and a height of at least 40 CSS pixels.
+
+This demonstrates local QR and Code 128 readback and independent manual entry.
+The generated module does not populate the form or handle camera events. Test
+real devices and both deployed HTTPS paths separately before accepting the scanner.

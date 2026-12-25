@@ -1,0 +1,127 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-FileCopyrightText: The Spurwerk contributors */
+
+:root {
+    color-scheme: dark;
+    scroll-padding-block: var(--space-1);
+    --surface-window: light-dark(#ecedef, #17181a);
+    --surface-panel: light-dark(#f7f8f9, #1d1f22);
+    --surface-sunken: light-dark(#fff, #121315);
+    --border-control: light-dark(#7a7f87, #767b83);
+    --status-error: light-dark(#c9302c, #e5484d);
+    --status-error-text: light-dark(#b42318, #ff9592);
+    --stroke-icon: 1.5px;
+    --size-icon: 1.25rem;
+    --surface-hover: light-dark(#eef0f2, #2e3136);
+    --surface-pressed: light-dark(#e2e5e8, #373a40);
+    --border-hairline: light-dark(#d9dce0, #2f3237);
+    --text-primary: light-dark(#1a1c1f, #e8e9eb);
+    --text-secondary: light-dark(#53585f, #a8acb2);
+    --accent-fill: #3c1f66;
+    --accent-on-fill: #fff;
+    --accent-edge: light-dark(var(--accent-fill), #8e63db);
+    --selection-fill: light-dark(#e6dff2, var(--accent-fill));
+    --selection-on-fill: light-dark(var(--text-primary), var(--accent-on-fill));
+    --selection-indicator: var(--accent-edge);
+    --stroke-selection: 3px;
+    --radius-control: 2px;
+    --text-link: light-dark(var(--accent-fill), var(--text-primary));
+    --focus-ring: light-dark(var(--accent-fill), #8e63db);
+    --focus-inner: #fff;
+
+    --sans: "Noto Sans", system-ui, sans-serif;
+    --mono: "Noto Sans Mono", ui-monospace, monospace;
+    --type-title: 600 1.25rem/1.75rem var(--sans);
+    --type-subtitle: 600 1rem/1.5rem var(--sans);
+    --type-body: 400 .875rem/1.25rem var(--sans);
+    --type-body-strong: 600 .875rem/1.25rem var(--sans);
+    --type-number: 400 .875rem/1.25rem var(--mono);
+    --type-caption: 400 .75rem/1rem var(--sans);
+    --type-caption-strong: 600 .75rem/1rem var(--sans);
+
+    --space-1: .25rem;
+    --space-2: .5rem;
+    --space-3: .75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --size-icon-small: 1rem;
+    --size-target-min: 1.5rem;
+    --size-row-dense: 1.5rem;
+    --size-control: 1.75rem;
+    --size-touch-target: 2.5rem;
+    --stroke-hairline: 1px;
+    --stroke-focus: 2px;
+    --divider: var(--stroke-hairline) solid var(--border-hairline);
+    --page-width: 64rem;
+    --panel-min: 20rem;
+}
+
+:root:where(:has(.scheme :is([value="light"], [value="contrast-light"]):checked)) {
+    color-scheme: light;
+}
+:root:where(:has(.scheme [value="system"]:checked)) { color-scheme: light dark; }
+
+:root:where(:has(.scheme [value="dimmed"]:checked)) {
+    --surface-window: #0d0e0f;
+    --surface-panel: #121314;
+    --surface-sunken: #0a0b0c;
+    --surface-hover: #1d1f22;
+    --surface-pressed: #232528;
+    --border-hairline: #24262a;
+    --border-control: #62666c;
+    --status-error: #c8444a;
+    --status-error-text: #e07d7a;
+    --text-primary: #b9bcc1;
+    --text-secondary: #8a8e94;
+    --accent-on-fill: #c9ccd0;
+    --accent-edge: #7e58c8;
+    --focus-ring: var(--accent-edge);
+    --focus-inner: var(--accent-on-fill);
+}
+
+:root:where(:has(.scheme :is([value="contrast-dark"], [value="contrast-light"]):checked)) {
+    --surface-window: light-dark(#fff, #000);
+    --surface-panel: var(--surface-window);
+    --surface-sunken: var(--surface-window);
+    --surface-hover: light-dark(#ebebeb, #141414);
+    --surface-pressed: light-dark(#dcdcdc, #1f1f1f);
+    --text-primary: light-dark(#000, #fff);
+    --text-secondary: var(--text-primary);
+    --border-hairline: var(--text-primary);
+    --border-control: var(--text-primary);
+    --status-error: light-dark(#a4161a, #ff6b6b);
+    --status-error-text: light-dark(#8b0a0e, #ff8c8c);
+    --accent-edge: light-dark(var(--accent-fill), var(--text-primary));
+    --selection-fill: var(--accent-fill);
+    --selection-on-fill: var(--accent-on-fill);
+    --selection-indicator: var(--text-primary);
+    --focus-ring: var(--text-primary);
+    --focus-inner: var(--surface-window);
+}
+
+@media (forced-colors: active) {
+    :root {
+        color-scheme: light dark;
+        --surface-window: Canvas;
+        --surface-panel: Canvas;
+        --surface-sunken: Field;
+        --surface-hover: Canvas;
+        --surface-pressed: Canvas;
+        --border-control: FieldText;
+        --status-error: CanvasText;
+        --status-error-text: CanvasText;
+        --border-hairline: CanvasText;
+        --text-primary: CanvasText;
+        --text-secondary: CanvasText;
+        --text-link: LinkText;
+        --accent-fill: Highlight;
+        --accent-on-fill: HighlightText;
+        --accent-edge: CanvasText;
+        --selection-fill: Highlight;
+        --selection-on-fill: HighlightText;
+        --selection-indicator: CanvasText;
+        --focus-inner: HighlightText;
+        --focus-ring: CanvasText;
+    }
+}

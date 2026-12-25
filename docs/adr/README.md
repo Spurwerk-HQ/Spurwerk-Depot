@@ -1,19 +1,22 @@
 # Spurwerk Depot decisions
 
-> **Doc type:** Living reference — approved scope. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — approved scope. Last reviewed: 2026-12-25.
 
 [Planning index](../README.md) · [Verification and next steps](../plan/04-roadmap.md)
 
 These records use Depot's own numbering. References to Spurwerk ADRs and open points
 belong to the [main project](https://github.com/Spurwerk-HQ/Spurwerk). The owner confirmed
 the planning baseline on 17 December 2026 and clarified account linking during that review.
-Implementation, release publication and the actual Spurwerk connection have separate gates.
+The owner authorised I0 implementation on 17 December 2026. Release publication and the
+Spurwerk connection retain separate gates.
 
 | Depot ADR | Decision | Status |
 |---|---|---|
 | [0001](0001-service-and-storage.md) | PostgreSQL, separate web and media containers, browser architecture and recovery | Accepted |
 | [0002](0002-accounts-and-trust.md) | Local authority, federated sign-in, transport and release verification | Accepted |
-| [0003](0003-spurwerk-exchange.md) | Inventory exchange and retention in the first version | Accepted for Depot scope. Spurwerk ADR-0029 remains proposed. |
+| [0003](0003-spurwerk-exchange.md) | Inventory exchange and retention in the first version | Accepted for Depot scope. [O-87 and D7](../plan/02-spurwerk-interface.md) decided on 20 December 2026. Spurwerk accepted ADR-0029 and decided O-14 and O-54 on 21 December 2026. |
+| [0004](0004-i0-toolchain.md) | Temporary stable Rust compiler for I0 development and tests | Expired on 24 December 2026 with Rust 1.101.0 |
+| [0005](0005-heic-without-a-decoder.md) | Preserve HEIC originals and show a placeholder in builds without HEVC decoding | Accepted |
 
 ## Owner review
 
@@ -30,7 +33,7 @@ requirements and the [acceptance matrix](../plan/04-roadmap.md) defines the evid
 | 6 | Use PostgreSQL from the first installation. | OPS-01, OPS-04 | T02, T11 |
 | 7 | Separate web and preview workloads. Offer signed offline archives and the GitHub Container Registry. | OPS-01, OPS-03 | T11, T12 |
 | 8 | Set adjustable storage quotas without a fixed photo count. | MED-04 | T06 |
-| 9 | Require previews for all listed photo formats. Run codec work in parallel with integration. | MED-02, SYNC-09 | T06, T08 |
+| 9 | Require previews for the listed formats with the [HEIC exception](0005-heic-without-a-decoder.md) agreed on 21 December 2026. Run codec work in parallel with integration. | MED-02, SYNC-09 | T06, T08 |
 | 10 | Measure the 40,000-photo workload and a separate 80,000-photo archive. | OPS-07 | T11 |
 | 11 | Default to three services, or connect two Depot containers to an existing PostgreSQL server. | OPS-01, OPS-02 | T11 |
 | 12 | Start at 256 MiB and 250 MP per photo, 100 MiB per document and one job per worker. | MED-03, MED-04 | T06 |
