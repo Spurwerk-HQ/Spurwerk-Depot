@@ -58,10 +58,10 @@ impl Case {
 
     pub(super) const fn file_bytes(self) -> usize {
         match self {
-            Self::Heic => 389,
+            Self::Heic => 385,
             Self::Avif => 534,
-            Self::Grid200 => 103_590,
-            Self::Grid250 | Self::OverLimit => 129_390,
+            Self::Grid200 => 105_190,
+            Self::Grid250 | Self::OverLimit => 131_390,
         }
     }
 
@@ -229,7 +229,7 @@ mod tests {
         );
         assert_eq!(
             Case::ALL.map(Case::file_bytes),
-            [389, 534, 103_590, 129_390, 129_390]
+            [385, 534, 105_190, 131_390, 131_390]
         );
         assert!(!Case::OverLimit.valid_preview(1024, 640, &[]));
     }

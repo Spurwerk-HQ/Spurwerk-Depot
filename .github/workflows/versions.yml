@@ -109,7 +109,12 @@ jobs:
             if ($consumer.Count -eq 1 -and $gallery.Count -eq 1 -and
                 $consumer[0] -cmatch '^name = "fluent-bundle"\r?\nversion = "0\.16\.0"' -and
                 $gallery[0] -cmatch '^name = "spwk-depot-gallery"') {
-              return @{ 'fluent-langneg@0.13.1' = '0.14.2' }
+              $approved = @{ 'fluent-langneg@0.13.1' = '0.14.2' }
+              $buffers = @($Packages -cmatch '(?m)^ "smallvec[ "]')
+              if ($buffers.Count -eq 1 -and $buffers[0] -ceq $consumer[0]) {
+                $approved.Add('smallvec@1.16.7', '2.0.0')
+              }
+              return $approved
             }
             return @{}
           }
@@ -182,7 +187,7 @@ jobs:
 
           function Test-PreviewRegistry {
             $heifLock = 'crates/preview-probe/heif/Cargo.lock'
-            $heifDigest = 'E530232D53FFA539A2AC3479AE23C0B99AAC1760E3120E37E05F7D8810739102'
+            $heifDigest = '9594776FC4F4C6F98611FEA1E2BAA56056845EE0FAC08DE27DA1D605B58374C8'
             Test-LockedPackages $heifLock 'spwk-depot-heif-check' $heifDigest @{}
 
             $jxlLock = 'crates/preview-probe/jxl/Cargo.lock'
@@ -193,7 +198,7 @@ jobs:
             }
 
             $rasterLock = 'crates/preview-probe/raster/Cargo.lock'
-            $rasterDigest = '7DB403A91D49B6928074D2341DF17462BCB8A5E07550E443FAC9C070BD6469C8'
+            $rasterDigest = '26ABE177FCD499E7D95DA3D157914237E371FAE0DF0EA9AD4B20678D59454EBD'
             Test-LockedPackages $rasterLock 'spwk-depot-raster' $rasterDigest @{
               'color_quant@1.1.0' = '2.0.0'
               'fax@0.2.7' = '0.3.0'
@@ -206,8 +211,9 @@ jobs:
 
           function Test-DriverRegistry {
             $driverLock = 'crates/postgres-check/driver/Cargo.lock'
-            $driverDigest = '96AE7AE787471BA0B1CEAD6200EDAA7B144EFC0BD782A3618D6130BAE3B37ABA'
+            $driverDigest = '54865CD96C5802C171140A0F4B364EBC7D96E11BDA9573C73A66B5740A793F17'
             $driverExceptions = @{
+              'smallvec@1.16.7' = '2.0.0'
               'fallible-iterator@0.2.0' = '0.3.0'
               'lock_api@0.4.14' = '0.5.0'
               'parking_lot@0.12.5' = '0.13.0'
@@ -225,7 +231,7 @@ jobs:
             Test-LockedPackages $driverLock 'depot-i0-driver-review' $driverDigest $driverExceptions
 
             $tlsLock = 'crates/postgres-check/tls-driver/Cargo.lock'
-            $tlsDigest = 'B715A1C61BCCDC4924A4B738EAF70F69B3C50B6DD1E705695B03DA9A77E2CE32'
+            $tlsDigest = '4E34A2C00A0C7D566C73A1455A467CA85208899CA2056C94241EB791E3FF90FA'
             $tlsExceptions = $driverExceptions + @{
               'getrandom@0.2.17' = '0.4.4'
               'windows-sys@0.52.0' = '0.101.0'
@@ -257,15 +263,15 @@ jobs:
             $remainingLocks = Get-TrackedLocks
             Test-LockedPackages 'Cargo.lock'
             $cameraLock = 'crates/label-check/browser/Cargo.lock'
-            $cameraDigest = 'FA953423454AFD0E69E96A57CD71B58D079106890FEECCF52006548D113ABEF0'
+            $cameraDigest = '902F6DEDE35D9385A10BE1CDC24993FE37464D583594E56A31CCBE03AB9A82E8'
             $cameraPackages = @('spwk-depot-camera-check', 'spwk-depot-label-check')
             Test-LockedPackages $cameraLock $cameraPackages $cameraDigest @{}
             $keyboardLock = 'crates/gallery/keyboard/Cargo.lock'
-            $keyboardDigest = '2D49514F679832A6B15C1ABEDC7CE5DFC3546D484DC07ACCF8B2EEA13402B5E7'
+            $keyboardDigest = '0794241322DEF96C18A29DA9C1F17489D66FF0E5334E3B47DD7CAF99386A2BA2'
             $keyboardPackages = @('spwk-depot-keyboard-check', 'spwk-depot-equipment')
             Test-LockedPackages $keyboardLock $keyboardPackages $keyboardDigest @{}
             $fuzzLock = 'fuzz/Cargo.lock'
-            $fuzzDigest = '9EC9352162F63318A39FDED0F4065991FAB570026F1C2EF1EFE369411C183514'
+            $fuzzDigest = 'AB6A7062A92685658D7EEEA1293E77B7534A1F3C15FA98273E795F68F0543BD4'
             $fuzzPackages = @('spwk-depot-fuzz', 'spwk-depot-label-check', 'spwk-depot-equipment', 'spwk-depot-fuzz-entry', 'spwk-depot-fuzz-fields')
             Test-LockedPackages $fuzzLock $fuzzPackages $fuzzDigest @{}
             Test-ScannerArchive (Get-Content -LiteralPath .github/workflows/label-inputs.yml -Raw)

@@ -415,7 +415,7 @@ jobs:
             [Environment]::SetEnvironmentVariable($linker, $cc)
             $dir = 'crates/postgres-check/tls-driver'
             $digest = (Get-FileHash -LiteralPath "$dir/Cargo.lock" -Algorithm SHA256).Hash
-            if ($digest -cne 'B715A1C61BCCDC4924A4B738EAF70F69B3C50B6DD1E705695B03DA9A77E2CE32') { throw 'Review the TLS driver lock.' }
+            if ($digest -cne '4E34A2C00A0C7D566C73A1455A467CA85208899CA2056C94241EB791E3FF90FA') { throw 'Review the TLS driver lock.' }
             $locked = @('--locked', '--manifest-path', "$dir/Cargo.toml", '--target', $triple)
             cargo fetch @locked 1> $null
             if ($LASTEXITCODE) { throw 'TLS driver dependency fetch failed.' }
@@ -430,7 +430,7 @@ jobs:
           $tlsDriver = Build-TlsDriver
           $manifest = 'crates/postgres-check/driver/Cargo.toml'
           $digest = (Get-FileHash -LiteralPath 'crates/postgres-check/driver/Cargo.lock' -Algorithm SHA256).Hash
-          if ($digest -cne '96AE7AE787471BA0B1CEAD6200EDAA7B144EFC0BD782A3618D6130BAE3B37ABA') { throw 'Review the driver lock.' }
+          if ($digest -cne '54865CD96C5802C171140A0F4B364EBC7D96E11BDA9573C73A66B5740A793F17') { throw 'Review the driver lock.' }
           $target = @{ X64 = 'x86_64-unknown-linux-musl'; ARM64 = 'aarch64-unknown-linux-musl' }[$env:RUNNER_ARCH]
           $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
           $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'

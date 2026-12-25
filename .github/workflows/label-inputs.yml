@@ -125,7 +125,7 @@ jobs:
           $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER = $env:CC_x86_64_unknown_linux_gnu
           function Assert-InputLock {
             $digest = (Get-FileHash -LiteralPath 'fuzz/Cargo.lock' -Algorithm SHA256).Hash
-            if ($digest -cne '9EC9352162F63318A39FDED0F4065991FAB570026F1C2EF1EFE369411C183514') {
+            if ($digest -cne 'AB6A7062A92685658D7EEEA1293E77B7534A1F3C15FA98273E795F68F0543BD4') {
               throw 'Review the input dependencies.'
             }
           }

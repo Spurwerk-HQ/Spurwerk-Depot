@@ -1,9 +1,51 @@
 # I0 generated browser bindings
 
-> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-25.
 
 [Label readback](i0-labels.md) · [I0 evidence](i0.md) ·
 [Browser requirements](plan/01-product-and-inventory.md) · [T05](plan/04-roadmap.md)
+
+## Browser refresh on 25 December 2026
+
+@greluc authorised [wasm-bindgen 0.2.131](https://github.com/wasm-bindgen/wasm-bindgen/releases/tag/0.2.131)
+for the isolated Windows checks only. The matching [Rust sources](https://github.com/wasm-bindgen/wasm-bindgen/tree/8b1d0ffa7a9ac8cf50caa1faf43351628d0d889f)
+include the macro packages, js-sys and web-sys 0.3.108 (MIT OR Apache-2.0).
+Both build scripts matched the previous versions. The new js-sys dependency
+on Tokio requires Emscripten and an unstable configuration. Tokio 1.55.0
+and pin-project-lite 0.2.19 appear in both locks and neither selected
+`wasm32-unknown-unknown` graph.
+
+The immutable Windows x86-64 MSVC archive was 10,264,916 bytes.
+Its SHA-256 matched the release metadata
+`35616827d8492f35aaca103a83ef0fe8a8f6b09b0f3996b892a79b80e5aebae2`.
+Both extracted licences matched the crate. The CLI reported 0.2.131.
+Its SHA-256 was `b2c87dedda65a7519a552b51fe3b95a0c67622acf90f2fb20a6c4402a7239d77`.
+
+Rust 1.101.0 built three separate modules with the development profiles,
+including the optimised phone profile. The CLI used the Deno target without
+TypeScript. Each wrapper fetched only its adjacent WebAssembly module.
+The phone profile also started the local worker. The generated code review
+found no dynamic evaluation, image upload or persistent storage.
+
+| Test | File | Bytes | Local SHA-256 |
+|---|---|---:|---|
+| phone | `scan_bg.wasm` | 501897 | `345c8841a801d4a96e21ea6bdf8dacbb88b0ccbb825ac48a80c0be93490c611f` |
+| phone | `scan.js` | 26214 | `3817e70f0b1bb643316049eee5f2d0368739a98de2dd3e98d7b4c0ed9097007b` |
+| keyboard | `keys_bg.wasm` | 392478 | `8b01494710d465a6d809ad8f10c06f269294f923eeb179c9eefa024a14300688` |
+| keyboard | `keys.js` | 15988 | `081472372d4d6e0fd852659f0576019f2e01555657cb95455dc2a036b1d5f3ad` |
+| simulation | `scan_bg.wasm` | 1485731 | `2f2ca905eac89748caeaa03ef06c4d7eb72e5bf575ad064c4455fba189081cba` |
+| simulation | `scan.js` | 19154 | `8ed7eb569e02900d8439fb3acd294fa51a730134b3985fd4e9497349953deadb` |
+
+Playwright Core 1.66.1 and Node.js 26.15.1 ran the offline probes in
+Chrome 159.0.8154.59 and Edge 159.0.4402.78 in both languages.
+All sixteen contexts passed. In both camera profiles the synthetic
+720 × 288 feed identified the printed QR and Code 128 payloads as H0-017,
+stopped all three tracks after the two hits and manual stop, and handled
+denial. Blocking WebAssembly still allowed manual confirmation. The
+keyboard module applied Arrow Up and Page Down to 124 mm with the
+expected locale separator. No real camera, listener or installation.
+Keep the [physical phone result](i0-phone.md#owner-result) tied to its
+original build. Recheck the CLI and bindings before any change of scope.
 
 ## Approval and native-code register
 

@@ -153,6 +153,32 @@ The unused Unicode allowance warning remained visible.
 | `--grid-250` | grid-250 | 1 | 0 |
 | `--over-limit` | over-limit | 0 | 1 |
 
+### Heifer 1.10.0 review
+
+On 25 December 2026 the [version check](i0-updates.md#dependency-review-on-25-december-2026)
+verified the six [1.10.0 packages](https://github.com/HarpeLm/Heifer/releases/tag/v1.10.0)
+and heifer-core 1.0.0. The [trial lock](../crates/preview-probe/heif/Cargo.lock)
+has SHA-256 `9594776fc4f4c6f98611fea1e2baa56056845ee0fac08de27da1d605b58374c8`.
+The Git blobs of 181 Rust files, original manifests and licences matched
+[7f4a486](https://github.com/HarpeLm/Heifer/tree/7f4a48650ce0cdcfee7292bff5a6c66964319856).
+All seven packages declare Rust 1.88 and MIT OR Apache-2.0. The shared core
+supplies image and decode control types. The WebP features remain off.
+The selected sources contain no native build scripts, assembly, unsafe blocks
+or network clients. The upstream HEVC test data stays outside the trial.
+
+The scratch worker rejected the old HEIC lengths. With Rust 1.101.0
+and Docker 29.10.2 on Linux amd64 the newly encoded inputs measured
+385 bytes for HEIC, 534 for AVIF, 105,190 for the 200 MP grid and 131,390
+each for the 250 MP and over-limit grids. The host regression test failed
+on the four old HEIC lengths before the profile update. The [worker](../crates/preview-probe/heif/src/worker.rs)
+still checks the exact file length, container profile and canvas limit.
+Keep the same alpha and colour checks for every preview pixel and the
+two expected refusals. All five profiles passed with a separate container
+for each input. The two large accepted grids took 64.28 and 80.88 seconds
+of worker time. The 250.02 MP input was refused. These are local process
+measurements. The CI host deadline includes start and stop time.
+No change to [ADR-0005](adr/0005-heic-without-a-decoder.md).
+
 ### Heifer 1.9.0 review
 
 On 22 December 2026 the [daily check](i0-updates.md#heif-refresh-on-22-december-2026)

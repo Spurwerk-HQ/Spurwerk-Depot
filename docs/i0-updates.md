@@ -482,6 +482,42 @@ Apache-2.0. The macro trims formatting whitespace. The Rust metadata probe
 matches 2.0.23 byte for byte. Both cargo-deny checks passed with the existing
 duplicate `syn` warning in the JPEG XL graph. Recheck on change or at I0 end.
 
+## Dependency review on 25 December 2026
+
+The local workflow found 38 outdated entries in eight locks. The review
+covered the registry SHA-256 values, extracted source files, manifests,
+licences, build scripts and native paths. The eighteen new or updated
+package versions matched their cached archives and Cargo sources.
+The new [driver](i0-driver.md), [browser](i0-bindings.md#browser-refresh-on-25-december-2026),
+[fuzz](i0-label-input.md) and [preview](i0-heif.md#heifer-1100-review) pins
+are confined to those tests. The local workflow passed 326 entries in ten
+locks. Five additional entries cover two browser lockfiles with two extra
+packages each and the shared Heifer core.
+
+### Dependency exceptions
+
+- @greluc approved [smallvec 1.16.7](https://docs.rs/crate/smallvec/1.16.7)
+  only for the gallery and both isolated PostgreSQL trials until a compatible
+  update or I0 completion. Fluent Bundle 0.16.0 requires 1.13 and parking_lot_core
+  0.9.12 requires 1.6.1. Both exclude 2.0.0. The gallery rule checks the sole
+  consumer. Both driver locks require exact digests. Seven controls covered
+  missing edges, an additional consumer, a changed Fluent version and compatible
+  and incompatible releases. A newer stable version also requires review.
+- BUILD-02 approval for [cc 1.16.0](https://github.com/rust-lang/cc-rs/tree/1adf7d5ac5626081cfe141473eb9b4646e90dad7)
+  (MIT OR Apache-2.0) covers only the TLS driver and fuzz builds on their
+  approved Linux runners. Changes include warning output and target feature
+  handling. Keep the existing compiler checks and feature sets. The
+  [siphasher 1.0.6](https://github.com/jedisct1/rust-siphash/tree/8c4b8af6f5b0d072af32639115f5812c83891028)
+  source changes document byte order (MIT OR Apache-2.0). Both drivers use it.
+  With the TLS feature enabled where applicable, the four Linux graphs exclude
+  the updated browser packages.
+- BUILD-02 approval for [pxfm 0.2.4](https://github.com/awxkee/pxfm/tree/12b3f63d39f38b342c46034247b69974184bae2b)
+  covers the isolated six-format raster trial. Select Apache-2.0. The empty
+  AArch64 assembly block in `common.rs` passes its pointer through unchanged.
+  With Docker 29.10.2 on Linux amd64 the isolated raster probe produced
+  six previews and 26 refusals. Originals remained unchanged and previews
+  excluded metadata. Recheck every version or scope change. No new licence allowance.
+
 ## Outstanding evidence
 
 Confirm scheduled and manual execution after the workflow reaches main. Keep the checks

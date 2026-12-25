@@ -41,7 +41,7 @@ or on the next compatible update, whichever comes first.
   sources into a static archive. Linux extra counters include an empty assembly
   barrier. The native entry point passes a pointer and length as an input slice.
   A panic terminates the trial. No runtime download or custom library path.
-- [cc 1.15.0](https://github.com/rust-lang/cc-rs/tree/9eb04d23fd1289713d97ec204460b193c40e68de)
+- [cc 1.16.0](https://github.com/rust-lang/cc-rs/tree/1adf7d5ac5626081cfe141473eb9b4646e90dad7)
   builds the test archive with the parallel feature. jobserver 0.1.36 uses
   libc 0.2.192 for Unix pipes. These packages offer MIT or Apache-2.0.
   The C++ runtime belongs to the runner only. See the [toolchain inventory](i0-ci.md#scanner-compiler-inventory).
@@ -129,7 +129,7 @@ These local timings exclude fuzz instrumentation. The CI deadline stays at five 
 The [pinned runner](https://github.com/rust-fuzz/cargo-fuzz/blob/984c861c8dfea28055254c5f1d2659ab2cd63f76/src/project.rs)
 instruments comparisons. Keep the level 2 development override for the runtime
 that handles them. The [libfuzzer-sys build](https://github.com/rust-fuzz/libfuzzer/blob/719e4efb9b8857ebaa782ae59376c8cbb78fed0f/build.rs)
-uses [cc 1.15.0](https://docs.rs/cc/1.15.0/cc/struct.Build.html#method.opt_level)
+uses [cc 1.16.0](https://docs.rs/cc/1.16.0/cc/struct.Build.html#method.opt_level)
 with Cargo's optimisation level. Keep comparison tracing, coverage, checked
 arithmetic and all time and memory limits. Only the approved Linux runner
 builds the native library. Passing the six seeds and fresh mutations cannot

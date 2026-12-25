@@ -8,7 +8,7 @@ keep the trial separate from both application builds. Never distribute it.
 From this directory use the [pinned compiler](../../../rust-toolchain.toml).
 Check both `x86_64-unknown-linux-musl` and `aarch64-unknown-linux-musl`
 as `<target>` with the bundled `rust-lld`. Verify the
-[source and licence record](../../../docs/i0-heif.md#heifer-190-review)
+[source and licence record](../../../docs/i0-heif.md#heifer-1100-review)
 and lock digest before compiling.
 
 ```text
