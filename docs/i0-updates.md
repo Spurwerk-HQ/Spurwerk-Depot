@@ -1,6 +1,6 @@
 # I0 daily version review
 
-> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-28.
 
 [BUILD-01 and BUILD-04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [CI](i0-ci.md) · [Dependency review](i0.md#dependency-review)
@@ -526,3 +526,39 @@ native package revisions and signatures, runner changes, Podman, new image bases
 platform provenance separately. Repeat the review at every release cut, including
 pre-releases, against the exact release commit. Release gates, advisory checks and
 the end of I0 require separate verification.
+
+## Dependency review on 28 December 2026
+
+The local version job found 31 outdated entries and two changed syn exception
+baselines in nine locks. After review it passed all 328 registry entries in
+ten locks. All 16 new or updated archives matched the [registry index](https://index.crates.io/)
+and their lock digests. The Rust sources and licence files matched the Git
+revisions in the archives, including the two thiserror-impl licences resolved
+at the repository root. All nine affected graphs passed cargo-deny. Keep the
+existing warnings and the isolated I0 scopes. No product approval follows.
+
+- @greluc renewed BUILD-02 for the host probes of [proc-macro2 1.0.113](https://github.com/dtolnay/proc-macro2/blob/e22b09795fee2b2310ad2a3e27d2c8e236cd7310/build.rs)
+  and [thiserror 2.0.27](https://github.com/dtolnay/thiserror/blob/563313521c16fdc56ace4165939971896474100d/build.rs).
+  Both build scripts match their predecessors byte for byte. The implementation
+  macro now depends directly on unicode-ident. These packages and
+  [syn 3.0.12](https://github.com/dtolnay/syn/tree/bf9c6c3923f583e5d27662eb4878d9047e5ef1b3)
+  use MIT OR Apache-2.0. Rebuild the [gallery inventories](i0-sbom.md#gallery-inventories-on-28-december-2026).
+- Both isolated drivers use [async-trait 0.1.95](https://github.com/dtolnay/async-trait/tree/ea3c96b5764652f9683ee01bb5c9d4e0fcb4244f)
+  (MIT OR Apache-2.0) and [Tokio 1.55.1](https://github.com/tokio-rs/tokio/blob/72d242f2e21b021a3a2abeac0d60b11acc009e1d/tokio/CHANGELOG.md)
+  (MIT). The runtime changes include exclusive use of the current thread
+  parker and dropping broadcast values outside locks. Keep the existing
+  socket and TLS restrictions. Tokio is lock-only for both browser modules.
+- The [raster graph](i0-raster.md) uses [flate2 1.2.0](https://github.com/rust-lang/flate2-rs/tree/276a1738d93312383925dcd51b61f09aa1e15c94)
+  with miniz_oxide. Both Linux musl trees exclude the optional
+  [sirocco 0.4.3](https://github.com/srijs/sirocco/tree/4d313b64a37e0774fca06b964a2ad24334681acb)
+  and [adler32furious 0.1.2](https://github.com/srijs/adler32furious/tree/4b5bcf241421a3b9401d1f6e87b0d1c866bcbedf)
+  (all MIT OR Apache-2.0). Their compiler version query and SIMD paths
+  stay inactive. The [HEIF trial](i0-heif.md#heifer-1110-review) keeps its
+  separate features and exact input checks.
+- @greluc renewed two BUILD-01 exceptions until the next compatible update
+  or the end of I0, whichever comes first. The reverse dependency trees
+  confirm that zerocopy-derive in the TIFF path and jxl_macros and
+  num-derive in the [JPEG XL trial](i0-jxl-preview.md) still need syn 2.0.119.
+  Only the [independent decoder](i0-independent-jxl.md#source-register)
+  may use compcol 0.6.11 for reconstruction and the separate RGB comparison.
+  Recheck on each change. Keep the original uploads unchanged.

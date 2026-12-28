@@ -1,6 +1,6 @@
 # I0 HEIC and AVIF preview trial
 
-> **Doc type:** Living reference — isolated synthetic evidence. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — isolated synthetic evidence. Last reviewed: 2026-12-28.
 
 [MED-02 and MED-03](plan/01-product-and-inventory.md#34-media-documents-and-extensibility)
 require bounded processing and previews subject to [ADR-0005](adr/0005-heic-without-a-decoder.md). In this part of [T06](plan/04-roadmap.md), an
@@ -152,6 +152,18 @@ The unused Unicode allowance warning remained visible.
 | `--grid-200` | grid-200 | 1 | 0 |
 | `--grid-250` | grid-250 | 1 | 0 |
 | `--over-limit` | over-limit | 0 | 1 |
+
+### Heifer 1.11.0 review
+
+Corrected 2026-12-28. The [trial](../crates/preview-probe/heif/README.md)
+selects seven Heifer packages including the shared core. The [current manifest](https://github.com/HarpeLm/Heifer/tree/02c1146ffaea7099d5f4ac3bc760c56e51b1a523)
+pins heifer-av1-dec at 1.10.0 and heifer-core at 1.1.0. The facade, AV1
+encoder, HEVC encoder and decoder and ISOBMFF package use 1.11.0.
+The six changed packages retain MIT OR Apache-2.0. Their Rust sources
+contain no unsafe blocks or assembly and the manifests disable build scripts.
+The [lock](../crates/preview-probe/heif/Cargo.lock) has SHA-256
+`70d81c1443164536ebbfa669def61df0d85da0382409ab82d37b4054c342e1fb`.
+Repeat all five profiles before relying on the updated graph.
 
 ### Heifer 1.10.0 review
 

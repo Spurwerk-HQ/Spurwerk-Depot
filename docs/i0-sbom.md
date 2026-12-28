@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 Cargo software bill of materials
 
-> **Doc type:** Living reference — pre-build and probe inventories verified. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — pre-build and probe inventories verified. Last reviewed: 2026-12-28.
 
 [I0 evidence](i0.md) · [BUILD-03](plan/03-security-and-deployment.md) · [T12](plan/04-roadmap.md)
 
@@ -273,6 +273,14 @@ changed. The 48-component workspace document measured 20,255 bytes with SHA-256
 All five passed schema verification and rejected an invalid component type.
 Restoring only the two package versions and hashes in memory reproduced all
 five earlier digests. Both preview inventories remained unchanged.
+
+### Gallery inventories on 28 December 2026
+
+The [dependency refresh](i0-updates.md#dependency-review-on-28-december-2026)
+changes proc-macro2, syn and both thiserror packages. The two Linux gallery
+inventories still include unicode-ident, now also used by thiserror-impl.
+Both preview inventory hashes remain identical. Compare all four with the
+[reviewed digests](../crates/xtask/probe-inventories.sha256) before signing.
 
 ## Native archive comparison
 

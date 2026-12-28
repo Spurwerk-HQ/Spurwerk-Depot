@@ -1,6 +1,6 @@
 # I0 PostgreSQL TLS client in Rust
 
-> **Doc type:** Living reference — isolated certificate and stock trials. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — isolated certificate and stock trials. Last reviewed: 2026-12-28.
 
 [Transport reference](i0-postgres-tls.md) · [Socket driver](i0-driver.md) ·
 [Data flow](i0-trust.md#data-flows-and-approvals) · [T09 and T11](plan/04-roadmap.md#9-verification-plan)
@@ -130,7 +130,7 @@ and all three certificate phases on both hosts and engines.
 
 | Package | Scope and evidence |
 |---|---|
-| [tokio-postgres 0.7.19](https://github.com/rust-postgres/rust-postgres/tree/187fa1a7ace846f87269fa1587cf96af88578e73/tokio-postgres), [Tokio 1.55.0](i0-driver.md#tokio-1550) | Existing driver without default features. Enable runtime, networking and the deadline timer. No hostname resolution. |
+| [tokio-postgres 0.7.19](https://github.com/rust-postgres/rust-postgres/tree/187fa1a7ace846f87269fa1587cf96af88578e73/tokio-postgres), [Tokio 1.55.1](i0-updates.md#dependency-review-on-28-december-2026) | Existing driver without default features. Enable runtime, networking and the deadline timer. No hostname resolution. |
 | [tokio-rustls 0.26.6](https://github.com/rustls/tokio-rustls/tree/8aebb7c9556ea8024c1b974b84a4a6f2e306889a), [rustls 0.23.49](https://github.com/rustls/rustls/tree/b2228364e2f5165f81be82d9d1e8f871a22cf190/rustls) | MIT or Apache-2.0 available. Supply the stream. Disable default features and use the explicit provider. No TLS 1.2, key logging or network side channel. The rustls build script is inert with read_buf disabled. |
 | [ring 0.17.14](https://github.com/briansmith/ring/tree/2723abbca9e83347d82b056d5b239c6604f786df) | Apache-2.0 AND ISC. Keep copyright and licence notices with internal copies. Compiles bundled C and pregenerated assembly via cc, including a test archive. Native buffers, CPU detection and foreign calls. The archive marks its checkout dirty. All 282 comparable upstream blobs matched. Verify the packaged lock and 106 pregenerated files through the archive checksum. |
 | [cc 1.16.0](https://github.com/rust-lang/cc-rs/tree/1adf7d5ac5626081cfe141473eb9b4646e90dad7) and [find-msvc-tools 0.1.18](https://github.com/rust-lang/cc-rs/tree/5935be10609d2bbd2ad19da8d7bea6efffd12e32/find-msvc-tools) | MIT or Apache-2.0. Local GNU compiler, assembler and archiver only. No parallel compilation feature, Windows tool discovery, independent downloads or system installation. |

@@ -1,6 +1,6 @@
 # I0 PostgreSQL driver trial
 
-> **Doc type:** Living reference — isolated socket trials. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — isolated socket trials. Last reviewed: 2026-12-28.
 
 [PostgreSQL test tools](i0.md#postgresql-test-tools) · [Database trials](i0-postgres.md) ·
 [BUILD-01–04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
@@ -80,12 +80,12 @@ backend needs a fresh review.
 |---|---|
 | [cmov 0.5.4](https://docs.rs/crate/cmov/0.5.4/source/src/backends.rs) | Inline conditional moves on x86-64 and AArch64. A dependency of ctutils through digest in postgres-protocol. |
 | [libc 0.2.192](https://github.com/rust-lang/libc/blob/898887761a5cc756e40aedf055397feb7a77adce/build.rs) | Rust bindings to the target’s musl and OS interfaces for the runtime, sockets and entropy. Checks compiler configuration. No separate C library build. |
-| [proc-macro2 1.0.107](https://github.com/dtolnay/proc-macro2/blob/ed8a5497669cd63db33bf24646f261b012bbbc4a/build.rs) | Host compiler probe for async-trait, quote and syn. Emits Rust metadata and dependency information only. |
+| [proc-macro2 1.0.113](https://github.com/dtolnay/proc-macro2/blob/e22b09795fee2b2310ad2a3e27d2c8e236cd7310/build.rs) | Host compiler probe for async-trait, quote and syn. Emits Rust metadata and dependency information only. |
 | cpufeatures 0.3.2 and md-5 0.11.0 | LoongArch assembly excluded. cpufeatures checks the compiler’s target features. |
 | sha2 0.11.3 | LoongArch and RISC-V assembly excluded. Standard Rust intrinsics can still be active. |
 | parking_lot 0.12.5 | Keep hardware lock elision off. |
 | getrandom 0.4.4 | Default Linux musl backend only. Leave raw Linux and RNDR assembly backends disabled. |
-| [Tokio 1.55.0](#tokio-1550) | MIT. The current-thread scheduler uses raw wakers and reference counts. Socket reads fill uninitialised buffers. A new Linux socket permissions API calls libc `fchmod`. Neither client calls that API. No additional native build or linkage. |
+| [Tokio 1.55.1](i0-updates.md#dependency-review-on-28-december-2026) | MIT. The current-thread scheduler uses raw wakers and reference counts. Socket reads fill uninitialised buffers. A new Linux socket permissions API calls libc `fchmod`. Neither client calls that API. No additional native build or linkage. |
 | [windows-link 0.101.0](#tokio-1550) | MIT OR Apache-2.0. Windows-only macro for foreign function declarations and raw DLL imports. Lock only. No dependencies or Linux linkage. |
 
 ## Source and dependency checks

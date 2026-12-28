@@ -1,6 +1,6 @@
 # JPEG XL preview alternatives
 
-> **Doc type:** Living reference — I0 comparison complete. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — I0 comparison complete. Last reviewed: 2026-12-28.
 
 [Preview reference](i0-jxl-preview.md) · [Storage decision](i0-jxl.md#storage-decision) · [T06](plan/04-roadmap.md#9-verification-plan)
 
@@ -11,11 +11,14 @@ JPEG XL previews. No candidate below is cleared for production or distribution.
 
 ## OxideAV
 
-Test [oxideav-jpegxl 0.0.16](https://crates.io/crates/oxideav-jpegxl/0.0.16)
+The [28 December renewal](i0-independent-jxl.md#source-register) covers
+0.0.18 for this same comparison. The measurements below use the original graph.
+
+On 17 December 2026 we tested [oxideav-jpegxl 0.0.16](https://crates.io/crates/oxideav-jpegxl/0.0.16)
 first. Depot already has an isolated [two-package graph](i0-independent-jxl.md#source-register).
 The two MIT packages match the [registry entries](https://github.com/rust-lang/crates.io-index/blob/master/ox/id/oxideav-jpegxl)
 and [compcol index](https://github.com/rust-lang/crates.io-index/blob/master/co/mp/compcol).
-The decoder is current. The graph requires compcol 0.6.11 while 0.8.3 is current.
+The graph required compcol 0.6.11 while 0.8.3 was current.
 Reconstructing a JPEG does not exercise the RGB decoder. On 17 December 2026
 @greluc extended the [BUILD-01 exception](i0-independent-jxl.md#source-register)
 for compcol 0.6.11 to this separate I0 comparison. Use only the same locked

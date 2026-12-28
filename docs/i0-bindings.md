@@ -1,9 +1,13 @@
 # I0 generated browser bindings
 
-> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-28.
 
 [Label readback](i0-labels.md) · [I0 evidence](i0.md) ·
 [Browser requirements](plan/01-product-and-inventory.md) · [T05](plan/04-roadmap.md)
+
+The [28 December review](i0-updates.md#dependency-review-on-28-december-2026)
+covers proc-macro2 1.0.113, syn 3.0.12 and the inactive Tokio 1.55.1.
+Earlier binding measurements below refer to the recorded graphs.
 
 ## Browser refresh on 25 December 2026
 

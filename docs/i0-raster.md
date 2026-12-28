@@ -1,6 +1,6 @@
 # I0 raster preview trial
 
-> **Doc type:** Living reference — isolated feasibility check. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — isolated feasibility check. Last reviewed: 2026-12-28.
 
 [Additional I0 trial approvals](i0.md#additional-i0-trial-approvals) ·
 [Worker limits](i0-containers.md#worker-limit-experiment) ·
@@ -17,21 +17,23 @@ The following BUILD-01 exceptions expire at the next compatible update or the en
 whichever comes first. Retest the complete graph, generated previews and refusal cases
 before changing the input set. The parent dependency constraints exclude the newer series.
 
-| Owner-approved trial version | Latest stable on 17 December | Constraint |
+| Owner-approved trial version | Reviewed baseline | Constraint |
 |---|---|---|
 | color_quant 1.1.0 | 2.0.0 | image and GIF |
 | fax 0.2.7 | 0.3.0 | TIFF fax support |
 | miniz_oxide 0.8.9 | 0.9.1 | PNG also uses flate2 with 0.9.1 |
 | moxcms 0.8.2 | 0.9.3 | image colour processing |
-| syn 2.0.119 | 3.0.10 | zerocopy-derive through TIFF and half |
+| syn 2.0.119 | [3.0.12](i0-updates.md#dependency-review-on-28-december-2026) | zerocopy-derive through TIFF and half |
 | weezl 0.1.12 | 0.2.1 | GIF and TIFF LZW |
 
+Corrected 2026-12-28. The pxfm entry reflects the 25 December renewal.
 BUILD-02 approval with the same scope and expiry covers the AArch64 assembly in
-[pxfm 0.2.3](https://github.com/awxkee/pxfm/blob/0f975d73785a3c86b0c27b43d4979246e3f7d237/src/common.rs) and
+[pxfm 0.2.4](i0-updates.md#dependency-review-on-25-december-2026) and
 [half 2.7.1](https://docs.rs/crate/half/2.7.1/source/src/binary16/arch/aarch64.rs).
 The former contains a compiler barrier and the latter FP16 conversions. Both are excluded
 by target guards on amd64. The approved Rust compiler probes are num-traits 0.2.19
-with autocfg 1.5.2 and proc-macro2 1.0.107. No thiserror input was needed.
+with autocfg 1.5.2 and proc-macro2 1.0.113. The [28 December review](i0-updates.md#dependency-review-on-28-december-2026)
+also records the flate2 update, inactive inputs and syn exception.
 
 ## Input verification
 

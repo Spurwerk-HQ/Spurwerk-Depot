@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 JPEG XL preview trial
 
-> **Doc type:** Living reference — isolated RGB trial verified. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — isolated RGB trial verified. Last reviewed: 2026-12-28.
 
 [Approvals](i0.md#additional-i0-trial-approvals) · [Reconstruction fixtures](i0-jxl.md#eight-inputs-with-metadata-and-noise) · [MED-02–04](plan/01-product-and-inventory.md#34-media-documents-and-extensibility) · [T06](plan/04-roadmap.md#9-verification-plan)
 
@@ -15,7 +15,7 @@ not extend to deployment, dependency adoption in Depot or distribution.
 | Scoped package | Reason and review condition |
 |---|---|
 | [num-derive 0.4.2](https://github.com/rust-num/num-derive/tree/7cc33515dd2ae0eb43c5795c50ce49c554e8ba02) | [jxl 0.8.0](https://docs.rs/crate/jxl/0.8.0/source/Cargo.toml) requires the 0.4 series. [0.5.1](https://docs.rs/num-derive/0.5.1/num_derive/) falls outside it. Check the decoder manifest again before rerunning. |
-| [syn 2.0.119](https://github.com/dtolnay/syn/tree/3295f9e9841785ac88a5e558c884854d5fb7d67f) | jxl_macros 0.8.0 and num-derive 0.4.2 require the 2.x series. thiserror-impl 2.0.24 uses [syn 3.0.10](https://github.com/dtolnay/syn/tree/97ec37dda8a893a460066da694fd1eb7cb30538a). Keep the duplicate-version warning visible. |
+| [syn 2.0.119](https://github.com/dtolnay/syn/tree/3295f9e9841785ac88a5e558c884854d5fb7d67f) | jxl_macros 0.8.0 and num-derive 0.4.2 require the 2.x series. [thiserror-impl 2.0.27 uses syn 3.0.12](i0-updates.md#dependency-review-on-28-december-2026). Keep the duplicate-version warning visible. |
 
 Only the four packages below have [package-specific licence exceptions](https://embarkstudios.github.io/cargo-deny/checks/licenses/cfg.html)
 in the disposable policy. Use one `[[licenses.exceptions]]` per name with

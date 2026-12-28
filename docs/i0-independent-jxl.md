@@ -1,6 +1,6 @@
 # I0 independent JPEG bitstream recovery
 
-> **Doc type:** Living reference — verified on native Linux amd64 and arm64. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — verified on native Linux amd64 and arm64. Last reviewed: 2026-12-28.
 
 On 17 December 2026 @greluc approved the [isolated test workspace](../crates/jxl-check/independent/README.md)
 for the [reversible JPEG study](plan/04-roadmap.md#reversible-jpeg-storage-study).
@@ -10,6 +10,13 @@ No user files, production use or redistribution are in scope. Keep immutable
 originals under [ADR-0001](adr/0001-service-and-storage.md).
 
 ## Source register
+
+On 28 December 2026 @greluc extended the [BUILD-01 exception](i0-updates.md#dependency-review-on-28-december-2026)
+to [oxideav-jpegxl 0.0.18](https://github.com/OxideAV/oxideav-jpegxl/tree/16933bbe1c13da6e8035750165a4a5768aec4aca)
+(MIT). The decoder still requires compcol 0.6. The [current lock](../crates/jxl-check/independent/Cargo.lock)
+contains only those two registry inputs. Keep default features disabled.
+Repeat both isolated trials on both native architectures. Earlier measurements
+and archive sizes below refer to 0.0.16.
 
 On 17 December 2026 both non-yanked archives matched the sizes and SHA-256 digests
 from crates.io and the registry index. The original manifests, MIT licences and
@@ -21,7 +28,7 @@ recorded in the archives.
 | [oxideav-jpegxl 0.0.16](https://crates.io/crates/oxideav-jpegxl/0.0.16) | [MIT](https://github.com/OxideAV/oxideav-jpegxl/blob/122fd55d3e02168ba1b0c2d95214ae525ddde1a2/LICENSE). [JPEG reconstruction](https://github.com/OxideAV/oxideav-jpegxl/blob/122fd55d3e02168ba1b0c2d95214ae525ddde1a2/src/jpeg_reconstruct.rs#L899-L943) with default features disabled. | 895,206 | `4784ff12620df069e5ff4d2c877d3f4630502355164a1b89e51640bf2331165a` |
 | [compcol 0.6.11](https://crates.io/crates/compcol/0.6.11) | [MIT](https://github.com/KarpelesLab/compcol/blob/1b67ebf73242feab6943d9a9fbfe43eb71971269/LICENSE). [Brotli](https://github.com/KarpelesLab/compcol/blob/1b67ebf73242feab6943d9a9fbfe43eb71971269/src/brotli/dictionary.rs#L1-L17) with only `alloc`, `brotli` and `std`. | 1,297,236 | `f6f29da98742f258743e8bb44b09f0cc1cbca2591e709b1bb85ccd6e9111f431` |
 
-**BUILD-01 exception.** The newest stable decoder requires
+**BUILD-01 exception.** The decoder reviewed on 17 December requires
 [compcol 0.6](https://github.com/OxideAV/oxideav-jpegxl/blob/122fd55d3e02168ba1b0c2d95214ae525ddde1a2/Cargo.toml).
 On 17 December 2026 @greluc extended the exception to the [isolated RGB
 comparison](i0-jxl-alternatives.md#isolated-rgb-comparison) on the same nine
