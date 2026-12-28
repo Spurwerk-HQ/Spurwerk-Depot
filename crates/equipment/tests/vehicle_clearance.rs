@@ -11,7 +11,7 @@ use spwk_depot_equipment::api::{
 };
 
 fn mm(value: u32) -> Length {
-    Length::from_millimetres(value).unwrap()
+    Length::from_millimetres(u64::from(value)).expect("fixture length")
 }
 
 fn measured(value: u32) -> Measurement {
@@ -46,7 +46,7 @@ fn dimensions_retain_sub_millimetre_precision_and_reject_invalid_lengths() {
         Length::from_micrometres(208_000)
     );
     assert_eq!(Length::from_micrometres(0), None);
-    assert_eq!(Length::from_millimetres(u32::MAX), None);
+    assert_eq!(Length::from_millimetres(u64::MAX), None);
 }
 
 #[test]
@@ -217,7 +217,7 @@ fn contact_wire_height_never_substitutes_for_the_working_measurement() {
 
 #[test]
 fn unrepresentable_openings_fail_in_both_axes() {
-    let maximum = Length::from_micrometres(u32::MAX).unwrap();
+    let maximum = Length::from_micrometres(Length::MAX_MICROMETRES).expect("maximum");
     let profile = LateralProfile {
         track: Track::Straight,
         left: maximum,
@@ -235,13 +235,19 @@ fn unrepresentable_openings_fail_in_both_axes() {
 
 #[test]
 fn side_offsets_sum_exactly_up_to_the_largest_representable_width() {
-    for left in [1, 21_875, 24_000, u32::MAX / 2, u32::MAX - 1] {
+    for left in [
+        1,
+        21_875,
+        24_000,
+        Length::MAX_MICROMETRES / 2,
+        Length::MAX_MICROMETRES - 1,
+    ] {
         let profile = LateralProfile {
             track: Track::Straight,
             left: Length::from_micrometres(left).unwrap(),
-            right: Length::from_micrometres(u32::MAX - left).unwrap(),
+            right: Length::from_micrometres(Length::MAX_MICROMETRES - left).unwrap(),
         };
         let width = profile.width_for(Track::Straight).unwrap();
-        assert_eq!(width.as_micrometres(), u32::MAX);
+        assert_eq!(width.as_micrometres(), Length::MAX_MICROMETRES);
     }
 }

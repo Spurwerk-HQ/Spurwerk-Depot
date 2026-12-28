@@ -378,7 +378,8 @@ mod tests {
             (208_000, "208"),
             (208_005, "208.005"),
             (208_125, "208.125"),
-            (u32::MAX, "4294967.295"),
+            (4_294_967_295, "4294967.295"),
+            (999_999_999_999, "999999999.999"),
         ] {
             let value = Measurement::Known {
                 length: Length::from_micrometres(micrometres).unwrap(),

@@ -44,7 +44,7 @@ impl Correction {
         match self {
             Self::Inexact => Message::LENGTH_INEXACT,
             Self::Divisor => Message::LENGTH_DIVISOR,
-            Self::Range => Message::LENGTH_RANGE,
+            Self::Range => Message::LENGTH_MODEL_RANGE,
             Self::Limit => Message::LENGTH_LIMIT,
             Self::Syntax => Message::LENGTH_SYNTAX,
             Self::Hint => Message::LENGTH_HINT,

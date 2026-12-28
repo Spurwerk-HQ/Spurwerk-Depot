@@ -121,7 +121,7 @@ impl Editor {
             }
             return Ok(());
         };
-        let maximum = Length::from_micrometres(u32::MAX).ok_or("invalid maximum")?;
+        let maximum = Length::from_micrometres(Length::MAX_MICROMETRES).ok_or("invalid maximum")?;
         self.field.set_attribute("aria-valuemin", "0.001")?;
         self.field.set_attribute(
             "aria-valuemax",

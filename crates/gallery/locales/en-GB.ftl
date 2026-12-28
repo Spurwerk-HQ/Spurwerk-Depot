@@ -408,8 +408,8 @@ length-up = Add 1 mm
 length-inexact = This length needs rounding. Enter a whole number of micrometres, for example 0.001 mm.
 # Correction for a fraction with a zero denominator.
 length-divisor = Use a denominator greater than zero.
-# Range correction after checking or stepping. Localise decimal marks.
-length-range = Keep the length between 0.001 and 4294967.295 mm.
+# Range correction for model lengths after checking or stepping. Localise decimal marks.
+length-model-range = Enter a length between 0.001 and 999999999.999 mm.
 # Correction for an oversized value.
 length-limit = Shorten the number or simplify the fraction.
 # Checked result. $value is the localised number of millimetres.

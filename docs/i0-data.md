@@ -41,7 +41,7 @@ and [byte count](../crates/units/src/api.rs) implement a subset. Trial limits do
 | Text, choice, flag | Text holds designations and notes. A choice has a stable key and translated label. Multiple selections refer to distinct keys. A known negative answer differs from an unknown one. |
 | Count and order | Whole units for pieces, axles, outputs and positions. Movement quantities are positive. Balances may reach zero. Keep order distinct from identity when items move within a list. |
 | Exact amount | Carry decimal digits, scale and unit together. A measured lot can hold 1.250 m. A split into 0.500 m and 0.750 m preserves its total. Keep pieces and measured length separate. Reject a conversion that would silently round. |
-| Positive geometry | The [Rust length](../crates/equipment/src/length.rs) stores 1 to 4,294,967,295 whole µm. Display in model mm. 208.125 mm retains 208,125 µm. Whole-mm conversion fails for that value. Check sums for overflow. Explicitly selecting no margin adds zero. |
+| Positive geometry | The [Rust length](../crates/equipment/src/length.rs) stores [1 to 999,999,999,999 whole µm](#model-length-range). Display in model mm. 208.125 mm retains 208,125 µm. Whole-mm conversion fails for that value. Check sums for overflow. Explicitly selecting no margin adds zero. |
 | Other physical values | Fixtures use exact decimals in g for mass, degrees for angles, V for voltage, mA for current and Ω for resistance. Use signed offsets for relative elevations. State the reference and direction. Keep zero resistance or elevation representable independently of positive lengths. |
 | Scale and gauge | Record a dimensionless scale ratio as two positive numbers, a nominal size as a separate designation and each physical gauge in mm. One scale can contain several gauges. |
 | Money | Exact decimal amount and explicit currency per financial value. Preserve source precision. Distinguish an unknown price from a free item. Group totals by currency. Keep price, discount, shipping and cost allocations distinguishable. |
@@ -88,6 +88,24 @@ over couplings triggers the short-space warning for a 120 mm slot. A second
 example of the same article still has an unknown fit. This in-memory exercise
 allocates no identity or stock and reads no form submissions.
 
+### Model length range
+
+On 28 December 2026 @greluc chose the full positive range of the
+[Spurwerk draft.3 decimal](https://github.com/Spurwerk-HQ/Spurwerk/blob/4b75d6bfffc9a7c49ad907b30bc613377041c546e105c9a86290e9a0fb01d210/docs/spec/depot/0.1.0-draft.3/exchange.json)
+for lengths and radii. Use up to nine whole millimetre digits and three
+fractional digits for exchange. In the model represent 0.001 through
+999999999.999 mm as non-zero 64-bit counts of whole micrometres. Keep
+the zero reference of a section distinct from a positive length.
+
+The schema accepted 4294967.296 mm and 999999999.999 mm for both length
+over couplings and radius. At `18b8b2e` the local input range ended at
+4294967.295 mm. Check the same values through the [length field](#length-entry)
+and distinguish the last two radii, 1 µm apart, when [selecting a
+profile](#selecting-a-recorded-opening). Reject zero and 1000000000 mm.
+Keep exact ratio entry and the 64-byte limit. Check the upper bound
+again on addition. Crossing it with a clearance margin or a compartment
+spacer returns overflow even when the sum fits the machine integer.
+
 ### Length entry
 
 The [conversion checks](../crates/equipment/tests/length_input.rs) cover the
@@ -106,7 +124,7 @@ edit on failure. The arithmetic tests do not exercise browser entry.
 The [gallery renderer](../crates/gallery/src/catalogue.rs) formats the
 millimetre part and the remaining micrometres independently. Retain leading
 zeroes in the fractional part and omit trailing zeroes. The [display test](../crates/gallery/src/view.rs)
-covers 0.001, 19.05, 25.4, 208, 208.005, 208.125 and 4294967.295 mm in
+covers 0.001, 19.05, 25.4, 208, 208.005, 208.125, 4294967.295 and 999999999.999 mm in
 both languages. The [table](../crates/gallery/src/results.rs) sorts the
 underlying micrometres. All 26 fixture pages and their stylesheet matched
 the browser-tested export byte for byte on 20 December 2026.

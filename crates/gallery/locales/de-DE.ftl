@@ -161,7 +161,7 @@ length-down = 1 mm abziehen
 length-up = 1 mm addieren
 length-inexact = Diese Länge müsste gerundet werden. Gib ganze Mikrometer ein, etwa 0,001 mm.
 length-divisor = Gib einen Nenner größer als null ein.
-length-range = Die Länge muss zwischen 0,001 und 4294967,295 mm liegen.
+length-model-range = Gib eine Länge zwischen 0,001 und 999999999,999 mm ein.
 length-limit = Kürze die Zahl oder vereinfache den Bruch.
 length-result = Die Länge über Kupplungen beträgt { $value } mm.
 

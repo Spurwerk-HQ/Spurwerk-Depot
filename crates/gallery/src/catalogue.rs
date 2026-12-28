@@ -73,7 +73,7 @@ impl Message {
     pub(super) const LENGTH_UP: Self = Self("length-up");
     pub(super) const LENGTH_INEXACT: Self = Self("length-inexact");
     pub(super) const LENGTH_DIVISOR: Self = Self("length-divisor");
-    pub(super) const LENGTH_RANGE: Self = Self("length-range");
+    pub(super) const LENGTH_MODEL_RANGE: Self = Self("length-model-range");
     pub(super) const LENGTH_LIMIT: Self = Self("length-limit");
     pub(super) const LENGTH_RESULT: Self = Self("length-result");
     pub(super) const COACH: Self = Self("coach");

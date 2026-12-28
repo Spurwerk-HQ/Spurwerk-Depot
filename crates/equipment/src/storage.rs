@@ -52,22 +52,25 @@ impl Compartment<'_> {
             return StorageFit::Unknown;
         };
         let mut minimum = match spacing {
-            Margin::None => 0,
-            Margin::Extra(length) => length.as_micrometres(),
+            Margin::None => None,
+            Margin::Extra(length) => Some(length),
         };
         let mut complete = true;
         for measurement in occupants.iter().chain([&incoming]) {
             match measurement {
                 Measurement::Known { length, .. } => {
-                    let Some(total) = minimum.checked_add(length.as_micrometres()) else {
-                        return StorageFit::Overflow;
+                    minimum = match minimum {
+                        Some(total) => total.checked_add(*length),
+                        None => Some(*length),
                     };
-                    minimum = total;
+                    if minimum.is_none() {
+                        return StorageFit::Overflow;
+                    }
                 }
                 Measurement::Unknown | Measurement::Inapplicable => complete = false,
             }
         }
-        if let Some(minimum) = Length::from_micrometres(minimum)
+        if let Some(minimum) = minimum
             && minimum.as_micrometres() > usable.as_micrometres()
         {
             StorageFit::Overlength { minimum, usable }

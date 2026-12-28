@@ -1,6 +1,6 @@
 # I0 review of exact length entry
 
-> **Doc type:** Living reference — independent and owner reviews complete for the isolated form. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — independent range review complete, owner recheck pending. Last reviewed: 2026-12-28.
 
 [Length entry](../i0-data.md#length-entry) · [Input checks](../development.md#per-change) ·
 [Owner checklist](../i0-trust.md#asvs-level-2-checklist-and-limits)
@@ -121,6 +121,23 @@ network endpoint, persistent data or production authentication.
   and precision limits. Check the adapter separately for bounded input,
   escaped feedback, retention of invalid edits and source precision, and
   refusal to submit a movement on error. No ASVS conformance is claimed.
+
+## Exact upper bound
+
+On 28 December 2026 a separate agent session reviewed the
+[range change](../i0-data.md#model-length-range) against `18b8b2e`.
+It found no blocking arithmetic or input issue. The reviewer identified
+a stale documented maximum and a test that could match a hidden correction.
+The field dictionary includes the new maximum. The [form test](../../crates/gallery/src/length_tests.rs)
+checks the error paragraph with ID `result`. The [keyboard test](../i0-web-design.md#upper-limit-in-the-keyboard-trial)
+checks visibility in both languages.
+
+For the owner recheck, confirm that both decimal marks retain the last
+micrometre, an inch ratio can reach the same maximum, and a failed step
+preserves the input. Verify that exceeding the bound by one micrometre
+prevents an apparently successful fit. The input grammar, 64-byte limit
+and fuzz target are unchanged. The earlier owner review applies to the
+earlier range.
 
 ## Owner review
 

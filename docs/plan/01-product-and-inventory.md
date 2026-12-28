@@ -1,6 +1,6 @@
 # Spurwerk Depot | Product and inventory
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-17.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-28.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -79,7 +79,8 @@ Each ID below belongs to Depot. All requirements are mandatory (**M**) for the f
 | RAIL-10 | M · I3 | Maintain versioned spare parts lists with supplier, part number, quantity, applicable revisions, alternatives, stock on hand, notes and source. Connect positions to a page and call-out in an exploded drawing. Record installation, removal, defect, replacement and the affected exemplar. One drawing may cover multiple variants. |
 
 **Vehicle dimensions and clearance (RAIL-01).** Record model measurements in millimetres for
-every locomotive, coach, wagon and other rail vehicle. Keep the source and configuration with
+every locomotive, coach, wagon and other rail vehicle. Use the [positive model range](../i0-data.md#model-length-range)
+for lengths and radii in whole micrometres. Keep the source and configuration with
 each value. An individual vehicle can override an article value, for example after a coupling
 change, without changing its siblings. Distinguish an unknown value from an inapplicable one.
 

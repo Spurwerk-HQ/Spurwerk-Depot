@@ -7,7 +7,7 @@
 
 use spwk_depot_equipment::api::{Compartment, Length, Margin, Measurement, Source, StorageFit};
 
-fn measured(mm: u32) -> Measurement {
+fn measured(mm: u64) -> Measurement {
     Measurement::Known {
         length: Length::from_millimetres(mm).unwrap(),
         source: Source::Measured,
@@ -83,9 +83,21 @@ fn missing_values_never_prove_a_fit_or_hide_a_known_shortfall() {
 #[test]
 fn rejects_an_unrepresentable_total_instead_of_wrapping_into_a_free_place() {
     let longest = Measurement::Known {
-        length: Length::from_micrometres(u32::MAX).unwrap(),
+        length: Length::from_micrometres(Length::MAX_MICROMETRES).expect("upper bound"),
         source: Source::Measured,
     };
+    let partial = measured(999_999_999);
+    let last = Length::from_micrometres(999).expect("remaining micrometres");
+    let usable = Compartment::Vacant;
+    assert_eq!(
+        usable.assess(longest, partial, Margin::Extra(last)),
+        StorageFit::Fits
+    );
+    let one_mm = Length::from_millimetres(1).expect("one millimetre");
+    assert_eq!(
+        usable.assess(longest, partial, Margin::Extra(one_mm)),
+        StorageFit::Overflow
+    );
     assert_eq!(
         Compartment::Shared(&[longest]).assess(measured(530), measured(1), Margin::None),
         StorageFit::Overflow

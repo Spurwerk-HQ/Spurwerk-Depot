@@ -14,7 +14,8 @@ pub(super) const ALLOWANCES: [u32; 3] = [0, 2, 4];
 pub(super) const DEFAULT_ALLOWANCE: u32 = 2;
 
 fn mm(value: u32) -> GalleryResult<Length> {
-    Length::from_millimetres(value).ok_or_else(|| format!("invalid sample length {value}").into())
+    Length::from_millimetres(u64::from(value))
+        .ok_or_else(|| format!("invalid sample length {value}").into())
 }
 
 pub(super) fn margin(value: u32) -> GalleryResult<Margin> {

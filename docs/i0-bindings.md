@@ -9,6 +9,21 @@ The [28 December review](i0-updates.md#dependency-review-on-28-december-2026)
 covers proc-macro2 1.0.113, syn 3.0.12 and the inactive Tokio 1.55.1.
 Earlier binding measurements below refer to the recorded graphs.
 
+## Model length keyboard build
+
+On 28 December 2026 the isolated Windows build used Rust 1.101.0 and
+the verified wasm-bindgen 0.2.131 CLI below. The development build denied
+warnings and remapped the checkout, home and task paths. With the Deno
+target and no TypeScript, `keys.js` measured 15,985 bytes (SHA-256
+`405e0d5d5bf2f88a531b3659b22cc17528f3ce774a3989e94b59f352be5882f8`)
+and `keys_bg.wasm` measured 391,107 bytes
+(`cfc77ddb3850af84fbd3430d21dc2fa285a252453fb4fdcf0bb76bc4944a0caf`).
+The reviewed wrapper uses DOM and keyboard functions, value conversions
+and one fetch of the adjacent module. The [offline exercise](i0-web-design.md#upper-limit-in-the-keyboard-trial)
+used Chrome 159.0.8154.113 and Edge 159.0.4402.78. Only the intercepted
+form, stylesheet and these two files were requested. The adapter opened
+no port. Keep the generated files out of the distribution.
+
 ## Browser refresh on 25 December 2026
 
 @greluc authorised [wasm-bindgen 0.2.131](https://github.com/wasm-bindgen/wasm-bindgen/releases/tag/0.2.131)

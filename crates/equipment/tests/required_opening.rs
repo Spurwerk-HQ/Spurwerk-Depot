@@ -10,7 +10,7 @@ use spwk_depot_equipment::api::{
     OpeningPosition, OpeningSection, Position, RequiredOpening, Track, ViewingDirection,
 };
 
-const RADIUS: u32 = 500_000;
+const RADIUS: u64 = 500_000;
 const LEVEL: OpeningSection = OpeningSection {
     above_rail: Offset::from_micrometres(30_000),
     left: Offset::from_micrometres(18_001),
@@ -23,7 +23,7 @@ const ALLOWANCES: CurveAllowances = CurveAllowances {
     status: AllowanceStatus::Separate,
 };
 
-fn curve(radius: u32, direction: Bend) -> Track {
+fn curve(radius: u64, direction: Bend) -> Track {
     Track::Curve {
         radius: Length::from_micrometres(radius).expect("positive fixture radius"),
         direction,
@@ -108,6 +108,24 @@ fn a_bend_is_relative_to_the_recorded_view_even_when_looking_from_end_b() {
         assert_eq!(reported, opening);
     }
     assert_eq!(source, [LEVEL]);
+}
+
+#[test]
+fn the_largest_radius_is_distinct_from_its_neighbour() {
+    let context = OpeningContext {
+        configuration: "H0-01",
+        position: OpeningPosition::NoPantograph,
+        view: ViewingDirection::AToB,
+        track: curve(999_999_999_999, Bend::Left),
+    };
+    let opening =
+        RequiredOpening::from_report(context, &[LEVEL], Some(ALLOWANCES)).expect("maximum radius");
+    assert!(opening.sections_for(context).is_some());
+    let adjacent = OpeningContext {
+        track: curve(999_999_999_998, Bend::Left),
+        ..context
+    };
+    assert!(opening.sections_for(adjacent).is_none());
 }
 
 #[test]

@@ -5,8 +5,8 @@
 
 use spwk_depot_equipment::api::{DecimalMark, EntryError, Length, LengthError};
 
-const FINE_UM: u32 = 100;
-const COARSE_UM: u32 = 1_000;
+const FINE_UM: u64 = 100;
+const COARSE_UM: u64 = 1_000;
 
 #[derive(Clone, Copy)]
 pub(super) enum Action {

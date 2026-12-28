@@ -5,10 +5,10 @@
 
 use core::error::Error;
 use core::fmt;
-use core::num::NonZeroU32;
+use core::num::NonZeroU64;
 
-const MICROMETRES_PER_MILLIMETRE: u32 = 1_000;
-const MICROMETRES_PER_INCH: u32 = 25_400;
+const MICROMETRES_PER_MILLIMETRE: u64 = 1_000;
+const MICROMETRES_PER_INCH: u64 = 25_400;
 
 /// The unit in which a model length was entered.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -46,13 +46,19 @@ impl Error for LengthError {}
 
 /// A positive model length with micrometre precision.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Length(NonZeroU32);
+pub struct Length(NonZeroU64);
 
 impl Length {
-    /// Returns a length for a positive number of micrometres.
+    /// Largest positive model length in the inventory exchange, in whole micrometres.
+    pub const MAX_MICROMETRES: u64 = 999_999_999_999;
+
+    /// Returns a length for one to [`Self::MAX_MICROMETRES`] micrometres.
     #[must_use]
-    pub const fn from_micrometres(value: u32) -> Option<Self> {
-        match NonZeroU32::new(value) {
+    pub const fn from_micrometres(value: u64) -> Option<Self> {
+        if value > Self::MAX_MICROMETRES {
+            return None;
+        }
+        match NonZeroU64::new(value) {
             Some(length) => Some(Self(length)),
             None => None,
         }
@@ -60,7 +66,7 @@ impl Length {
 
     /// Returns a length if the whole millimetres fit in the positive micrometre range.
     #[must_use]
-    pub const fn from_millimetres(value: u32) -> Option<Self> {
+    pub const fn from_millimetres(value: u64) -> Option<Self> {
         match value.checked_mul(MICROMETRES_PER_MILLIMETRE) {
             Some(micrometres) => Self::from_micrometres(micrometres),
             None => None,
@@ -88,13 +94,13 @@ impl Length {
         if !scaled.is_multiple_of(divisor) {
             return Err(LengthError::Inexact);
         }
-        let value = u32::try_from(scaled / divisor).map_err(|_overflow| LengthError::OutOfRange)?;
+        let value = u64::try_from(scaled / divisor).map_err(|_overflow| LengthError::OutOfRange)?;
         Self::from_micrometres(value).ok_or(LengthError::OutOfRange)
     }
 
     /// Returns the whole millimetres and the remaining zero to 999 micrometres.
     #[must_use]
-    pub const fn millimetre_parts(self) -> (u32, u32) {
+    pub const fn millimetre_parts(self) -> (u64, u64) {
         let value = self.as_micrometres();
         (
             value / MICROMETRES_PER_MILLIMETRE,
@@ -104,7 +110,7 @@ impl Length {
 
     /// Returns exact whole millimetres, or `None` if rounding would be necessary.
     #[must_use]
-    pub const fn whole_millimetres(self) -> Option<u32> {
+    pub const fn whole_millimetres(self) -> Option<u64> {
         match self.millimetre_parts() {
             (whole, 0) => Some(whole),
             _ => None,
@@ -114,7 +120,9 @@ impl Length {
     /// Returns the sum, or `None` if it exceeds the length range.
     #[must_use]
     pub fn checked_add(self, other: Self) -> Option<Self> {
-        self.0.checked_add(other.as_micrometres()).map(Self)
+        self.as_micrometres()
+            .checked_add(other.as_micrometres())
+            .and_then(Self::from_micrometres)
     }
 
     /// Returns the difference, or `None` if the result would not be positive.
@@ -127,7 +135,7 @@ impl Length {
 
     /// Returns the exact number of micrometres.
     #[must_use]
-    pub const fn as_micrometres(self) -> u32 {
+    pub const fn as_micrometres(self) -> u64 {
         self.0.get()
     }
 }

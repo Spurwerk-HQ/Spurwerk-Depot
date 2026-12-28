@@ -56,6 +56,10 @@ fn the_field_accepts_exact_lengths_and_steps_from_the_unrounded_value() {
         assert!(!initial.contains("aria-invalid"));
         for (input, action, result) in [
             ("208.125 mm", Action::Check, "208.125"),
+            ("4294967.295", Action::More, "4294967.395"),
+            ("999999999.899", Action::More, "999999999.999"),
+            ("999999998.999", Action::PageUp, "999999999.999"),
+            ("999999999.999", Action::PageDown, "999999998.999"),
             ("1 in", Action::Check, "25.4"),
             ("1.2500 in", Action::Check, "31.75"),
             ("3/4 in", Action::More, "19.15"),
@@ -84,12 +88,33 @@ fn the_field_accepts_exact_lengths_and_steps_from_the_unrounded_value() {
 }
 
 #[test]
+fn the_upper_limit_is_localised_and_a_failed_step_keeps_the_input() {
+    for (language, limit) in [
+        (Language::English, "999999999.999"),
+        (Language::German, "999999999,999"),
+    ] {
+        for (action, input) in [
+            (Action::More, limit),
+            (Action::PageUp, limit),
+            (Action::Check, "1000000000"),
+        ] {
+            let html = length_form::render(language, Some((action, input))).expect("length form");
+            assert!(html.contains(&format!(r#"value="{input}""#)));
+            assert!(html.contains(r#"aria-invalid="true""#));
+            let (_, result) = html.split_once(r#"id="result""#).expect("visible error");
+            let (message, _) = result.split_once("</p>").expect("error paragraph");
+            assert!(message.contains(&format!("{limit} mm")));
+        }
+    }
+}
+
+#[test]
 fn a_failed_check_or_step_preserves_the_edit_and_links_the_correction() {
     for (input, action) in [
         ("1/3 in", Action::Check),
         ("1/0", Action::More),
         ("0.1", Action::Less),
-        ("4294967.295", Action::PageUp),
+        ("999999999.999", Action::PageUp),
         ("-1", Action::Check),
         ("1,2 mm", Action::Check),
     ] {

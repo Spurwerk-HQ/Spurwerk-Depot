@@ -16,7 +16,12 @@ fn converts_exact_metric_and_imperial_ratios_without_intermediate_rounding() {
         (LengthUnit::Inch, 3, 4, 19_050),
         (LengthUnit::Inch, 5, 2, 63_500),
         (LengthUnit::Inch, u64::MAX, u64::MAX, 25_400),
-        (LengthUnit::Millimetre, u64::from(u32::MAX), 1_000, u32::MAX),
+        (
+            LengthUnit::Millimetre,
+            999_999_999_999,
+            1_000,
+            999_999_999_999,
+        ),
     ] {
         let length = Length::from_fraction(numerator, denominator, unit).unwrap();
         assert_eq!(length.as_micrometres(), expected);
@@ -30,7 +35,7 @@ fn converts_exact_metric_and_imperial_ratios_without_intermediate_rounding() {
 #[test]
 fn stepping_preserves_the_original_fraction_and_never_wraps_at_either_bound() {
     let smallest = Length::from_micrometres(1).unwrap();
-    let largest = Length::from_micrometres(u32::MAX).unwrap();
+    let largest = Length::from_micrometres(Length::MAX_MICROMETRES).expect("upper bound");
     let measured = Length::from_micrometres(208_125).unwrap();
     for step in [100, 1_000] {
         let delta = Length::from_micrometres(step).unwrap();
@@ -47,6 +52,22 @@ fn stepping_preserves_the_original_fraction_and_never_wraps_at_either_bound() {
 }
 
 #[test]
+fn constructors_and_arithmetic_share_the_same_upper_bound() {
+    assert_eq!(Length::MAX_MICROMETRES, 999_999_999_999);
+    let whole = Length::from_millimetres(999_999_999).expect("maximum whole millimetres");
+    let fraction = Length::from_micrometres(999).expect("remaining micrometres");
+    let maximum = whole.checked_add(fraction).expect("exact upper bound");
+    assert_eq!(maximum.as_micrometres(), Length::MAX_MICROMETRES);
+    assert_eq!(maximum.checked_sub(fraction), Some(whole));
+    for excess in [1_000_000_000_000, u64::MAX] {
+        assert_eq!(Length::from_micrometres(excess), None);
+    }
+    for excess in [1_000_000_000, u64::MAX] {
+        assert_eq!(Length::from_millimetres(excess), None);
+    }
+}
+
+#[test]
 fn distinguishes_undefined_inexact_and_out_of_range_lengths() {
     for (unit, numerator, denominator, reason) in [
         (LengthUnit::Inch, 1, 0, LengthError::ZeroDenominator),
@@ -56,7 +77,7 @@ fn distinguishes_undefined_inexact_and_out_of_range_lengths() {
         (LengthUnit::Inch, u64::MAX, 1, LengthError::OutOfRange),
         (
             LengthUnit::Millimetre,
-            u64::from(u32::MAX) + 1,
+            1_000_000_000_000,
             1_000,
             LengthError::OutOfRange,
         ),

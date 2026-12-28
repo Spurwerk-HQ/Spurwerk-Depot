@@ -10,6 +10,20 @@ use spwk_depot_equipment::api::{DecimalMark, EntryError, Length, LengthError};
 use DecimalMark::{Comma, Point};
 
 #[test]
+fn the_largest_exchange_decimal_is_exact_in_both_languages() {
+    for (mark, field) in [
+        (Point, "999999999.999 mm"),
+        (Comma, "999999999,999"),
+        (Point, "999999999999/25400 in"),
+    ] {
+        let length = Length::parse_entry(field, mark).expect("valid upper bound");
+        assert_eq!(length.millimetre_parts(), (999_999_999, 999));
+        let next = Length::from_micrometres(1).expect("one micrometre");
+        assert_eq!(length.checked_add(next), None);
+    }
+}
+
+#[test]
 fn accepts_local_decimals_and_unambiguous_ratios_exactly() {
     for (mark, field, expected) in [
         (Comma, "208,125 mm", 208_125),
@@ -20,7 +34,8 @@ fn accepts_local_decimals_and_unambiguous_ratios_exactly() {
         (Comma, "3/4 in", 19_050),
         (Point, "3/4", 750),
         (Point, "1/1000 mm", 1),
-        (Comma, "4294967,295", u32::MAX),
+        (Comma, "4294967,295", 4_294_967_295),
+        (Point, "4294967.296", 4_294_967_296),
         (
             Point,
             "18446744073709551615/18446744073709551615 in",
@@ -80,7 +95,7 @@ fn distinguishes_invalid_precision_size_and_range_without_truncating() {
         ("0.0001 mm", LengthError::Inexact),
         ("0.00001 in", LengthError::Inexact),
         ("0", LengthError::OutOfRange),
-        ("4294967.296", LengthError::OutOfRange),
+        ("1000000000", LengthError::OutOfRange),
     ] {
         assert_eq!(
             Length::parse_entry(field, Point),
@@ -132,8 +147,8 @@ fn the_limit_applies_to_the_original_bytes_before_trimming() {
 
 #[test]
 fn every_micrometre_offset_round_trips_at_both_ends_of_the_range() {
-    for whole in [0, 208, u32::MAX / 1_000] {
-        for fraction in 0..1_000_u32 {
+    for whole in [0_u64, 208, 4_294_967, 999_999_999] {
+        for fraction in 0..1_000_u64 {
             let Some(expected) = (whole * 1_000)
                 .checked_add(fraction)
                 .and_then(Length::from_micrometres)

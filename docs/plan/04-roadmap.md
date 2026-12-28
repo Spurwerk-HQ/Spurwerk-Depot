@@ -39,7 +39,9 @@ direction. [Match the recorded opening](../i0-data.md#selecting-a-recorded-openi
 for the exact configuration, pantograph state, view and track geometry. Check
 both offsets even when the total width agrees. Apply a single micrometre
 on just one side of an asymmetric section. Verify the stored profile and margins survive
-exchange unchanged.
+exchange unchanged. Test the [length and radius limits](../i0-data.md#model-length-range),
+a 1 µm excess in a shared compartment and [both keyboard steps](../i0-web-design.md#upper-limit-in-the-keyboard-trial)
+at the upper bound.
 Replace the couplings on one of two identical locomotives and confirm only its length over
 couplings changes. A wagon without a pantograph has no applicable raised height.
 

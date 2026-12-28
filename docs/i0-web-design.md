@@ -1,6 +1,6 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-28.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
@@ -533,6 +533,19 @@ the HTML button path. Repeating the [wagon session](#offline-form-session)
 with the first increase on the keyboard used 30 submissions per run,
 360 in total. See the [isolated build](i0-bindings.md#keyboard-build).
 Screen reader output remains unverified.
+
+### Upper limit in the keyboard trial
+
+On 28 December 2026 the [updated keyboard build](i0-bindings.md#model-length-keyboard-build)
+passed twelve offline checks. Run Chrome and Edge in English and German
+at 320 and 1,280 CSS pixels, then at 320 with emulated forced colours.
+In each case add 0.1 mm to 4294967.295 mm and 1 mm to 999999998.999 mm.
+At the maximum, both increases retain focus, value and the visible error
+without horizontal page overflow. Page Down clears the error. A value of
+1000000000 mm remains editable as text. Decrease `999999999999/25400 in`
+by 0.1 mm and increase again. Check the exact value and both bounds
+on the spinbutton and the localised unit text. The four script-free
+wagon rehearsals also passed. No device or screen reader was involved.
 
 ### Script-free length trial
 
