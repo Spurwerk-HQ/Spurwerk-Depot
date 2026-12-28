@@ -1,6 +1,6 @@
 # I0 PostgreSQL transaction and recovery checks
 
-> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-28.
 
 [Deployment decision](adr/0001-service-and-storage.md) · [Test tool register](i0.md#postgresql-test-tools) · [Transaction rules](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment)
 
@@ -694,7 +694,8 @@ PostgreSQL 19 references checked on 22 December 2026.
 Check the recovered quantities and [original bytes](#binary-snapshot-check)
 in both profiles. Also check the provided history and the bundled event
 count. Repeat these checks after exercising runtime access. For both, [replace the generation](../crates/postgres-check/src/claims/recovery.rs)
-and require generation 2 and zero pairings **after commit**. Verify the
+and require the [next generation](#repeated-recovery-from-one-archive)
+and zero pairings **after commit**. Verify the
 schema version and ownership before granting `CONNECT` directly to the
 runtime account. Require the restricted login and rollback checks to succeed.
 
@@ -832,7 +833,7 @@ current membership and a matching grant with permission to move stock.
    member cannot claim the turnout receipt. A different authorised pairing
    presenting the same stale request must review the stock.
 5. On the restored snapshot try the turnout again before and after issuing
-   the same pairing number under generation 2. Both old requests must fail.
+   the same pairing number in each new generation. Every retired request must fail.
    A request in the new generation sees stale stock and requires review.
    Only the original turnout event remains.
 
@@ -841,8 +842,8 @@ trial passed locally with PostgreSQL 19.0 and Docker 29.10.2 on Linux amd64.
 This is application-level reply loss with synthetic revisions. The separate
 [Rust driver test](i0-driver.md#disconnect-at-commit) closes a real Unix
 socket after a second session has observed the commit. Check the [24-hour decision](i0-trust.md#lost-reply-trial)
-separately. The trial uses two fixed generations. Production recovery must
-choose a fresh generation even when restoring the same archive twice.
+separately. Require a fresh generation even when
+[restoring the same archive twice](#repeated-recovery-from-one-archive).
 
 PostgreSQL 19 references checked on 21 December 2026 include
 [table changes](https://www.postgresql.org/docs/19/sql-altertable.html),
@@ -858,11 +859,11 @@ on that archive. Use the same [stock statement](../crates/postgres-check/sql/mov
 in both profiles. Require the [migration login](../crates/postgres-check/src/claims/recovery.rs)
 to find the saved member and an active movement grant in the target
 while runtime access is still closed. In the same transaction replace
-generation 1. Check generation 2 and zero pairings after commit.
+generation 1. Check the expected generation and zero pairings after commit.
 
 Exercise each original request from the runtime login. Require denial
 without a receipt before and after the migration login issues the same
-pairing number to the same member in generation 2. Change only the
+pairing number to the same member in the new generation. Change only the
 request generation for the positive control.
 
 - In the provided database, reserve one item in inventory 9 after
@@ -880,11 +881,42 @@ stopped at that unexpected success. It also rejected a replacement
 for the wrong member and a source replay directed to the target.
 
 Both sources must still return the original receipt in one attempt.
-The trial uses a private Unix socket, synthetic identifiers and fixed
-generations. It does not exercise browser sessions, live tokens or
-generation allocation after repeated recovery. PostgreSQL 19
+The trial uses a private Unix socket and synthetic identifiers.
+Browser sessions and real tokens remain outside its scope. PostgreSQL 19
 [foreign key actions](https://www.postgresql.org/docs/19/ddl-constraints.html)
 and rollback checked on 24 December 2026.
+
+### Repeated recovery from one archive
+
+On 28 December 2026 the second restore from the same generation 1
+archive initially selected generation 2 again. The boundary test expected the last
+valid integer and also got 2. The [test process](../crates/postgres-check/src/claims/recovery.rs)
+keeps the last issued generation outside the archive for each profile.
+It advances from 1 to 2 and then 3, rejecting non-positive inputs and
+stopping at the PostgreSQL integer limit.
+
+After testing the first recovery, the [operator](../crates/postgres-check/src/roles.rs)
+closes that disposable database to connections, renames it and checks
+that it remains closed. Keep it until container removal. Restore the same
+dump to a new closed database under the original target name. Repeat the
+rollback, snapshot and login checks before admitting the runtime.
+
+On the second target, retry the requests from generations 1 and 2
+before and after issuing pairing 1 to the same member. Require denial
+in one attempt for each retired request. Repeat the [positive controls](#active-pairings-across-recovery)
+with generation 3 and check the final generation and pairing directly
+in both databases.
+
+On local Docker 29.10.2 with PostgreSQL 19.0 on Linux amd64, both profiles
+passed. Forcing generation 2 on the second restore in separate test
+copies caused the provided profile to accept a reservation and the
+bundled profile to request stock review. Both outcomes failed the check.
+
+This covers two restores within one disposable cluster. A production
+allocator must also survive process and storage replacement. Checked
+PostgreSQL 19 [database changes](https://www.postgresql.org/docs/19/sql-alterdatabase.html)
+and the [database catalogue](https://www.postgresql.org/docs/19/catalog-pg-database.html)
+on 28 December 2026.
 
 ## Lost lot creation reply
 

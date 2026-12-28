@@ -7,7 +7,7 @@
 pub(super) mod recovery;
 
 use super::Trial;
-use super::cluster::{Cluster, Profile};
+use super::cluster::Cluster;
 use super::session::{Login, Response, Session};
 
 const ATTEMPTS: u8 = 2;
@@ -18,7 +18,7 @@ const BEGIN: &str = "BEGIN ISOLATION LEVEL SERIALIZABLE;";
 struct Inventory(u32);
 
 #[derive(Clone, Copy)]
-struct Generation(u32);
+struct Generation(i32);
 
 #[derive(Clone, Copy)]
 struct Pairing(u32);
@@ -278,7 +278,5 @@ pub(super) fn check_replays(cluster: &Cluster) -> Trial {
         "1",
     )?;
     INSTALL.expect(cluster, Outcome::Denied)?;
-    RESERVE.expect(cluster, Outcome::Replay)?;
-
-    recovery::check_restored(cluster, Profile::Bundled)
+    RESERVE.expect(cluster, Outcome::Replay)
 }

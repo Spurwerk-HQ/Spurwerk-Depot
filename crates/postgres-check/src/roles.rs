@@ -46,6 +46,23 @@ pub(super) fn create_closed(cluster: &Cluster, target: Database) -> Trial {
     require_closed(cluster, database)
 }
 
+/// Seals the first disposable recovery target and frees its name for a clean restore.
+///
+/// # Errors
+/// Returns an error if the operator cannot retire the target or confirm its isolation.
+pub(super) fn retire_recovery(cluster: &Cluster, profile: Profile) -> Trial {
+    let target = profile.recovery_target();
+    cluster.expect(
+        "postgres",
+        &format!(
+            "ALTER DATABASE {target} ALLOW_CONNECTIONS false;
+             ALTER DATABASE {target} RENAME TO {target}_retired;
+             SELECT datallowconn FROM pg_database WHERE datname = '{target}_retired';"
+        ),
+        "f",
+    )
+}
+
 pub(super) fn admit_runtime(cluster: &Cluster, target: Database) -> Trial {
     let database = target.name();
     require_closed(cluster, database)?;

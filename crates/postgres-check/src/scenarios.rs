@@ -4,7 +4,7 @@
 //! Migration, concurrent stock changes and a consistent dump under concurrent writes.
 
 use super::Trial;
-use super::claims;
+use super::claims::{self, recovery::Recovery};
 use super::cluster::{Cluster, Profile, ServerAction};
 use super::output::Step;
 use super::server_run::ServerRun;
@@ -35,9 +35,8 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
     super::proofs::check_survivors(cluster)?;
     super::renewals::check_survivors(cluster)?;
     super::creation::check_survivors(cluster, lots)?;
-    verify_restored_snapshot(cluster)?;
-    profiles::verify_recovery(cluster, Profile::Bundled)?;
     claims::check_replays(cluster)?;
+    repeat_recovery(cluster)?;
     cluster.expect(
         "inventory",
         "SELECT reserved,revision FROM depot.lot WHERE inventory=1 AND article=1;",
@@ -63,8 +62,29 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
         "SELECT reserved,revision FROM depot.lot WHERE inventory=2;",
         "0|0",
     )?;
-    verify_restored_snapshot(cluster)?;
     super::volume::run(cluster)
+}
+
+fn repeat_recovery(cluster: &Cluster) -> Trial {
+    let first = Recovery::first(Profile::Bundled)?;
+    check_recovery(cluster, &first)?;
+    let second = first.repeat(cluster)?;
+    restore_bundled(cluster)?;
+    check_recovery(cluster, &second)?;
+    for profile in [Profile::Provided, Profile::Bundled] {
+        cluster.expect(
+            profile.recovery_target(),
+            "SELECT generation, pairing FROM depot.sync_state JOIN depot.pairing USING (generation);",
+            "3|1",
+        )?;
+    }
+    Ok(())
+}
+
+fn check_recovery(cluster: &Cluster, pass: &Recovery) -> Trial {
+    verify_restored_snapshot(cluster)?;
+    profiles::verify_recovery(cluster, pass)?;
+    verify_restored_snapshot(cluster)
 }
 
 fn verify_restored_snapshot(cluster: &Cluster) -> Trial {
@@ -75,6 +95,10 @@ fn verify_restored_snapshot(cluster: &Cluster) -> Trial {
 
 fn backup(cluster: &Cluster) -> Trial {
     snapshot::capture(cluster, Profile::Bundled, CHECKPOINT, claims::split_lot)?;
+    restore_bundled(cluster)
+}
+
+fn restore_bundled(cluster: &Cluster) -> Trial {
     roles::create_closed(cluster, roles::Database::Recovery(Profile::Bundled))?;
     snapshot::check_rollback(cluster, Profile::Bundled)?;
     Step::Restore.verified(&cluster.restore(Profile::Bundled, CHECKPOINT)?)?;

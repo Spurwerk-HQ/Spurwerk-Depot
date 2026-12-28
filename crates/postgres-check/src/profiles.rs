@@ -5,7 +5,7 @@
 
 mod migration;
 
-use super::claims::recovery;
+use super::claims::recovery::{self, Recovery};
 use super::cluster::{Cluster, Profile, ServerAction};
 use super::output::Step;
 use super::roles::Database;
@@ -174,7 +174,10 @@ fn existing_database(cluster: &Cluster) -> Trial {
         ARCHIVE,
         recovery::reserve_provided,
     )?;
-    restore_provided(cluster)?;
+    let first = Recovery::first(Profile::Provided)?;
+    restore_provided(cluster, &first)?;
+    let second = first.repeat(cluster)?;
+    restore_provided(cluster, &second)?;
     cluster.expect(PROVIDED, BALANCE, "2|1|1")?;
     cluster.expect(
         PROVIDED,
@@ -186,7 +189,7 @@ fn existing_database(cluster: &Cluster) -> Trial {
     verify_neighbour(cluster, PROVIDED, observer, SOURCE_MARKER)
 }
 
-fn restore_provided(cluster: &Cluster) -> Trial {
+fn restore_provided(cluster: &Cluster, pass: &Recovery) -> Trial {
     const TARGET_MARKER: u32 = 29;
     roles::create_closed(cluster, Database::Recovery(Profile::Provided))?;
     let observer = observe_neighbour(cluster, RECOVERY, TARGET_MARKER)?;
@@ -195,8 +198,7 @@ fn restore_provided(cluster: &Cluster) -> Trial {
     Step::Restore.verified(&cluster.restore(Profile::Provided, ARCHIVE)?)?;
     verify_provided_snapshot(cluster)?;
     cluster.expect(RECOVERY, SENTINEL, &TARGET_MARKER.to_string())?;
-    verify_recovery(cluster, Profile::Provided)?;
-    recovery::check_restored(cluster, Profile::Provided)?;
+    verify_recovery(cluster, pass)?;
     cluster.expect(RECOVERY, "SELECT count(*) FROM depot.movement;", "1")?;
     cluster.expect(RECOVERY, "SELECT count(*) FROM depot.event;", "1")?;
     verify_provided_snapshot(cluster)?;
@@ -213,10 +215,11 @@ fn verify_provided_snapshot(cluster: &Cluster) -> Trial {
 ///
 /// # Errors
 /// Returns an error on unexpected pairings, login privileges or recovered stock.
-pub(super) fn verify_recovery(cluster: &Cluster, profile: Profile) -> Trial {
+pub(super) fn verify_recovery(cluster: &Cluster, pass: &Recovery) -> Trial {
+    let profile = pass.profile();
     let database = profile.recovery_target();
     roles::require_closed(cluster, database)?;
-    recovery::invalidate(cluster, profile)?;
+    recovery::invalidate(cluster, pass)?;
     let (lot, expected) = match profile {
         Profile::Provided => (PROVIDED_LOT, "2|1|1\n2|0|0"),
         Profile::Bundled => ("\\set inventory 1\n\\set article 2", "12|1|1\n12|0|0"),
@@ -241,5 +244,6 @@ pub(super) fn verify_recovery(cluster: &Cluster, profile: Profile) -> Trial {
         database,
         Login::Runtime,
         "BEGIN; UPDATE depot.lot SET owned = owned + 1;",
-    )
+    )?;
+    recovery::check_restored(cluster, pass)
 }

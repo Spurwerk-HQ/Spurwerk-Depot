@@ -86,7 +86,7 @@ impl Check {
                     Both original links restored in both profiles. \
                     Restricted readers checked each archive without the live original. \
                     Runtime isolation during recovery passed on both profiles. \
-                    Old stock claims denied before and after re-pairing on both profiles. \
+                    Retired stock claims denied before and after re-pairing on two restores per profile. \
                     Missing grant recipient rolled back on both profiles. \
                     Server log markers checked on both profiles. \
                     Restricted login checks and rollback controls passed on both profiles. \
