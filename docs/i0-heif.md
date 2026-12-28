@@ -163,7 +163,13 @@ The six changed packages retain MIT OR Apache-2.0. Their Rust sources
 contain no unsafe blocks or assembly and the manifests disable build scripts.
 The [lock](../crates/preview-probe/heif/Cargo.lock) has SHA-256
 `70d81c1443164536ebbfa669def61df0d85da0382409ab82d37b4054c342e1fb`.
-Repeat all five profiles before relying on the updated graph.
+Corrected 2026-12-28. Both [native trials at 7ad3ce1](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/52225574095)
+accepted 250 MP but failed the 250.02 MP refusal check. Docker 29.10.2
+on Linux amd64 reproduced the mismatch. The [size check](https://github.com/HarpeLm/Heifer/blob/02c1146ffaea7099d5f4ac3bc760c56e51b1a523/crates/heifer/src/heif.rs#L3614-L3622)
+distinguishes zero dimensions from a pixel limit violation. For the verified
+oversized grid require the specific LimitExceeded result for image size.
+Any other error or successful decode fails the trial. Keep the 250 MP
+canvas limit, per-tile budget, memory ceiling and deadline unchanged.
 
 ### Heifer 1.10.0 review
 

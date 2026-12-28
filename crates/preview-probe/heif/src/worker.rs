@@ -62,7 +62,7 @@ fn preview(case: Case, info: &ImageInfo, file: &[u8]) -> Trial<Outcome> {
     let response = heifer::decode_reader_preview_rgba8(Cursor::new(file), &options);
     if case == Case::OverLimit {
         return match response {
-            Err(ReadError::Heif(heifer::Error::Invalid("image size is zero or too large"))) => {
+            Err(ReadError::Heif(heifer::Error::LimitExceeded("image exceeds size limit"))) => {
                 Ok(Outcome::SizeRefusal)
             }
             Err(error) => Err(error.into()),
