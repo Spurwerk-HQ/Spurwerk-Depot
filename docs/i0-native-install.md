@@ -618,7 +618,9 @@ inventory comparison, configuration checks and image verification at
 each load. Run the same output, limit, exit and removal checks on the
 replacements. The Docker provider runs once, after both replacement
 worker probes have passed and been removed, while the verified tags
-are still available. Keep the separate Compose checks unchanged.
+are still available. Pass all six IDs to the
+[Compose identity check](i0-offline.md#container-identities-across-installations)
+before inspecting or removing either service.
 
 The [replacement tests](../crates/xtask/src/offline/tests/install/replacement.rs)
 cover all nine ways to reuse a retired ID, a changed or unreadable

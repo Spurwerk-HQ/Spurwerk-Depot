@@ -133,7 +133,17 @@ fn replace(
         &pair,
         SIGNED,
         &crate::offline::compose::configuration::fixtures(),
-        || {
+        |seen| {
+            let ids = [
+                GALLERY,
+                WORKER,
+                CPU,
+                replacement.gallery,
+                replacement.limits,
+                replacement.cpu,
+            ];
+            assert_eq!(seen.len(), ids.len());
+            assert!(ids.iter().all(|id| seen.contains(*id)));
             events.borrow_mut().push(Event::Provider);
             Ok(())
         },
@@ -173,7 +183,7 @@ fn missing_configuration_stops_each_load_and_unwinds_the_gallery() -> CheckResul
                 &pair,
                 SIGNED,
                 &directory,
-                || Ok(()),
+                |_| Ok(()),
                 || {
                     trace.borrow_mut().push(Event::Verify);
                     if checks == missing {

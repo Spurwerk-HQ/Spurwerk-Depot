@@ -255,8 +255,9 @@ path and the switch disabling implicit environment files. Use the local
 socket and a fresh project. Check the configuration and refuse existing
 members before creation. Forbid builds, pulls and recreation.
 
-Resolve one full ID per service through the local engine and verify the
-ownership labels even after partial creation. Use the signed image IDs
+Resolve one full ID per service through the local engine. Check
+[container identities across both direct passes and Compose](#container-identities-across-installations)
+before verifying ownership, including after partial creation. Use the signed image IDs
 in both [inspection stages](#worker-check-after-gallery-exit). Keep the
 [attached output and deadline checks](i0-native-install.md#host-deadlines-for-installed-probes)
 for both starts. On failure try to remove each identified service by ID,
@@ -271,6 +272,36 @@ and [Docker context settings](https://github.com/docker/compose/blob/60046ef6022
 on 23 December 2026. Never inherit a tracing endpoint or Docker Desktop context.
 The provider trial covers the gallery and CPU-only worker. A full service
 installation with persistent data remains separate.
+
+### Container identities across installations
+
+Corrected 2026-12-28. The hosted [provider](../crates/xtask/src/offline/container/compose/trial.rs)
+did not receive the six Docker container IDs from the two direct
+installations. A simulated provider could start a pair that reused one
+of those IDs. When both service lookups returned the same ID with
+apparently valid labels, the cleanup callback received it twice.
+
+Keep the IDs from the [two direct passes](i0-native-install.md#replacing-both-depot-roles)
+through the end of the Docker trial. This includes the replacement gallery
+that is still present. Reject either service claiming any of the six IDs.
+Read both service listings before checking ownership. If they claim the
+same ID, neither is eligible for use or removal. For a distinct peer,
+require its own successful ownership check before cleanup. Always check
+the project again and report remaining members alongside earlier errors.
+The two read-only inspection stages and their CLI are unchanged.
+
+Run `cargo test --locked --offline -p spwk-depot-xtask offline::`.
+The [simulated provider](../crates/xtask/src/offline/container/compose/trial_tests.rs)
+tests each prior ID in either role, two reused IDs and a shared ID
+after both successful and failed creation. A fresh pair can run with
+the same history. Even if both fresh services are recognised after a
+creation error, remove them without starting and retain the error.
+
+Checked the existing Docker 28.0.4 [listing](https://docs.docker.com/reference/cli/docker/container/ls/),
+[inspection](https://docs.docker.com/reference/cli/docker/container/inspect/)
+and [removal](https://docs.docker.com/reference/cli/docker/container/rm/)
+commands on 28 December 2026. The checks still assume exclusive use of
+the disposable runner. No real container IDs were reused in the tests.
 
 ### Staged configuration checks
 

@@ -3,6 +3,7 @@
 
 //! Simulated execution of the isolated Compose project.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 
 use super::tests::{self, PROJECT};
@@ -96,6 +97,7 @@ fn configuration_change(after_membership_check: bool) -> crate::CheckResult<usiz
     let project = Project::new(&root, PROJECT, ["local:g", "local:w"])?;
     let mut calls = 0;
     let result = project.execute(
+        &BTreeSet::new(),
         |_| {
             calls += 1;
             if calls == 2 {
@@ -158,6 +160,7 @@ fn cleans_up_only_recognised_services_after_partial_creation_or_inspection_failu
     let other = format!("owned|{second}");
     for (created, worker_list, proof, expected) in [
         (false, "", "", vec![&gallery]),
+        (false, &second, &other, vec![&worker, &gallery]),
         (true, &second, "unowned", vec![&gallery]),
         (true, &second, &other, vec![&worker, &gallery]),
     ] {
@@ -166,8 +169,8 @@ fn cleans_up_only_recognised_services_after_partial_creation_or_inspection_failu
             Some(""),
             created.then_some(""),
             Some(&first),
-            Some(&owner),
             Some(worker_list),
+            Some(&owner),
         ];
         if !worker_list.is_empty() {
             replies.push(Some(proof));
@@ -177,6 +180,7 @@ fn cleans_up_only_recognised_services_after_partial_creation_or_inspection_failu
         let mut removed = Vec::new();
         let mut exercised = false;
         let result = project.execute(
+            &direct_ids(),
             |_| {
                 Ok(replies
                     .next()
@@ -194,8 +198,9 @@ fn cleans_up_only_recognised_services_after_partial_creation_or_inspection_failu
                 Ok(())
             },
         );
-        assert!(result.is_err());
-        assert_eq!(exercised, proof == other);
+        let error = result.expect_err("creation or inspection failed");
+        assert_eq!(error.to_string().contains("partial creation"), !created);
+        assert_eq!(exercised, created && proof == other);
         assert!(replies.next().is_none());
         assert!(removed.iter().eq(expected));
     }
@@ -210,6 +215,7 @@ fn leaves_a_preexisting_project_alone() {
     assert!(
         project
             .execute(
+                &BTreeSet::new(),
                 |_| Ok(replies
                     .next()
                     .expect("expected a simulated reply")
@@ -220,6 +226,87 @@ fn leaves_a_preexisting_project_alone() {
             .is_err()
     );
     assert!(replies.next().is_none());
+}
+
+fn direct_ids() -> BTreeSet<String> {
+    (0..6).map(|value| format!("{value:064x}")).collect()
+}
+
+fn conflicting_services(ids: [&str; 2], expected_removals: &[&str]) {
+    let directory = super::configuration::fixtures();
+    let project =
+        Project::new(&directory, PROJECT, ["local:g", "local:w"]).expect("valid test input");
+    for creation in [Ok(String::new()), Err("partial creation")] {
+        let [gallery, worker] = ids;
+        let failed_creation = creation.is_err();
+        let remaining = if expected_removals.contains(&gallery) {
+            worker
+        } else {
+            gallery
+        };
+        let mut replies = [
+            Ok(String::new()),
+            Ok(String::new()),
+            creation,
+            Ok(format!("{gallery}\n")),
+            Ok(format!("{worker}\n")),
+        ]
+        .into_iter()
+        .chain(
+            expected_removals
+                .iter()
+                .map(|id| Ok(format!("owned|{id}\n"))),
+        )
+        .chain([Ok(format!("{remaining}\n"))]);
+        let mut removed = Vec::new();
+        let mut exercised = false;
+        let result = project.execute(
+            &direct_ids(),
+            |_| Ok(replies.next().expect("expected a simulated reply")?),
+            |_, _| {
+                exercised = true;
+                Ok(())
+            },
+            |id| {
+                removed.push(id.to_owned());
+                Ok(())
+            },
+        );
+        assert!(!exercised, "started a conflicting Compose pair");
+        assert_eq!(
+            removed, expected_removals,
+            "removed a conflicting container"
+        );
+        assert!(replies.next().is_none(), "missing final project check");
+        let error = result.expect_err("accepted a conflicting pair").to_string();
+        assert_eq!(error.contains("partial creation"), failed_creation);
+        assert!(error.contains("expected an empty Compose project"));
+        assert!(error.contains(if gallery == worker {
+            "both Compose services claim the same container"
+        } else {
+            "Compose reused a direct installation container"
+        }));
+    }
+}
+
+#[test]
+fn shared_service_id_cannot_be_removed_as_either_role() {
+    let [gallery, _, _, _] = tests::inputs();
+    conflicting_services([&gallery, &gallery], &[]);
+}
+
+#[test]
+fn neither_service_can_claim_a_direct_installation_id() {
+    let [gallery, _, worker, _] = tests::inputs();
+    let previous = direct_ids();
+    let mut ids = previous.iter();
+    let first = ids.next().expect("first direct installation");
+    let last = ids.next_back().expect("last replacement");
+    conflicting_services([first, last], &[]);
+    for id in previous {
+        conflicting_services([&id, &worker], &[&worker]);
+        conflicting_services([&gallery, &id], &[&gallery]);
+    }
 }
 
 #[test]
@@ -234,8 +321,8 @@ fn cleanup_failure_prevents_success_and_still_attempts_both_removals() {
             String::new(),
             String::new(),
             format!("{gallery}\n"),
-            format!("owned|{gallery}\n"),
             format!("{worker}\n"),
+            format!("owned|{gallery}\n"),
             format!("owned|{worker}\n"),
             if failure == Some("remaining") {
                 format!("{gallery}\n")
@@ -246,6 +333,7 @@ fn cleanup_failure_prevents_success_and_still_attempts_both_removals() {
         .into_iter();
         let mut removals = Vec::new();
         let result = project.execute(
+            &direct_ids(),
             |_| Ok(replies.next().expect("expected a simulated reply")),
             |_, _| Ok(()),
             |id| {

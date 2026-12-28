@@ -3,6 +3,7 @@
 
 //! Isolated Compose creation and supervised execution on native CI hosts.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::Command;
 
@@ -11,7 +12,11 @@ use crate::CheckResult;
 use crate::offline::images::{self, Archive, Case};
 use crate::offline::{self, Engine, SOCKET, container};
 
-pub(in crate::offline) fn run(directory: &Path, [gallery, worker]: &[Archive; 2]) -> CheckResult {
+pub(in crate::offline) fn run(
+    directory: &Path,
+    [gallery, worker]: &[Archive; 2],
+    previous: &BTreeSet<String>,
+) -> CheckResult {
     use crate::offline::TrialImage;
 
     let name = std::env::var("SPWK_I0_PROJECT")?;
@@ -21,6 +26,7 @@ pub(in crate::offline) fn run(directory: &Path, [gallery, worker]: &[Archive; 2]
         return Err("expected the staged Compose client".into());
     }
     project.execute(
+        previous,
         offline::raw_output,
         |first, second| {
             let pair = Pair::new(
@@ -100,6 +106,7 @@ impl<'a> Project<'a> {
 
     pub(super) fn execute(
         &self,
+        previous: &BTreeSet<String>,
         mut query: impl FnMut(&mut Command) -> CheckResult<String>,
         exercise: impl FnOnce(&str, &str) -> CheckResult,
         mut remove: impl FnMut(&str) -> CheckResult,
@@ -110,11 +117,18 @@ impl<'a> Project<'a> {
         configuration::verify(self.directory)?;
         let created = query(&mut self.create());
         // A failed create can still leave either service behind.
-        let gallery = self.locate("gallery", &mut query);
-        let worker = self.locate("worker", &mut query);
+        let gallery = self.locate("gallery", previous, &mut query);
+        let worker = self.locate("worker", previous, &mut query);
+        if matches!((&gallery, &worker), (Ok(Some(a)), Ok(Some(b))) if a == b) {
+            let failure = Err("both Compose services claim the same container".into());
+            let result = offline::finish(created.map(|_| ()), failure);
+            return offline::finish(result, self.confirm_empty(&mut query));
+        }
+        let gallery = gallery.and_then(|id| self.owned("gallery", id, &mut query));
+        let worker = worker.and_then(|id| self.owned("worker", id, &mut query));
         let mut result = created.and_then(|_| match (&gallery, &worker) {
-            (Ok(Some(first)), Ok(Some(second))) if first != second => exercise(first, second),
-            _ => Err("expected distinct Compose services".into()),
+            (Ok(Some(first)), Ok(Some(second))) => exercise(first, second),
+            _ => Err("expected two verified Compose services".into()),
         });
         for id in [worker, gallery] {
             let cleanup = match id {
@@ -130,6 +144,7 @@ impl<'a> Project<'a> {
     fn locate(
         &self,
         role: &str,
+        previous: &BTreeSet<String>,
         query: &mut impl FnMut(&mut Command) -> CheckResult<String>,
     ) -> CheckResult<Option<String>> {
         let list = query(super::members(self.name).args([
@@ -139,13 +154,28 @@ impl<'a> Project<'a> {
         let Some(id) = one_id(&list)? else {
             return Ok(None);
         };
+        if previous.contains(id) {
+            return Err("Compose reused a direct installation container".into());
+        }
+        Ok(Some(id.to_owned()))
+    }
+
+    fn owned(
+        &self,
+        role: &str,
+        candidate: Option<String>,
+        query: &mut impl FnMut(&mut Command) -> CheckResult<String>,
+    ) -> CheckResult<Option<String>> {
+        let Some(id) = candidate else {
+            return Ok(None);
+        };
         let template = super::ownership(self.name, role) + "{{.ID}}";
         let owner =
-            query(offline::docker().args(["container", "inspect", "--format", &template, id]))?;
+            query(offline::docker().args(["container", "inspect", "--format", &template, &id]))?;
         if owner != format!("owned|{id}\n") {
             return Err("unexpected Compose cleanup identity".into());
         }
-        Ok(Some(id.to_owned()))
+        Ok(Some(id))
     }
 
     fn confirm_empty(

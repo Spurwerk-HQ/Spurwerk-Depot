@@ -207,9 +207,9 @@ fn install(root: &Path, source: &Path, directory: &Path, digests: &Tool) -> Chec
             "Verified the native deployment SBOM. Rejected omission and all five digest swaps."
         )?;
         for engine in [Engine::Podman, Engine::Docker] {
-            let provider = || match engine {
+            let provider = |seen: &BTreeSet<String>| match engine {
                 Engine::Docker => {
-                    compose::trial::run(directory, &archives)?;
+                    compose::trial::run(directory, &archives, seen)?;
                     writeln!(report, "Verified both Compose probes on {}.", platform()?)?;
                     Ok(())
                 }
@@ -256,7 +256,7 @@ fn install_pair(
     archives: &[impl TrialImage; 2],
     signed: &[u8],
     directory: &Path,
-    provider: impl FnOnce() -> CheckResult,
+    provider: impl FnOnce(&BTreeSet<String>) -> CheckResult,
     mut inventory: impl FnMut() -> CheckResult<Vec<u8>>,
 ) -> CheckResult {
     let mut seen = BTreeSet::new();
@@ -264,7 +264,7 @@ fn install_pair(
         verify_inventory(signed, &inventory()?)?;
         compose::configuration::verify(directory)
     };
-    load_pair(engine, archives, &mut seen, &mut check_inputs, || Ok(()))?;
+    load_pair(engine, archives, &mut seen, &mut check_inputs, |_| Ok(()))?;
     load_pair(engine, archives, &mut seen, check_inputs, provider)
 }
 
@@ -273,7 +273,7 @@ fn load_pair(
     [gallery, worker]: &[impl TrialImage; 2],
     seen: &mut BTreeSet<String>,
     mut check_inputs: impl FnMut() -> CheckResult,
-    provider: impl FnOnce() -> CheckResult,
+    provider: impl FnOnce(&BTreeSet<String>) -> CheckResult,
 ) -> CheckResult {
     gallery.require_free_tag(engine)?;
     worker.require_free_tag(engine)?;
@@ -287,7 +287,7 @@ fn load_pair(
                 exercise_workers(engine, worker, gallery_id, seen, || {
                     gallery.start(engine, Case::Gallery, gallery_id)
                 })?;
-                provider()
+                provider(seen)
             })
         })
     })

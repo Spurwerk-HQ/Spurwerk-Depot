@@ -1,6 +1,6 @@
 # I0 review of Compose project inspection
 
-> **Doc type:** Living reference — read-only stages reviewed, hosted trial authorised. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — read-only stages reviewed, hosted trial authorised. Last reviewed: 2026-12-28.
 
 [Operator procedure](../i0-offline.md#isolated-compose-example) · [Inspection](../../crates/xtask/src/offline/container/compose.rs) · [Review rules](../development.md#dependencies-and-trust)
 
@@ -129,3 +129,14 @@ annotation to the runtime. Stopped container controls reproduced the
 omission. Both engines now reject the key regardless of its value.
 The independent follow-up found no outstanding security issue in the
 shared inspection. The owner review above retains its original scope.
+
+### Direct and Compose container identities
+
+On 28 December 2026 a separate agent session reviewed the
+[provider and cleanup changes](../i0-offline.md#container-identities-across-installations).
+It found no blocking issue in the handover of the six Docker IDs, refusal
+of shared IDs or independent cleanup of a verified peer. The review
+recommended checking fresh services with a populated history and failed
+creation with two recognised services. Both cases are in the
+[provider tests](../../crates/xtask/src/offline/container/compose/trial_tests.rs).
+Execution remains limited to the approved disposable probes.
