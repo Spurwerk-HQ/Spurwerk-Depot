@@ -24,12 +24,24 @@ enum Original {
 
 impl Original {
     fn script(self, sql: &str) -> String {
+        let profile = match self {
+            Self::Archive(profile) | Self::Replacement(profile) => profile,
+        };
         let file = match self {
             Self::Archive(Profile::Provided) => "provided-100.bin",
             Self::Archive(Profile::Bundled) => "archive-100.bin",
-            Self::Replacement(_) => "source-101.bin",
+            Self::Replacement(Profile::Provided) => "provided-source-101.bin",
+            Self::Replacement(Profile::Bundled) => "source-101.bin",
         };
-        format!("\\set file_path /var/lib/postgresql/{file}\n{sql}")
+        let (initial, replacement) = match profile {
+            Profile::Bundled => ("494f000a0dff11", "494f000a0dff12"),
+            Profile::Provided => ("494f000a0dff21", "494f000a0dff22"),
+        };
+        format!(
+            "\\set file_path /var/lib/postgresql/{file}\n\
+             \\set initial_hex {initial}\n\
+             \\set replacement_hex {replacement}\n{sql}"
+        )
     }
 
     fn verify(self, cluster: &Cluster) -> Trial {
@@ -47,6 +59,11 @@ impl Original {
         }
         Ok(())
     }
+}
+
+fn source_script(profile: Profile, sql: &str) -> String {
+    let source = profile.source();
+    format!("\\set source_path /var/lib/postgresql/{source}-source-100.bin\n{sql}")
 }
 
 /// Restricts the provided database dump to Depot's schema.
@@ -113,6 +130,8 @@ pub(super) fn capture(
     path: &str,
     change: impl FnOnce(&Cluster) -> Trial,
 ) -> Trial {
+    let stage = Original::Replacement(profile).script(include_str!("../sql/stage-originals.sql"));
+    cluster.expect("postgres", &source_script(profile, &stage), "")?;
     capture_stale_grant(cluster, profile)?;
     let database = profile.source();
     let mut observer = cluster.login(database, Login::Migration)?;
@@ -140,7 +159,7 @@ pub(super) fn capture(
         return Err("snapshot links changed during backup".into());
     }
     let copy = Original::Archive(profile).script(include_str!("../sql/archive-original.sql"));
-    cluster.expect("postgres", &copy, "")?;
+    cluster.expect("postgres", &source_script(profile, &copy), "")?;
     Step::Dump.verified(
         &dump(cluster, profile, path)
             .args(["--snapshot", &snapshot])
@@ -176,6 +195,32 @@ pub(super) fn verify(cluster: &Cluster, profile: Profile) -> Trial {
 mod tests {
     use super::{Original, VERIFY};
     use crate::cluster::Profile;
+
+    #[test]
+    fn profile_samples_differ_even_with_the_same_storage_numbers() {
+        fn setting<'a>(script: &'a str, prefix: &str) -> &'a str {
+            script
+                .lines()
+                .find_map(|line| line.strip_prefix(prefix))
+                .expect("missing psql fixture setting")
+        }
+
+        for original in [Original::Archive, Original::Replacement] {
+            let bundled = original(Profile::Bundled).script(VERIFY);
+            let provided = original(Profile::Provided).script(VERIFY);
+            for prefix in [
+                "\\set file_path ",
+                "\\set initial_hex ",
+                "\\set replacement_hex ",
+            ] {
+                assert_ne!(
+                    setting(&bundled, prefix),
+                    setting(&provided, prefix),
+                    "shared profile input for {prefix}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn recovery_imports_only_the_profile_archive() {

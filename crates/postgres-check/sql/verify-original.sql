@@ -8,8 +8,8 @@ SELECT inventory, object_id, storage_id, candidate,
 FROM depot.original
 CROSS JOIN imported
 LEFT JOIN LATERAL (
-    VALUES ('archive', decode('494f000a0dff11', 'hex')),
-           ('replacement', decode('494f000a0dff12', 'hex')),
+    VALUES ('archive', decode(:'initial_hex', 'hex')),
+           ('replacement', decode(:'replacement_hex', 'hex')),
            ('truncated', substring(content FOR octet_length(content) - 1))
 ) AS samples(candidate, expected)
 ON sha256(expected) = content_hash

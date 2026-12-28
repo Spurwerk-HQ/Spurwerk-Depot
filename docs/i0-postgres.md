@@ -1215,8 +1215,9 @@ schema filter only for the provided database. The operator prepares the
 fixtures. The [archive reader](#archive-only-recovery) checks the contents as
 `depot_owner`.
 
-1. Stage the two immutable files once. Seed each live database with
+1. Seed each live database with
    [two references to file 100](../crates/postgres-check/sql/seed-original.sql).
+   Stage its [own immutable pair](#profile-specific-original-files) before capture.
    Open a read-only repeatable read transaction and
    [export its snapshot](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-SNAPSHOT-SYNCHRONIZATION).
 2. Commit the stock change in another session. Point the first article
@@ -1251,6 +1252,53 @@ target. Copying file 101 in place of file 100 failed the exact byte
 check. The unmodified trial reports `Binary snapshots passed on both profiles.`
 This exercises small synthetic originals in one disposable cluster.
 Scheduled encryption and clean-host recovery remain separate checks.
+
+### Profile-specific original files
+
+Corrected 2026-12-28. The two profiles used identical bytes for both
+originals. In a temporary export of `4eae05a`, changing only the bundled
+archive reader to import `provided-100.bin` let the entire local Docker
+trial pass, including the fresh cluster. A distinct path check alone
+could not detect the substitution at read time.
+
+Keep both profiles' storage numbers, two links to file 100, file lengths
+and six-byte prefix `494f000a0dff` identical. Use the following final
+bytes in hexadecimal. The [fixture](../crates/postgres-check/src/snapshot.rs)
+supplies fixed values to [psql](https://www.postgresql.org/docs/19/app-psql.html).
+Stage the source pair once per profile and copy only its file 100.
+
+| Profile | File 100 | File 101 | Archive read during recovery |
+|---|---|---|---|
+| Bundled | `11` | `12` | `archive-100.bin` |
+| Provided | `21` | `22` | `provided-100.bin` |
+
+The [seed](../crates/postgres-check/sql/seed-original.sql) and
+[replacement](../crates/postgres-check/sql/replace-original.sql)
+select independently calculated SHA-256 values by
+[source database name](https://www.postgresql.org/docs/19/functions-info.html).
+An unknown name gives a null digest and the column rejects it.
+The reader compares the imported bytes with the expected sample and
+[their hash](https://www.postgresql.org/docs/19/functions-binarystring.html)
+with each stored digest. Recovery still imports just the one archive.
+PostgreSQL 19 references checked on 28 December 2026.
+
+On 28 December 2026 local Docker 29.10.2 on Linux amd64 passed all three
+restores per profile with PostgreSQL 19.0 and the separate TLS reference
+run. Repeat these negative controls in temporary copies. Change only the
+path passed to the reader in `Original::verify`. Leave the copy operation,
+expected bytes and stored digests intact.
+
+- For the bundled recovery target substitute `provided-100.bin` for
+  `archive-100.bin` from the first restore.
+- For the provided target substitute `archive-100.bin` for
+  `provided-100.bin` only in the [fresh cluster](#recovery-on-a-fresh-cluster).
+  Both archives then exist and both source databases are absent.
+
+Both trials exited with code 1 and only the expected original verification
+error on standard error. Check that stream separately from the workload
+report and Cargo output. Neither trial reported a cleanup failure.
+These checks cover synthetic files in disposable storage. Replacing a
+container while retaining database storage remains a separate test.
 
 ### Archive-only recovery
 

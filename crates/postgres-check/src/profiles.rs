@@ -27,7 +27,6 @@ const HISTORY: &str = "SELECT m.generation, m.pairing, m.member, m.article, m.re
 pub(super) fn run(cluster: &Cluster) -> Trial<Recovery> {
     cluster.instance.install_roles(cluster)?;
     provision(cluster, Profile::Provided)?;
-    cluster.expect("postgres", include_str!("../sql/stage-originals.sql"), "")?;
     let provided = existing_database(cluster)?;
 
     provision(cluster, Profile::Bundled)?;
