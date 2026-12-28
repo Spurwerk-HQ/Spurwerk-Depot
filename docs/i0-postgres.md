@@ -776,6 +776,44 @@ a physical copy of the same cluster or establish volume identity after
 container replacement. The [persistent installation check](i0-containers.md#outstanding-deployment-checks)
 remains open.
 
+### Runtime access across restarts
+
+Corrected 2026-12-28. The stock trial could report both restarts as
+successful while an already released recovery database was inaccessible.
+The [observer](../crates/postgres-check/src/server_run.rs) now checks the
+[installation roles](../crates/postgres-check/src/roles.rs) immediately
+before and after each restart. Check the expected database privileges for
+both logins at all four observations, including the two between restarts.
+
+| Database | Expected runtime access at each observation |
+|---|---|
+| `inventory`, `provided` | Read stock through a new restricted peer session on each source. |
+| `provided_recovery` | Read stock in the replacement target after the provided profile has completed both restores. |
+| `restored` | Reject a new connection to the bundled target until its generation reset has committed. |
+
+On each successful read require the name of the selected database from
+a query over a stock row. Recheck the [object grants](#object-grants-before-runtime-access)
+on both recovery targets. The two sources already include additional
+contention fixtures, so the exact eight-table comparison applies only to
+the targets at this stage. Require the [specific connection refusal](#runtime-isolation-during-recovery)
+for the bundled target. Keep the existing identity checks independent.
+
+On 28 December 2026 the local Linux AMD64 trial with Docker 29.10.2 and
+PostgreSQL 19.0 passed twelve stock reads and four connection refusals.
+In a disposable copy, remove only the runtime connection grant on
+`provided_recovery` just before the first observation. Confirm the refusal
+and restore the grant before the second restart. The previous trial still
+reported success. The revised trial stopped at the first observation.
+Check for `Runtime access checked on all four databases before and after each restart.`
+in the hosted socket runs.
+
+These are discrete checks over private sockets in one disposable container.
+They establish neither continuous availability nor persistence after container
+replacement. Rechecked PostgreSQL 19 [connection privileges](https://www.postgresql.org/docs/19/ddl-priv.html),
+[database identity and privilege functions](https://www.postgresql.org/docs/19/functions-info.html)
+and [client exit status](https://www.postgresql.org/docs/19/app-psql.html)
+on 28 December 2026.
+
 ### Database identity across restarts and restores
 
 Corrected 2026-12-28. Checking the server start and cluster identifier

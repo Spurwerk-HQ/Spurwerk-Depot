@@ -29,6 +29,33 @@ impl Database {
     }
 }
 
+/// Checks the four database states on each side of both stock trial restarts.
+///
+/// # Errors
+/// Fails if a role or recovery grant changes, a permitted read fails or the isolated target opens.
+pub(super) fn check_restart_access(cluster: &Cluster) -> Trial {
+    for profile in [Profile::Bundled, Profile::Provided] {
+        let target = profile.recovery_target();
+        grants::check(cluster, target)?;
+        match profile {
+            Profile::Bundled => require_closed(cluster, target)?,
+            Profile::Provided => require_readable(cluster, target)?,
+        }
+        require_readable(cluster, profile.source())?;
+    }
+    Ok(())
+}
+
+fn require_readable(cluster: &Cluster, database: &str) -> Trial {
+    restricted(cluster, database)?;
+    let mut runtime = cluster.login(database, Login::Runtime)?;
+    runtime.write("SELECT pg_catalog.current_database() FROM depot.lot LIMIT 1;")?;
+    if runtime.finish()? != database {
+        return Err("runtime could not read stock in the expected database".into());
+    }
+    Ok(())
+}
+
 pub(super) fn create_closed(cluster: &Cluster, target: Database) -> Trial {
     let database = target.name();
     cluster.expect(

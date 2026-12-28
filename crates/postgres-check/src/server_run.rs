@@ -5,9 +5,9 @@
 
 use std::num::{NonZeroI64, NonZeroU64};
 
-use crate::Trial;
 use crate::cluster::{Cluster, Profile};
 use crate::database_pair::DatabasePair;
+use crate::{Trial, roles};
 
 #[derive(Eq, PartialEq)]
 struct SystemId(NonZeroI64);
@@ -24,11 +24,12 @@ pub(super) struct ServerRun {
 }
 
 impl ServerRun {
-    /// Reads database identities, cluster identifier and server start time together.
+    /// Checks database access and reads identities and server start time.
     ///
     /// # Errors
-    /// Fails if a PostgreSQL value is missing or invalid.
+    /// Fails on unexpected access or a missing or invalid PostgreSQL value.
     pub(super) fn observe(cluster: &Cluster) -> Trial<Self> {
+        roles::check_restart_access(cluster)?;
         let mut reader = cluster.session("postgres")?;
         let bundled = DatabasePair::read(&mut reader, Profile::Bundled)?;
         let provided = DatabasePair::read(&mut reader, Profile::Provided)?;
