@@ -101,7 +101,7 @@ fn a_crash_only_replays_the_page_without_durable_progress() {
             Progress::Hold
         );
         assert_eq!(current.checkpoint(), request);
-        let committed = advance(&mut current, page(Durability::Saved));
+        let committed = advance(&mut current, Page::Resume(Durability::Saved));
         assert_eq!(
             advance(&mut conflicts, page(Durability::ConflictRecorded)),
             committed
@@ -216,15 +216,19 @@ fn the_budget_includes_the_final_page_and_resets_only_at_a_batch_boundary() {
     let mut current = start();
     for _ in 0..=THREE_PAGES {
         let initial = current.checkpoint();
+        let pending = Page::Received {
+            next: Some(NEXT),
+            changes_after: BASE,
+            durability: Durability::Pending,
+        };
+        assert_eq!(current.review(ACCESS, initial, pending), Progress::Hold);
         for _ in 0..=THREE_PAGES {
-            let pending = Page::Received {
-                next: Some(NEXT),
-                changes_after: BASE,
-                durability: Durability::Pending,
-            };
-            assert_eq!(current.review(ACCESS, initial, pending), Progress::Hold);
+            assert_eq!(
+                current.review(ACCESS, initial, Page::Resume(Durability::Pending)),
+                Progress::Hold
+            );
         }
-        advance(&mut current, saved(Some(NEXT), BASE));
+        advance(&mut current, Page::Resume(Durability::Saved));
         advance(&mut current, saved(Some(LATEST), BASE));
         let last = current.checkpoint();
         assert_eq!(

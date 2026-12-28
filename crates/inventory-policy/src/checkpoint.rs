@@ -82,6 +82,8 @@ pub enum Durability {
 pub enum Page {
     /// The continuation is no longer available.
     Expired,
+    /// Report local progress on the held reply without supplying another page.
+    Resume(Durability),
     /// Page metadata and local persistence evidence.
     Received {
         /// Continuation within this snapshot or batch of changes.
@@ -175,11 +177,21 @@ impl Position {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+enum ReadState {
+    Ready,
+    Held {
+        next: Option<Cursor>,
+        changes_after: Cursor,
+    },
+    Stopped,
+}
+
 /// Tracks one snapshot and subsequent batches of changes in memory.
 #[derive(Debug)]
 pub struct Traversal {
     current: Checkpoint,
-    stopped: bool,
+    state: ReadState,
     page_limit: NonZeroUsize,
     visited: BTreeSet<Option<u32>>,
 }
@@ -204,7 +216,7 @@ impl Traversal {
                 position: Position::Start,
                 sequence: 0,
             },
-            stopped: false,
+            state: ReadState::Ready,
             page_limit,
             visited: BTreeSet::new(),
         }
@@ -220,17 +232,17 @@ impl Traversal {
         let matches = requested == self.current;
         if !authority.permits(self.current.binding) {
             if matches && authority.binding == self.current.binding {
-                self.stopped = true;
+                self.state = ReadState::Stopped;
             }
             return PageAccess::Denied;
         }
         if authority.generation != self.current.generation {
             if matches {
-                self.stopped = true;
+                self.state = ReadState::Stopped;
             }
             return PageAccess::Reconcile;
         }
-        if self.stopped || !matches {
+        if matches!(self.state, ReadState::Stopped) || !matches {
             return PageAccess::Reject;
         }
         PageAccess::Allow
@@ -249,7 +261,8 @@ impl Traversal {
     ) -> PageAccess {
         let access = self.subscription_access(authority, requested);
         if access == PageAccess::Allow
-            && !requested.position.matches_query(endpoint, search, cursor)
+            && (!matches!(self.state, ReadState::Ready)
+                || !requested.position.matches_query(endpoint, search, cursor))
         {
             return PageAccess::Reject;
         }
@@ -257,7 +270,8 @@ impl Traversal {
     }
 
     /// Advances only for a matching, authorised and fully durable page.
-    /// Stop on a limit. A matching expiry, withdrawal or restore retires this traversal.
+    /// After a hold, only local progress on that reply can advance the checkpoint.
+    /// A matching expiry, withdrawal or restore retires this traversal.
     /// Start a fresh authorised snapshot after resolving the cause.
     pub fn review(&mut self, authority: Authority, requested: Checkpoint, page: Page) -> Progress {
         match self.subscription_access(authority, requested) {
@@ -266,16 +280,29 @@ impl Traversal {
             PageAccess::Reconcile => return Progress::Reconcile,
             PageAccess::Reject => return Progress::Reject,
         }
-        let (next, changes_after, durability) = match page {
-            Page::Expired => {
-                self.stopped = true;
+        let (next, changes_after, durability) = match (self.state, page) {
+            (_, Page::Expired) => {
+                self.state = ReadState::Stopped;
                 return Progress::Restart;
             }
-            Page::Received {
-                next,
-                changes_after,
-                durability,
-            } => (next, changes_after, durability),
+            (
+                ReadState::Ready,
+                Page::Received {
+                    next,
+                    changes_after,
+                    durability,
+                },
+            )
+            | (
+                ReadState::Held {
+                    next,
+                    changes_after,
+                },
+                Page::Resume(durability),
+            ) => (next, changes_after, durability),
+            (ReadState::Ready, Page::Resume(_))
+            | (ReadState::Held { .. }, Page::Received { .. })
+            | (ReadState::Stopped, _) => return Progress::Reject,
         };
         let Some(position) = requested.position.successor(next, changes_after) else {
             return Progress::Reject;
@@ -289,7 +316,13 @@ impl Traversal {
             }
         }
         match durability {
-            Durability::Pending => Progress::Hold,
+            Durability::Pending => {
+                self.state = ReadState::Held {
+                    next,
+                    changes_after,
+                };
+                Progress::Hold
+            }
             Durability::Saved | Durability::ConflictRecorded => self.advance(position, next),
         }
     }
@@ -303,6 +336,7 @@ impl Traversal {
         } else {
             self.visited.clear();
         }
+        self.state = ReadState::Ready;
         self.current = Checkpoint {
             position,
             sequence,

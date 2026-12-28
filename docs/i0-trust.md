@@ -1722,7 +1722,7 @@ and platform evidence required at M2, M6 and M9.
 ## Page progress trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test checkpoint`
-for the [fifteen offline cases](../crates/inventory-policy/tests/checkpoint.rs).
+for the [seventeen offline cases](../crates/inventory-policy/tests/checkpoint.rs).
 On 21 December 2026 the trial used the [draft.2 recovery rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/72fada2c341ac40408798377b5f1f305cff241fdbcafe05df7c195342e400e2a/docs/spec/depot/0.1.0-draft.2/README.md)
 and synthetic markers. A [checkpoint](../crates/inventory-policy/src/checkpoint.rs)
 identifies the next read after the last durable page. A late reply cannot
@@ -1753,6 +1753,23 @@ It performs no parsing, storage, network traffic or client integration.
 Persist the traversal history and sequence atomically with progress before
 testing real restarts. Measure the operational budget and verify suppression
 of echoed edits with both products at [T09](plan/04-roadmap.md#9-verification-plan).
+
+### Completing a held page
+
+Corrected 2026-12-28. A second reply could advance the checkpoint while
+the original page still awaited a save. Follow the [draft.3 page rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/4b75d6bfffc9a7c49ad907b30bc613377041c546e105c9a86290e9a0fb01d210/docs/spec/depot/0.1.0-draft.3/page-batch.md#conditions-for-progress).
+The reader holds the original continuation and watermark. While held,
+reject another query and every replacement page, even one with identical
+markers. Local completion supplies only the durability decision for that
+dispatch. Check access again and count the page once on durable completion.
+
+The [recovery cases](../crates/inventory-policy/tests/checkpoint/recovery.rs)
+exercise both snapshots and changes. Reject premature, stale and repeated
+completions. Compare a save and a recorded conflict with immediate progress.
+Expiry, either permission withdrawal or restore discards the held state.
+The last durable checkpoint stays available for inspection. This trial
+models decoded markers only. The caller still owns the immutable payload
+and the evidence that it was saved.
 
 ### Search and continuation queries
 
