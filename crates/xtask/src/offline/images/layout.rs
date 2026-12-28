@@ -25,7 +25,7 @@ pub(super) fn verify(
     listing: &str,
     sizes: Sizes,
     tool: &Tool,
-) -> CheckResult {
+) -> CheckResult<u64> {
     let manifest = expected_manifest(members, sizes)?;
     let digest = tool.hash_bytes(&manifest)?;
     let name = format!("{BLOBS}{digest}");
@@ -37,7 +37,8 @@ pub(super) fn verify(
     if tool.hash_bytes(&bytes)? != legacy {
         return Err("legacy configuration digest mismatch".into());
     }
-    identity.check_legacy(&bytes, platform()?)
+    identity.check_legacy(&bytes, platform()?)?;
+    Ok(u64::try_from(manifest.len())?)
 }
 
 pub(super) fn check_metadata(
@@ -98,7 +99,7 @@ pub(super) fn legacy_digest<'a>(
     Ok(digest)
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub(super) struct Sizes {
     pub(super) config: u64,
     pub(super) layer: u64,

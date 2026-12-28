@@ -5,6 +5,7 @@
 
 pub(super) mod bill;
 pub(super) mod deployment;
+mod footprint;
 mod identity;
 mod layout;
 mod run;
@@ -19,6 +20,7 @@ use std::path::{Path, PathBuf};
 use std::process::{self, ChildStdout, Command, Stdio};
 use std::time::{Instant, SystemTime};
 
+use footprint::Footprint;
 pub(super) use identity::sha256_digest;
 use identity::{Identity, Members};
 pub(super) use run::{Case, launch};
@@ -77,6 +79,7 @@ pub(super) struct Archive {
     identity: Identity,
     tar_digest: String,
     binary_digest: String,
+    footprint: Footprint,
 }
 
 impl Archive {
@@ -105,6 +108,8 @@ impl TrialImage for Archive {
         checked(engine.command().args(["load", "--input"]).arg(&self.path))?;
         let elapsed = started.elapsed();
         tags::with_verified(engine, &self.identity, image, host, checked, |size| {
+            self.footprint
+                .check(engine, self.identity.role, size, io::stdout().lock())?;
             writeln!(
                 io::stdout().lock(),
                 "Offline load {host} {engine:?} {} archive_bytes={archive_bytes} \
@@ -139,7 +144,7 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
     let part = role.name();
     let input = root.join(role.seed_name());
     let binary_digest = tool.sha256(&role.binary_path())?;
-    seed::verify(&input, role)?;
+    let executable = seed::verify(&input, role)?;
     let path = root.join(role.archive_name());
     let stamp = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)?
@@ -165,7 +170,7 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
         layer,
     };
     identity.config_digest()?;
-    let tar_digest = tags::with_verified(
+    let (tar_digest, footprint) = tags::with_verified(
         Engine::Docker,
         &identity,
         &identity.docker_id,
@@ -179,8 +184,8 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
                     .arg(&identity.tag),
             )?;
             let tar_digest = tool.sha256(&path)?;
-            verify_archive(&identity, &path, &input, tool)?;
-            Ok(tar_digest)
+            let footprint = verify_archive(&identity, &path, &input, executable, tool)?;
+            Ok((tar_digest, footprint))
         },
     )?;
     Ok(Archive {
@@ -188,10 +193,17 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
         identity,
         tar_digest,
         binary_digest,
+        footprint,
     })
 }
 
-fn verify_archive(identity: &Identity, path: &Path, input: &Path, tool: &Tool) -> CheckResult {
+fn verify_archive(
+    identity: &Identity,
+    path: &Path,
+    input: &Path,
+    executable: u64,
+    tool: &Tool,
+) -> CheckResult<Footprint> {
     require_archive(path)?;
     let manifest = read_member(path, Members::MANIFEST)?;
     let members = identity.members(str::from_utf8(&manifest)?)?;
@@ -201,13 +213,13 @@ fn verify_archive(identity: &Identity, path: &Path, input: &Path, tool: &Tool) -
     if digest != identity::blob_digest(&members.config)? {
         return Err("saved image configuration digest mismatch".into());
     }
-    identity.check_config(&config, platform()?)?;
+    let timestamp = identity.check_config(&config, platform()?)?;
     let seed = File::open(input)?;
     let sizes = layout::Sizes {
         config: u64::try_from(config.len())?,
         layer: seed.metadata()?.len(),
     };
-    layout::verify(
+    let manifest = layout::verify(
         path,
         identity,
         &members,
@@ -215,7 +227,13 @@ fn verify_archive(identity: &Identity, path: &Path, input: &Path, tool: &Tool) -
         sizes,
         tool,
     )?;
-    seed::compare_member(path, &members.layer, seed)
+    seed::compare_member(path, &members.layer, seed)?;
+    Ok(Footprint {
+        executable,
+        blobs: sizes,
+        manifest,
+        timestamp,
+    })
 }
 
 fn read_member(path: &Path, member: &str) -> CheckResult<Vec<u8>> {

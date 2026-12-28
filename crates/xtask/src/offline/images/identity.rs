@@ -62,9 +62,15 @@ impl Identity {
         })
     }
 
-    pub(super) fn check_config(&self, bytes: &[u8], platform: &str) -> CheckResult {
-        let config: Configuration = serde_json::from_slice(bytes)?;
-        self.validate(&config, platform)
+    /// Returns the byte length of one of the two identical import timestamps.
+    pub(super) fn check_config(&self, bytes: &[u8], platform: &str) -> CheckResult<usize> {
+        let saved: SavedImport = serde_json::from_slice(bytes)?;
+        self.validate(&saved.config, platform)?;
+        let [entry] = saved.history;
+        if saved.created.is_empty() || entry.created != saved.created {
+            return Err("expected matching creation times for the imported layer".into());
+        }
+        Ok(saved.created.len())
     }
 
     pub(super) fn check_image(
@@ -158,6 +164,19 @@ struct Inspection {
     repo_tags: [String; 1],
     #[serde(flatten)]
     config: Configuration,
+}
+
+#[derive(Deserialize)]
+struct SavedImport {
+    created: String,
+    history: [HistoryEntry; 1],
+    #[serde(flatten)]
+    config: Configuration,
+}
+
+#[derive(Deserialize)]
+struct HistoryEntry {
+    created: String,
 }
 
 #[derive(Deserialize)]

@@ -990,6 +990,35 @@ Checked on 28 December 2026 against the Docker 28.0.4
 [Podman 4.9.3 image inspect](https://docs.podman.io/en/v4.9.3/markdown/podman-image-inspect.1.html)
 and the [Rust monotonic clock](https://doc.rust-lang.org/stable/std/time/struct.Instant.html).
 
+### Image size accounting
+
+On ARM64 the installed Podman gallery grew by two bytes and the worker
+shrank by two between [the first run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/52259933859/job/161611034326)
+and [the repeat](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/52261683384/job/161616890591).
+Executable and filesystem digests matched. Neither run retained the
+individual metadata lengths, so the exact cause remains unconfirmed.
+
+For these single-file scratch images, [compare each load](../crates/xtask/src/offline/images/footprint.rs)
+with the verified components before starting either role. Require an exact
+match and reject arithmetic overflow. The `Offline bytes` line reports
+component lengths, the width of one creation timestamp and both totals.
+Keep the signature, digest and startup checks independent of this comparison.
+
+Checked on 28 December 2026 for the two I0 engines.
+
+- Docker 28.0.4 reports the [layer size](https://github.com/moby/moby/blob/v28.0.4/daemon/images/image_inspect.go#L87-L105)
+  from the [applied diff](https://github.com/moby/moby/blob/v28.0.4/layer/layer_store.go#L228-L244).
+  In this trial the only file is the executable.
+- Podman 4.9.3 [loads the OCI archive first](https://github.com/containers/podman/blob/v4.9.3/vendor/github.com/containers/common/libimage/load.go#L32-L66).
+  Its [storage total](https://github.com/containers/podman/blob/v4.9.3/vendor/github.com/containers/storage/store.go#L2063-L2154)
+  includes the uncompressed layer tar, the configuration and the
+  [manifest under two keys](https://github.com/containers/podman/blob/v4.9.3/vendor/github.com/containers/image/v5/storage/storage_dest.go#L778-L824).
+- [Docker import](https://github.com/moby/moby/blob/v28.0.4/daemon/images/image_import.go#L53-L75)
+  records the same time in the configuration and its single history entry.
+  Require both values to match and be non-empty. Go's [timestamp format](https://go.dev/src/time/format.go#L44)
+  omits trailing fractional zeros. A synthetic pair with one fewer digit
+  per timestamp reduces the configuration by exactly two bytes.
+
 ### First native measurements
 
 Corrected 2026-12-28. The first count omitted the two Docker Compose

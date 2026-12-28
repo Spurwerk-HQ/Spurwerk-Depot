@@ -13,7 +13,7 @@ use std::path::Path;
 use super::{Role, bounded_member, require_archive, with_tar_output};
 use crate::CheckResult;
 
-pub(super) fn verify(path: &Path, role: Role) -> CheckResult {
+pub(super) fn verify(path: &Path, role: Role) -> CheckResult<u64> {
     require_archive(path)?;
     let name = role.executable();
     let source = role.binary_path();
@@ -35,7 +35,8 @@ pub(super) fn verify(path: &Path, role: Role) -> CheckResult {
         bounded_member,
     )?;
     require_listing(str::from_utf8(&listing)?, name, payload_len)?;
-    compare_member(path, name, binary)
+    compare_member(path, name, binary)?;
+    Ok(payload_len)
 }
 
 /// Checks an executable or its containing filesystem without extracting to disk.

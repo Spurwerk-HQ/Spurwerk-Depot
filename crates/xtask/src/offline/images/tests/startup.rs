@@ -9,10 +9,13 @@ use super::{CONFIG, TAG, sample};
 use crate::offline::images::{Role, USER};
 
 const PLATFORM: &str = "linux/amd64";
+const CREATED: &str = "2026-01-01T12:00:00.123456789Z";
 
 fn accepts(role: Role, mut metadata: Value) -> [bool; 3] {
     let mut identity = sample();
     identity.role = role;
+    metadata["created"] = json!(CREATED);
+    metadata["history"] = json!([{"created": CREATED}]);
     metadata["id"] = json!(CONFIG);
     metadata["os"] = json!("linux");
     metadata["architecture"] = json!("amd64");
@@ -125,14 +128,63 @@ fn legacy_configuration_agrees_with_the_local_trial() {
     assert!(check(&legacy).is_err());
 }
 
+fn saved_config(created: &str) -> Value {
+    json!({
+        "architecture": "amd64", "os": "linux",
+        "config": minimal(Role::Gallery)["config"],
+        "rootfs": {"type":"layers","diff_ids":[sample().layer]},
+        "created": created, "history": [{"created":created}]
+    })
+}
+
+#[test]
+fn saved_import_requires_one_matching_history_timestamp() {
+    let identity = sample();
+    let document = saved_config(CREATED);
+    let check = |value: &Value| {
+        identity.check_config(&serde_json::to_vec(value).expect("fixture"), PLATFORM)
+    };
+    check(&document).expect("saved import");
+    for history in [
+        json!([]),
+        json!([{}]),
+        json!([{"created":"2026-01-01T12:00:00.12345678Z"}]),
+        json!([document["history"][0], document["history"][0]]),
+    ] {
+        let mut changed = document.clone();
+        changed["history"] = history;
+        assert!(
+            check(&changed).is_err(),
+            "accepted unrelated import history"
+        );
+    }
+    assert!(check(&saved_config("")).is_err());
+}
+
+#[test]
+fn shortening_both_import_timestamps_removes_two_bytes() {
+    let identity = sample();
+    let measure = |created| {
+        let encoded = serde_json::to_vec(&saved_config(created)).expect("fixture");
+        assert_eq!(
+            identity
+                .check_config(&encoded, PLATFORM)
+                .expect("timestamp"),
+            created.len()
+        );
+        encoded.len()
+    };
+    assert_eq!(
+        measure(CREATED),
+        measure("2026-01-01T12:00:00.12345678Z") + 2
+    );
+}
+
 #[test]
 fn compares_each_engine_with_the_saved_configuration() {
     let identity = sample();
     let startup = json!({"User":"65532:65532","Entrypoint":["/spwk-depot-gallery"]});
-    let config = json!({
-        "architecture": "amd64", "os": "linux", "config": startup,
-        "rootfs": {"type":"layers","diff_ids":[identity.layer]}
-    });
+    let config = saved_config(CREATED);
     let docker_id = format!("sha256:{CONFIG}");
     let mut inspect = json!([{
         "Id": docker_id, "RepoTags": [TAG],
