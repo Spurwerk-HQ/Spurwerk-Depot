@@ -1,6 +1,6 @@
 # Spurwerk Depot planning index
 
-> **Doc type:** Living reference — current. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — current. Last reviewed: 2026-12-28.
 
 On 17 December 2026 @greluc selected **Spurwerk Depot**, created this repository and required
 the bidirectional inventory interface before Spurwerk 1.0. The owner confirmed the
@@ -38,6 +38,7 @@ lists technical work and approvals that remain before deployment.
 | [Web design mapping](i0-web-design.md) | Spurwerk 1c tokens, web patterns, mobile photography and gallery acceptance | UI-01, MED-05, T03, T05, T06, T12 |
 | [Isolated PostgreSQL checks](i0-postgres.md) | Stock claims, privileges, restart and snapshot consistency | T02, T09, T11 |
 | [PostgreSQL TLS driver](i0-driver-tls.md) | Scoped native packages, authenticated query stream and certificate changes in both profiles | SEC-06, OPS-01, BUILD-01–02, T11 |
+| [PostgreSQL image notices](i0-postgres-notices.md) | Installed package notices, image helper provenance and redistribution checks | OPS-01, BUILD-03, T11 |
 | [PostgreSQL transport](i0-postgres-tls.md) | TLS 1.3, client identities, host verification and certificate rotation on container loopback | SEC-06, OPS-01, T11 |
 | [JPEG XL previews](i0-jxl-preview.md) | RGB samples, refusal cases, scalar builds and third-party table review | MED-02–04, T06 |
 | [JPEG XL alternatives](i0-jxl-alternatives.md) | Compare nine RGB outputs with OxideAV and review jxl-oxide dependencies | MED-02–04, T06 |

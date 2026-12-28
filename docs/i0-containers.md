@@ -1,6 +1,6 @@
 # I0 container evidence
 
-> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — candidate comparison. Last reviewed: 2026-12-28.
 
 [Service boundaries](adr/0001-service-and-storage.md) · [OPS-01, OPS-03 and BUILD-01–04](plan/03-security-and-deployment.md) · [T06, T11 and T12](plan/04-roadmap.md)
 
@@ -95,6 +95,11 @@ include file-specific terms. The matching Debian copyright page was unavailable.
 This source and inventory check establishes neither independent signature verification
 nor permission to redistribute the image. Keep the 17 December measurements above
 attached to their original index.
+
+On 28 December 2026 the [installed notice comparison](i0-postgres-notices.md)
+matched the copyright files of 148 binary packages across both platforms,
+including the two affected by the `shadow` update. It also checked the
+startup scripts and both `gosu` binaries. Redistribution remains open.
 
 ## CPU observation
 
