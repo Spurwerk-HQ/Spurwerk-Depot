@@ -141,6 +141,78 @@ package also requires checking against the shipped files.
 | `numactl@2.0.19-1` | `libnuma1` | `179c34f5e56cd0b6b73dd7970a97357ee784e2236e8293826656c7ebb3bface7` |
 | `tzdata@2026f-0+deb13u1` | `tzdata` | `cb61132bc0fc7b26ef5a82ee18b2fb644a1362f4f286ed980ff22e408471f59a` |
 
+### Files in the twelve groups
+
+On 28 December 2026 both registry manifests reproduced the [148 notice
+rows](#reproduction). For the 17 packages above, 580 distinct paths
+matched on both platforms after substituting the architecture directory.
+Each image had 503 regular files and 77 symbolic links. The contents of
+19 regular files differed, including 16 shared objects, two configuration
+files and the GDB Python loader. All 77 link targets matched.
+
+To repeat the check, read the corresponding `var/lib/dpkg/info/*.list`
+files, allowing for the architecture suffix on the package name. Match
+paths directly against the final [image layers](https://github.com/opencontainers/image-spec/blob/main/layer.md).
+Ignore directories and count absent paths separately. Per platform
+84 listed paths were absent under `usr/share` (55 in `doc`, 20 in
+`locale`, eight in `lintian` and one in `man`). These include author
+lists. Never infer the contents of the image from the package list alone.
+
+For each present file or link, join four fields with tabs — binary
+package name, path without a leading slash, `RegularFile` or
+`SymbolicLink`, then the lower-case SHA-256 of the file bytes or the
+literal link target. Sort the complete rows in ordinal order, with
+the original architecture paths. Hash the UTF-8 bytes without a BOM
+and with one LF after each row.
+
+| Linux | SHA-256 of the 580 rows |
+|---|---|
+| amd64 | `511503ed889d01b0937b23a9c8c6f72a65eda8b3c33f54213958e3dc4c1befd1` |
+| arm64 | `465a2a0637a0b5faa5fd663ea6898fea409c2210774514f74b775de83bef4048` |
+
+The following distinctions come from the [installed notices](#notices-requiring-manual-review).
+Use the [Debian file sections](https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/)
+where present. A source pattern alone cannot identify everything linked into a binary.
+
+| Source | Scope to check before redistribution |
+|---|---|
+| `debian-archive-keyring` | Separate the archive keys from support files, which the notice places under GPL-2.0-or-later. |
+| `gcc-14` | The runtime section names libgcc and libstdc++ under GPL-3.0-or-later with the GCC Runtime Library Exception 3.1. Check the five installed Python files separately. |
+| `gnutls28` | The main library section specifies LGPL-2.1-or-later. Check embedded components independently of tools and wrappers. |
+| `krb5` | Check all four libraries and the installed SPAKE plugin against the MIT Kerberos and third-party sections. |
+| `libgcrypt20` | The library section names LGPL-2.1-or-later. Check the separately installed cleanup helper and component notices. |
+| `libksba` | The library section offers LGPL-3.0-or-later or GPL-2.0-or-later. Keep the other file sections separate. |
+| `libtasn1-6` | The notice distinguishes the LGPL-2.1-or-later library from build, test and documentation files. |
+| `libxcrypt` | Review the individual source terms alongside the overall LGPL-2.1-or-later statement. |
+| `libxslt` | Both libxslt and libexslt are present. Retain the distinct permission notices. |
+| `nss-wrapper` | The BSD three-clause sections cover separate file groups. Include CMake and pkg-config files in the review. |
+| `numactl` | The notice names LGPL 2.1 for libnuma. Its generic LGPL path points to version 3 in these images. |
+| `tzdata` | The notice identifies the database as public domain. The local time link goes through `/etc/localtime` to `Etc/UTC` in these images. |
+
+### References to shared licence texts
+
+Both images contained all ten distinct explicit file names under
+`/usr/share/common-licenses/` in the twelve notices above. Extending
+the check to all 148 packages found 17 distinct names in 132 packages.
+Count literal paths, expand the three names grouped in braces in the
+`libffi8` notice and exclude directory-only mentions. Resolve the
+`GPL`, `LGPL` and `GFDL` links within the image. Compare the indicated
+versions with the actual text headers.
+
+Two of the 17 names did not resolve on either platform. The indicated
+versions were present under different names with matching SHA-256
+values across platforms.
+
+| Absent name | Notice and scope | Present file | SHA-256 of present file |
+|---|---|---|---|
+| `GPL-2.0` | `dirmngr`, `gnupg`, `gnupg-l10n`, `gpg`, `gpg-agent`, `gpgconf` and `gpgsm` refer to GPL version 2 | `GPL-2` | `edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6` |
+| `GFDL-3` | The `gzip` documentation section names GFDL 1.3 or later | `GFDL-1.3` | `110535522396708cea37c72a802c5e7e81391139f5f7985631c93ef242b206a4` |
+
+Keep the original notices intact. Verify the applicable files and
+provide a checked mapping to the corresponding licence texts in each
+delivery before clearing redistribution. A matching version heading
+alone cannot establish that the delivery includes every required notice.
+
 ## Go components in gosu
 
 The [1.20 release](https://github.com/tianon/gosu/releases/tag/1.20)

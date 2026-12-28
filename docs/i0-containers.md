@@ -101,6 +101,10 @@ matched the copyright files of 148 binary packages across both platforms,
 including the two affected by the `shadow` update. It also checked the
 startup scripts and both `gosu` binaries. The [SPDX reconciliation](i0-postgres-notices.md#matching-debian-packages-to-spdx)
 matched all 97 source versions per platform and the [Go components](i0-postgres-notices.md#go-components-in-gosu).
+The [file comparison](i0-postgres-notices.md#files-in-the-twelve-groups)
+identified 580 installed paths in 17 packages per platform. Two
+[licence references](i0-postgres-notices.md#references-to-shared-licence-texts)
+elsewhere in the images use absent names for texts present under other names.
 Redistribution remains open.
 
 ## CPU observation
