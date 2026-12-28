@@ -1,6 +1,6 @@
 # Spurwerk Depot | Bidirectional inventory exchange
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-24.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-28.
 
 [Planning index](../README.md) · [Security and deployment](03-security-and-deployment.md) · [Acceptance tests](04-roadmap.md)
 
@@ -115,7 +115,9 @@ Require the same checks in [previews and pages](https://github.com/Spurwerk-HQ/S
 and on [creation and edit](https://github.com/Spurwerk-HQ/Spurwerk/blob/f4b6b874e168de49f97f965c756a7a5c86c9e40ab41d0f6f217e26e6a9938c1f/docs/spec/depot/0.1.0-draft.3/write-cases.md).
 The [schema bounds](https://github.com/Spurwerk-HQ/Spurwerk/blob/f4b6b874e168de49f97f965c756a7a5c86c9e40ab41d0f6f217e26e6a9938c1f/docs/spec/depot/0.1.0-draft.3/exchange.json)
 and [field permissions](../i0-trust.md#technical-equipment-permissions)
-are separate checks. Keep running numbers as text.
+are separate checks. Keep running numbers as text. After authorisation and
+spelling checks, validate the [decoded counts](../i0-data.md#decoded-equipment-counts)
+together before accepting any of them.
 
 ### 5.2 Contract and release criteria
 

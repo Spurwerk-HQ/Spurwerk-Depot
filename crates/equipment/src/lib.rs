@@ -8,6 +8,7 @@ pub mod api;
 mod clearance;
 mod crane_map;
 mod entry;
+mod equipment_counts;
 mod lateral_profile;
 mod length;
 mod opening_section;

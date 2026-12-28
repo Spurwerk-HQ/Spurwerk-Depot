@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 field dictionary and storage lifecycle
 
-> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2026-12-28.
 
 [Inventory requirements](plan/01-product-and-inventory.md) · [Decisions](adr/README.md) · [I0 evidence](i0.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -348,6 +348,27 @@ positions and independent evidence. The following rows define the grouping for r
 | Standards evidence | Subject article, object, component or connection, organisation, document, edition, clause, applicability, evidence type, result, source, check date and notes. Retain conflicting claims, measurements and independent tests together. |
 | Compatibility | Pair of specific components or ends and applicable configuration. Assess fit, geometry, electrics and digital capability separately. Each result is direct, conditional with a named adapter or change, incompatible, or unknown with reason and evidence. |
 | Spares and drawings | List version, supplier, part number, applicable revisions, quantity, alternatives, stock references, notes and source. Link a position to a drawing version, page and call-out. A drawing can cover several variants. Keep defect, replacement and installation history against the affected object. |
+
+### Decoded equipment counts
+
+For T08, check the [original digit tokens](plan/02-spurwerk-interface.md#equipment-counts)
+and [field rights](i0-trust.md#technical-equipment-permissions) separately.
+The [I0 conversion](../crates/equipment/src/equipment_counts.rs) accepts
+authorised whole numbers only. A missing child stays absent. A vehicle
+can have zero bogies or traction tyres. A reported axle count must be
+positive. If one count is out of range, return its field error without
+a partial result. The enclosing operation determines what omission means.
+
+Run `cargo test --locked --offline -p spwk-depot-equipment --test equipment_counts -- --nocapture`.
+The [tests](../crates/equipment/tests/equipment_counts.rs) check 18 combinations
+of absent and supplied fields. For each integer from 0 through 256 and then
+the largest unsigned 64-bit integer, read three decisions in order from
+`equipment-counts-v1`, one each for `axles`, `bogies` and `tractionTyres`.
+Compare each `A` (accept) or `D` (decline) with the inclusive integer limits
+in `$defs.tech.properties` of the
+[Spurwerk draft.3 schema](https://github.com/Spurwerk-HQ/Spurwerk/blob/4b75d6bfffc9a7c49ad907b30bc613377041c546e105c9a86290e9a0fb01d210/docs/spec/depot/0.1.0-draft.3/exchange.json).
+On 28 December 2026 all 774 decisions matched, with 767 accepted.
+This comparison uses synthetic values in memory and performs no import.
 
 ### Crane mode and control assignments
 

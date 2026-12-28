@@ -6,6 +6,7 @@
 pub use crate::clearance::{ClearanceError, Margin};
 pub use crate::crane_map::{CraneBinding, CraneControl, CraneFunction, CraneMap, CraneMode};
 pub use crate::entry::{DecimalMark, EntryError};
+pub use crate::equipment_counts::{CountError, DecodedCounts, EquipmentCounts};
 pub use crate::lateral_profile::{Bend, LateralProfile, Track};
 pub use crate::length::{Length, LengthError, LengthUnit};
 pub use crate::opening_section::{
