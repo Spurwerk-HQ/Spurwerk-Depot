@@ -6,6 +6,7 @@
 use super::{BEGIN, Claim, Generation, Inventory, Outcome, TURNOUT};
 use crate::Trial;
 use crate::cluster::{Cluster, Profile};
+use crate::database_pair::DatabasePair;
 use crate::session::Login;
 
 const PROVIDED: Claim = Claim {
@@ -47,14 +48,16 @@ impl Recovery {
         self.profile
     }
 
-    /// Retires the first target before another restore from the same archive.
+    /// Retires the first target and checks its replacement from the same archive.
     ///
     /// # Errors
-    /// Fails if the next generation is exhausted or the target cannot be sealed.
-    pub(crate) fn repeat(self, cluster: &Cluster) -> Trial<Self> {
+    /// Fails on generation exhaustion, a failed restore or incorrect database identities.
+    pub(crate) fn repeat(self, cluster: &Cluster, restore: impl FnOnce(&Self) -> Trial) -> Trial {
         let next = self.next()?;
-        crate::roles::retire_recovery(cluster, next.profile)?;
-        Ok(next)
+        DatabasePair::check_restore(cluster, next.profile, || {
+            crate::roles::retire_recovery(cluster, next.profile)?;
+            restore(&next)
+        })
     }
 
     fn next(self) -> Trial<Self> {

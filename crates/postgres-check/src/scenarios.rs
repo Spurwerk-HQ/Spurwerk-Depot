@@ -68,9 +68,10 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
 fn repeat_recovery(cluster: &Cluster) -> Trial {
     let first = Recovery::first(Profile::Bundled)?;
     check_recovery(cluster, &first)?;
-    let second = first.repeat(cluster)?;
-    restore_bundled(cluster)?;
-    check_recovery(cluster, &second)?;
+    first.repeat(cluster, |second| {
+        restore_bundled(cluster)?;
+        check_recovery(cluster, second)
+    })?;
     for profile in [Profile::Provided, Profile::Bundled] {
         cluster.expect(
             profile.recovery_target(),

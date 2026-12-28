@@ -776,6 +776,40 @@ a physical copy of the same cluster or establish volume identity after
 container replacement. The [persistent installation check](i0-containers.md#outstanding-deployment-checks)
 remains open.
 
+### Database identity across restarts and restores
+
+Corrected 2026-12-28. Checking the server start and cluster identifier
+alone accepted a replacement database in a synthetic restart test.
+Use the [catalogue observation](../crates/postgres-check/src/database_pair.rs)
+alongside the [server checks](#evidence-for-both-server-restarts).
+Read the source and recovery database OIDs in that order for each profile
+in the operator session. Reject a missing or closed database, zero or
+identical identifiers. Require all four bindings to remain unchanged
+before and after each restart and between the two restarts.
+
+For [repeated recovery](#repeated-recovery-from-one-archive) check
+the opposite transition for the target. Observe both databases before
+sealing the first target. After the second recovery the source must
+retain its OID. The target must have a different OID and the first
+target must still exist under its retired name with its original OID
+and connections disabled. Check each profile separately. Retain the
+identifiers only in memory. An OID is scoped to the disposable cluster.
+It cannot establish storage identity across copies or prove that a
+container used the intended volume.
+
+On 28 December 2026 the [socket trial](#run-the-experiment) passed
+with PostgreSQL 19.0 on local Docker 29.10.2 for Linux amd64. In a
+separate test copy, swap the names of the bundled source and recovery
+databases via a temporary name immediately after the first restart.
+The observer rejected the exchange before checking subsequent stock.
+Both runs removed their disposable containers.
+
+Checked PostgreSQL 19 [database OIDs and connection state](https://www.postgresql.org/docs/19/catalog-pg-database.html),
+[OID scope](https://www.postgresql.org/docs/19/datatype-oid.html),
+[array order](https://www.postgresql.org/docs/19/functions-array.html)
+and [renaming](https://www.postgresql.org/docs/19/sql-alterdatabase.html)
+on 28 December 2026.
+
 ### Recovery of the bundled profile
 
 After the two verified restarts, the [stock rehearsal](../crates/postgres-check/src/scenarios.rs)

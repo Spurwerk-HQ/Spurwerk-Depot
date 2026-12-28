@@ -176,8 +176,7 @@ fn existing_database(cluster: &Cluster) -> Trial {
     )?;
     let first = Recovery::first(Profile::Provided)?;
     restore_provided(cluster, &first)?;
-    let second = first.repeat(cluster)?;
-    restore_provided(cluster, &second)?;
+    first.repeat(cluster, |second| restore_provided(cluster, second))?;
     cluster.expect(PROVIDED, BALANCE, "2|1|1")?;
     cluster.expect(
         PROVIDED,

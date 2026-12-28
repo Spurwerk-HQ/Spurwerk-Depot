@@ -6,7 +6,8 @@
 use std::num::{NonZeroI64, NonZeroU64};
 
 use crate::Trial;
-use crate::cluster::Cluster;
+use crate::cluster::{Cluster, Profile};
+use crate::database_pair::DatabasePair;
 
 #[derive(Eq, PartialEq)]
 struct SystemId(NonZeroI64);
@@ -17,16 +18,20 @@ struct StartMicros(NonZeroU64);
 #[derive(Eq, PartialEq)]
 pub(super) struct ServerRun {
     system: SystemId,
+    bundled: DatabasePair,
+    provided: DatabasePair,
     started: StartMicros,
 }
 
 impl ServerRun {
-    /// Reads the cluster identifier and server start time in the same socket session.
+    /// Reads database identities, cluster identifier and server start time together.
     ///
     /// # Errors
-    /// Fails if either PostgreSQL value is missing or invalid.
+    /// Fails if a PostgreSQL value is missing or invalid.
     pub(super) fn observe(cluster: &Cluster) -> Trial<Self> {
         let mut reader = cluster.session("postgres")?;
+        let bundled = DatabasePair::read(&mut reader, Profile::Bundled)?;
+        let provided = DatabasePair::read(&mut reader, Profile::Provided)?;
         reader.write(
             "SELECT (pg_catalog.pg_control_system()).system_identifier;
              SELECT (EXTRACT(EPOCH FROM pg_catalog.pg_postmaster_start_time()) * 1000000)::bigint;",
@@ -34,6 +39,8 @@ impl ServerRun {
         let system = reader.row()?;
         let started = reader.finish()?;
         Ok(Self {
+            bundled,
+            provided,
             system: SystemId(system.parse()?),
             started: StartMicros(started.parse()?),
         })
@@ -42,10 +49,13 @@ impl ServerRun {
     /// Requires a later start of the same PostgreSQL cluster.
     ///
     /// # Errors
-    /// Rejects a different cluster, an unchanged start or a backwards clock.
+    /// Rejects a different cluster or database, an unchanged start or a backwards clock.
     pub(super) fn restarted(&self, next: Self) -> Trial<Self> {
         if next.system != self.system {
             return Err("PostgreSQL cluster changed across restart".into());
+        }
+        if self.bundled != next.bundled || self.provided != next.provided {
+            return Err("PostgreSQL database changed across restart".into());
         }
         if next.started <= self.started {
             return Err("PostgreSQL server start did not advance".into());
@@ -56,7 +66,7 @@ impl ServerRun {
     /// Checks continuity between the two requested restarts.
     ///
     /// # Errors
-    /// Fails if the intermediate checks crossed another server start or cluster.
+    /// Fails if the server or a database changed during the intermediate checks.
     pub(super) fn require_same(&self, current: &Self) -> Trial {
         if self != current {
             return Err("PostgreSQL server changed between restarts".into());
@@ -70,11 +80,35 @@ mod tests {
     use std::num::{NonZeroI64, NonZeroU64};
 
     use super::{ServerRun, StartMicros, SystemId};
+    use crate::database_pair::DatabasePair;
 
     fn observed(system: i64, started: u64) -> ServerRun {
         ServerRun {
+            bundled: DatabasePair::fixture(1, 2),
+            provided: DatabasePair::fixture(3, 4),
             system: SystemId(NonZeroI64::new(system).expect("fixture system")),
             started: StartMicros(NonZeroU64::new(started).expect("fixture start")),
+        }
+    }
+
+    #[test]
+    fn a_restart_preserves_all_four_databases_in_their_original_roles() {
+        let initial = observed(1, 10);
+        let pair = DatabasePair::fixture;
+        for (bundled, provided) in [
+            (pair(5, 2), pair(3, 4)),
+            (pair(1, 5), pair(3, 4)),
+            (pair(1, 2), pair(5, 4)),
+            (pair(1, 2), pair(3, 5)),
+            (pair(2, 1), pair(3, 4)),
+            (pair(3, 4), pair(1, 2)),
+        ] {
+            let mut changed = observed(1, 10);
+            changed.bundled = bundled;
+            changed.provided = provided;
+            assert!(initial.require_same(&changed).is_err());
+            changed.started = StartMicros(NonZeroU64::new(11).expect("later start"));
+            assert!(initial.restarted(changed).is_err());
         }
     }
 
