@@ -2527,6 +2527,28 @@ in both orders and verify the second cannot leave either inventory unowned.
 Check successive closures, suspension, prior memberships, a delegated
 editor, stale provider evidence and address reuse separately.
 
+#### Device access after account closure
+
+Use the same [closure operation](../crates/inventory-policy/src/closure.rs)
+for the full trusted inventory, attempt and grant snapshot on one Depot
+instance. Only after all ownership checks pass may the operation discard
+uncollected approvals and withdraw issued grants. An unmatched attempt
+has no approving account. Leave it pending. Preserve the start budget,
+proof history and all other accounts' pairings. Browser logout alone
+[does not close the account](#pairing-decisions-in-a-browser-session).
+
+The [device cases](../crates/xtask/src/account_closure/devices.rs) run for
+desktop and headless in the same T07 command. After reassigning the address
+supply the earlier positive permission snapshot deliberately to check that
+withdrawal works independently of the membership lookup.
+
+- The closed account cannot collect an approved grant. A second account can
+  still collect its own and an unconfirmed device is still waiting.
+- Read and renewal both stop for the current issue after rotation and for
+  the first issue in another inventory. No record lookup runs. Another
+  member and the same numeric account on another instance retain access.
+- If the sole owner cannot leave, collection and renewal still succeed.
+
 This is a serial, in-memory check. In I1 persist inventory-specific labels
 independently of display order or later retention. Recheck the roster,
 memberships and all grants in the same transaction. Race the final two owners

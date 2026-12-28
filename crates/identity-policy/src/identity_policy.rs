@@ -238,7 +238,7 @@ impl IdentityPolicy {
     }
 
     /// Finalises an independently authorised closure against the complete administrator roster.
-    /// The inventory operation must apply all membership changes together or leave them untouched.
+    /// The inventory operation must apply membership and device changes together or leave them untouched.
     ///
     /// # Errors
     /// Refuses unknown or closed accounts, loss of the last active administrator
@@ -247,7 +247,7 @@ impl IdentityPolicy {
         &mut self,
         account: AccountId,
         administrators: &[AccountId],
-        close_memberships: impl FnOnce(&Self, AccountId) -> Result<(), Refused>,
+        close_access: impl FnOnce(&Self, AccountId) -> Result<(), Refused>,
     ) -> Result<(), Refused> {
         let address = self.accounts.reserved_address(account)?;
         if !administrators
@@ -256,7 +256,7 @@ impl IdentityPolicy {
         {
             return Err(Refused);
         }
-        close_memberships(self, account)?;
+        close_access(self, account)?;
         self.accounts.retire(account, address);
         self.sessions.retain(|id, _| id != account);
         for link in self.links.values_mut() {

@@ -54,7 +54,7 @@ impl<'a> Inventory<'a> {
 
     /// Applies a confirmed account closure to the complete set of retained inventories.
     /// Every retained inventory must keep at least one other active owner.
-    pub fn close_memberships(
+    pub(crate) fn close_memberships(
         inventories: &mut [Self],
         account: AccountId,
         active: impl Fn(AccountId) -> bool,

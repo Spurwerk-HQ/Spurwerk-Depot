@@ -104,6 +104,10 @@ impl DeviceAttempt {
         })
     }
 
+    pub(crate) fn confirmed_by(&self, account: AccountId) -> bool {
+        matches!(self.approval, Approval::Confirmed { binding, .. } if binding.account == account)
+    }
+
     pub(crate) fn waiting_bound(&self) -> bool {
         self.signer.is_some() && matches!(self.approval, Approval::Waiting)
     }

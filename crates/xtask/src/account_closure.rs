@@ -3,6 +3,8 @@
 
 //! T07 account closure with synthetic, independently confirmed identities and memberships.
 
+mod devices;
+
 use core::time::Duration;
 
 use spwk_depot_identity_policy::api::{
@@ -64,13 +66,37 @@ fn close(
     administrators: &[AccountId],
     inventories: &mut [Inventory<'_>],
 ) -> Result<(), Refused> {
+    let mut pool = inventory::PairingPool::new(inventory::InstanceId(1));
+    close_with_devices(
+        policy,
+        target,
+        administrators,
+        inventories,
+        &mut pool,
+        &mut [],
+    )
+}
+
+fn close_with_devices(
+    policy: &mut IdentityPolicy,
+    target: AccountId,
+    administrators: &[AccountId],
+    inventories: &mut [Inventory<'_>],
+    pool: &mut inventory::PairingPool,
+    grants: &mut [inventory::DeviceGrant],
+) -> Result<(), Refused> {
     policy.close_account(target, administrators, |current, account| {
-        let outcome =
-            Inventory::close_memberships(inventories, inventory::AccountId(account.0), |id| {
+        let outcome = inventory::close_access(
+            inventory::AccountId(account.0),
+            inventories,
+            pool,
+            grants,
+            |id| {
                 current
                     .existing_account(ExistingMethod::Local(AccountId(id.0)))
                     .is_ok()
-            });
+            },
+        );
         match outcome {
             inventory::Decision::Allow => Ok(()),
             inventory::Decision::Deny => Err(Refused),

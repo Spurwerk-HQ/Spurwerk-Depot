@@ -10,6 +10,7 @@ pub mod api;
 
 mod authority;
 mod checkpoint;
+mod closure;
 mod code_attempts;
 mod custom_field;
 mod custom_policy;

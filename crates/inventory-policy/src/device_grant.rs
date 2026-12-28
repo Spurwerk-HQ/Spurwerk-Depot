@@ -10,13 +10,13 @@ pub use self::request::{GrantRequest, RenewalRequest};
 use core::num::NonZeroU64;
 use core::time::Duration;
 
-use crate::authority::{Authority, Binding, DeviceClient, Generation};
+use crate::authority::{Authority, Binding, DeviceClient, Generation, InstanceId};
 use crate::field::Intent;
 use crate::field_policy::FieldPolicy;
 use crate::pairing_activity::{PairingActivity, PairingError};
 use crate::proof_history::{ProofHistory, ProofRefusal, Sender, SignerId, VerifiedProof};
 use crate::proof_window::NonceRole;
-use crate::scope::{Decision, RecordId, RecordRef};
+use crate::scope::{AccountId, Decision, RecordId, RecordRef};
 
 /// Positive whole-second validity for one access issue.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -202,6 +202,13 @@ impl DeviceGrant {
             grant.issued_at = None;
         }
         Ok(RevocationReply::Empty)
+    }
+
+    pub(crate) fn retire_for(&mut self, instance: InstanceId, account: AccountId) {
+        let binding = self.latest.binding;
+        if binding.instance == instance && binding.account == account {
+            self.issued_at = None;
+        }
     }
 
     /// Withdraws one pairing from its owner's authenticated Depot session.

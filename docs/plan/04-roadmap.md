@@ -63,7 +63,9 @@ and local recovery as specified in [§6.1](03-security-and-deployment.md).
 Check [account closure](../i0-trust.md#account-closure-and-inventory-history)
 across two inventories. Refusal leaves both unchanged. After success preserve
 movement and service revisions under local former member numbers and verify
-that reusing the address restores no access. Repeat with concurrent requests
+that reusing the address restores no access. On both clients verify
+[withdrawal before and after collection](../i0-trust.md#device-access-after-account-closure)
+and continued access for unaffected pairings. Repeat with concurrent requests
 against persistent storage in I1.
 
 **Save, privacy and disconnection (T08 and T09).** Mark one of two changes and verify that

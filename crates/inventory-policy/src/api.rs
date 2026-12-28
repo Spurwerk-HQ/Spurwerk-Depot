@@ -10,6 +10,7 @@ pub use crate::checkpoint::{
     Checkpoint, Cursor, Durability, FilterId, Page, PageAccess, PageEndpoint, Position, Progress,
     SnapshotId, Traversal,
 };
+pub use crate::closure::close_access;
 pub use crate::custom_field::{CustomDefinition, CustomField, DefinitionVersion, ValueType};
 pub use crate::custom_policy::{CustomChange, CustomPolicy};
 pub use crate::description_edit::{

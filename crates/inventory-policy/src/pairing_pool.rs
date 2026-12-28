@@ -11,6 +11,7 @@ use std::sync::Arc;
 use crate::authority::{Authority, Binding, DeviceClient, Generation, InstallationId, InstanceId};
 use crate::code_attempts::CodeAttempts;
 use crate::device_attempt::{DeviceAttempt, LIFETIME, PairingPoll};
+use crate::device_grant::DeviceGrant;
 use crate::proof_history::{ProofHistory, ProofRefusal, VerifiedProof};
 use crate::proof_window::NonceRole;
 use crate::retry_after;
@@ -98,6 +99,15 @@ impl PairingPool {
         self.window.scope = Arc::new(());
         self.sequence = 0;
         self.window.pending.clear();
+    }
+
+    pub(crate) fn retire_devices(&mut self, account: AccountId, grants: &mut [DeviceGrant]) {
+        self.window
+            .pending
+            .retain(|_, entry| !entry.attempt.confirmed_by(account));
+        for grant in grants {
+            grant.retire_for(self.instance, account);
+        }
     }
 
     /// Reserves a pending slot and charges the window only on success.
