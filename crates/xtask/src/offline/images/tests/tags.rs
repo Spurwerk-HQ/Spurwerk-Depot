@@ -3,21 +3,28 @@
 
 //! Image ownership during use and cleanup, without invoking an engine.
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::{CONFIG, LAYER, TAG, sample};
 use crate::CheckResult;
 use crate::offline::Engine;
 use crate::offline::images::{USER, tags};
 
-fn inspection(id: &str) -> String {
+const IMAGE_BYTES: u64 = 8192;
+
+fn metadata(id: &str) -> Value {
     let identity = sample();
     json!([{
         "Id": id, "RepoTags": [TAG], "Os": "linux", "Architecture": "amd64",
         "RootFS": {"Type": "layers", "Layers": [identity.layer]},
         "Config": {"User": USER, "Entrypoint": [format!("/{}", identity.role.executable())]}
     }])
-    .to_string()
+}
+
+fn inspection(id: &str) -> String {
+    let mut image = metadata(id);
+    image[0]["Size"] = json!(IMAGE_BYTES);
+    image.to_string()
 }
 
 fn rehearse(
@@ -50,10 +57,45 @@ fn rehearse(
             calls += 1;
             Ok(replies.next().expect("unexpected engine call").to_string())
         },
-        operation,
+        |size| {
+            assert_eq!(size.get(), IMAGE_BYTES);
+            operation()
+        },
     );
     assert_eq!(calls, reports.len());
     result
+}
+
+#[test]
+fn unavailable_sizes_prevent_use_but_allow_verified_cleanup() {
+    for engine in [Engine::Docker, Engine::Podman] {
+        for size in [
+            None,
+            Some(json!(null)),
+            Some(json!(0)),
+            Some(json!(-1)),
+            Some(json!(1.5)),
+            Some(json!("42")),
+        ] {
+            let mut image = metadata(CONFIG);
+            if let Some(value) = size {
+                image[0]["Size"] = value;
+            }
+            let missing = image.to_string();
+            let mut used = false;
+            let result = rehearse(engine, &[&missing, &missing, "", ""], || {
+                used = true;
+                Ok(())
+            });
+            assert!(!used, "used {engine:?} image without a measured size");
+            assert!(
+                result
+                    .expect_err("missing size")
+                    .to_string()
+                    .contains("size")
+            );
+        }
+    }
 }
 
 #[test]

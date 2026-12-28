@@ -193,7 +193,7 @@ fn install(root: &Path, source: &Path, directory: &Path, digests: &Tool) -> Chec
     let inventory = Inventory::capture(&archives, source, digests)?;
     inventory.with_file(source, digests, |signed, controls| {
         proof::prove(signed, controls)?;
-        let mut report = io::stdout().lock();
+        let mut report = io::stdout();
         writeln!(
             report,
             "Verified the offline ML-DSA inventory and rejected both modified inputs."

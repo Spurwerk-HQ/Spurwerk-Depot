@@ -14,10 +14,10 @@ mod tags;
 mod tests;
 
 use std::fs::File;
-use std::io::Read;
+use std::io::{self, Read, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::{self, ChildStdout, Command, Stdio};
-use std::time::SystemTime;
+use std::time::{Instant, SystemTime};
 
 pub(super) use identity::sha256_digest;
 use identity::{Identity, Members};
@@ -100,8 +100,20 @@ impl TrialImage for Archive {
     fn with_loaded(&self, engine: Engine, next: impl FnOnce() -> CheckResult) -> CheckResult {
         let host = platform()?;
         let image = self.image_id(engine)?;
+        let archive_bytes = self.path.metadata()?.len();
+        let started = Instant::now();
         checked(engine.command().args(["load", "--input"]).arg(&self.path))?;
-        tags::with_verified(engine, &self.identity, image, host, checked, next)
+        let elapsed = started.elapsed();
+        tags::with_verified(engine, &self.identity, image, host, checked, |size| {
+            writeln!(
+                io::stdout().lock(),
+                "Offline load {host} {engine:?} {} archive_bytes={archive_bytes} \
+                 image_bytes={size} load_us={}",
+                self.identity.role.name(),
+                elapsed.as_micros()
+            )?;
+            next()
+        })
     }
 
     fn with_stopped(
@@ -159,7 +171,7 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
         &identity.docker_id,
         host,
         checked,
-        || {
+        |_| {
             checked(
                 docker()
                     .args(["image", "save", "--output"])

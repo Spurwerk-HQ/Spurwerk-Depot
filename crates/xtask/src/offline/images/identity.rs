@@ -3,6 +3,8 @@
 
 //! Identity checks for a locally saved, single-platform Docker archive.
 
+use std::num::NonZeroU64;
+
 use serde::Deserialize;
 
 use super::Role;
@@ -70,12 +72,13 @@ impl Identity {
         output: &str,
         platform: &str,
         expected_id: &str,
-    ) -> CheckResult {
+    ) -> CheckResult<Option<NonZeroU64>> {
         let [image]: [Inspection; 1] = serde_json::from_str(output)?;
         if image.id != expected_id || image.repo_tags[0] != self.tag {
             return Err("unexpected local image ID or tag".into());
         }
-        self.validate(&image.config, platform)
+        self.validate(&image.config, platform)?;
+        Ok(image.size.as_u64().and_then(NonZeroU64::new))
     }
 
     pub(super) fn check_legacy(&self, bytes: &[u8], platform: &str) -> CheckResult {
@@ -149,6 +152,9 @@ struct Manifest {
 #[serde(rename_all = "PascalCase")]
 struct Inspection {
     id: String,
+    // Invalid size evidence must not prevent a separate ownership check during cleanup.
+    #[serde(default)]
+    size: serde_json::Value,
     repo_tags: [String; 1],
     #[serde(flatten)]
     config: Configuration,

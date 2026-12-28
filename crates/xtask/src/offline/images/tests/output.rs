@@ -85,6 +85,24 @@ fn installed_probes_require_timely_exit_even_with_matching_output() {
 }
 
 #[test]
+fn each_measurement_includes_the_attached_command() {
+    use std::time::Instant;
+
+    for (case, expected) in OUTPUTS {
+        let before = Instant::now();
+        let mut inside = Duration::ZERO;
+        let elapsed = run::check_output(case, |mut pipe, _| {
+            let entered = Instant::now();
+            pipe.write_all(expected.as_bytes())?;
+            inside = entered.elapsed();
+            Ok(Outcome::Complete)
+        })
+        .expect("verified output");
+        assert!(elapsed >= inside && elapsed <= before.elapsed(), "{case:?}");
+    }
+}
+
+#[test]
 fn a_timely_installation_still_requires_exact_output() {
     for (case, expected) in OUTPUTS {
         let extra = run::check_output(case, |mut pipe, _| {

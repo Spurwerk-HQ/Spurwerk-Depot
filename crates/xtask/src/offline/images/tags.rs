@@ -3,6 +3,7 @@
 
 //! Local image names and identity checks for the disposable installation.
 
+use std::num::NonZeroU64;
 use std::process::Command;
 
 use super::Engine;
@@ -36,16 +37,18 @@ pub(super) fn with_verified<T>(
     id: &str,
     host: &str,
     mut run: impl FnMut(&mut Command) -> CheckResult<String>,
-    operation: impl FnOnce() -> CheckResult<T>,
+    operation: impl FnOnce(NonZeroU64) -> CheckResult<T>,
 ) -> CheckResult<T> {
     let tag = identity.tag.as_str();
     let mut verify = || {
         let report = run(engine.command().args(["image", "inspect", tag]))?;
         identity.check_image(&report, host, id)
     };
-    verify()?;
-    let result = operation();
-    let cleanup = verify().and_then(|()| {
+    let result = match verify()? {
+        Some(size) => operation(size),
+        None => Err("expected a positive image size in bytes".into()),
+    };
+    let cleanup = verify().and_then(|_| {
         run(engine.command().args(["rmi", "--no-prune", tag]))?;
         require_free(engine, tag, run)
     });

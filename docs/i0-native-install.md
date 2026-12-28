@@ -956,6 +956,40 @@ Checked the inspection fields on 24 December 2026 against
 and [Podman 4.9.3](https://github.com/containers/podman/blob/v4.9.3/libpod/container_inspect.go).
 The same synthetic profiles and approved hosted engines apply.
 
+## Image sizes and execution times
+
+For OPS-01 and OPS-03, compare the two native scratch images in the
+[installation trial](#installation-results). Use the same signed local
+archives for both engines and the replacement pass. On each host require
+eight load records and twelve start records in a successful run. Group by
+engine in execution order. Each pass loads the gallery and preview probe,
+then starts a new gallery container, a CPU-only worker and a full limits
+worker. Compose runs separately.
+
+| Record | Scope |
+|---|---|
+| `archive_bytes` | Exact length of the [local image archive](../crates/xtask/src/offline/images.rs) before loading. Count each role once for transfer. Extra inventories and the database are separate. |
+| `image_bytes` | Positive integer `Size` from the engine's existing [verified image inspection](../crates/xtask/src/offline/images/identity.rs). Compare by engine. Storage sharing, filesystem overhead and free space need separate measurement. |
+| `load_us` | Elapsed microseconds for the local engine load command, including its client process. Report only after the installed image passes the identity check. |
+| `start_to_exit_us` | Elapsed microseconds around [attached execution](../crates/xtask/src/offline/images/run.rs), including engine start, application work, output and exit polling. Report only after checking output, deadline, exit status and the final container inspection. |
+
+A missing, null, zero, negative, fractional or text size stops use of the
+image. Still [verify ownership before cleanup](../crates/xtask/src/offline/images/tags.rs).
+The [engine simulations](../crates/xtask/src/offline/images/tests/tags.rs)
+check the six cases on both engines. Run them with
+`cargo test --locked --offline -p spwk-depot-xtask offline::images`.
+
+Use a completed installation and replacement to interpret the observations.
+Load and launch have different costs. Timings include the synthetic probes'
+work, including deliberate CPU throttling in the worker. The host may cache
+layers across runs. Keep production cold start, time to service readiness
+and disk capacity in the [deployment checks](i0-containers.md#outstanding-deployment-checks).
+
+Checked on 28 December 2026 against the Docker 28.0.4
+[ImageInspect definition](https://github.com/moby/moby/blob/v28.0.4/api/swagger.yaml),
+[Podman 4.9.3 image inspect](https://docs.podman.io/en/v4.9.3/markdown/podman-image-inspect.1.html)
+and the [Rust monotonic clock](https://doc.rust-lang.org/stable/std/time/struct.Instant.html).
+
 ## Installation results
 
 On 17 December 2026 the [first run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50124666645)
