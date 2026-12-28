@@ -9,9 +9,10 @@ use crate::Trial;
 use crate::cluster::{Cluster, Profile};
 use crate::instance::Instance;
 use crate::output::{Step, require_missing_recipient};
-use crate::session::Login;
+use crate::session::{Login, Session};
 
 const VERIFY: &str = include_str!("../sql/verify-original.sql");
+const STOCK: &str = include_str!("../sql/restored-stock.sql");
 const LINKS: &str = "SELECT string_agg(inventory || '/' || object_id || '/' || storage_id,
                                        ',' ORDER BY inventory, object_id) FROM depot.original;";
 const SHARED: &str = "1/1/100,1/2/100";
@@ -170,11 +171,46 @@ pub(super) fn capture(
     Ok(())
 }
 
-/// Checks both references and file contents without retaining large objects.
+/// Requires each independent change to invalidate the restored stock before admission.
+///
+/// # Errors
+/// Fails if a changed snapshot passes or the transaction cannot be rolled back.
+pub(super) fn check_stock_controls(cluster: &Cluster, profile: Profile) -> Trial {
+    let mut migration = cluster.login(profile.recovery_target(), Login::Migration)?;
+    migration.write("BEGIN; SAVEPOINT baseline;")?;
+    for change in [
+        "INSERT INTO depot.permission SELECT inventory, 2 FROM depot.movement;",
+        "DELETE FROM depot.permission;",
+        "UPDATE depot.lot SET owned = owned + 1 WHERE reserved = 1;",
+        "UPDATE depot.movement SET slot = 3;",
+        "UPDATE depot.movement SET member = 2;",
+        "DELETE FROM depot.event;",
+    ] {
+        migration.write(change)?;
+        migration.write(STOCK)?;
+        if migration.row()? != "f" {
+            return Err("changed stock snapshot accepted".into());
+        }
+        migration.write("ROLLBACK TO SAVEPOINT baseline;")?;
+    }
+    migration.write("ROLLBACK;")?;
+    verify_stock(migration)
+}
+
+fn verify_stock(mut migration: Session) -> Trial {
+    migration.write(STOCK)?;
+    if migration.finish()? != "t" {
+        return Err("restored stock or permissions differ from the snapshot".into());
+    }
+    Ok(())
+}
+
+/// Checks stock, references and file contents without retaining large objects.
 ///
 /// # Errors
 /// Returns an error on missing, stale or inconsistent data.
 pub(super) fn verify(cluster: &Cluster, profile: Profile) -> Trial {
+    verify_stock(cluster.login(profile.recovery_target(), Login::Migration)?)?;
     Original::Archive(profile).verify(cluster)?;
     let no_objects = |database| {
         cluster.expect(

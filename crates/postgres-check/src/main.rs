@@ -85,6 +85,7 @@ impl Check {
                     Migration version and rollback checks passed on both profiles. \
                     Runtime isolation during migration passed on both profiles. \
                     Binary snapshots passed on both profiles. \
+                    Restored stock, permissions, movements and events matched on all six restores. \
                     Both original links restored in both profiles. \
                     Restricted readers checked each archive without the live original. \
                     Runtime isolation during recovery passed on both profiles. \

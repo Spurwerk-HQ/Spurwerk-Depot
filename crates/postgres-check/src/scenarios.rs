@@ -76,7 +76,7 @@ fn fresh_install(cluster: &mut Cluster, provided: Recovery, bundled: Recovery) -
     fresh.require_same(&SystemId::read(cluster)?)?;
     profiles::restore_provided(cluster, &provided.next()?)?;
     restore_bundled(cluster)?;
-    check_recovery(cluster, &bundled.next()?)?;
+    profiles::verify_recovery(cluster, &bundled.next()?)?;
     fresh.require_same(&SystemId::read(cluster)?)?;
     check_pairings(cluster)?;
     cluster.expect(
@@ -88,10 +88,10 @@ fn fresh_install(cluster: &mut Cluster, provided: Recovery, bundled: Recovery) -
 
 fn repeat_recovery(cluster: &Cluster) -> Trial<Recovery> {
     let first = Recovery::first(Profile::Bundled)?;
-    check_recovery(cluster, &first)?;
+    profiles::verify_recovery(cluster, &first)?;
     let second = first.repeat(cluster, |second| {
         restore_bundled(cluster)?;
-        check_recovery(cluster, second)
+        profiles::verify_recovery(cluster, second)
     })?;
     check_pairings(cluster)?;
     Ok(second)
@@ -111,18 +111,6 @@ fn check_pairings(cluster: &Cluster) -> Trial {
         )?;
     }
     Ok(())
-}
-
-fn check_recovery(cluster: &Cluster, pass: &Recovery) -> Trial {
-    verify_restored_snapshot(cluster)?;
-    profiles::verify_recovery(cluster, pass)?;
-    verify_restored_snapshot(cluster)
-}
-
-fn verify_restored_snapshot(cluster: &Cluster) -> Trial {
-    cluster.expect("restored", BALANCE, "12|12|0|0|12|0")?;
-    cluster.expect("restored", "SELECT count(*) FROM depot.event;", "1")?;
-    snapshot::verify(cluster, Profile::Bundled)
 }
 
 fn backup(cluster: &Cluster) -> Trial {

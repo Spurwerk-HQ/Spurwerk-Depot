@@ -691,9 +691,9 @@ exit code 2, empty standard output and the pinned image's database permission
 denial naming the target. An unrelated connection error fails the check.
 PostgreSQL 19 references checked on 22 December 2026.
 
-Check the recovered quantities and [original bytes](#binary-snapshot-check)
-in both profiles. Also check the provided history and the bundled event
-count. Repeat these checks after exercising runtime access. For both, [replace the generation](../crates/postgres-check/src/claims/recovery.rs)
+Check the [complete recovered stock and permissions](#restored-stock-and-permissions)
+and [original bytes](#binary-snapshot-check) in both profiles.
+Repeat these checks after exercising runtime access. For both, [replace the generation](../crates/postgres-check/src/claims/recovery.rs)
 and require the [next generation](#repeated-recovery-from-one-archive)
 and zero pairings **after commit**. Verify the
 schema version and ownership before granting `CONNECT` directly to the
@@ -709,6 +709,40 @@ run also passed. Require the socket result
 During recovery the operator changes database privileges only on the disposable target.
 The source keeps its post-migration privileges. Real operator approval, fresh generation
 identifiers, session invalidation and re-pairing still need the I1 service.
+
+### Restored stock and permissions
+
+Corrected 2026-12-28. A separate copy of the bundled trial accepted
+a restored permission for member 2 in inventory 1 and a change of the
+turnout slot from 1 to 3. The sampled balance and event count still matched.
+
+For OPS-04 and T11, [compare every fixture row](../crates/postgres-check/sql/restored-stock.sql)
+in `permission`, `lot`, `movement` and `event` as the migration role.
+Use the known contents at the exported snapshot, including the revoked
+membership and the distinction between an absent slot and slot 1.
+Check before invalidating archived pairings while the runtime is closed.
+Repeat after the runtime and re-pairing checks. The [pairing checks](#active-pairings-across-recovery)
+cover the deliberate changes to grants and generation separately.
+
+| Recovery target | Permissions | Lots | Movement and matching event |
+|---|---|---|---|
+| `restored` | Member 1 in inventories 1 and 2 | Three in inventory 1 and one in inventory 2 | Inventory 1, generation 1, pairing 1, operation 1, turnout in slot 1 |
+| `provided_recovery` | Member 1 in inventory 9 | One each in inventories 8 and 9 | Inventory 8, generation 0, pairing 0, operation 1, no slot |
+
+On each restore the [controls](../crates/postgres-check/src/snapshot.rs)
+independently add a permission, remove permissions, change the owned
+quantity, change the slot, change the recorded member and remove the event.
+Require a negative result for each change. Roll back to the same
+[savepoint](https://www.postgresql.org/docs/19/sql-rollback-to.html)
+between cases and require a positive result again after the full rollback.
+The query returns only a Boolean. It compares all columns in
+[primary key order](https://www.postgresql.org/docs/19/queries-order.html)
+using [arrays](https://www.postgresql.org/docs/19/functions-array.html).
+PostgreSQL 19 references checked on 28 December 2026.
+
+This checks the small synthetic stock fixtures on three restores per
+profile. The production recovery procedure still needs reconciliation
+with changes to authority after backup, encrypted media and a separate host.
 
 ### Recovery of the provided profile
 

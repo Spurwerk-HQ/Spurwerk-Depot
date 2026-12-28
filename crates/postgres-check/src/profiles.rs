@@ -195,19 +195,9 @@ pub(super) fn restore_provided(cluster: &Cluster, pass: &Recovery) -> Trial {
     snapshot::check_rollback(cluster, Profile::Provided)?;
     cluster.expect(RECOVERY, SENTINEL, &TARGET_MARKER.to_string())?;
     Step::Restore.verified(&cluster.restore(Profile::Provided, ARCHIVE)?)?;
-    verify_provided_snapshot(cluster)?;
     cluster.expect(RECOVERY, SENTINEL, &TARGET_MARKER.to_string())?;
     verify_recovery(cluster, pass)?;
-    cluster.expect(RECOVERY, "SELECT count(*) FROM depot.movement;", "1")?;
-    cluster.expect(RECOVERY, "SELECT count(*) FROM depot.event;", "1")?;
-    verify_provided_snapshot(cluster)?;
     verify_neighbour(cluster, RECOVERY, observer, TARGET_MARKER)
-}
-
-fn verify_provided_snapshot(cluster: &Cluster) -> Trial {
-    snapshot::verify(cluster, Profile::Provided)?;
-    cluster.expect(RECOVERY, HISTORY, "0|0|1|1|1")?;
-    cluster.expect(RECOVERY, BALANCE, "2|0|0")
 }
 
 /// Replaces restored grants and checks ownership and a reversible reservation.
@@ -218,6 +208,8 @@ pub(super) fn verify_recovery(cluster: &Cluster, pass: &Recovery) -> Trial {
     let profile = pass.profile();
     let database = profile.recovery_target();
     roles::require_closed(cluster, database)?;
+    snapshot::verify(cluster, profile)?;
+    snapshot::check_stock_controls(cluster, profile)?;
     recovery::invalidate(cluster, pass)?;
     let (lot, expected) = match profile {
         Profile::Provided => (PROVIDED_LOT, "2|1|1\n2|0|0"),
@@ -244,5 +236,6 @@ pub(super) fn verify_recovery(cluster: &Cluster, pass: &Recovery) -> Trial {
         Login::Runtime,
         "BEGIN; UPDATE depot.lot SET owned = owned + 1;",
     )?;
-    recovery::check_restored(cluster, pass)
+    recovery::check_restored(cluster, pass)?;
+    snapshot::verify(cluster, profile)
 }
