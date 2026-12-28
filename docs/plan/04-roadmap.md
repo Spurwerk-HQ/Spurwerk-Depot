@@ -41,7 +41,7 @@ both offsets even when the total width agrees. Apply a single micrometre
 on just one side of an asymmetric section. Verify the stored profile and margins survive
 exchange unchanged. Test the [length and radius limits](../i0-data.md#model-length-range),
 a 1 µm excess in a shared compartment and [both keyboard steps](../i0-web-design.md#upper-limit-in-the-keyboard-trial)
-at the upper bound.
+at the upper bound. See the [range review and schema results](../security-reviews/i0-length.md#exact-upper-bound).
 Replace the couplings on one of two identical locomotives and confirm only its length over
 couplings changes. A wagon without a pantograph has no applicable raised height.
 

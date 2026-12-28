@@ -1,6 +1,6 @@
 # I0 review of exact length entry
 
-> **Doc type:** Living reference — independent range review complete, owner recheck pending. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — independent and owner reviews complete for the isolated form and extended range. Last reviewed: 2026-12-28.
 
 [Length entry](../i0-data.md#length-entry) · [Input checks](../development.md#per-change) ·
 [Owner checklist](../i0-trust.md#asvs-level-2-checklist-and-limits)
@@ -132,12 +132,22 @@ The field dictionary includes the new maximum. The [form test](../../crates/gall
 checks the error paragraph with ID `result`. The [keyboard test](../i0-web-design.md#upper-limit-in-the-keyboard-trial)
 checks visibility in both languages.
 
-For the owner recheck, confirm that both decimal marks retain the last
-micrometre, an inch ratio can reach the same maximum, and a failed step
-preserves the input. Verify that exceeding the bound by one micrometre
-prevents an apparently successful fit. The input grammar, 64-byte limit
-and fuzz target are unchanged. The earlier owner review applies to the
-earlier range.
+On 28 December 2026 @greluc reviewed the
+[extended range at 3735b49](https://github.com/Spurwerk-HQ/Spurwerk-Depot/blob/3735b49696a3385346db309b87756af35c2535f3d2a62a32896ee6f63cba49e4/docs/security-reviews/i0-length.md#exact-upper-bound)
+and reported no objections for the isolated I0 trial. The review covers
+both decimal marks, exact inch conversion, input retention after a failed
+step and refusal of a storage sum one micrometre above the maximum.
+The input grammar, 64-byte limit and fuzz target are unchanged.
+
+The [synthetic input check](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/52243794009/job/161559099109)
+completed 13,482,592 length executions in 61 seconds including startup.
+The separate offline comparison against
+[Spurwerk draft.3 at 4b75d6b](https://github.com/Spurwerk-HQ/Spurwerk/blob/4b75d6bfffc9a7c49ad907b30bc613377041c546e105c9a86290e9a0fb01d210/docs/spec/depot/0.1.0-draft.3/exchange.json)
+varied `overCouplings.mm` and `radiusMm` individually on a synthetic record.
+Both schema checks and both form languages accepted 0.001, 4294967.294,
+4294967.295, 4294967.296, 999999999.998 and 999999999.999 mm with exact
+form output. All refused zero and 1000000000 mm. This evidence applies
+only to local inputs and synthetic records.
 
 ## Owner review
 
