@@ -19,6 +19,7 @@ mod profiles;
 mod proofs;
 mod removal;
 mod renewals;
+mod restart_data;
 mod roles;
 mod scenarios;
 mod server_run;
@@ -96,6 +97,7 @@ impl Check {
                     Restricted login checks and rollback controls passed on both profiles. \
                     Temporary tables denied to both logins on both sources and recovery targets. \
                     Two distinct PostgreSQL restarts confirmed in the same cluster. \
+                    All four databases retained their Depot rows across both restarts. \
                     Runtime access checked on all four databases before and after each restart. \
                     Database identities survived both restarts and only recovery targets changed on restore. \
                     Proof contention and restart passed on both profiles. \

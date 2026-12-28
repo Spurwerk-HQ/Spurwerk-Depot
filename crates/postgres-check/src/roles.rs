@@ -21,7 +21,8 @@ pub(super) enum Database {
 }
 
 impl Database {
-    const fn name(self) -> &'static str {
+    /// Returns the fixed database name for this profile and role.
+    pub(super) const fn name(self) -> &'static str {
         match self {
             Self::Source(profile) => profile.source(),
             Self::Recovery(profile) => profile.recovery_target(),

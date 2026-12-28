@@ -5,7 +5,7 @@
 
 use super::Trial;
 use super::claims::{self, recovery::Recovery};
-use super::cluster::{Cluster, Profile, ServerAction};
+use super::cluster::{Cluster, Profile};
 use super::instance::Instance;
 use super::output::Step;
 use super::server_run::{ServerRun, SystemId};
@@ -24,15 +24,13 @@ pub(super) fn run(cluster: &mut Cluster) -> Trial {
     super::proofs::before_restart(cluster)?;
     super::renewals::before_restart(cluster)?;
     let lots = super::creation::before_restart(cluster)?;
-    let initial = ServerRun::observe(cluster)?;
-    cluster.control(ServerAction::Restart)?;
-    let first = initial.restarted(ServerRun::observe(cluster)?)?;
+    let first = ServerRun::observe(cluster)?.restart(cluster)?;
     super::proofs::after_restart(cluster)?;
     super::renewals::after_restart(cluster)?;
     super::creation::after_restart(cluster, lots)?;
-    first.require_same(&ServerRun::observe(cluster)?)?;
-    cluster.control(ServerAction::Restart)?;
-    first.restarted(ServerRun::observe(cluster)?)?;
+    let before_second = ServerRun::observe(cluster)?;
+    first.require_same(&before_second)?;
+    before_second.restart(cluster)?;
     super::proofs::check_survivors(cluster)?;
     super::renewals::check_survivors(cluster)?;
     super::creation::check_survivors(cluster, lots)?;

@@ -810,6 +810,43 @@ a physical copy of the same cluster or establish volume identity after
 container replacement. The [persistent installation check](i0-containers.md#outstanding-deployment-checks)
 remains open.
 
+### Row continuity across server restarts
+
+Corrected 2026-12-28. In a separate copy of the isolated trial, changing
+the quantity of article 1 in inventory 9 from two to three in `provided`
+immediately after the first restart passed the existing identity, access
+and receipt checks. A successful read alone could not detect the change.
+
+For OPS-01 and T11, [compare each database with itself](../crates/postgres-check/src/restart_data.rs)
+immediately before and after each of the two [server restarts](../crates/postgres-check/src/server_run.rs).
+The trial has no active writers at those boundaries. Compare the two
+sources and two recovery targets separately. Take a new baseline before
+the second restart because the intervening trials deliberately update
+the proof window and renewal records and withdraw a membership.
+
+| Databases | Tables in each observation |
+|---|---|
+| All four | Schema version, sync generation, inventory permissions, pairings, lots, movements, events and original references |
+| Both sources only | Proof window, renewal, creation grants, created lots, creation audit and creation events |
+
+The migration role executes [one statement per database](../crates/postgres-check/sql/restart-data.sql)
+over the existing private socket. Order the complete rows of each table by
+primary key inside its [aggregate](https://www.postgresql.org/docs/19/functions-aggregate.html).
+Require the [object keys](https://www.postgresql.org/docs/19/functions-json.html)
+to match the [catalogue](https://www.postgresql.org/docs/19/catalog-pg-class.html)
+names of all ordinary and partitioned tables in `depot`. Withhold the
+result on a mismatch. Only the [SHA-256](https://www.postgresql.org/docs/19/functions-binarystring.html)
+of the UTF-8 representation leaves the query. Require one 64-digit
+hexadecimal value. Keep it in memory and exclude it from diagnostics.
+PostgreSQL 19 references checked on 28 December 2026.
+
+Check the hosted socket runs for `All four databases retained their Depot rows across both restarts.`
+The comparison covers table rows on the same PostgreSQL build. It does
+not compare sequences, external file bytes or storage identity. Keep
+the [original checks](#binary-snapshot-check), [database identities](#database-identity-across-restarts-and-restores)
+and [container replacement trial](i0-containers.md#outstanding-deployment-checks)
+separate. No persistent volume is used here.
+
 ### Runtime access across restarts
 
 Corrected 2026-12-28. The stock trial could report both restarts as

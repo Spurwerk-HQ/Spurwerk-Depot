@@ -5,8 +5,9 @@
 
 use std::num::{NonZeroI64, NonZeroU64};
 
-use crate::cluster::{Cluster, Profile};
+use crate::cluster::{Cluster, Profile, ServerAction};
 use crate::database_pair::DatabasePair;
+use crate::restart_data::RestartData;
 use crate::{Trial, roles};
 
 #[derive(Eq, PartialEq)]
@@ -69,11 +70,23 @@ impl ServerRun {
         })
     }
 
+    /// Restarts the server between two observations of the same stock fixtures.
+    ///
+    /// # Errors
+    /// Fails if the restart, access checks, identity checks or row comparison fails.
+    pub(super) fn restart(self, cluster: &Cluster) -> Trial<Self> {
+        let before = RestartData::read(cluster)?;
+        cluster.control(ServerAction::Restart)?;
+        let next = self.restarted(Self::observe(cluster)?)?;
+        before.require_same(&RestartData::read(cluster)?)?;
+        Ok(next)
+    }
+
     /// Requires a later start of the same PostgreSQL cluster.
     ///
     /// # Errors
     /// Rejects a different cluster or database, an unchanged start or a backwards clock.
-    pub(super) fn restarted(&self, next: Self) -> Trial<Self> {
+    fn restarted(&self, next: Self) -> Trial<Self> {
         if next.system != self.system {
             return Err("PostgreSQL cluster changed across restart".into());
         }
