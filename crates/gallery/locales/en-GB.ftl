@@ -350,8 +350,8 @@ place-short = The wagon is longer than the usable space. Check the actual positi
 place-unknown = Fit unknown. The usable length has not been measured.
 # Booking is blocked without revealing the occupant.
 place-occupied = This single position is occupied. It cannot hold a second vehicle.
-# Required acknowledgement for an overlength move.
-place-accept = I have checked the overlength and want to record this position.
+# Overlength checkbox in both placement forms. Keep the required status in the label.
+place-accept = I have checked the overlength and want to record this position. (required)
 # Return to the wagon without placing it.
 place-cancel = Cancel
 # Button confirming the trial placement.

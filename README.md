@@ -65,7 +65,9 @@ right curve of the same radius.
 Open H0-004 in **Vehicle list** or go to `out/de-DE-004-wagon.html`.
 It shares article 007-B with H0-003. The second wagon has no measurements.
 It appears last in both length orders. Try the 120 mm compartment with
-each wagon. Only H0-003 has a known overlength.
+each wagon. Only H0-003 has a known overlength. Its confirmation checkbox
+is marked as required. Use **Cancel** to leave the box lookup and return
+to the same wagon.
 
 The [length form trial](docs/i0-web-design.md#script-free-length-trial)
 uses a separate Rust response adapter. It checks exact millimetres and

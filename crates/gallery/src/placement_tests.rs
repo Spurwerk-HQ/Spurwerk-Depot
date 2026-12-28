@@ -27,7 +27,13 @@ fn box_entry_only_opens_the_matching_wagons_position_check() {
             assert!(page.contains(r#"aria-describedby="hint""#));
             assert!(page.contains("required"));
             assert!(page.contains(&format!(r#"action="{tag}-{prefix}place.html#check""#)));
-            assert!(page.contains(&format!(r#"href="{tag}-{prefix}wagon.html#place""#)));
+            let destination = format!("{tag}-{prefix}wagon.html#place");
+            let cancel =
+                format!(r#"<nav aria-labelledby="cancel"><a id="cancel" href="{destination}">"#);
+            assert!(
+                page.contains(&cancel),
+                "unnamed cancellation for {tag} {number}"
+            );
             for absent in [" name=", "scan-panel", "placed.html", "move.html", "://"] {
                 assert!(!page.contains(absent), "{absent}");
             }
@@ -63,6 +69,11 @@ fn the_wagon_links_to_the_trial_and_only_a_short_position_requires_an_override()
             }
             if suffix == "place-short" {
                 assert!(page.contains("120 mm"));
+                let required = match language {
+                    Language::English => "(required)",
+                    Language::German => "(erforderlich)",
+                };
+                assert!(page.contains(&format!("{required}</label>")));
             }
             if suffix == "place-unknown" {
                 assert!(page.contains(match language {

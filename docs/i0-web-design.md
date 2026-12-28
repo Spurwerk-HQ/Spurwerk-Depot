@@ -147,6 +147,50 @@ Do not count a static example as a completed interaction.
   UI-04 and UI-05. Include current and previous supported Chrome, Edge, Firefox and Safari,
   Android Chrome, iOS Safari, NVDA, VoiceOver and TalkBack in the release matrix.
 
+### Accessible names across the gallery
+
+Corrected 2026-12-28. Both wagon lookups in both languages had a second,
+unnamed navigation landmark. The cancellation link now names it through
+`aria-labelledby`. On the two H0-003 short compartment pages both
+browsers enforced the required checkbox but omitted its required property
+from the inspected accessibility tree. Adding `aria-required` in a temporary
+English copy did not change that result. Keep the required status in the
+translated label, including in the [connected form](i0-wagon-test.md#accessible-focus-in-the-browser).
+
+On Windows x86-64 Chrome 159.0.8154.113 and Edge 159.0.4402.78 passed
+the following checks at 320 × 780 CSS pixels, in Dark and with emulated
+forced colours. Repeat on the 62 exported pages using the
+[offline setup](i0-wagon-test.md#local-preparation). Disable page scripts
+and serve only the export and stylesheet from memory. For the sorting
+forms match a trailing empty query to the same file. The first forced
+colour run stopped because the harness rejected that form of the URL.
+
+1. Match the [browser nodes](https://chromedevtools.github.io/devtools-protocol/tot/Accessibility/#method-getFullAXTree)
+   to their DOM elements by backend node ID. Require an exposed role and
+   name for 282 links, 390 radios, 46 buttons, four text fields and 34
+   checkboxes per pass. Check that the name contains the visible label.
+   Exclude decorative sort arrows. For row selection combine the visible
+   column heading and vehicle number. Compare all 32 linked descriptions
+   and check radio, checkbox and text field values.
+2. Check 96 navigation landmarks with distinct names within each page,
+   68 groups against their legends, 20 tables against their captions and
+   one level-one heading on each page. Check for document width overflow.
+3. On both H0-003 short compartment pages verify the visible required
+   marker in the checkbox name. Attempt to submit without ticking it.
+   Expect focus on the invalid checkbox. Press Space and check native
+   validity and the updated checked and invalid states in the tree.
+4. In forced colours use Tab and Enter on both sort buttons from each of
+   the eight results pages. Check the destination, focus on the same
+   button, changed action name and the single sorted header. All 16
+   transitions per browser passed. The [connected keyboard walkthrough](i0-wagon-test.md#keyboard-only-walkthrough)
+   also passed in both languages in each browser in a separate run.
+
+These observations cover selected [names, roles and values](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html),
+[visible labels](https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html)
+and [landmark names](https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/examples/navigation.html).
+Sources checked on 28 December 2026. Verify speech output, platform
+high contrast and other browser families separately.
+
 ### Browser zoom and keyboard focus
 
 On 21 December 2026 the [isolated browser harness](i0-phone.md#isolated-browser-results)
@@ -820,6 +864,12 @@ is a separate test. No real keyboard scanner, database or HTTP service
 was involved.
 
 ### Box lookup before placement
+
+Give the cancellation navigation landmark the visible name of its link.
+This distinguishes it from the language switcher. Include the required
+status in the visible overlength checkbox label on both the static page
+and the connected rehearsal. Keep native validation and the separate
+description of the decision.
 
 From either wagon choose **Find a box**. Focus goes to the box number.
 Enter `H0-017` and activate **Check compartment 04**. Alternatively use

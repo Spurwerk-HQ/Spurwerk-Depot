@@ -70,7 +70,7 @@ pub(super) fn locate(route: WagonRoute) -> GalleryResult<String> {
         r#"
 <p class="hint" id="hint">{}</p>
 </form>
-<nav><a href="{}#place">{}</a></nav>
+<nav aria-labelledby="cancel"><a id="cancel" href="{}#place">{}</a></nav>
 </section></main></body></html>"#,
         catalogue.with_text(Message::LOCATE_HINT, BOX_NUMBER)?,
         Page::Wagon(route).name(),
