@@ -214,6 +214,38 @@ offsets become 22.001 and 17.002 mm on the left bend, or 20.001 and 19.002 mm
 on the right bend. Both sums are 39.003 mm. The width alone cannot identify
 the required space on either side. This trial uses no layout geometry.
 
+### Reopening a recorded profile
+
+For T03 and T08, retain the original [report](../crates/equipment/src/required_opening.rs)
+alongside its calculated sections. Two profiles can require identical space
+and have different measurements. For example, on a left bend, a reported
+18.001 mm plus a separate 4 mm inward throw gives the same left extent
+as a reported 22.001 mm with that throw included. Reopen the original
+sections and allowances so repeating the calculation adds the throw once.
+The three margins are already included. Keep the profile source and the
+article or individual origin even when the height is unknown or inapplicable.
+Return that height state with the selected sections. Width alone proves no fit.
+
+On 28 December 2026 the [equipment tests](../crates/equipment/tests/required_opening.rs)
+paired the 64 contexts above with three sources, two origins and three
+height states (65 mm, unknown and inapplicable). For each of the 1,152
+reports, compare every original field after derivation and check both
+sides at 30 and 40.001 mm when reopening. The two levels have reversed
+base offsets and the same total width. Check included allowances separately.
+Eight changes to temporary copies failed the tests. They replaced the
+source, origin or height, swapped margins, discarded allowances, bypassed
+the range check, added allowances twice or checked only the first level.
+
+In a separate local check, put the same combinations in 18 sets of 64
+openings in the synthetic vehicle record. The
+[Spurwerk draft.3 schema](https://github.com/Spurwerk-HQ/Spurwerk/blob/4b75d6bfffc9a7c49ad907b30bc613377041c546e105c9a86290e9a0fb01d210/docs/spec/depot/0.1.0-draft.3/exchange.json)
+accepted all 18 sets. Both checks rejected a 1 µm excess over 999999999.999 mm
+for each margin, both curve allowances, the second section height and its
+width. Keep the width equal to the sum of both sides in the last case.
+The limit applies to reported distances. Derived sections remain local.
+These checks cover decoded values and schema structure. Persistence,
+transport and the geometry of a layout are outside this trial.
+
 ### Purchase date precision
 
 For INV-05, keep a purchase recorded as May 2024 at month precision when the

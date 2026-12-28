@@ -90,7 +90,8 @@ For each Vehicle preserve length over buffers and over couplings separately, max
 and height above the rail head with pantographs down, in use and fully extended where
 applicable. Keep the working contact wire height. Exchange the required clear height, width
 and left and right offsets by height. Preserve margins and the flag recording whether
-[curve allowances](../i0-data.md#curve-allowances) are already included. Distinguish
+[curve allowances](../i0-data.md#curve-allowances) are already included. Keep the
+[original profile](../i0-data.md#reopening-a-recorded-profile) when deriving offsets. Distinguish
 straight track from each radius and curve direction. Unknown and inapplicable values remain
 distinct.
 

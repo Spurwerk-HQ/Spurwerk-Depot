@@ -109,6 +109,8 @@ impl CurveAllowances {
 pub enum OpeningError {
     /// A curve needs allowances and straight track excludes them.
     TrackAllowances,
+    /// A reported offset exceeds the inventory measurement range.
+    ReportedRange,
     /// No sections or too many sections for one opening.
     SectionCount,
     /// Two successive heights coincide or decrease.
@@ -123,6 +125,7 @@ impl fmt::Display for OpeningError {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         out.write_str(match self {
             Self::TrackAllowances => "curve allowances do not match the recorded track",
+            Self::ReportedRange => "reported opening offset exceeds the model range",
             Self::SectionCount => "invalid number of opening sections",
             Self::HeightOrder => "opening heights must increase strictly",
             Self::Width => "opening width must equal the sum of the offsets",
