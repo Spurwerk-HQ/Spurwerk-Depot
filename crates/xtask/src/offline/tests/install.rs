@@ -3,6 +3,8 @@
 
 //! Image loading, stopped inspections and cleanup on either engine.
 
+mod replacement;
+
 use std::cell::RefCell;
 
 use crate::CheckResult;
@@ -13,12 +15,28 @@ enum Event {
     Verify,
     CheckTag(&'static str),
     Load(Engine, &'static str),
+    Unload(&'static str),
+    Provider,
     Prepare(&'static str),
     Start(&'static str),
     Remove(&'static str),
 }
 
+#[derive(Clone, Copy)]
+struct Containers {
+    gallery: &'static str,
+    limits: &'static str,
+    cpu: &'static str,
+}
+
+const REPLACEMENTS: Containers = Containers {
+    gallery: "new-gallery",
+    limits: "new-worker",
+    cpu: "new-cpu",
+};
+
 struct Probe<'a> {
+    replacement: Containers,
     id: &'static str,
     trace: &'a RefCell<Vec<Event>>,
     failure: Option<Event>,
@@ -26,6 +44,13 @@ struct Probe<'a> {
 
 impl Probe<'_> {
     fn container(&self, case: Case) -> &'static str {
+        if self.trace.borrow().contains(&Event::Unload(GALLERY)) {
+            return match case {
+                Case::Gallery => self.replacement.gallery,
+                Case::Limits => self.replacement.limits,
+                Case::Cpu => self.replacement.cpu,
+            };
+        }
         match case {
             Case::Cpu => CPU,
             Case::Limits | Case::Gallery => self.id,
@@ -48,7 +73,7 @@ impl TrialImage for Probe<'_> {
 
     fn with_loaded(&self, engine: Engine, next: impl FnOnce() -> CheckResult) -> CheckResult {
         self.record(Event::Load(engine, self.id))?;
-        next()
+        finish(next(), self.record(Event::Unload(self.id)))
     }
 
     fn with_stopped(
@@ -78,8 +103,26 @@ fn rehearse(
     readings: [Option<&[u8]>; 2],
     failure: Option<Event>,
 ) -> (CheckResult, Vec<Event>) {
+    let [first, second] = readings;
+    replace(
+        engine,
+        ids,
+        REPLACEMENTS,
+        [first, second, Some(SIGNED), Some(SIGNED)],
+        failure,
+    )
+}
+
+fn replace(
+    engine: Engine,
+    ids: [&'static str; 2],
+    replacement: Containers,
+    readings: [Option<&[u8]>; 4],
+    failure: Option<Event>,
+) -> (CheckResult, Vec<Event>) {
     let events = RefCell::new(Vec::new());
     let pair = ids.map(|id| Probe {
+        replacement,
         id,
         trace: &events,
         failure,
@@ -90,7 +133,10 @@ fn rehearse(
         &pair,
         SIGNED,
         &crate::offline::compose::configuration::fixtures(),
-        || Ok(()),
+        || {
+            events.borrow_mut().push(Event::Provider);
+            Ok(())
+        },
         || {
             events.borrow_mut().push(Event::Verify);
             let listing = listings.next().expect("at most one check per load");
@@ -112,15 +158,16 @@ fn missing_configuration_stops_each_load_and_unwinds_the_gallery() -> CheckResul
     let directory = staging::scratch("compose-load")?.canonicalize()?;
     let path = directory.join("compose.i0.json");
     for engine in [Engine::Docker, Engine::Podman] {
-        for missing_at in [GALLERY, WORKER] {
+        for (missing, missing_at) in ROLES.into_iter().chain(ROLES).enumerate() {
             let trace = RefCell::new(Vec::new());
             let pair = ROLES.map(|id| Probe {
+                replacement: REPLACEMENTS,
                 id,
                 trace: &trace,
                 failure: None,
             });
             fs::write(&path, include_bytes!("../../../fixtures/compose.i0.json"))?;
-            let mut roles = ROLES.into_iter();
+            let mut checks = 0;
             let result = install_pair(
                 engine,
                 &pair,
@@ -128,9 +175,11 @@ fn missing_configuration_stops_each_load_and_unwinds_the_gallery() -> CheckResul
                 &directory,
                 || Ok(()),
                 || {
-                    if roles.next() == Some(missing_at) {
+                    trace.borrow_mut().push(Event::Verify);
+                    if checks == missing {
                         fs::remove_file(&path)?;
                     }
+                    checks += 1;
                     Ok(SIGNED.to_vec())
                 },
             );
@@ -139,11 +188,19 @@ fn missing_configuration_stops_each_load_and_unwinds_the_gallery() -> CheckResul
                 result.is_err(),
                 "{engine:?} loaded {missing_at} without configuration"
             );
+            let (events, gallery) = if missing < ROLES.len() {
+                (events.as_slice(), GALLERY)
+            } else {
+                (
+                    replacement::after_first(engine, &events),
+                    REPLACEMENTS.gallery,
+                )
+            };
             assert!(!events.contains(&Event::Load(engine, missing_at)));
             assert!(!events.iter().any(|event| matches!(event, Event::Start(_))));
             if missing_at == WORKER {
                 assert!(events.contains(&Event::Load(engine, GALLERY)));
-                assert_eq!(events.last(), Some(&Event::Remove(GALLERY)));
+                assert!(events.ends_with(&[Event::Remove(gallery), Event::Unload(GALLERY)]));
             }
         }
     }
@@ -183,6 +240,7 @@ fn a_failed_inventory_check_blocks_the_affected_load() {
                     Prepare(GALLERY),
                     Verify,
                     Remove(GALLERY),
+                    Event::Unload(GALLERY),
                 ]
             );
         }
@@ -202,40 +260,10 @@ fn failed_load_prevents_start_and_removes_any_prepared_gallery() {
             if role == GALLERY {
                 assert_eq!(events.last(), Some(&failure));
             } else {
-                assert!(events.ends_with(&[failure, Remove(GALLERY)]));
+                assert!(events.ends_with(&[failure, Remove(GALLERY), Event::Unload(GALLERY)]));
             }
         }
     }
-}
-
-#[test]
-fn inspects_both_roles_before_either_start_and_unwinds_in_reverse() {
-    use Event::{CheckTag, Load, Prepare, Remove, Start, Verify};
-
-    let (result, events) = rehearse(Engine::Docker, ROLES, VERIFIED, None);
-    result.expect("valid installation");
-    assert_eq!(
-        events,
-        [
-            CheckTag(GALLERY),
-            CheckTag(WORKER),
-            Verify,
-            CheckTag(GALLERY),
-            Load(Engine::Docker, GALLERY),
-            Prepare(GALLERY),
-            Verify,
-            CheckTag(WORKER),
-            Load(Engine::Docker, WORKER),
-            Prepare(WORKER),
-            Prepare(CPU),
-            Start(GALLERY),
-            Start(CPU),
-            Start(WORKER),
-            Remove(CPU),
-            Remove(WORKER),
-            Remove(GALLERY),
-        ]
-    );
 }
 
 #[test]
@@ -252,7 +280,12 @@ fn refuses_a_bad_second_preflight_or_duplicate_id_before_either_start() {
         let (result, events) = rehearse(Engine::Docker, ids, VERIFIED, failure);
         assert!(result.is_err());
         assert!(!events.iter().any(|event| matches!(event, Start(_))));
-        assert!(events.ends_with(&[Remove(ids[1]), Remove(ids[0])]));
+        assert!(events.ends_with(&[
+            Remove(ids[1]),
+            Event::Unload(ids[1]),
+            Remove(ids[0]),
+            Event::Unload(ids[0])
+        ]));
     }
 }
 
@@ -267,6 +300,8 @@ fn reports_start_and_removal_failures_and_attempts_both_cleanups() {
         Remove(CPU),
         Remove(WORKER),
         Remove(GALLERY),
+        Event::Unload(GALLERY),
+        Event::Unload(WORKER),
     ] {
         let (result, events) = rehearse(Engine::Docker, ROLES, VERIFIED, Some(failure));
         assert!(result.is_err());
@@ -276,6 +311,13 @@ fn reports_start_and_removal_failures_and_attempts_both_cleanups() {
         if matches!(failure, Start(GALLERY | CPU)) {
             assert!(!events.contains(&Start(WORKER)));
         }
-        assert!(events.ends_with(&[Remove(CPU), Remove(WORKER), Remove(GALLERY)]));
+        assert!(events.ends_with(&[
+            Remove(CPU),
+            Remove(WORKER),
+            Event::Unload(WORKER),
+            Remove(GALLERY),
+            Event::Unload(GALLERY)
+        ]));
+        assert_eq!(events.iter().filter(|e| **e == Event::Verify).count(), 2);
     }
 }

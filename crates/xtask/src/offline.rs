@@ -13,6 +13,7 @@ mod tests;
 mod tool;
 pub(super) mod watch;
 
+use std::collections::BTreeSet;
 use std::env;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -223,7 +224,7 @@ fn install(root: &Path, source: &Path, directory: &Path, digests: &Tool) -> Chec
             )?;
             writeln!(
                 report,
-                "Offline {engine:?} installation passed for both roles on {}.",
+                "Offline {engine:?} installation and replacement passed for both roles on {}.",
                 platform()?
             )?;
         }
@@ -252,16 +253,28 @@ trait TrialImage {
 
 fn install_pair(
     engine: Engine,
-    [gallery, worker]: &[impl TrialImage; 2],
+    archives: &[impl TrialImage; 2],
     signed: &[u8],
     directory: &Path,
     provider: impl FnOnce() -> CheckResult,
     mut inventory: impl FnMut() -> CheckResult<Vec<u8>>,
 ) -> CheckResult {
+    let mut seen = BTreeSet::new();
     let mut check_inputs = || {
         verify_inventory(signed, &inventory()?)?;
         compose::configuration::verify(directory)
     };
+    load_pair(engine, archives, &mut seen, &mut check_inputs, || Ok(()))?;
+    load_pair(engine, archives, &mut seen, check_inputs, provider)
+}
+
+fn load_pair(
+    engine: Engine,
+    [gallery, worker]: &[impl TrialImage; 2],
+    seen: &mut BTreeSet<String>,
+    mut check_inputs: impl FnMut() -> CheckResult,
+    provider: impl FnOnce() -> CheckResult,
+) -> CheckResult {
     gallery.require_free_tag(engine)?;
     worker.require_free_tag(engine)?;
     check_inputs()?;
@@ -271,7 +284,7 @@ fn install_pair(
             check_inputs()?;
             worker.require_free_tag(engine)?;
             worker.with_loaded(engine, || {
-                exercise_workers(engine, worker, gallery_id, || {
+                exercise_workers(engine, worker, gallery_id, seen, || {
                     gallery.start(engine, Case::Gallery, gallery_id)
                 })?;
                 provider()
@@ -284,12 +297,15 @@ fn exercise_workers(
     engine: Engine,
     worker: &impl TrialImage,
     gallery_id: &str,
+    seen: &mut BTreeSet<String>,
     start_gallery: impl FnOnce() -> CheckResult,
 ) -> CheckResult {
     worker.with_stopped(engine, Case::Limits, |limits| {
         worker.with_stopped(engine, Case::Cpu, |cpu| {
-            if gallery_id == limits || gallery_id == cpu || cpu == limits {
-                return Err("expected three distinct installation probes".into());
+            for id in [gallery_id, limits, cpu] {
+                if !seen.insert(id.to_owned()) {
+                    return Err("installation reused a probe container".into());
+                }
             }
             start_gallery()?;
             worker.start(engine, Case::Cpu, cpu)?;

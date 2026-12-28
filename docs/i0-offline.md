@@ -1,6 +1,6 @@
 # Offline installation plan and I0 probe configuration
 
-> **Doc type:** Living plan — isolated example validated, installation pending. Last reviewed: 2026-12-24.
+> **Doc type:** Living plan — isolated example validated, installation pending. Last reviewed: 2026-12-28.
 
 [OPS-01 and OPS-03](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment) ·
 [Internal archive results](i0-oci.md) · [Acceptance matrix](plan/04-roadmap.md#technical-evidence-and-approvals-for-i0)
@@ -279,7 +279,9 @@ staged the file. The Rust trial checked the path and file type before
 calling Compose but could still use different bytes. Keep the workflow
 digest check. The [installer](../crates/xtask/src/offline.rs) also checks
 the staged input before preparing the images and before each gallery and
-worker load on Docker and rootless Podman. Check it again before Compose
+worker load on Docker and rootless Podman, including both loads when
+[replacing the pair](i0-native-install.md#replacing-both-depot-roles).
+Check it again before Compose
 validation and after the membership check immediately before creation.
 
 The [comparison](../crates/xtask/src/offline/container/compose/configuration.rs)

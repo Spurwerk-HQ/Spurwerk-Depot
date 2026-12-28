@@ -1,6 +1,6 @@
 # I0 signed archive installation on native Linux
 
-> **Doc type:** Living reference — internal preflight and installation trials. Last reviewed: 2026-12-24.
+> **Doc type:** Living reference — internal preflight and installation trials. Last reviewed: 2026-12-28.
 
 [Installation plan](i0-offline.md) · [Earlier two-platform OCI archives](i0-oci.md) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
 
@@ -602,6 +602,45 @@ checks before the provider runs. After the direct Docker checks, keep
 the same two verified images loaded
 for the [Compose example](i0-offline.md#hosted-compose-trial). Run the
 provider once on each host. Rootless Podman uses the direct checks.
+
+### Replacing both Depot roles
+
+For OPS-01, [install the pair](../crates/xtask/src/offline.rs) twice on
+each native engine from the **same signed bytes**. Keep the installation
+history in memory for one engine at a time. Both passes use the
+[three stopped probes](#preflight-for-both-roles). Check all six full
+container IDs for uniqueness before starting any replacement. A change
+of role does not permit reuse.
+
+Require successful removal of all three original containers and both
+local image tags before starting the second pass. Repeat the tag checks,
+inventory comparison, configuration checks and image verification at
+each load. Run the same output, limit, exit and removal checks on the
+replacements. The Docker provider runs once, after both replacement
+worker probes have passed and been removed, while the verified tags
+are still available. Keep the separate Compose checks unchanged.
+
+The [replacement tests](../crates/xtask/src/offline/tests/install/replacement.rs)
+cover all nine ways to reuse a retired ID, a changed or unreadable
+inventory before either replacement load and failed replacement starts.
+The [installation tests](../crates/xtask/src/offline/tests/install.rs) also
+remove the staged configuration at each of the four loads and simulate
+cleanup failures. On 28 December 2026 all ten tests passed locally.
+Three altered copies failed as expected when they discarded the ID
+history, skipped the second pass input checks or ignored first pass errors.
+
+This tests a fresh installation of the same two stateless probes on
+each engine. Replacing a database container with its data intact,
+migrating between releases and installing the complete service on a
+clean host still require separate trials. The hosted compatibility
+exceptions and signing inputs remain unchanged.
+
+Checked the existing local commands on 28 December 2026 for Docker
+([load](https://docs.docker.com/reference/cli/docker/image/load/),
+[remove](https://docs.docker.com/reference/cli/docker/container/rm/))
+and Podman 4.9.3
+([load](https://docs.podman.io/en/v4.9.3/markdown/podman-load.1.html),
+[remove](https://docs.podman.io/en/v4.9.3/markdown/podman-rm.1.html)).
 
 ### Load order checks
 
