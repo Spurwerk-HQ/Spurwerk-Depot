@@ -15,6 +15,7 @@ pub(super) mod watch;
 
 use std::collections::BTreeSet;
 use std::env;
+use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -51,7 +52,11 @@ impl Engine {
         }
     }
 
-    fn verify(self, mut query: impl FnMut(&mut Command) -> CheckResult<String>) -> CheckResult {
+    fn verify(
+        self,
+        kernel: &str,
+        mut query: impl FnMut(&mut Command) -> CheckResult<String>,
+    ) -> CheckResult {
         let field = match self {
             Self::Docker => "{{.Server.Version}}",
             Self::Podman => "{{.Client.Version}}",
@@ -75,13 +80,23 @@ impl Engine {
         if info(filter)? != "true" {
             return Err(format!("missing {self:?} seccomp evidence").into());
         }
+        let (template, hierarchy) = match self {
+            Self::Docker => ("{{.KernelVersion}} {{.CgroupVersion}}", "2"),
+            Self::Podman => ("{{.Host.Kernel}} {{.Host.CgroupsVersion}}", "v2"),
+        };
+        if info(template)? != format!("{kernel} {hierarchy}") {
+            return Err(format!("unexpected {self:?} kernel or cgroup version").into());
+        }
         Ok(())
     }
 }
 
-fn verify_engines(mut query: impl FnMut(&mut Command) -> CheckResult<String>) -> CheckResult {
-    Engine::Docker.verify(&mut query)?;
-    Engine::Podman.verify(query)
+fn verify_engines(
+    kernel: &str,
+    mut query: impl FnMut(&mut Command) -> CheckResult<String>,
+) -> CheckResult {
+    Engine::Docker.verify(kernel, &mut query)?;
+    Engine::Podman.verify(kernel, query)
 }
 
 const SOCKET: &str = "--host=unix:///var/run/docker.sock";
@@ -149,17 +164,35 @@ fn hosted_platform() -> CheckResult<&'static str> {
     platform()
 }
 
+fn kernel_release() -> CheckResult<String> {
+    let mut release = fs::read_to_string("/proc/sys/kernel/osrelease")?;
+    if release.pop() != Some('\n') || !valid_release(&release) {
+        return Err("unexpected Linux kernel release".into());
+    }
+    Ok(release)
+}
+
+fn valid_release(release: &str) -> bool {
+    // The Linux UTS release field holds up to 64 bytes before its terminator.
+    const MAX_RELEASE_BYTES: usize = 64;
+    (1..=MAX_RELEASE_BYTES).contains(&release.len())
+        && release
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_' | b'+'))
+}
+
 fn require_host(engine: Engine) -> CheckResult {
     hosted_platform()?;
-    engine.verify(checked)
+    engine.verify(&kernel_release()?, checked)
 }
 
 pub(super) fn check_engines() -> CheckResult {
     let host = hosted_platform()?;
-    verify_engines(checked)?;
+    let kernel = kernel_release()?;
+    verify_engines(&kernel, checked)?;
     writeln!(
         io::stdout().lock(),
-        "Verified {host} with Docker {} and rootless Podman {} including seccomp checks",
+        "Verified {host} kernel {kernel}, cgroup v2, seccomp, Docker {} and rootless Podman {}",
         Engine::Docker.version(),
         Engine::Podman.version(),
     )?;

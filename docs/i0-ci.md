@@ -251,7 +251,8 @@ in the rendering, PostgreSQL and JPEG jobs. `cargo xtask check-engines` requires
 a matching native Linux runner, the local Docker socket and local rootless Podman.
 It verifies each engine version before querying its [seccomp support](i0-containers.md#engine-support-for-syscall-filtering).
 Require Docker's built-in profile. For Podman check rootless mode before
-requesting the filter flag. Missing tools, failed queries or a mismatch
+requesting the filter flag. Require the [runner kernel release and cgroup v2](i0-containers.md#runner-kernel-and-cgroup-hierarchy)
+from each engine. Missing tools, failed queries or a mismatch
 stop the job. Both database profiles must run on
 both engines. The signed installation repeats the same check before inspecting
 the signing image. Individual supervised previews recheck their selected engine.

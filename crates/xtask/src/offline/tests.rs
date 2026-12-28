@@ -18,11 +18,22 @@ fn confines_the_trial_to_approved_hosts() {
     assert!(!super::approved_host("false", "github-hosted"));
 }
 
-const APPROVED_ENGINES: [&str; 5] = ["28.0.4", "true", "4.9.3", "true", "true"];
+const KERNEL: &str = "6.8.0-123-test";
+const DOCKER_HOST: &str = "6.8.0-123-test 2";
+const PODMAN_HOST: &str = "6.8.0-123-test v2";
+const APPROVED_ENGINES: [&str; 7] = [
+    "28.0.4",
+    "true",
+    DOCKER_HOST,
+    "4.9.3",
+    "true",
+    "true",
+    PODMAN_HOST,
+];
 
 fn verify_engines_with(replies: &[&str]) -> CheckResult {
     let mut replies = replies.iter();
-    let result = super::verify_engines(|_| {
+    let result = super::verify_engines(KERNEL, |_| {
         let reply = replies.next().ok_or("engine unavailable")?;
         Ok((*reply).to_owned())
     });
@@ -34,7 +45,7 @@ fn verify_engines_with(replies: &[&str]) -> CheckResult {
 fn requires_both_local_engines_before_any_image_access() {
     let mut queries = Vec::new();
     let mut replies = APPROVED_ENGINES.into_iter();
-    super::verify_engines(|command| {
+    super::verify_engines(KERNEL, |command| {
         let mut words = vec![command.get_program()];
         words.extend(command.get_args());
         queries.push(
@@ -55,9 +66,14 @@ fn requires_both_local_engines_before_any_image_access() {
                 "docker --host=unix:///var/run/docker.sock info --format ",
                 r#"{{range .SecurityOptions}}{{if eq . "name=seccomp,profile=builtin"}}true{{end}}{{end}}"#,
             ),
+            concat!(
+                "docker --host=unix:///var/run/docker.sock info --format ",
+                "{{.KernelVersion}} {{.CgroupVersion}}",
+            ),
             "podman --remote=false version --format {{.Client.Version}}",
             "podman --remote=false info --format {{.Host.Security.Rootless}}",
             "podman --remote=false info --format {{.Host.Security.SECCOMPEnabled}}",
+            "podman --remote=false info --format {{.Host.Kernel}} {{.Host.CgroupsVersion}}",
         ]
     );
 }
@@ -73,9 +89,9 @@ fn stops_on_any_missing_engine_reply() {
 fn stops_at_the_first_unapproved_version_or_host_mode() {
     for replies in [
         &["29.10.2"][..],
-        &["28.0.4", "true", "6.2.1"],
-        &["28.0.4", "true", "4.9.3", "false"],
-        &["28.0.4", "true", "4.9.3", ""],
+        &["28.0.4", "true", DOCKER_HOST, "6.2.1"],
+        &["28.0.4", "true", DOCKER_HOST, "4.9.3", "false"],
+        &["28.0.4", "true", DOCKER_HOST, "4.9.3", ""],
     ] {
         assert!(verify_engines_with(replies).is_err());
     }
@@ -85,10 +101,42 @@ fn stops_at_the_first_unapproved_version_or_host_mode() {
 fn requires_unambiguous_seccomp_evidence_from_each_engine() {
     for evidence in ["", "false", "<no value>", "truetrue", "true\nfalse"] {
         let docker = ["28.0.4", evidence];
-        let podman = ["28.0.4", "true", "4.9.3", "true", evidence];
+        let podman = ["28.0.4", "true", DOCKER_HOST, "4.9.3", "true", evidence];
         for replies in [&docker[..], &podman[..]] {
             let error = verify_engines_with(replies).unwrap_err();
             assert!(error.to_string().contains("seccomp"));
+        }
+    }
+}
+
+#[test]
+fn only_reports_one_bounded_kernel_release() {
+    for release in [KERNEL, "6.11.0-1_cloud+test", &"1".repeat(64)] {
+        assert!(super::valid_release(release));
+    }
+    for release in ["", "6.8\n7.0", "6.8\r", "6.8 2", "6.8/1", &"1".repeat(65)] {
+        assert!(!super::valid_release(release));
+    }
+}
+
+#[test]
+fn rejects_another_kernel_or_controller_hierarchy_before_image_access() {
+    for evidence in [
+        "",
+        KERNEL,
+        "6.8.0-124-test 2",
+        "6.8.0-124-test v2",
+        "6.8.0-123-test 1",
+        "6.8.0-123-test v1",
+        "6.8.0-123-test 2\nextra",
+        "6.8.0-123-test v2\nextra",
+    ] {
+        for host in [DOCKER_HOST, PODMAN_HOST] {
+            let mut replies = APPROVED_ENGINES;
+            let index = replies.iter().position(|&value| value == host).unwrap();
+            replies[index] = evidence;
+            let error = verify_engines_with(&replies[..=index]).unwrap_err();
+            assert!(error.to_string().contains("kernel or cgroup"));
         }
     }
 }

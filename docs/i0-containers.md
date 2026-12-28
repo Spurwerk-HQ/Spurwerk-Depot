@@ -423,6 +423,36 @@ a disposable file in the runner's temporary directory. The [signed
 installation trial](i0-native-install.md#complete-gallery-output) checks
 the bytes independently after loading both archives.
 
+## Runner kernel and cgroup hierarchy
+
+For OPS-01 and OPS-03, check the Linux release on the approved native
+runner before comparing measurements. Read [osrelease](https://docs.kernel.org/admin-guide/sysctl/kernel.html#osrelease-ostype-version)
+once for both local engines. Limit the reported release to the
+[UTS field length](https://github.com/torvalds/linux/blob/master/include/uapi/linux/utsname.h#L15-L28)
+of 64 bytes. Accept ASCII letters, digits and the punctuation in
+`._+-`. Require a single line ending in LF. Only report the release
+after both engine checks succeed.
+
+Checked the following fields and values at source on 28 December 2026.
+
+| Local engine | Kernel field | Required hierarchy |
+|---|---|---|
+| Docker 28.0.4 | [KernelVersion](https://github.com/moby/moby/blob/v28.0.4/api/types/system/info.go#L41-L43) | [CgroupVersion](https://github.com/moby/moby/blob/v28.0.4/daemon/info_unix.go#L30-L33) equals `2` |
+| Rootless Podman 4.9.3 | [Host.Kernel](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/define/info.go#L34-L45) | [Host.CgroupsVersion](https://github.com/podman-container-tools/podman/blob/v4.9.3/libpod/info_linux.go#L57-L61) equals `v2` |
+
+Require both releases to match the runner, including the suffix. Keep
+the [engine version and seccomp checks](#engine-support-for-syscall-filtering)
+first for each engine. Stop before image access on missing, inconsistent
+or additional output. Run
+`cargo test --locked --offline -p spwk-depot-xtask offline::tests::`
+to check the command order and refusal cases with synthetic replies.
+Inspect the platform, kernel and both engine versions in each hosted
+`check-engines` result. Do not log host names or full engine reports.
+
+A matching release and hierarchy cannot establish that the engines share
+one kernel instance or that the controllers enforce the requested limits.
+Retain the [worker measurements](#worker-limit-experiment) on each engine.
+
 ## Outstanding deployment checks
 
 Run all eight combinations of Linux amd64 and arm64, [Docker Engine 29.10.2](https://docs.docker.com/engine/release-notes/29/)
