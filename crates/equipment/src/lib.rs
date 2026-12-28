@@ -12,6 +12,7 @@ mod equipment_counts;
 mod lateral_profile;
 mod length;
 mod opening_section;
+mod required_opening;
 mod storage;
 mod vehicle_dimensions;
 mod vehicle_equipment;

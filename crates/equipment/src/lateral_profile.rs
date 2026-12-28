@@ -25,7 +25,7 @@ pub enum Track {
     Curve {
         /// Radius measured at the track centre line.
         radius: Length,
-        /// Direction looking towards the front of the vehicle.
+        /// Direction of the bend in the recorded view.
         direction: Bend,
     },
 }

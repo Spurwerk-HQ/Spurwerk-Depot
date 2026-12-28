@@ -172,6 +172,30 @@ both bends. All eight faulty copies failed the revised test suite. The
 other six changed either bend, inclusion, height, input validation or
 overflow handling. The original implementation passed before and after.
 
+### Selecting a recorded opening
+
+For the I0 [equipment sample](i0.md#equipment-sample), select lateral
+sections within one vehicle record. Match the exact configuration name,
+pantograph state, viewing direction and track geometry together. Distinguish
+no pantograph from a lowered one. A bend is relative to the recorded view.
+Looking from B to A does not by itself reverse the offsets in that record.
+A request in the other direction needs its own matching data.
+
+The [derived opening](../crates/equipment/src/required_opening.rs) accepts
+decoded measurements. Check every section before returning a result. Require
+curve allowances for a curve, including explicit zeroes where applicable,
+and reject them on straight track. Apply separate allowances once. Retain
+the source record for exchange. A missing match gives no evidence of fit.
+
+Run `cargo test --locked --offline -p spwk-depot-equipment --test required_opening`.
+The [matrix](../crates/equipment/tests/required_opening.rs) pairs two names,
+four pantograph states, two views and four geometries. Check each of the
+64 records against all 64 requests. Only 64 of 4,096 pairs match. The two
+left radii differ by 1 µm. For both views the asymmetric 18.001 and 15.002 mm
+offsets become 22.001 and 17.002 mm on the left bend, or 20.001 and 19.002 mm
+on the right bend. Both sums are 39.003 mm. The width alone cannot identify
+the required space on either side. This trial uses no layout geometry.
+
 ### Purchase date precision
 
 For INV-05, keep a purchase recorded as May 2024 at month precision when the

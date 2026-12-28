@@ -12,6 +12,9 @@ pub use crate::length::{Length, LengthError, LengthUnit};
 pub use crate::opening_section::{
     AllowanceStatus, CurveAllowances, Offset, OpeningError, OpeningSection, check_opening,
 };
+pub use crate::required_opening::{
+    OpeningContext, OpeningPosition, RequiredOpening, ViewingDirection,
+};
 pub use crate::storage::{Compartment, StorageFit};
 pub use crate::vehicle_dimensions::{Measurement, Pantograph, Position, Source, VehicleDimensions};
 pub use crate::vehicle_equipment::{PantographDrive, VehicleEquipment};
