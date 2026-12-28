@@ -99,7 +99,9 @@ attached to their original index.
 On 28 December 2026 the [installed notice comparison](i0-postgres-notices.md)
 matched the copyright files of 148 binary packages across both platforms,
 including the two affected by the `shadow` update. It also checked the
-startup scripts and both `gosu` binaries. Redistribution remains open.
+startup scripts and both `gosu` binaries. The [SPDX reconciliation](i0-postgres-notices.md#matching-debian-packages-to-spdx)
+matched all 97 source versions per platform and the [Go components](i0-postgres-notices.md#go-components-in-gosu).
+Redistribution remains open.
 
 ## CPU observation
 
