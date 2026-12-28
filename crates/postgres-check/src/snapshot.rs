@@ -7,6 +7,7 @@ use std::process::Command;
 
 use crate::Trial;
 use crate::cluster::{Cluster, Profile};
+use crate::instance::Instance;
 use crate::output::{Step, require_missing_recipient};
 use crate::session::Login;
 
@@ -156,15 +157,19 @@ pub(super) fn capture(
 /// Returns an error on missing, stale or inconsistent data.
 pub(super) fn verify(cluster: &Cluster, profile: Profile) -> Trial {
     Original::Archive(profile).verify(cluster)?;
-    Original::Replacement(profile).verify(cluster)?;
-    for database in ["postgres", profile.source(), profile.recovery_target()] {
+    let no_objects = |database| {
         cluster.expect(
             database,
             "SELECT count(*) FROM pg_largeobject_metadata;",
             "0",
-        )?;
+        )
+    };
+    if cluster.instance == Instance::Source {
+        Original::Replacement(profile).verify(cluster)?;
+        no_objects(profile.source())?;
     }
-    Ok(())
+    no_objects("postgres")?;
+    no_objects(profile.recovery_target())
 }
 
 #[cfg(test)]

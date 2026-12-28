@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Evidence of two separate PostgreSQL restarts within the disposable cluster.
+//! PostgreSQL identity across source restarts and recovery on a fresh instance.
 
 use std::num::{NonZeroI64, NonZeroU64};
 
@@ -10,7 +10,29 @@ use crate::database_pair::DatabasePair;
 use crate::{Trial, roles};
 
 #[derive(Eq, PartialEq)]
-struct SystemId(NonZeroI64);
+pub(super) struct SystemId(NonZeroI64);
+
+const SYSTEM: &str = "SELECT (pg_catalog.pg_control_system()).system_identifier;";
+
+impl SystemId {
+    pub(super) fn read(cluster: &Cluster) -> Trial<Self> {
+        Ok(Self(cluster.sql("postgres", SYSTEM)?.parse()?))
+    }
+
+    pub(super) fn require_new(&self, fresh: Self) -> Trial<Self> {
+        if self == &fresh {
+            return Err("recovery reused the source cluster".into());
+        }
+        Ok(fresh)
+    }
+
+    pub(super) fn require_same(&self, current: &Self) -> Trial {
+        if self != current {
+            return Err("PostgreSQL cluster changed during recovery".into());
+        }
+        Ok(())
+    }
+}
 
 #[derive(Eq, Ord, PartialEq, PartialOrd)]
 struct StartMicros(NonZeroU64);
@@ -33,9 +55,9 @@ impl ServerRun {
         let mut reader = cluster.session("postgres")?;
         let bundled = DatabasePair::read(&mut reader, Profile::Bundled)?;
         let provided = DatabasePair::read(&mut reader, Profile::Provided)?;
+        reader.write(SYSTEM)?;
         reader.write(
-            "SELECT (pg_catalog.pg_control_system()).system_identifier;
-             SELECT (EXTRACT(EPOCH FROM pg_catalog.pg_postmaster_start_time()) * 1000000)::bigint;",
+            "SELECT (EXTRACT(EPOCH FROM pg_catalog.pg_postmaster_start_time()) * 1000000)::bigint;",
         )?;
         let system = reader.row()?;
         let started = reader.finish()?;
@@ -123,6 +145,19 @@ mod tests {
         for start in [10, 11] {
             assert!(first.restarted(observed(1, start)).is_err());
         }
+    }
+
+    #[test]
+    fn recovery_needs_a_distinct_and_stable_cluster() {
+        let source = observed(1, 10).system;
+        assert!(source.require_new(observed(1, 11).system).is_err());
+        let target = source
+            .require_new(observed(2, 11).system)
+            .expect("fresh server");
+        target
+            .require_same(&observed(2, 12).system)
+            .expect("role restart");
+        assert!(target.require_same(&observed(3, 13).system).is_err());
     }
 
     #[test]

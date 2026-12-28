@@ -12,6 +12,7 @@ mod diagnostics;
 mod driver;
 mod engine;
 mod grants;
+mod instance;
 mod isolation;
 mod output;
 mod profiles;
@@ -76,7 +77,7 @@ impl Check {
         }
     }
 
-    fn run(&self, cluster: &Cluster) -> Trial<&'static str> {
+    fn run(&self, cluster: &mut Cluster) -> Trial<&'static str> {
         match self {
             Self::Profiles => {
                 scenarios::run(cluster)?;
@@ -87,7 +88,8 @@ impl Check {
                     Both original links restored in both profiles. \
                     Restricted readers checked each archive without the live original. \
                     Runtime isolation during recovery passed on both profiles. \
-                    Retired stock claims denied before and after re-pairing on two restores per profile. \
+                    Retired claims denied across re-pairing on three restores per profile. \
+                    Fresh cluster recovery passed for both profiles without source databases. \
                     Missing grant recipient rolled back on both profiles. \
                     Server log markers checked on both profiles. \
                     Restricted login checks and rollback controls passed on both profiles. \
@@ -125,8 +127,8 @@ fn main() -> Trial {
     let mut args = env::args_os().skip(1);
     let engine = Engine::parse(args.by_ref().take(1))?;
     let check = Check::parse(args)?;
-    let cluster = Cluster::start(engine, check.mount())?;
-    let result = cluster.initialise().and_then(|()| check.run(&cluster));
+    let mut cluster = Cluster::start(engine, check.mount())?;
+    let result = cluster.initialise().and_then(|()| check.run(&mut cluster));
     let message = with_cleanup(result, cluster.stop())?;
     writeln!(
         io::stdout(),

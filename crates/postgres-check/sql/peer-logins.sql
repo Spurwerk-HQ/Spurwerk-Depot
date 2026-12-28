@@ -5,7 +5,7 @@ COPY (VALUES
     ('depot_profiles postgres depot_owner'),
     ('depot_profiles postgres depot_runtime')
 ) TO STDOUT
-\g /var/lib/postgresql/depot/pg_ident.conf
+\g :ident_path
 
 COPY (VALUES
     ('local all postgres peer'),
@@ -14,4 +14,4 @@ COPY (VALUES
     ('local all all reject'),
     ('host all all all reject')
 ) TO STDOUT
-\g /var/lib/postgresql/depot/pg_hba.conf
+\g :hba_path

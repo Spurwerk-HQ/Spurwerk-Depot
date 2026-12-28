@@ -6,7 +6,7 @@
 mod migration;
 
 use super::claims::recovery::{self, Recovery};
-use super::cluster::{Cluster, Profile, ServerAction};
+use super::cluster::{Cluster, Profile};
 use super::output::Step;
 use super::roles::Database;
 use super::session::{Login, Response, Session};
@@ -24,15 +24,15 @@ const HISTORY: &str = "SELECT m.generation, m.pairing, m.member, m.article, m.re
     FROM depot.movement m JOIN depot.event USING (inventory, generation, pairing, operation)
     WHERE m.inventory = 8 AND m.operation = 1;";
 
-pub(super) fn run(cluster: &Cluster) -> Trial {
-    cluster.expect("postgres", include_str!("../sql/peer-logins.sql"), "")?;
-    cluster.control(ServerAction::Restart)?;
+pub(super) fn run(cluster: &Cluster) -> Trial<Recovery> {
+    cluster.instance.install_roles(cluster)?;
     provision(cluster, Profile::Provided)?;
     cluster.expect("postgres", include_str!("../sql/stage-originals.sql"), "")?;
-    existing_database(cluster)?;
+    let provided = existing_database(cluster)?;
 
     provision(cluster, Profile::Bundled)?;
-    migrate(cluster, Profile::Bundled)
+    migrate(cluster, Profile::Bundled)?;
+    Ok(provided)
 }
 
 fn provision(cluster: &Cluster, profile: Profile) -> Trial {
@@ -155,7 +155,7 @@ fn verify_neighbour(
     Ok(())
 }
 
-fn existing_database(cluster: &Cluster) -> Trial {
+fn existing_database(cluster: &Cluster) -> Trial<Recovery> {
     const SOURCE_MARKER: u32 = 17;
     let observer = observe_neighbour(cluster, PROVIDED, SOURCE_MARKER)?;
     migrate(cluster, Profile::Provided)?;
@@ -176,7 +176,7 @@ fn existing_database(cluster: &Cluster) -> Trial {
     )?;
     let first = Recovery::first(Profile::Provided)?;
     restore_provided(cluster, &first)?;
-    first.repeat(cluster, |second| restore_provided(cluster, second))?;
+    let second = first.repeat(cluster, |second| restore_provided(cluster, second))?;
     cluster.expect(PROVIDED, BALANCE, "2|1|1")?;
     cluster.expect(
         PROVIDED,
@@ -185,10 +185,11 @@ fn existing_database(cluster: &Cluster) -> Trial {
          WHERE m.inventory = 9;",
         "1|1|1",
     )?;
-    verify_neighbour(cluster, PROVIDED, observer, SOURCE_MARKER)
+    verify_neighbour(cluster, PROVIDED, observer, SOURCE_MARKER)?;
+    Ok(second)
 }
 
-fn restore_provided(cluster: &Cluster, pass: &Recovery) -> Trial {
+pub(super) fn restore_provided(cluster: &Cluster, pass: &Recovery) -> Trial {
     const TARGET_MARKER: u32 = 29;
     roles::create_closed(cluster, Database::Recovery(Profile::Provided))?;
     let observer = observe_neighbour(cluster, RECOVERY, TARGET_MARKER)?;

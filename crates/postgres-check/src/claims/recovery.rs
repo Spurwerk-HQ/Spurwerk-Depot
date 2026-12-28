@@ -7,6 +7,7 @@ use super::{BEGIN, Claim, Generation, Inventory, Outcome, TURNOUT};
 use crate::Trial;
 use crate::cluster::{Cluster, Profile};
 use crate::database_pair::DatabasePair;
+use crate::instance::Instance;
 use crate::session::Login;
 
 const PROVIDED: Claim = Claim {
@@ -30,7 +31,6 @@ impl Generation {
 /// Carries the last issued generation outside the disposable snapshot.
 pub(crate) struct Recovery {
     profile: Profile,
-    previous: Generation,
     current: Generation,
 }
 
@@ -52,24 +52,37 @@ impl Recovery {
     ///
     /// # Errors
     /// Fails on generation exhaustion, a failed restore or incorrect database identities.
-    pub(crate) fn repeat(self, cluster: &Cluster, restore: impl FnOnce(&Self) -> Trial) -> Trial {
+    pub(crate) fn repeat(
+        self,
+        cluster: &Cluster,
+        restore: impl FnOnce(&Self) -> Trial,
+    ) -> Trial<Self> {
         let next = self.next()?;
         DatabasePair::check_restore(cluster, next.profile, || {
             crate::roles::retire_recovery(cluster, next.profile)?;
             restore(&next)
-        })
+        })?;
+        Ok(next)
     }
 
-    fn next(self) -> Trial<Self> {
+    /// Advances the generation held outside the archive.
+    ///
+    /// # Errors
+    /// Fails if the next generation cannot fit the database column.
+    pub(crate) fn next(self) -> Trial<Self> {
         Self::after(self.profile, self.current)
     }
 
     fn after(profile: Profile, previous: Generation) -> Trial<Self> {
         Ok(Self {
             profile,
-            previous,
             current: previous.successor()?,
         })
+    }
+
+    fn retired_generations(&self) -> impl Iterator<Item = Generation> {
+        let archived = archived_claim(self.profile).generation;
+        (archived.0..self.current.0).map(Generation)
     }
 
     fn require_retired(&self, cluster: &Cluster) -> Trial {
@@ -78,10 +91,9 @@ impl Recovery {
             let result = claim.run(cluster, self.profile.recovery_target(), |_| Ok(()))?;
             super::verify(result, Outcome::Denied, 1)
         };
-        check(archived)?;
-        if self.previous.0 != archived.generation.0 {
+        for generation in self.retired_generations() {
             check(Claim {
-                generation: self.previous,
+                generation,
                 ..archived
             })?;
         }
@@ -141,7 +153,7 @@ pub(crate) fn invalidate(cluster: &Cluster, recovery: &Recovery) -> Trial {
     Ok(())
 }
 
-/// Checks retired requests on both sides of re-pairing and replays the original at its source.
+/// Checks retired requests across re-pairing and replays the original on a live source.
 ///
 /// # Errors
 /// Returns an error if any generation receives the wrong stock decision.
@@ -172,11 +184,14 @@ pub(crate) fn check_restored(cluster: &Cluster, recovery: &Recovery) -> Trial {
         }
         Profile::Provided => check_reservation(cluster, fresh)?,
     }
-    super::verify(
-        old.run(cluster, profile.source(), |_| Ok(()))?,
-        Outcome::Replay,
-        1,
-    )
+    if cluster.instance == Instance::Source {
+        super::verify(
+            old.run(cluster, profile.source(), |_| Ok(()))?,
+            Outcome::Replay,
+            1,
+        )?;
+    }
+    Ok(())
 }
 
 fn check_reservation(cluster: &Cluster, fresh: Claim) -> Trial {
@@ -203,12 +218,17 @@ mod tests {
     use super::{Generation, Profile, Recovery};
 
     #[test]
-    fn restoring_the_same_snapshot_twice_retires_both_generations() {
+    fn rebuilding_must_reject_every_previously_issued_generation() {
         for profile in [Profile::Provided, Profile::Bundled] {
-            let first = Recovery::first(profile).expect("first recovery");
-            assert_eq!((first.previous.0, first.current.0), (1, 2));
-            let second = first.next().expect("second recovery");
-            assert_eq!((second.previous.0, second.current.0), (2, 3));
+            let mut pass = Recovery::first(profile).expect("first recovery");
+            for expected in 2..=4 {
+                assert_eq!(pass.current.0, expected);
+                assert!(
+                    pass.retired_generations().map(|g| g.0).eq(1..expected),
+                    "missed a retired stock grant before generation {expected}"
+                );
+                pass = pass.next().expect("next recovery");
+            }
         }
     }
 

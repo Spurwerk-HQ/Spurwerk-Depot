@@ -6,8 +6,9 @@
 use super::Trial;
 use super::claims::{self, recovery::Recovery};
 use super::cluster::{Cluster, Profile, ServerAction};
+use super::instance::Instance;
 use super::output::Step;
-use super::server_run::ServerRun;
+use super::server_run::{ServerRun, SystemId};
 use super::{profiles, roles, snapshot};
 
 const BALANCE: &str = "SELECT owned, owned-installed, installed, reserved,
@@ -15,8 +16,8 @@ const BALANCE: &str = "SELECT owned, owned-installed, installed, reserved,
     WHERE inventory=1 AND article=2;";
 const CHECKPOINT: &str = "/var/lib/postgresql/snapshot.dump";
 
-pub(super) fn run(cluster: &Cluster) -> Trial {
-    profiles::run(cluster)?;
+pub(super) fn run(cluster: &mut Cluster) -> Trial {
+    let provided = profiles::run(cluster)?;
     cluster.expect("inventory", crate::INVENTORY_SEED, "")?;
     claims::competing_claims(cluster)?;
     backup(cluster)?;
@@ -36,7 +37,7 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
     super::renewals::check_survivors(cluster)?;
     super::creation::check_survivors(cluster, lots)?;
     claims::check_replays(cluster)?;
-    repeat_recovery(cluster)?;
+    let bundled = repeat_recovery(cluster)?;
     cluster.expect(
         "inventory",
         "SELECT reserved,revision FROM depot.lot WHERE inventory=1 AND article=1;",
@@ -62,21 +63,51 @@ pub(super) fn run(cluster: &Cluster) -> Trial {
         "SELECT reserved,revision FROM depot.lot WHERE inventory=2;",
         "0|0",
     )?;
-    super::volume::run(cluster)
+    super::volume::run(cluster)?;
+    fresh_install(cluster, provided, bundled)
 }
 
-fn repeat_recovery(cluster: &Cluster) -> Trial {
+fn fresh_install(cluster: &mut Cluster, provided: Recovery, bundled: Recovery) -> Trial {
+    let source = SystemId::read(cluster)?;
+    cluster.rebuild()?;
+    let fresh = source.require_new(SystemId::read(cluster)?)?;
+    cluster.instance.require_empty(cluster)?;
+    cluster.instance.install_roles(cluster)?;
+    fresh.require_same(&SystemId::read(cluster)?)?;
+    profiles::restore_provided(cluster, &provided.next()?)?;
+    restore_bundled(cluster)?;
+    check_recovery(cluster, &bundled.next()?)?;
+    fresh.require_same(&SystemId::read(cluster)?)?;
+    check_pairings(cluster)?;
+    cluster.expect(
+        "postgres",
+        "SELECT count(*) FROM pg_database WHERE datname IN ('inventory', 'provided');",
+        "0",
+    )
+}
+
+fn repeat_recovery(cluster: &Cluster) -> Trial<Recovery> {
     let first = Recovery::first(Profile::Bundled)?;
     check_recovery(cluster, &first)?;
-    first.repeat(cluster, |second| {
+    let second = first.repeat(cluster, |second| {
         restore_bundled(cluster)?;
         check_recovery(cluster, second)
     })?;
-    for profile in [Profile::Provided, Profile::Bundled] {
+    check_pairings(cluster)?;
+    Ok(second)
+}
+
+fn check_pairings(cluster: &Cluster) -> Trial {
+    let generation = match cluster.instance {
+        Instance::Source => 3,
+        Instance::Recovery => 4,
+    };
+    for (profile, inventory) in [(Profile::Provided, 9), (Profile::Bundled, 1)] {
         cluster.expect(
             profile.recovery_target(),
-            "SELECT generation, pairing FROM depot.sync_state JOIN depot.pairing USING (generation);",
-            "3|1",
+            "SELECT generation, inventory, pairing, member, can_move
+             FROM depot.sync_state JOIN depot.pairing USING (generation);",
+            &format!("{generation}|{inventory}|1|1|t"),
         )?;
     }
     Ok(())

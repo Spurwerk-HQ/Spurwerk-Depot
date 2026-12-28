@@ -7,11 +7,11 @@ use std::process::{Command, Output};
 
 use super::driver::Driver;
 use super::engine::Engine;
+use super::instance::Instance;
 use super::isolation::{self, DriverMount, Phase};
 use super::output::Step;
 use super::{Trial, removal, roles};
 
-const DATA: &str = "/var/lib/postgresql/depot";
 pub(super) const SERVER_LOG: &str = "/var/lib/postgresql/log";
 const SOCKET: &str = "/var/run/postgresql";
 
@@ -76,6 +76,7 @@ pub(super) struct Cluster {
     engine: Engine,
     id: String,
     driver: DriverMount,
+    pub(super) instance: Instance,
 }
 
 impl Cluster {
@@ -94,7 +95,12 @@ impl Cluster {
             Some(_) => DriverMount::ReadOnly,
             None => DriverMount::Absent,
         };
-        let cluster = Self { engine, id, driver };
+        let cluster = Self {
+            engine,
+            id,
+            driver,
+            instance: Instance::Source,
+        };
         let activation = isolation::check(engine, &cluster.id, driver, Phase::Created)
             .and_then(|()| cluster.transition(ContainerAction::Start));
         if let Err(error) = activation {
@@ -209,12 +215,30 @@ impl Cluster {
         }
     }
 
+    /// Stops the source server before reusing its local socket for the recovery cluster.
+    ///
+    /// # Errors
+    /// Fails if the source cannot be stopped or a fresh data directory cannot be initialised.
+    pub(super) fn rebuild(&mut self) -> Trial {
+        if self.instance != Instance::Source || !matches!(self.driver, DriverMount::Absent) {
+            return Err("expected the socket-only stock trial".into());
+        }
+        Step::ServerControl.verified(
+            &self
+                .command("pg_ctl")
+                .args(["-D", self.instance.directory(), "-w", "-t", "20", "stop"])
+                .output()?,
+        )?;
+        self.instance = Instance::Recovery;
+        self.initialise()
+    }
+
     pub(super) fn initialise(&self) -> Trial {
         isolation::check(self.engine, &self.id, self.driver, Phase::Running)?;
         Step::Initialise.verified(
             &self
                 .command("initdb")
-                .args(["-D", DATA, "--auth-local=peer", "--auth-host=reject"])
+                .args(self.instance.init_options())
                 .output()?,
         )?;
         self.control(ServerAction::Start)?;
@@ -238,7 +262,16 @@ impl Cluster {
             &self
                 .command("pg_ctl")
                 .args([
-                    "-D", DATA, "-l", SERVER_LOG, "-o", &options, "-w", "-t", "20", verb,
+                    "-D",
+                    self.instance.directory(),
+                    "-l",
+                    SERVER_LOG,
+                    "-o",
+                    &options,
+                    "-w",
+                    "-t",
+                    "20",
+                    verb,
                 ])
                 .output()?,
         )?;
@@ -259,6 +292,7 @@ mod tests {
             engine: Engine::Docker,
             id: "synthetic".into(),
             driver: DriverMount::Absent,
+            instance: super::Instance::Source,
         }
     }
 

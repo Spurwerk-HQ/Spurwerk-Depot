@@ -990,6 +990,57 @@ PostgreSQL 19 [database changes](https://www.postgresql.org/docs/19/sql-alterdat
 and the [database catalogue](https://www.postgresql.org/docs/19/catalog-pg-database.html)
 on 28 December 2026.
 
+### Recovery on a fresh cluster
+
+For OPS-04 and T11, run the [socket trial](#run-the-experiment) through
+both metadata workloads. Then perform a third restore for each profile
+in the same networkless container. Compare the [server identities](../crates/postgres-check/src/server_run.rs)
+in operator memory. Do not copy the source data directory, roles or
+peer configuration to the recovery instance.
+
+1. [Stop the source](../crates/postgres-check/src/cluster.rs) and initialise
+   a separate data directory on the same temporary filesystem. Use 1 MiB
+   write-ahead log segments for this recovery instance to keep both
+   directories within the 192 MiB budget. Require a different system
+   identifier, no user databases and neither Depot login.
+2. [Recreate both roles and their peer settings](../crates/postgres-check/src/instance.rs)
+   in the new cluster. Check its data directory, empty listener list
+   and identity across the restart. Both servers use the same local
+   Unix socket at different times.
+3. [Restore the provided and bundled profiles](../crates/postgres-check/src/scenarios.rs)
+   from their original dumps. Require rollback on a missing grant recipient.
+   Check the neighbour schema on the provided profile. Verify the archived
+   stock and both links to the shared file before opening runtime access.
+   Repeat the restricted login and reversible reservation checks.
+4. Carry each last issued generation in the test process. Reject every
+   request from generations 1, 2 and 3 before and after re-pairing.
+   Check that each target has only pairing 1 for its expected inventory
+   and member in generation 4. Require the same recovery cluster identity
+   at the end and confirm that neither source database exists there.
+
+Corrected 2026-12-28. Checking only the archived generation and its most
+recent successor missed generation 2 on the third restore. The
+[regression test](../crates/postgres-check/src/claims/recovery.rs)
+requires the entire sequence for both profiles.
+
+PostgreSQL 19 references checked on 28 December 2026 include
+[cluster creation](https://www.postgresql.org/docs/19/app-initdb.html),
+[shutdown and restart](https://www.postgresql.org/docs/19/app-pg-ctl.html),
+[system identifiers](https://www.postgresql.org/docs/19/functions-info.html),
+[peer file output](https://www.postgresql.org/docs/19/app-psql.html)
+and the [scope of a database dump](https://www.postgresql.org/docs/19/app-pgdump.html).
+
+On 28 December 2026 both profiles passed the three restores on local
+Docker 29.10.2 with PostgreSQL 19.0 on Linux amd64. The separate TLS
+reference run passed login and rotation checks using the same peer
+setup. Both runs confirmed removal of the disposable container.
+
+This exercises a clean database installation inside one temporary
+container. The archives and original files still share its storage.
+Separate tests must replace the container, recreate mounts on a clean
+host, recover encrypted backups and preserve the generation across
+operator process loss.
+
 ## Lost lot creation reply
 
 Run the [ordinary socket trial](#run-the-experiment) for SYNC-04 and T09.
@@ -1225,8 +1276,8 @@ On local Docker 29.10.2 with PostgreSQL 19.0 on Linux AMD64 both profiles
 passed before and after the runtime rollback. In separate disposable runs,
 substituting file 101 or copying just the six-byte prefix instead of 100
 failed in each selected recovery database before runtime admission. The
-source and recovery databases still share a temporary cluster. This leaves
-persistence across container recreation and clean-host recovery open.
+source and recovery databases shared a temporary cluster in those runs.
+See the [fresh cluster trial](#recovery-on-a-fresh-cluster) for the third restore.
 
 ### Original bundled trial
 
