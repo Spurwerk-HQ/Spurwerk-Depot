@@ -961,10 +961,10 @@ The same synthetic profiles and approved hosted engines apply.
 For OPS-01 and OPS-03, compare the two native scratch images in the
 [installation trial](#installation-results). Use the same signed local
 archives for both engines and the replacement pass. On each host require
-eight load records and twelve start records in a successful run. Group by
-engine in execution order. Each pass loads the gallery and preview probe,
-then starts a new gallery container, a CPU-only worker and a full limits
-worker. Compose runs separately.
+eight load records and fourteen start records in a successful run. Group
+by engine in execution order. Each direct pass loads the gallery and preview
+probe, then starts a new gallery container, a CPU-only worker and a full
+limits worker. Docker Compose adds two starts after the four direct passes.
 
 | Record | Scope |
 |---|---|
@@ -989,6 +989,47 @@ Checked on 28 December 2026 against the Docker 28.0.4
 [ImageInspect definition](https://github.com/moby/moby/blob/v28.0.4/api/swagger.yaml),
 [Podman 4.9.3 image inspect](https://docs.podman.io/en/v4.9.3/markdown/podman-image-inspect.1.html)
 and the [Rust monotonic clock](https://doc.rust-lang.org/stable/std/time/struct.Instant.html).
+
+### First native measurements
+
+Corrected 2026-12-28. The first count omitted the two Docker Compose
+starts. The [Compose sequence](../crates/xtask/src/offline/container/compose/trial.rs)
+uses the same start command after the second direct Docker pass. Read the
+last gallery and CPU observations before the Compose success message as
+a separate pair. They reuse the installed images and add no loads.
+
+The [amd64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/52259933859/job/161611033968)
+and [arm64](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/52259933859/job/161611034326)
+jobs at `f867362` each recorded eight loads and fourteen starts on
+28 December 2026. Each pair below gives the first pass followed by the
+replacement in microseconds. Archive lengths agreed across engines and
+passes. Each engine reported the same image size on both loads.
+
+| Host | Engine | Role | Archive bytes | Image bytes | Load µs |
+|---|---|---|---:|---:|---:|
+| amd64 | Docker | gallery | 19909120 | 19896520 | 87358 / 90547 |
+| amd64 | Docker | preview-probe | 7181824 | 7169064 | 45685 / 51040 |
+| amd64 | Podman | gallery | 19909120 | 19900087 | 174282 / 167960 |
+| amd64 | Podman | preview-probe | 7181824 | 7172795 | 106582 / 109655 |
+| arm64 | Docker | gallery | 19903488 | 19891048 | 71732 / 72918 |
+| arm64 | Docker | preview-probe | 7430656 | 7418368 | 39627 / 36163 |
+| arm64 | Podman | gallery | 19903488 | 19894468 | 135708 / 138995 |
+| arm64 | Podman | preview-probe | 7430656 | 7421642 | 87149 / 85391 |
+
+| Host | Engine | Gallery µs | CPU only µs | Full limits µs |
+|---|---|---:|---:|---:|
+| amd64 | Docker | 226064 / 276146 | 477213 / 427043 | 903879 / 929258 |
+| amd64 | Podman | 276173 / 276229 | 452263 / 477073 | 829131 / 904467 |
+| amd64 | Compose | 225858 | 451921 | No full trial |
+| arm64 | Docker | 150590 / 125573 | 377384 / 401445 | 778454 / 727102 |
+| arm64 | Podman | 200747 / 200721 | 376289 / 401239 | 852578 / 731843 |
+| arm64 | Compose | 100524 | 401261 | No full trial |
+
+The two uncompressed image archives together used 27,090,944 bytes
+on amd64 and 27,334,144 bytes on arm64. These are development builds.
+Docker 28.0.4 and rootless Podman 4.9.3 reported different image sizes
+for the same archive. Keep the measurements separate. Two observations
+on shared runners do not establish a performance target.
 
 ## Installation results
 
