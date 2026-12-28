@@ -19,7 +19,7 @@ defaults:
 jobs:
   check:
     outputs: &probe-digests
-      digests: ${{ steps.cold.outputs.digests }},${{ steps.staged.outputs.gallery }},${{ steps.staged.outputs['preview-probe'] }}
+      digests: ${{ steps.cold.outputs.digests }},${{ steps.staged.outputs.archives }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -249,6 +249,8 @@ jobs:
             }
           }
           "digests=$($cold.Values -join ',')" >> $env:GITHUB_OUTPUT
+          "by_name=$(ConvertTo-Json -Compress -InputObject $cold)" >> $env:GITHUB_OUTPUT
+          "release_root=$env:CARGO_TARGET_DIR" >> $env:GITHUB_OUTPUT
 
       - &prepare-scratch
         name: Check both native image inputs
@@ -281,22 +283,48 @@ jobs:
           }
 
       - &stage-seeds
-        name: Stage both inventoried native filesystems
+        name: Stage and verify both native filesystems in each build profile
         id: staged
         env:
           PROBE_ROOT: target
+          RELEASE_ROOT: ${{ steps.cold.outputs.release_root }}
+          COLD_DIGESTS: ${{ steps.cold.outputs.by_name }}
         run: &pack-seeds |
           $machine = @{ X64 = 'x86_64'; ARM64 = 'aarch64' }[$env:RUNNER_ARCH]
-          $directory = Join-Path $env:PROBE_ROOT "$machine-unknown-linux-musl/debug"
-          $env:TAR_OPTIONS = $null
-          foreach ($part in 'gallery', 'preview-probe') {
-            $archive = Join-Path $env:RUNNER_TEMP "$part.tar"
-            tar -cf $archive --format=ustar --blocking-factor=1 --mode=0555 --numeric-owner --owner=0 --group=0 '--mtime=@0' -C $directory "spwk-depot-$part"
-            if ($LASTEXITCODE -ne 0) { throw "Cannot stage $part." }
-            $seed = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
-            "$part=$seed" >> $env:GITHUB_OUTPUT
-            Write-Output "Staged native $part seed $seed"
+          $target = "$machine-unknown-linux-musl"
+          $cold = ConvertFrom-Json -AsHashtable -InputObject $env:COLD_DIGESTS
+          $directories = [ordered]@{
+            dev = Join-Path $env:PROBE_ROOT "$target/debug"
+            release = Join-Path $env:RELEASE_ROOT "$target/release"
           }
+          $env:TAR_OPTIONS = $null
+          $seeds = [ordered]@{}
+          foreach ($buildProfile in $directories.Keys) {
+            $directory = $directories[$buildProfile]
+            foreach ($part in 'gallery', 'preview-probe') {
+              $binary = "spwk-depot-$part"
+              $name = if ($buildProfile -ceq 'dev') { $part } else { "release-$part" }
+              $archive = Join-Path $env:RUNNER_TEMP "$name.tar"
+              tar -cf $archive --format=ustar --blocking-factor=1 --mode=0555 --numeric-owner --owner=0 --group=0 '--mtime=@0' -C $directory $binary
+              if ($LASTEXITCODE -ne 0) { throw "Cannot stage $name." }
+              $members = @(tar -tf $archive)
+              if ($LASTEXITCODE -ne 0 -or $members.Count -ne 1 -or $members[0] -cne $binary) {
+                throw "Unexpected contents in $name."
+              }
+              $payload = Join-Path $env:RUNNER_TEMP "$name.payload"
+              tar -xOf $archive $binary > $payload
+              if ($LASTEXITCODE -ne 0) { throw "Cannot read $name." }
+              $observed = (Get-FileHash -LiteralPath $payload -Algorithm SHA256).Hash
+              if (!$observed -or $observed -cne $cold["$buildProfile/$target/$binary"]) {
+                throw "The $name payload differs from the native $buildProfile build."
+              }
+              $seed = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+              $seeds.Add($name, $seed)
+              if ($buildProfile -ceq 'dev') { "$part=$seed" >> $env:GITHUB_OUTPUT }
+              Write-Output "Staged native $buildProfile $part seed $seed payload $observed"
+            }
+          }
+          "archives=$($seeds.Values -join ',')" >> $env:GITHUB_OUTPUT
 
       - &check-scratch
         name: Test isolated rendering and worker limits on Docker and rootless Podman
@@ -614,6 +642,8 @@ jobs:
         id: staged
         env:
           PROBE_ROOT: ${{ runner.temp }}/cold-probes
+          RELEASE_ROOT: ${{ steps.cold.outputs.release_root }}
+          COLD_DIGESTS: ${{ steps.cold.outputs.by_name }}
         run: *pack-seeds
 
   rebuild-arm64:
@@ -640,7 +670,8 @@ jobs:
           $parts = 'preview-probe', 'jxl-check', 'gallery'
           $perProfile = $targets.Count * $parts.Count
           $builds = $profiles.Count * $perProfile
-          $archives = 2
+          $nativeParts = 'gallery', 'preview-probe'
+          $archives = $profiles.Count * $nativeParts.Count
           $total = $builds + $archives
 
           function Test-DepotBuildMatch([string]$First, [string]$Second) {
@@ -667,7 +698,9 @@ jobs:
           }
           $devOnly = $sample[(0..($perProfile - 1)) + ($builds..($total - 1))] -join ','
           $unpacked = $sample[0..($builds - 1)] -join ','
-          if ((Test-DepotBuildMatch $devOnly $devOnly) -or (Test-DepotBuildMatch $unpacked $unpacked)) {
+          $devArchivesOnly = $sample[0..($builds + $nativeParts.Count - 1)] -join ','
+          if ((Test-DepotBuildMatch $devOnly $devOnly) -or (Test-DepotBuildMatch $unpacked $unpacked) -or
+              (Test-DepotBuildMatch $devArchivesOnly $devArchivesOnly)) {
             throw 'Accepted a missing build profile or missing archives.'
           }
           if (!(Test-DepotBuildMatch $env:AMD64 $env:REBUILT_AMD64) -or
@@ -675,7 +708,7 @@ jobs:
             throw 'Missing or different cold probe digests.'
           }
           Write-Output 'All six builds match in each profile on each independent pair of hosts.'
-          Write-Output 'Both native filesystem archives match on each independent pair of hosts.'
+          Write-Output 'All four native filesystem archives match on each independent pair of hosts.'
           $amd = $env:AMD64 -csplit ','
           $arm = $env:ARM64 -csplit ','
           $index = 0

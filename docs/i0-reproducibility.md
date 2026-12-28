@@ -1,6 +1,6 @@
 # I0 build reproducibility
 
-> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — in progress. Last reviewed: 2026-12-28.
 
 [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [T12](plan/04-roadmap.md#9-verification-plan) · [I0 evidence](i0.md)
@@ -87,15 +87,15 @@ in its ordinary build directory with the same development settings. Require
 each digest to match its isolated counterpart before packaging. The other
 host uses [locked fetching](https://doc.rust-lang.org/cargo/commands/cargo-fetch.html)
 for both targets and repeats the isolated builds without containers.
-Each exports twelve executable hashes and two archive hashes (SHA-256)
+Each exports twelve executable hashes and four archive hashes (SHA-256)
 as [job outputs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs).
 Rechecked GitHub job outputs and [YAML anchors](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)
 on 22 December 2026.
-The comparison job requires fourteen distinct uppercase digests in the same
+The comparison job requires sixteen distinct uppercase digests in the same
 order for each pair of hosts of the same architecture. Check a complete pair,
 then test an empty field, a duplicate and a swap at every position. Reject
-results missing the entire release profile or the archives, even if both
-builders omit the same items. The comparison needs no checkout, token
+results missing a build profile, all archives or just the optimised
+archives, even if both builders omit the same items. The comparison needs no checkout, token
 permissions, executable transfer or key transfer.
 
 ### Independent release profile checks
@@ -110,6 +110,7 @@ on that date. Keep the following order across all four builders.
 | 1–6 | `--profile dev` with the workspace remapped to `/depot` | Read the six executables from the target's `debug` directory. |
 | 7–12 | `--profile release` with the workspace [object trimming policy](#release-profile-trial) | Read the corresponding six executables from `release`. Reject reuse of any development digest. |
 | 13–14 | Native development builds of the gallery and preview probe | Compare the two [filesystem archives](#native-filesystem-archives) on like hosts only. |
+| 15–16 | Native release builds of the gallery and preview probe | Compare the corresponding two archives on like hosts only. |
 
 Both profiles deny warnings. For optimised probes, set `SOURCE_DATE_EPOCH`
 to the [committer time](https://git-scm.com/docs/pretty-formats) of the
@@ -126,7 +127,7 @@ O-51 and O-68 remains separate from this feasibility check.
 
 Apply the [host comparison rules](#host-architecture)
 separately to each set of six. The release executables stay on the builder.
-No step runs, packages, signs or distributes these optimised probes. Only
+No step runs, imports, signs or distributes the optimised probes. Only
 the development inputs feed the offline installation and inventory trials.
 
 On 25 December 2026 the PowerShell 7 check on Windows used the workflow's
@@ -232,19 +233,34 @@ local account names. The logs do not establish which archive bytes differed.
 
 Both independent builders for each architecture run the same packaging
 step. Use [fixed metadata](i0-native-install.md#archive-preparation) on the
-two native inputs only. The first builder uses its inventoried executables.
-The second uses its own cold builds. Require matching SHA-256 values for
-both complete tar files. Keep them on their respective runners. The
-repeat builder neither imports an image nor receives signing material.
+native gallery and preview probe in each profile. For development the
+primary builder packages the inventoried binaries and the repeat builder
+packages its isolated builds. For release each builder reports its actual
+target directory to the packaging step within the same job. This includes
+the repeat build from exported sources.
+
+Require exactly one member named for the expected binary. Read it to
+[standard output](https://www.gnu.org/software/tar/manual/html_node/Writing-to-Standard-Output.html) and use [binary redirection in PowerShell 7.4 or later](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_redirection#example-7-redirecting-binary-data-from-a-native-command)
+to hash the unmodified bytes. Compare against the isolated build by
+profile, native target and binary name. Only the two development inputs
+pass to installation. Keep all four tar files on their respective runners
+and require matching SHA-256 values within each builder pair.
+
+On 28 December 2026 we checked these options against the GNU tar 1.35.90
+manual, PowerShell 7.6 documentation and GitHub job outputs.
+PowerShell 7.6.9 exercised the comparison step on
+Windows. It accepted the complete synthetic set with independent gallery
+and archive values per architecture. It rejected 169 invalid combinations.
+Those covered six invalid values per position, changes on any single host,
+eight cross-host mismatches and both pairs omitting the optimised archives.
 
 On 22 December 2026 PowerShell 7.6.9 exercised the workflow comparison
 with 84 synthetic cases. The controls covered absent, duplicated and
 swapped digests, changes to each position on one builder or a pair,
-and four malformed values per position. A pair of builders may differ
-from the other architecture in the two native archives. Each archive
-contains a binary compiled for its own platform.
+and four malformed values per position. Each archive contains a binary
+compiled for its own platform. Compare archives within one architecture.
 
-This comparison covers the uncompressed filesystems used for import.
+This comparison covers uncompressed filesystems in both profiles.
 It does not cover engine-generated image configuration, saved image
 archives or signed releases.
 

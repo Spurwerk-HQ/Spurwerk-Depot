@@ -1,6 +1,6 @@
 # I0 continuous integration
 
-> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-28.
 
 The [check workflow](../.github/workflows/check.yml) covers pull requests and pushes to
 `main`. Its only permission is read access to repository contents. Checkout fetches full
@@ -147,7 +147,7 @@ preview executables against their isolated builds before packaging.
 The repeat jobs reuse checkout, toolchain, build and native packaging steps through
 [YAML anchors](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)
 and run no containers. Only the comparison job receives all four sets
-of fourteen digests, twelve for executables and two for [native tar files](i0-reproducibility.md#native-filesystem-archives).
+of sixteen digests, twelve for executables and four for [native tar files](i0-reproducibility.md#native-filesystem-archives).
 It enforces the [host comparison rules](i0-reproducibility.md#host-architecture)
 and needs no checkout, token permissions, external
 service, build cache or artefact upload.
