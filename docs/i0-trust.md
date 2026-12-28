@@ -2488,19 +2488,66 @@ issue time, algorithm, signature, method, target, nonce and access credential
 hash. Keep private keys on the client. Exclude keys, proofs, thumbprints
 and nonces from logs and reports. I0 sends none of these data.
 
+### Account closure and inventory history
+
+On 28 December 2026 the owner confirmed the
+[account closure rules](plan/03-security-and-deployment.md#account-closure)
+for the isolated SEC-01, SEC-02 and SEC-08 trial. Run
+`cargo test --locked --offline -p spwk-depot-xtask account_closure`.
+The [combined cases](../crates/xtask/src/account_closure.rs) use synthetic
+identifiers and an independently authorised request. The caller supplies
+the complete trusted administrator roster and all retained inventories.
+No browser or stored account is involved.
+
+1. Check that the account is active or suspended and another administrator
+   is active. Reject an unknown or retired identifier before touching inventory
+   state. In each [inventory](../crates/inventory-policy/src/inventory.rs)
+   require at least one other confirmed active owner with a unique membership.
+   Check the entire batch before changing any inventory. Never infer ownership
+   from server administration, a pending invitation or an e-mail match.
+2. Remove membership and delegated rights. For every affected movement and
+   maintenance entry, including former memberships, keep the event, revision
+   and order. Replace its account reference with a [local former member
+   label](../crates/inventory-policy/src/history.rs). The fixture uses the
+   first affected event's one-based position in its immutable sequence.
+   The inventory is part of the label. Equal numbers in different inventories
+   do not link people. No name or address enters the history fixture.
+3. The [identity trial](../crates/identity-policy/src/identity_policy.rs)
+   ends the account's sessions and disables its provider bindings. The old
+   account number cannot be reused. Release the verified address only on
+   closure. A new account at that address needs a fresh identity and
+   confirmation of any new link. Old proposals cannot confirm it.
+
+Repeat seven refusals with each inventory first. Check a sole owner with
+another editor, a suspended, unconfirmed or ambiguous replacement owner,
+the last administrator, a suspended replacement administrator and duplicate
+inventory identities. After refusal check both original attributions,
+owner access, the live session and the reserved address. Close two owners
+in both orders and verify the second cannot leave either inventory unowned.
+Check successive closures, suspension, prior memberships, a delegated
+editor, stale provider evidence and address reuse separately.
+
+This is a serial, in-memory check. In I1 persist inventory-specific labels
+independently of display order or later retention. Recheck the roster,
+memberships and all grants in the same transaction. Race the final two owners
+and administrators and test rollback and recovery. Verify display names,
+free text, exports, backups and logs separately. The label alone cannot
+guarantee anonymity. Deployment, real identity deletion and data retention
+periods remain outside the trial.
+
 ## Retention and deletion
 
 | Data | Lifecycle and verification |
 |---|---|
 | Sessions and linked identities | Keep rights local. Bind a confirmed identity to issuer and subject. Rotate the session on sign-in or privilege change. End affected sessions when a link or provider is disabled. Guard the last usable sign-in method. Verify inactivity and absolute expiry, suspension and immediate revocation. |
-| Stock and audit records | Preserve actor, time, origin, revision and authorised changes. Archive without reusing IDs. Undo by a checked compensating change. Preserve sale and service history. Redact restricted values on all historical surfaces. |
+| Stock and audit records | Preserve actor attribution under the [closure rules](#account-closure-and-inventory-history), time, origin, revision and authorised changes. Archive without reusing IDs. Undo by a checked compensating change. Preserve sale and service history. Redact restricted values on all historical surfaces. |
 | Originals, previews and jobs | Keep immutable originals and rebuildable previews separate. Check access to both. Clean up interrupted jobs. Reclaim unreferenced bytes only after crash recovery and the retention interval. Check [overlapping holds and verification failures](i0-data.md#shared-original-during-backup) before releasing the file. |
 | Logs and health | Keep logs local and bounded. Exclude secrets, document content, private notes and tokens. Expose no personal data in health output. Check application, proxy, database and worker output with synthetic markers. |
 | Spurwerk copies | Unlinking stops pending sends and keeps both records. On logout, disconnection or detected revocation stop affected exchange and clear credentials and preview caches. Only deliberate import and explicit save retain sensitive values in a Collection. Offer deletion on disconnect. Warn that offline copies and existing backups cannot be recalled. |
 | Backups and removal | Default to seven daily, four weekly and six monthly encrypted restore points with editable retention. Verify the archive before expiring older points. Test uninstall with retention separately from explicit purge. Check restored permissions against changes since the snapshot. |
 
 **Open policy details.** Record remaining grant and recovery time limits,
-audit and diagnostic retention, account closure and history treatment, staging and file
+audit and diagnostic retention, staging and file
 reclamation intervals, and the retry, cursor and reconciliation windows before relying on
 them. No default duration for these items is inferred from backup retention.
 

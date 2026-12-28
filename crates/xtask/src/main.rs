@@ -3,6 +3,8 @@
 
 //! Local and continuous verification for Depot.
 
+#[cfg(test)]
+mod account_closure;
 mod architecture;
 #[cfg(test)]
 mod browser_pairing;

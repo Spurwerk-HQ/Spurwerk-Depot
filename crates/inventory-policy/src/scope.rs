@@ -8,7 +8,7 @@
 pub struct AccountId(pub u32);
 
 /// An inventory within the instance.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct InventoryId(pub u32);
 
 /// Target inventory record in the synthetic trial.

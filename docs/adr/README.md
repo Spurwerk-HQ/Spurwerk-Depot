@@ -1,6 +1,6 @@
 # Spurwerk Depot decisions
 
-> **Doc type:** Living reference — approved scope. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — approved scope. Last reviewed: 2026-12-28.
 
 [Planning index](../README.md) · [Verification and next steps](../plan/04-roadmap.md)
 
@@ -53,6 +53,12 @@ requirements and the [acceptance matrix](../plan/04-roadmap.md) defines the evid
 | 26 | Merge independent changes. Review conflicts, movements and financial changes. | SYNC-04, SYNC-07 | T09 |
 | 27 | Retain sensitive copies only by explicit import. Offer removal on disconnect. | SYNC-08 | T09 |
 | 28 | Version one contract in Spurwerk, record tested release pairs and retain separate approvals. | SYNC-01, SYNC-09 | T08, T12 |
+
+On 28 December 2026 the owner clarified decisions 15, 16 and 20 for
+[account closure](../plan/03-security-and-deployment.md#account-closure).
+Keep a stable former member number per inventory and require an active
+owner for every retained inventory in addition to the last administrator
+check (SEC-01, SEC-02, SEC-08, T07).
 
 Read [product and inventory](../plan/01-product-and-inventory.md) for INV, LOC, RAIL, MED,
 EXT and UI, [the interface](../plan/02-spurwerk-interface.md) for SYNC and

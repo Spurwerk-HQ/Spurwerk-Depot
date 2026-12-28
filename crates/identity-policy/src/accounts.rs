@@ -34,62 +34,104 @@ impl Error for SetupError {}
 pub(crate) struct Revision(u64);
 
 #[derive(Debug)]
-struct Registration {
-    address: AddressId,
-    revision: Revision,
+enum Registration {
+    Active {
+        address: AddressId,
+        revision: Revision,
+    },
+    Suspended(AddressId),
+    Closed,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub(crate) struct Accounts {
     owners: BTreeMap<AddressId, AccountId>,
-    active: BTreeMap<AccountId, Registration>,
+    registrations: BTreeMap<AccountId, Registration>,
 }
 
 impl Accounts {
     pub(crate) fn new(accounts: &[LocalAccount]) -> Result<Self, SetupError> {
-        let mut active = BTreeMap::new();
-        let mut owners = BTreeMap::new();
-        for &LocalAccount { id, address } in accounts {
-            let registration = Registration {
+        let mut result = Self::default();
+        for &account in accounts {
+            result.register(account)?;
+        }
+        Ok(result)
+    }
+
+    pub(crate) fn register(&mut self, account: LocalAccount) -> Result<(), SetupError> {
+        let LocalAccount { id, address } = account;
+        if self.registrations.contains_key(&id) {
+            return Err(SetupError::DuplicateAccount);
+        }
+        if self.owners.contains_key(&address) {
+            return Err(SetupError::DuplicateAddress);
+        }
+        self.registrations.insert(
+            id,
+            Registration::Active {
                 address,
                 revision: Revision(0),
-            };
-            if active.insert(id, registration).is_some() {
-                return Err(SetupError::DuplicateAccount);
-            }
-            if owners.insert(address, id).is_some() {
-                return Err(SetupError::DuplicateAddress);
-            }
-        }
-        Ok(Self { owners, active })
+            },
+        );
+        self.owners.insert(address, id);
+        Ok(())
     }
 
     pub(crate) fn is_active(&self, id: AccountId) -> bool {
-        self.active.contains_key(&id)
+        matches!(
+            self.registrations.get(&id),
+            Some(Registration::Active { .. })
+        )
     }
 
     pub(crate) fn suspend(&mut self, id: AccountId) {
-        // Suspension preserves the reservation for the remainder of this snapshot.
-        self.active.remove(&id);
+        if let Some(state) = self.registrations.get_mut(&id)
+            && let Registration::Active { address, .. } = *state
+        {
+            *state = Registration::Suspended(address);
+        }
+    }
+
+    pub(crate) fn reserved_address(&self, id: AccountId) -> Result<AddressId, Refused> {
+        match self.registrations.get(&id) {
+            Some(Registration::Active { address, .. } | Registration::Suspended(address)) => {
+                Ok(*address)
+            }
+            Some(Registration::Closed) | None => Err(Refused),
+        }
+    }
+
+    pub(crate) fn retire(&mut self, id: AccountId, reserved: AddressId) {
+        self.owners.remove(&reserved);
+        self.registrations.insert(id, Registration::Closed);
     }
 
     pub(crate) fn owner(&self, address: AddressId) -> Option<(AccountId, Revision)> {
         let id = *self.owners.get(&address)?;
-        Some((id, self.active.get(&id)?.revision))
+        let Registration::Active { revision, .. } = self.registrations.get(&id)? else {
+            return None;
+        };
+        Some((id, *revision))
     }
 
     pub(crate) fn change(&mut self, id: AccountId, address: AddressId) -> Result<(), Refused> {
-        let current = self.active.get_mut(&id).ok_or(Refused)?;
-        if current.address == address {
+        let Some(Registration::Active {
+            address: current,
+            revision,
+        }) = self.registrations.get_mut(&id)
+        else {
+            return Err(Refused);
+        };
+        if *current == address {
             return Ok(());
         }
         if self.owners.contains_key(&address) {
             return Err(Refused);
         }
-        let revision = Revision(current.revision.0.checked_add(1).ok_or(Refused)?);
-        self.owners.remove(&current.address);
+        *revision = Revision(revision.0.checked_add(1).ok_or(Refused)?);
+        self.owners.remove(current);
         self.owners.insert(address, id);
-        *current = Registration { address, revision };
+        *current = address;
         Ok(())
     }
 }

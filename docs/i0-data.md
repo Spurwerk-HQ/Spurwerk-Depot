@@ -649,8 +649,8 @@ The linked trials cover only the stated subsets.
 - Verify input bounds, unit conversions, exact decimal representation and storage
   of each supported date precision before defining persistent types.
 - Follow the [delegation rules](i0-trust.md#inventory-role-trial) for custom fields.
-  Confirm treatment of stored history on account
-  closure and the [open retention windows](i0-trust.md#retention-and-deletion).
+  Verify durable [former member labels](i0-trust.md#account-closure-and-inventory-history)
+  after restoration and confirm the [open retention windows](i0-trust.md#retention-and-deletion).
   Backup counts supply no duration for audit, staging, reclamation or retry data.
 - Verify migrations, simultaneous edits, both PostgreSQL profiles, permissions,
   real file recovery and retention independently. The [equipment tests](i0.md#equipment-sample)

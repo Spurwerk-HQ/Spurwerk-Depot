@@ -84,7 +84,7 @@ impl IdentityPolicy {
     ///
     /// # Errors
     ///
-    /// Refuses an unknown or suspended account, disabled issuer or inactive link.
+    /// Refuses unknown, suspended or closed accounts, disabled issuers and inactive links.
     pub fn existing_account(&self, method: ExistingMethod) -> Result<AccountId, Refused> {
         match method {
             ExistingMethod::Local(id) => self.accounts.is_active(id).then_some(id).ok_or(Refused),
@@ -229,7 +229,45 @@ impl IdentityPolicy {
         });
     }
 
-    /// Suspends a local account for the remainder of the trial.
+    /// Adds an independently verified local account with a fresh identifier.
+    ///
+    /// # Errors
+    /// Rejects reused account identifiers and addresses reserved by active or suspended accounts.
+    pub fn register_account(&mut self, account: LocalAccount) -> Result<(), SetupError> {
+        self.accounts.register(account)
+    }
+
+    /// Finalises an independently authorised closure against the complete administrator roster.
+    /// The inventory operation must apply all membership changes together or leave them untouched.
+    ///
+    /// # Errors
+    /// Refuses unknown or closed accounts, loss of the last active administrator
+    /// and any refusal from the inventory operation.
+    pub fn close_account(
+        &mut self,
+        account: AccountId,
+        administrators: &[AccountId],
+        close_memberships: impl FnOnce(&Self, AccountId) -> Result<(), Refused>,
+    ) -> Result<(), Refused> {
+        let address = self.accounts.reserved_address(account)?;
+        if !administrators
+            .iter()
+            .any(|&id| id != account && self.accounts.is_active(id))
+        {
+            return Err(Refused);
+        }
+        close_memberships(self, account)?;
+        self.accounts.retire(account, address);
+        self.sessions.retain(|id, _| id != account);
+        for link in self.links.values_mut() {
+            if matches!(*link, Binding::Active(id) if id == account) {
+                *link = Binding::Disabled;
+            }
+        }
+        Ok(())
+    }
+
+    /// Blocks sign-in and ends sessions while retaining the address until closure.
     pub fn suspend(&mut self, account: AccountId) {
         self.accounts.suspend(account);
         self.sessions.retain(|id, _| id != account);

@@ -1,6 +1,6 @@
 # Spurwerk Depot | Security and deployment
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-25.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-28.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -103,6 +103,20 @@ gives access to the pairing. Refuse persistence on FAT and exFAT.
 Enforce the [field, save and disconnection rules](02-spurwerk-interface.md) on both builds.
 
 References include [WebAuthn Level 3, 25 August 2026](https://www.w3.org/TR/webauthn-3/), [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/), [Argon2, RFC 9106](https://www.rfc-editor.org/rfc/rfc9106.html), [OAuth security BCP, RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html), [native apps, RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252), [device grant, RFC 8628](https://datatracker.ietf.org/doc/html/rfc8628) and [DPoP, RFC 9449](https://www.rfc-editor.org/rfc/rfc9449.html). Validate the chosen flow on every target. Apply [OWASP ASVS 5.0.0](https://asvs.owasp.org/downloads/), [upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) and [session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+
+#### Account closure
+
+On 28 December 2026 the owner confirmed these rules for SEC-01, SEC-02 and
+SEC-08. Before closing an account, require another active server administrator
+and an active owner for each retained inventory. Transfer ownership first
+to a confirmed active member where needed. Dissolving an inventory requires
+a separate explicit action. Refuse the whole closure if any check fails.
+
+Keep stock movements and maintenance entries. Replace the former actor's
+name, address and account reference with a stable numbered label local to
+that inventory. End access and revoke all sessions and grants. Reusing an
+e-mail address cannot restore access, history attribution or membership.
+See the [isolated T07 checks](../i0-trust.md#account-closure-and-inventory-history).
 
 ### 6.2 Post-quantum migration and compatibility
 

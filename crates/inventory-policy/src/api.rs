@@ -22,6 +22,7 @@ pub use crate::device_grant::{
 };
 pub use crate::field::{Dimension, Field, FieldWrite, Intent, Technical};
 pub use crate::field_policy::{Disclosure, FieldGrant, FieldPolicy, RecordRead};
+pub use crate::history::{Activity, FormerMember, HistoryActor, HistoryEntry};
 pub use crate::inventory::Inventory;
 pub use crate::lot_quantity::{LotQuantity, LotUnit, QuantityError};
 pub use crate::pairing_activity::{PairingActivity, PairingError};

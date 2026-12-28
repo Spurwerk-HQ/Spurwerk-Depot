@@ -18,6 +18,7 @@ mod device_attempt;
 mod device_grant;
 mod field;
 mod field_policy;
+mod history;
 mod inventory;
 mod lot_quantity;
 mod pairing_activity;

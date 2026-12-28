@@ -3,7 +3,10 @@
 
 //! Per-inventory role checks and direct delegation of custom field definitions.
 
+use std::borrow::Cow;
 use std::collections::BTreeSet;
+
+use crate::history::{Activity, History, HistoryEntry};
 
 use crate::scope::{AccountId, Action, Decision, InventoryId, Member, Role, SlotId};
 
@@ -11,7 +14,8 @@ use crate::scope::{AccountId, Action, Decision, InventoryId, Member, Role, SlotI
 #[derive(Debug)]
 pub struct Inventory<'a> {
     id: InventoryId,
-    members: &'a [Member<'a>],
+    members: Cow<'a, [Member<'a>]>,
+    history: History,
     delegates: BTreeSet<AccountId>,
 }
 
@@ -19,11 +23,72 @@ impl<'a> Inventory<'a> {
     /// Starts with the supplied memberships and no delegated field definitions.
     #[must_use]
     pub fn new(id: InventoryId, members: &'a [Member<'a>]) -> Self {
+        Self::from_history(id, members, [])
+    }
+
+    /// Starts with the complete trusted membership and event snapshot of one inventory.
+    #[must_use]
+    pub fn from_history(
+        id: InventoryId,
+        members: &'a [Member<'a>],
+        entries: impl IntoIterator<Item = (Activity, AccountId)>,
+    ) -> Self {
         Self {
             id,
-            members,
+            members: Cow::Borrowed(members),
             delegates: BTreeSet::new(),
+            history: History::new(entries),
         }
+    }
+
+    /// Returns the history only for an independently authenticated owner of this inventory.
+    #[must_use]
+    pub fn owner_history(
+        &self,
+        inventory: InventoryId,
+        account: AccountId,
+    ) -> Option<&[HistoryEntry]> {
+        let member = self.member(inventory, account)?;
+        (member.role == Role::Owner).then_some(self.history.entries())
+    }
+
+    /// Applies a confirmed account closure to the complete set of retained inventories.
+    /// Every retained inventory must keep at least one other active owner.
+    pub fn close_memberships(
+        inventories: &mut [Self],
+        account: AccountId,
+        active: impl Fn(AccountId) -> bool,
+    ) -> Decision {
+        let mut seen = BTreeSet::new();
+        for inventory in inventories.iter() {
+            if !seen.insert(inventory.id) || !inventory.has_successor(account, &active) {
+                return Decision::Deny;
+            }
+        }
+        for inventory in inventories {
+            inventory.delegates.remove(&account);
+            if inventory
+                .members
+                .iter()
+                .any(|member| member.account == account)
+            {
+                inventory
+                    .members
+                    .to_mut()
+                    .retain(|member| member.account != account);
+            }
+            inventory.history.retire(inventory.id, account);
+        }
+        Decision::Allow
+    }
+
+    fn has_successor(&self, account: AccountId, active: &impl Fn(AccountId) -> bool) -> bool {
+        self.members.iter().any(|member| {
+            member.role == Role::Owner
+                && member.account != account
+                && active(member.account)
+                && self.member(self.id, member.account).is_some()
+        })
     }
 
     /// Checks one action against a unique current membership in the requested inventory.
