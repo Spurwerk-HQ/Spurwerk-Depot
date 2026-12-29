@@ -87,6 +87,7 @@ mod tests {
         assert_eq!(symbols(&pages.roll), reference);
         assert_eq!(symbols(&pages.roll_62mm), reference);
         for page in [&pages.a4, &pages.roll, &pages.roll_62mm] {
+            assert!(page.contains(r#"<html lang="en-GB" dir="ltr">"#));
             assert_eq!(page.matches("<svg ").count(), 2);
             assert!(page.contains("H0-017"));
             assert!(page.contains("50 × 10 mm"));

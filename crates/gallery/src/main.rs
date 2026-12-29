@@ -140,7 +140,7 @@ mod tests {
         let pages = Page::all().map(|page| view::render(page).unwrap());
         let forms = Language::ALL.map(|lang| super::boxes::render(lang, None).unwrap());
         for html in pages.chain(forms) {
-            let (banner, _) = html.split_once("<main>").unwrap();
+            let (banner, _) = html.split_once("<main ").unwrap();
             assert!(!banner.contains("<form"));
             assert!(banner.contains(r#"name="scheme" value="dark" checked"#));
             assert_eq!(banner.matches(" checked").count(), 1);

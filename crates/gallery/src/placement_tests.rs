@@ -11,7 +11,7 @@ fn main(language: Language, suffix: &str) -> String {
     let name = format!("{}-{suffix}.html", language.tag());
     let html = view::render(Page::named(&name).expect("known route")).unwrap();
     assert!(!html.contains("<script"));
-    let (_, body) = html.split_once("<main>").unwrap();
+    let (_, body) = html.split_once("<main ").unwrap();
     body.replace(['\u{2068}', '\u{2069}'], "")
 }
 

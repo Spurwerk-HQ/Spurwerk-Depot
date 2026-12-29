@@ -38,7 +38,7 @@ impl Trial {
             let category = self.category.ok_or("missing category")?;
             write!(
                 html,
-                r#"<p class="eyebrow"><span class="number">{NUMBER}</span> · {} · {}</p>"#,
+                r#"<p class="eyebrow"><span class="number">{NUMBER}</span> · <bdi>{}</bdi> · {}</p>"#,
                 escape_html(&self.name),
                 c.text(view::category_label(category)?)?
             )?;
@@ -95,7 +95,7 @@ impl Trial {
         };
         write!(
             html,
-            r#"<div class="lookup"><label for="designation">{}</label><div class="tools"><input type="text" name="designation" id="designation" value="{}"{error} required></div></div>
+            r#"<div class="lookup"><label for="designation">{}</label><div class="tools"><input type="text" name="designation" id="designation" dir="auto" value="{}"{error} required></div></div>
 <fieldset><legend>{}</legend>"#,
             c.text(Message::TRIAL_NAME)?,
             escape_html(&self.name),

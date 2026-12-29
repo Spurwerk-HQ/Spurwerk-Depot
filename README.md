@@ -47,8 +47,8 @@ cargo run --locked -p spwk-depot-gallery -- out
 Open `out/en-GB.html` or `out/de-DE.html` in a browser. The gallery starts in Dark.
 Use the [appearance control](docs/i0-web-design.md#colour-scheme) to choose Light,
 System, Dimmed or either high-contrast theme for the current page.
-Filter by fitted pantograph
-drive or compare the two locomotives. Select the extra space above the locomotive to compare required heights for three pantograph positions. The gallery
+Press Tab and Enter to skip the banner and reach the main content.
+Filter by fitted pantograph drive or compare the two locomotives. Select the extra space above the locomotive to compare required heights for three pantograph positions. The gallery
 uses synthetic data and starts no server. Choose a different directory for another run.
 
 Open **Vehicle list** or `out/de-DE-results.html` to sort the four vehicles by

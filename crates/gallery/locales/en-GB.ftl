@@ -1,3 +1,6 @@
+# First keyboard link on every page, past the language and appearance controls.
+skip-content = Skip to content
+
 # Application name in the page banner.
 vehicle-brand = Spurwerk Depot
 

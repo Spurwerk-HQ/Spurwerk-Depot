@@ -1,6 +1,6 @@
 # Manual wagon test
 
-> **Doc type:** Living reference — I0 offline rehearsal. Last reviewed: 2026-12-23.
+> **Doc type:** Living reference — I0 offline rehearsal. Last reviewed: 2026-12-29.
 
 [Web design](i0-web-design.md#connected-wagon-rehearsal) · [Acceptance](plan/04-roadmap.md#9-verification-plan)
 
@@ -91,7 +91,8 @@ foreach ($browser in 'chrome', 'msedge') {
 The [automated walkthrough](../crates/gallery/tests/wagon/walkthrough.cjs)
 uses [Playwright keyboard input](https://playwright.dev/docs/api/class-keyboard)
 for the entire task. At 320 CSS pixels check every forward Tab stop on
-the route. Use Shift+Tab to reach Cancel from the placement button
+the route. From the appearance group, use Shift+Tab to reach **Skip to content**.
+Press Enter, then Tab. Focus should reach the name field. Use Shift+Tab to reach Cancel from the placement button
 and from the first conflict confirmation.
 Change the language with an empty form, then with a name alone and
 with a category selected. Each successful submission focuses the stage

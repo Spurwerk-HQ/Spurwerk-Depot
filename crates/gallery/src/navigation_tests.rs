@@ -18,6 +18,24 @@ fn attributes<'a>(html: &'a str, prefix: &'static str) -> impl Iterator<Item = &
 }
 
 #[test]
+fn the_first_link_bypasses_the_banner_in_each_language() {
+    for page in Page::all() {
+        let html = view::render(page).expect("render gallery page");
+        let text = if page.name().starts_with("de-DE") {
+            "Zum Inhalt"
+        } else {
+            "Skip to content"
+        };
+        let (header, _) = html.split_once("<header").expect("page banner");
+        assert!(header.contains(r#"dir="ltr""#));
+        assert!(header.contains(&format!(r##"href="#content">{text}</a>"##)));
+        let (_, body) = header.split_once("</head>").expect("page body");
+        assert_eq!(attributes(body, r#" href=""#).next(), Some("#content"));
+        assert!(html.contains(r#"<main id="content" tabindex="-1">"#));
+    }
+}
+
+#[test]
 fn labels_and_descriptions_resolve_once_on_the_same_page() {
     for page in Page::all() {
         let html = view::render(page).expect("render gallery page");
@@ -66,7 +84,10 @@ fn each_index_reaches_its_whole_language_without_switching() {
             let links = attributes(body, r#" href=""#);
             for url in links.chain(attributes(body, r#" action=""#)) {
                 let mut parts = url.splitn(2, '#');
-                let target = parts.next().expect("destination path");
+                let target = match parts.next().expect("destination path") {
+                    "" => name,
+                    path => path,
+                };
                 let Some(destination) = pages.get(target) else {
                     panic!("unknown destination {url} on {name}");
                 };

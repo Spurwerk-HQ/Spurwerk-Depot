@@ -55,6 +55,8 @@ module.exports = async function checkFocus(page, session, stop, correction = fal
     if (override || radio) {
         assert.equal(node.role.value, radio ? 'radio' : 'checkbox');
         assert.equal(property(node, 'checked'), String(await field.isChecked()));
+    } else if (stop === '.skip') {
+        assert.equal(node.role.value, 'link');
     } else if (stop === 'stage') {
         assert.equal(node.role.value, 'heading');
         assert.equal(property(node, 'level'), 1);

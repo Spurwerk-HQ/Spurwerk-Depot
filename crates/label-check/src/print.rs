@@ -14,7 +14,7 @@ pub(super) fn render(qr: &Pattern, barcode: &Pattern) -> Sheets {
         let style = include_str!("print.css");
         format!(
             r#"<!doctype html>
-<html lang="en-GB">
+<html lang="en-GB" dir="ltr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{NUMBER} · {width} × {height} mm</title>

@@ -11,7 +11,7 @@ fn html(language: Language, suffix: &str) -> String {
     let name = format!("{}-move{suffix}.html", language.tag());
     let route = Page::named(&name).expect("known movement page");
     let page = view::render(route).expect("complete movement catalogue");
-    assert!(page.contains(&format!(r#"<html lang="{}">"#, language.tag())));
+    assert!(page.contains(&format!(r#"<html lang="{}" dir="ltr">"#, language.tag())));
     assert!(page.contains("H0-003"));
     let example = match language {
         Language::English => "Offline simulation",
@@ -25,7 +25,7 @@ fn html(language: Language, suffix: &str) -> String {
     for forbidden in ["<script", "://", "autofocus", " selected"] {
         assert!(!page.contains(forbidden), "{forbidden} in {name}");
     }
-    let (_, movement) = page.split_once("<main>").unwrap();
+    let (_, movement) = page.split_once("<main ").unwrap();
     for forbidden in ["<input", " checked"] {
         assert!(!movement.contains(forbidden), "{forbidden} in {name}");
     }
@@ -67,7 +67,7 @@ fn pending_offers_two_equal_reviews_without_submitting_or_preselecting() {
         let page = html(language, "");
         assert_comparison(language, &page);
         let tag = language.tag();
-        let (_, main) = page.split_once("<main>").unwrap();
+        let (_, main) = page.split_once("<main ").unwrap();
         assert_eq!(main.matches("<a ").count(), 2);
         for choice in ["layout", "workshop"] {
             let link = format!(r#"id="{choice}" href="{tag}-move-{choice}.html#review""#);

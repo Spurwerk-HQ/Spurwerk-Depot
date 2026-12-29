@@ -106,6 +106,18 @@ fn both_conflict_paths_require_review_and_preserve_the_new_individual() {
 }
 
 #[test]
+fn a_mixed_direction_wagon_name_is_isolated_from_its_number_and_category() {
+    for language in Language::ALL {
+        let mut trial = Trial::new(language);
+        let form = trial.html().expect("new wagon");
+        assert!(form.contains(r#"id="designation" dir="auto""#));
+        trial.submit("coach", "عربة 007 & B").expect("article");
+        let summary = trial.html().expect("measurement stage");
+        assert!(summary.contains("<bdi>عربة 007 &amp; B</bdi>"));
+    }
+}
+
+#[test]
 fn language_changes_preserve_the_draft_and_never_reinterpret_bad_separators() {
     let mut trial = Trial::new(Language::English);
     trial

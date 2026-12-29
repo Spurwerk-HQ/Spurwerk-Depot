@@ -175,6 +175,7 @@ impl Message {
     pub(super) const INDIVIDUAL: Self = Self("vehicle-individual");
     pub(super) const INHERITED: Self = Self("vehicle-inherited");
     pub(super) const COUPLING_SOURCE: Self = Self("vehicle-coupling-source");
+    pub(super) const SKIP_CONTENT: Self = Self("skip-content");
     pub(super) const BRAND: Self = Self("vehicle-brand");
     pub(super) const LANGUAGES: Self = Self("vehicle-languages");
     pub(super) const ENGLISH: Self = Self("vehicle-english");

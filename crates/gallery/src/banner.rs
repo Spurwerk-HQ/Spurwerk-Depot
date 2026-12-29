@@ -53,8 +53,8 @@ pub(super) fn frame(
 ) -> GalleryResult<String> {
     let text = |id| catalogue.text(id);
     let mut page = format!(
-        r#"<!doctype html>
-<html lang="{}">
+        r##"<!doctype html>
+<html lang="{}" dir="ltr">
 <head>
 <meta charset="utf-8">{extra}
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -62,11 +62,13 @@ pub(super) fn frame(
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
+<a class="skip" href="#content">{}</a>
 <header class="masthead">
 <strong class="wordmark">{}</strong>
-{navigation}"#,
+{navigation}"##,
         language.tag(),
         text(title)?,
+        text(Message::SKIP_CONTENT)?,
         text(Message::BRAND)?,
     );
     write!(
@@ -93,7 +95,7 @@ pub(super) fn frame(
             text(label)?,
         )?;
     }
-    page.push_str("</fieldset>\n</header>\n<main>\n");
+    page.push_str("</fieldset>\n</header>\n<main id=\"content\" tabindex=\"-1\">\n");
     Ok(page)
 }
 

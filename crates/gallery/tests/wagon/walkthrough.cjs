@@ -50,7 +50,12 @@ async function create({ page, press, input, tab, enter, submit, focus }, languag
     const other = language === 'de-DE' ? 'en-GB' : 'de-DE';
     assert.equal(await page.locator('html').getAttribute('lang'), language);
     assert(await page.locator('[value=dark]').isChecked());
-    await tab('dark', '#designation', 'coach', 'create', 'switch');
+    await tab('.skip', 'dark');
+    await press('Shift+Tab');
+    await focus('.skip');
+    await press('Enter');
+    await input('content:focus').waitFor();
+    await tab('#designation', 'coach', 'create', 'switch');
     await submit();
     assert.equal(await page.locator('html').getAttribute('lang'), other);
     assert.equal(await page.locator('[name=category]:checked').count(), 0);

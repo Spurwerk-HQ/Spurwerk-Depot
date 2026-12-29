@@ -1,3 +1,4 @@
+skip-content = Zum Inhalt
 vehicle-brand = Spurwerk Depot
 vehicle-languages = Sprache
 scan-start = Scannen

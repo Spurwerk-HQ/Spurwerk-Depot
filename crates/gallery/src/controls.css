@@ -12,6 +12,22 @@ body {
     hyphens: auto;
 }
 
+.skip {
+    position: absolute;
+    inset-inline-start: var(--space-4);
+    inset-block-start: var(--space-2);
+    padding: var(--space-2);
+    color: var(--text-link);
+    background: var(--surface-window);
+}
+
+.skip:not(:focus) { clip-path: inset(50%); }
+.skip:focus, main:focus {
+    outline: var(--stroke-focus) solid var(--focus-ring);
+    outline-offset: var(--stroke-hairline);
+}
+main:focus { outline-offset: calc(-1 * var(--space-1)); }
+
 .masthead, main, footer {
     padding-inline: max(var(--space-4), (100% - var(--page-width)) / 2);
 }

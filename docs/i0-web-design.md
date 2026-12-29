@@ -1,6 +1,6 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-29.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
@@ -63,6 +63,16 @@ allows. On phones, prioritise search, scan, move and quick entry.
 | Inspector and results (12) | Use headings for sections, labelled values for measurements and explicit source labels for defaults and overrides. Use a captioned `table` with scoped headers and a link to each record. Use a button in a sortable header and put `aria-sort` on the currently sorted header. Provide native selection controls for batch actions. |
 | Confirmation (12) | Use `component.dialog.fill` → `surface.raised` and `component.dialog.border` → `border.control`. Give the dialog a name. Start on the first field or the safe choice. Confine Tab only while modal. Escape cancels and closing returns focus to the opener. Never default to a destructive choice. |
 | Status and recovery (12, 13) | Offer an action in an empty state. Distinguish pending, offline, permission denied and conflicting edits in text. Announce changed status without stealing focus. Preserve unsent edits until saved or deliberately discarded. Omit restricted data from the response, including accessible descriptions. |
+
+### Page navigation and writing direction
+
+The first link skips the repeated banner and moves focus to the start of the
+main content. Show it when focused, including in forced colours. Give the
+destination a visible focus outline without adding a Tab stop. On each page
+declare its language and base direction. In the wagon form, let the name
+field infer direction from its first strong character. Isolate that name
+when it appears beside the inventory number and category. Keep codes and
+print geometry in their reading order.
 
 Use whole, sentence-case Fluent messages with typed IDs. Include translator comments in
 `en-GB` and update `de-DE` together. Match the accessible name to the visible action.
