@@ -47,15 +47,13 @@ module.exports = async function checkFocus(page, session, stop, correction = fal
     assert.equal(focused.length, 1, 'Expected one accessible focus target at ' + stop);
     const [node] = focused;
     const field = page.locator(':focus');
-    if (stop === '#paper') {
-        assert.equal(node.role.value, 'combobox');
-        assert.equal(normalise(node.name.value), await visibleText(page.locator('label[for=paper]')));
-        assert.equal(node.value.value, await field.locator('option:checked').textContent());
-        return;
-    }
     if (stop.startsWith('#')) return checkTextField(page, node, field, correction);
     const override = stop === '[name=override]';
-    const radio = ['coach', 'freight', 'system'].includes(stop);
+    const radio = ['coach', 'freight', 'system'].includes(stop) || stop.endsWith(':checked');
+    if (stop === '[name=density]:checked') {
+        const size = await visibleText(page.locator('#effective-size'));
+        assert.equal(normalise(node.description.value), size);
+    }
     const label = override || radio ? field.locator('..') : field;
     assert.equal(normalise(node.name.value), await visibleText(label));
     if (override || radio) {

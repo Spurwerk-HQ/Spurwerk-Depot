@@ -1,21 +1,21 @@
 # Web assets for Spurwerk Depot
 
 The gallery exports one copy of each required file per directory.
-[Depot ADR-0006](../../../docs/adr/0006-flieder.md) and
+[Depot ADR-0007](../../../docs/adr/0007-flieder-web.md) and
 [Spurwerk’s source register](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/06-licence-analysis.md#7-register-of-cleared-sources)
 govern reuse. Files and embedded font metadata checked on 29 December 2026.
 
 ## CSS and icons
 
-Use [Flieder 0.2.0](https://github.com/greluc/flieder/tree/v0.2.0)
-at `26b9c1e81831521227ca95ffd87f74f6ce4ed1e8d07a950d8aeb3f745042a097`.
+Use [Flieder 0.3.0](https://github.com/greluc/flieder/tree/v0.3.0)
+at `08ae457e77008c198e816a45b30e89f4d4bae7fd1218c5cfc8b25fc0479317dc`.
 The [MIT licence](LICENSE-Flieder.txt) covers the two CSS files.
-[Tokens](tokens.css) adapt [the exported CSS](https://github.com/greluc/flieder/blob/v0.2.0/web/tokens.css)
-to native radio and print selection. The four print palettes resolve
-independently of the current screen. [Components](flieder.css) use
-[the web rules](https://github.com/greluc/flieder/blob/v0.2.0/web/flieder.css)
-with local font paths, native selectors and input defaults for this host.
-Use [the adapter](../src/theme.css) for Depot roles and Dimmed.
+[Tokens](tokens-radio.css) adapt [the exported CSS](https://github.com/greluc/flieder/blob/v0.3.0/web/tokens-radio.css)
+to the System setting and four independent print palettes. [Components](flieder.css) use
+[the web rules](https://github.com/greluc/flieder/blob/v0.3.0/web/flieder.css)
+with local font paths and System focus colours. The [adapter](../src/theme.css)
+owns the input rules, effective control sizes, print orientation and Dimmed.
+Keep hybrid and unknown inputs at Touch, including explicit smaller preferences.
 Keep values out of the [page layout](../src/controls.css).
 
 [Tabler Outline 3.63.0](https://github.com/tabler/tabler-icons/releases/tag/v3.63.0)
@@ -25,7 +25,7 @@ technology. The gallery ships both notices beside the stylesheet.
 
 ## Local typography
 
-[Flieder’s Noto Sans](https://github.com/greluc/flieder/blob/v0.2.0/crates/flieder-egui/assets/noto-sans/README.md)
+[Flieder’s Noto Sans](https://github.com/greluc/flieder/blob/v0.3.0/crates/flieder-egui/assets/noto-sans/README.md)
 matches [Spurwerk’s copies](https://github.com/Spurwerk-HQ/Spurwerk/tree/76d7ee0c846f3b031c46842e170895b43bdc1b98017865153421b5810939a0fa/crates/theme/fonts)
 byte for byte. Keep the unmodified files and [OFL 1.1](OFL.txt) together.
 The releases are [Noto Sans 2.015](https://github.com/notofonts/latin-greek-cyrillic/releases/tag/NotoSans-v2.015)

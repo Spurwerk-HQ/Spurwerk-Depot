@@ -71,21 +71,31 @@ pub(super) fn frame(
         text(Message::SKIP_CONTENT)?,
         text(Message::BRAND)?,
     );
-    write!(
+    appearance(&mut page, catalogue)?;
+    page.push_str("</header>\n<main id=\"content\" tabindex=\"-1\">\n");
+    Ok(page)
+}
+
+#[derive(Clone, Copy)]
+enum Picker {
+    Scheme,
+    Density,
+    Paper,
+    Orientation,
+}
+
+fn appearance(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()> {
+    writeln!(
         page,
         r#"
-<details class="display"><summary>{}</summary>
-<fieldset class="scheme">
-<legend>{}</legend>
-"#,
-        text(Message::DISPLAY)?,
-        text(Message::SCHEME)?,
+<details class="display"><summary>{}</summary>"#,
+        catalogue.text(Message::DISPLAY)?,
     )?;
     let dark = ("dark", Message::DARK);
     let light = ("light", Message::LIGHT);
     let contrast_dark = ("contrast-dark", Message::CONTRAST_DARK);
     let contrast_light = ("contrast-light", Message::CONTRAST_LIGHT);
-    let choices = [
+    let modes = [
         ("system", Message::SYSTEM),
         dark,
         light,
@@ -93,25 +103,80 @@ pub(super) fn frame(
         contrast_dark,
         contrast_light,
     ];
-    for (index, (value, label)) in choices.into_iter().enumerate() {
+    let sizes = [
+        ("automatic", Message::AUTOMATIC),
+        ("compact", Message::COMPACT),
+        ("comfortable", Message::COMFORTABLE),
+        ("touch", Message::TOUCH),
+    ];
+    let print = [light, dark, contrast_light, contrast_dark];
+    let orientations = [
+        ("portrait", Message::PORTRAIT),
+        ("landscape", Message::LANDSCAPE),
+    ];
+    page.push_str("<div>\n");
+    choices(page, catalogue, Picker::Density, &sizes)?;
+    writeln!(
+        page,
+        r#"<output id="effective-size" for="density">
+<span class="using-compact">{}</span>
+<span class="using-comfortable">{}</span>
+<span class="using-touch">{}</span>
+<span class="require-touch">{}</span>
+</output></div>"#,
+        catalogue.text(Message::USING_COMPACT)?,
+        catalogue.text(Message::USING_COMFORTABLE)?,
+        catalogue.text(Message::USING_TOUCH)?,
+        catalogue.text(Message::REQUIRE_TOUCH)?,
+    )?;
+    page.push_str("<div class=\"settings\">\n");
+    choices(page, catalogue, Picker::Scheme, &modes)?;
+    choices(page, catalogue, Picker::Paper, &print)?;
+    choices(page, catalogue, Picker::Orientation, &orientations)?;
+    page.push_str("</div></details>\n");
+    Ok(())
+}
+
+fn choices(
+    page: &mut String,
+    catalogue: &Catalogue,
+    picker: Picker,
+    options: &[(&str, Message)],
+) -> GalleryResult<()> {
+    let (name, legend) = match picker {
+        Picker::Scheme => ("scheme", Message::SCHEME),
+        Picker::Density => ("density", Message::DENSITY),
+        Picker::Paper => ("paper", Message::PAPER),
+        Picker::Orientation => ("orientation", Message::ORIENTATION),
+    };
+    writeln!(
+        page,
+        r#"<fieldset class="scheme" id="{name}">
+<legend>{}</legend>"#,
+        catalogue.text(legend)?,
+    )?;
+    let description = if let Picker::Density = picker {
+        r#" aria-describedby="effective-size""#
+    } else {
+        ""
+    };
+    for (index, &(value, label)) in options.iter().enumerate() {
         let checked = if index == 0 { " checked" } else { "" };
         writeln!(
             page,
-            r#"<label class="option"><input type="radio" name="scheme" value="{value}"{checked}>{}</label>"#,
-            text(label)?,
+            concat!(
+                r#"<label class="option"><input type="radio" name="{}" "#,
+                r#"value="{}"{}{}>{}</label>"#
+            ),
+            name,
+            value,
+            checked,
+            description,
+            catalogue.text(label)?,
         )?;
     }
-    writeln!(
-        page,
-        r#"</fieldset>
-<div class="paper"><label for="paper">{}</label><select id="paper">"#,
-        text(Message::PAPER)?,
-    )?;
-    for (value, label) in [light, dark, contrast_light, contrast_dark] {
-        writeln!(page, r#"<option value="{value}">{}</option>"#, text(label)?)?;
-    }
-    page.push_str("</select></div></details>\n</header>\n<main id=\"content\" tabindex=\"-1\">\n");
-    Ok(page)
+    page.push_str("</fieldset>\n");
+    Ok(())
 }
 
 pub(super) fn error(

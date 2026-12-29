@@ -12,7 +12,22 @@
 <strong class="wordmark">Spurwerk Depot</strong>
 <nav aria-label="Sprache"><a lang="en-GB" hreflang="en-GB" href="en-GB-fitted.html">English</a><a lang="de-DE" hreflang="de-DE" href="de-DE-fitted.html" aria-current="page">Deutsch</a></nav>
 <details class="display"><summary>Ansicht und Druck</summary>
-<fieldset class="scheme">
+<div>
+<fieldset class="scheme" id="density">
+<legend>Größe der Bedienelemente</legend>
+<label class="option"><input type="radio" name="density" value="automatic" checked aria-describedby="effective-size">Automatisch</label>
+<label class="option"><input type="radio" name="density" value="compact" aria-describedby="effective-size">Kompakt</label>
+<label class="option"><input type="radio" name="density" value="comfortable" aria-describedby="effective-size">Komfortabel</label>
+<label class="option"><input type="radio" name="density" value="touch" aria-describedby="effective-size">Touch</label>
+</fieldset>
+<output id="effective-size" for="density">
+<span class="using-compact">Kompakte Bedienelemente sind aktiv.</span>
+<span class="using-comfortable">Komfortable Bedienelemente sind aktiv.</span>
+<span class="using-touch">Touch-Bedienelemente sind aktiv.</span>
+<span class="require-touch">Touch-Bedienelemente sind aktiv. Kleinere Größen erfordern ein präzises Zeigegerät ohne Touchscreen.</span>
+</output></div>
+<div class="settings">
+<fieldset class="scheme" id="scheme">
 <legend>Ansicht</legend>
 <label class="option"><input type="radio" name="scheme" value="system" checked>System</label>
 <label class="option"><input type="radio" name="scheme" value="dark">Dunkel</label>
@@ -21,12 +36,19 @@
 <label class="option"><input type="radio" name="scheme" value="contrast-dark">Hoher Kontrast dunkel</label>
 <label class="option"><input type="radio" name="scheme" value="contrast-light">Hoher Kontrast hell</label>
 </fieldset>
-<div class="paper"><label for="paper">Druckfarben</label><select id="paper">
-<option value="light">Hell</option>
-<option value="dark">Dunkel</option>
-<option value="contrast-light">Hoher Kontrast hell</option>
-<option value="contrast-dark">Hoher Kontrast dunkel</option>
-</select></div></details>
+<fieldset class="scheme" id="paper">
+<legend>Druckfarben</legend>
+<label class="option"><input type="radio" name="paper" value="light" checked>Hell</label>
+<label class="option"><input type="radio" name="paper" value="dark">Dunkel</label>
+<label class="option"><input type="radio" name="paper" value="contrast-light">Hoher Kontrast hell</label>
+<label class="option"><input type="radio" name="paper" value="contrast-dark">Hoher Kontrast dunkel</label>
+</fieldset>
+<fieldset class="scheme" id="orientation">
+<legend>Seitenausrichtung</legend>
+<label class="option"><input type="radio" name="orientation" value="portrait" checked>A4 Hochformat</label>
+<label class="option"><input type="radio" name="orientation" value="landscape">A4 Querformat</label>
+</fieldset>
+</div></details>
 </header>
 <main id="content" tabindex="-1">
 <header class="intro">

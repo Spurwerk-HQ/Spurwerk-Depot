@@ -30,7 +30,7 @@ footer { margin-block: var(--gutter); }
     padding-inline: max(var(--outer), (100% - var(--page-width)) / 2);
 }
 
-.masthead, .paper, nav, fieldset, .tools, .vehicles a, #measured, .metrics > div {
+.masthead, nav, fieldset, .tools, .vehicles a, #measured, .metrics > div {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -50,8 +50,25 @@ footer { margin-block: var(--gutter); }
 .flieder .display { flex-basis: 100%; padding: 0; }
 .display summary { font-weight: var(--flieder-type-semibold); }
 .display summary:is(:hover, :active) { text-decoration: underline; }
-.flieder :is(.scheme, .paper) { margin-block-start: var(--gap); }
-.scheme legend { float: inline-start; }
+.flieder .scheme, .settings {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    margin-block-start: var(--gap);
+    gap: var(--gap);
+}
+.settings { align-items: start; }
+.flieder .scheme input {
+    scroll-margin-block: min(calc(2 * var(--flieder-space-64)), 25vb);
+}
+.flieder #density [value="touch"] {
+    /* Reserve the height gained by rows above the focused choice. */
+    scroll-margin-block: var(--gap) max(0px, calc(100vb - 2 * var(--outer) - 2 * var(--flieder-target-touch)));
+}
+.display output {
+    display: block;
+    font: var(--type-caption);
+    color: var(--flieder-secondary);
+}
 .intro {
     display: grid;
     gap: var(--flieder-space-8);
@@ -208,7 +225,6 @@ dd, td { text-align: end; }
 
 @media print {
     .skip, .masthead, nav { display: none; }
-    :root:has(#paper [value^="contrast-"]:checked) .flieder { --edge: 2px solid var(--flieder-border); }
     .data { overflow: visible; }
     tr, .metrics > div { break-inside: avoid; }
     h1, h2, caption { break-after: avoid; }

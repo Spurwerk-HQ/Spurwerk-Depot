@@ -13,7 +13,7 @@ const FONTS = new Map([
     'NotoSans-Regular.ttf', 'NotoSans-SemiBold.ttf', 'NotoSansMono-Regular.ttf',
 ].map(name => [new URL(name, FORM_URL).href, readFileSync(resolve(__dirname, '../../assets', name))]));
 const STYLE = Buffer.concat([
-    readFileSync(resolve(__dirname, '../../assets/tokens.css')),
+    readFileSync(resolve(__dirname, '../../assets/tokens-radio.css')),
     readFileSync(resolve(__dirname, '../../assets/flieder.css')),
     readFileSync(resolve(__dirname, '../../src/theme.css')),
     readFileSync(resolve(__dirname, '../../src/controls.css')),

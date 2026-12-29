@@ -8,20 +8,23 @@
     font-display: swap;
 }
 
-:root:where(:has(.scheme [value="dimmed"]:checked)) {
-    color-scheme: dark;
-    --flieder-canvas: #0D0E0F;
-    --flieder-panel: #121314;
-    --flieder-control: #0A0B0C;
-    --flieder-selection: var(--flieder-field);
-    --flieder-text: #B9BCC1;
-    --flieder-secondary: #8A8E94;
-    --flieder-border: var(--flieder-secondary);
-    --flieder-accent: var(--flieder-text);
-    --flieder-on-accent: #C9CCD0;
-    --flieder-warning: #CFAA45;
-    --flieder-error: #E07D7A;
-    --flieder-success: #66B878;
+@media screen {
+    :root:where(:has(.scheme [value="dimmed"]:checked)) {
+        color-scheme: dark;
+        --flieder-edge-width: 1px;
+        --flieder-canvas: #0D0E0F;
+        --flieder-panel: #121314;
+        --flieder-control: #0A0B0C;
+        --flieder-selection: var(--flieder-field);
+        --flieder-text: #B9BCC1;
+        --flieder-secondary: #8A8E94;
+        --flieder-border: var(--flieder-secondary);
+        --flieder-accent: var(--flieder-text);
+        --flieder-on-accent: #C9CCD0;
+        --flieder-warning: #CFAA45;
+        --flieder-error: #E07D7A;
+        --flieder-success: #66B878;
+    }
 }
 
 :root {
@@ -32,13 +35,65 @@
     --type-number: var(--flieder-type-regular) var(--flieder-type-body)/1.5 var(--mono);
     --page-width: 90rem;
     --panel-min: 20rem;
-    --divider: 1px solid var(--flieder-border);
+    --divider: var(--flieder-edge-width) solid var(--flieder-border);
     --selection-mark: 3px solid var(--flieder-accent);
     --icon: var(--flieder-space-24);
-    --outer: var(--flieder-space-16);
+    --outer: min(var(--flieder-space-16), 5vi);
     --notice: var(--flieder-space-12);
     --gutter: var(--flieder-space-16);
     scroll-padding-block: var(--outer);
+}
+
+@media screen {
+    .flieder {
+        --control-label: var(--flieder-controls-touch-label);
+        --action: var(--flieder-controls-touch-action-target);
+        --search: var(--flieder-controls-touch-search-target);
+        --size-compact: none;
+        --size-comfortable: none;
+        --size-touch: none;
+        --size-required: inline;
+    }
+    .flieder :is(button, summary, select, label, legend, nav a, .actions a) {
+        font-size: var(--control-label);
+    }
+    .flieder :is(button, .actions a) {
+        min-block-size: var(--action);
+        min-inline-size: var(--action);
+    }
+    .flieder .lookup input {
+        min-block-size: var(--search);
+        min-inline-size: var(--search);
+    }
+    .using-compact { display: var(--size-compact); }
+    .using-comfortable { display: var(--size-comfortable); }
+    .using-touch { display: var(--size-touch); }
+    .require-touch { display: var(--size-required); }
+}
+
+@media screen and (any-pointer: fine) and (not (any-pointer: coarse)) {
+    .flieder {
+        --size-required: none;
+        --size-touch: inline;
+    }
+    .flieder:has(#density :is([value="automatic"], [value="comfortable"]):checked) {
+        --target: var(--flieder-target-comfortable);
+        --gap: var(--flieder-gap-comfortable);
+        --control-label: var(--flieder-controls-comfortable-label);
+        --action: var(--flieder-controls-comfortable-action-target);
+        --search: var(--flieder-controls-comfortable-search-target);
+        --size-comfortable: inline;
+        --size-touch: none;
+    }
+    .flieder:has(#density [value="compact"]:checked) {
+        --target: var(--flieder-target-compact);
+        --gap: var(--flieder-gap-compact);
+        --control-label: var(--flieder-controls-compact-label);
+        --action: var(--flieder-controls-compact-action-target);
+        --search: var(--flieder-controls-compact-search-target);
+        --size-compact: inline;
+        --size-touch: none;
+    }
 }
 
 @media (min-width: 52.5rem) {
@@ -55,4 +110,6 @@
         --outer: 0;
     }
     @page { size: A4 portrait; margin: 20mm; }
+    @page landscape { size: A4 landscape; margin: 15mm 20mm; }
+    :root:has(#orientation [value="landscape"]:checked) { page: landscape; }
 }

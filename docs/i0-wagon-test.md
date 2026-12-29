@@ -91,10 +91,14 @@ foreach ($browser in 'chrome', 'msedge') {
 The [automated walkthrough](../crates/gallery/tests/wagon/walkthrough.cjs)
 uses [Playwright keyboard input](https://playwright.dev/docs/api/class-keyboard)
 for the entire task. At 320 CSS pixels check every forward Tab stop on
-the route. Open **Appearance and print**. Check the System selection and
-change **Print colours** from Light to Dark. Check that the screen still
-follows the device. Return to the disclosure, close it and use Shift+Tab
-to reach **Skip to content**.
+the route. Open **Appearance and print**. Under **Control size** use the
+down arrow to choose Compact, Comfortable, Touch and Automatic in turn.
+Check each focused label and the effective size. Tab to **Appearance**.
+Check the System selection and change **Print colours** from Light to Dark.
+Check that the screen still follows the device. Tab to **Page orientation**,
+choose A4 landscape and check that Dark print colours and System remain
+selected. Return to the disclosure, close it and use Shift+Tab to reach
+**Skip to content**.
 Press Enter, then Tab. Focus should reach the name field. Use Shift+Tab to reach Cancel from the placement button
 and from the first conflict confirmation.
 Change the language with an empty form, then with a name alone and

@@ -53,14 +53,38 @@ async function create({ page, press, input, tab, enter, submit, focus }, languag
     await tab('.skip', '.display summary');
     await press('Enter');
     await focus('.display summary');
-    await tab('system', '#paper');
-    assert.equal(await input('paper').inputValue(), 'light');
+    const density = '[name=density]:checked';
+    const paper = '[name=paper]:checked';
+    const orientation = '[name=orientation]:checked';
+    await tab(density);
+    assert.equal(await page.locator(density).inputValue(), 'automatic');
+    for (const size of ['compact', 'comfortable', 'touch', 'automatic']) {
+        await press('ArrowDown');
+        await focus(density);
+        const choice = page.locator(density);
+        assert.equal(await choice.inputValue(), size);
+        const label = await choice.locator('..').boundingBox();
+        assert(label && label.y >= 0 && label.y + label.height <= page.viewportSize().height,
+            'Expected the entire focused label after switching to ' + size);
+    }
+    await tab('system', paper);
+    assert.equal(await page.locator(paper).inputValue(), 'light');
     await press('ArrowDown');
-    await focus('#paper');
-    assert.equal(await input('paper').inputValue(), 'dark');
+    await focus(paper);
+    assert.equal(await page.locator(paper).inputValue(), 'dark');
+    await tab(orientation);
+    assert.equal(await page.locator(orientation).inputValue(), 'portrait');
+    await press('ArrowDown');
+    await focus(orientation);
+    assert.equal(await page.locator(orientation).inputValue(), 'landscape');
     assert(await page.locator('[value=system]').isChecked());
     await press('Shift+Tab');
+    await focus(paper);
+    assert.equal(await page.locator(paper).inputValue(), 'dark');
+    await press('Shift+Tab');
     await focus('system');
+    await press('Shift+Tab');
+    await focus(density);
     await press('Shift+Tab');
     await focus('.display summary');
     await press('Space');

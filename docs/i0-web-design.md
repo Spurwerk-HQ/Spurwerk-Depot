@@ -1,18 +1,19 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — I0 mapping 2. Last reviewed: 2026-12-29.
+> **Doc type:** Living reference — I0 mapping 3. Last reviewed: 2026-12-29.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
 ## Scope and baseline
 
-UI-01 maps [Flieder 0.2.0](https://github.com/greluc/flieder/blob/v0.2.0/docs/design/README.md)
-to Rust-rendered HTML under [ADR-0006](adr/0006-flieder.md). Follow the
-[brand handbook](https://github.com/greluc/flieder/blob/v0.2.0/brand/handbook.md)
+UI-01 maps [Flieder 0.3.0](https://github.com/greluc/flieder/blob/v0.3.0/docs/design/README.md)
+to Rust-rendered HTML under [ADR-0007](adr/0007-flieder-web.md). Follow the
+[brand handbook](https://github.com/greluc/flieder/blob/v0.3.0/brand/handbook.md)
 for writing and publication. Recheck the version and assets before UI work.
 Record changed mappings, affected gallery cases and results together.
 
-Mapping 2 supersedes the visual rules in the
+Mapping 3 supersedes [mapping 2](adr/0006-flieder.md). Keep [its checks](#mapping-2-checks)
+as evidence for that revision. Mapping 2 superseded the visual rules in the
 [1c baseline](https://github.com/Spurwerk-HQ/Spurwerk/tree/2b8eb85f80bfdc66f8d668946132059519ddb11dfb2663ee9d28d0ef10c14a55/docs/design/system)
 approved on 17 December 2026. Preserve domain-specific behaviour. The chapter
 numbers and dated observations below refer to that earlier baseline.
@@ -34,7 +35,7 @@ may be used. Include the applicable notices in every export.
 
 ## Visual mapping
 
-Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.2.0/web/README.md)
+Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.3.0/web/README.md)
 and [these local assets](../crates/gallery/assets/README.md).
 The exported stylesheet resolves the following roles together.
 
@@ -44,8 +45,8 @@ The exported stylesheet resolves the following roles together.
 | Application | Use `canvas` for the workspace, `panel` for details and `control` for inputs. The `border` role marks essential edges at one CSS pixel, two in high contrast. |
 | Headings and labels | Use Noto Sans Regular at 1rem with 1.5 line spacing and SemiBold for headings. Use `text`, `secondary` and underlined `accent` links. Limit paragraphs to 66ch. |
 | Measurements | Keep quantities and units together. Use Noto Sans Mono for identifiers and measured values. Align numeric columns to the end. |
-| Layout | Start at 320 CSS pixels. Use the four-unit grid, 16-unit insets, 32 for wide margins and 12 inside notices. Use six-unit corners on controls. Stack by default and let data tables scroll locally. Check content fit at 600, 840, 1200 and 1600 CSS pixels. |
-| Targets | Size each control in both directions. Use 48 with a 12-unit gap for touch, mixed or uncertain input, 36 with 8 for a precise pointer and 28 with 6 only on an explicit compact request with a precise pointer. Keep wrapped radio and checkbox labels clickable. |
+| Layout | Start at 320 CSS pixels. Use the four-unit grid, 16-unit insets capped at 5% of the viewport at narrow widths, 32 for wide margins and 12 inside notices. Use six-unit corners on controls. Stack by default and let data tables scroll locally. Check content fit at 600, 840, 1200 and 1600 CSS pixels. |
+| Targets | Size each control in both directions. Use 48 with a 12-unit gap for touch, mixed or uncertain input even with a smaller preference. Use 36 with 8 for a precise pointer alone. Only an explicit Compact request with a precise pointer alone uses a 6-unit gap, 32 for actions and search and 28 for other controls. Start control labels at 16, 14 and 13 units respectively. Keep wrapped radio and checkbox labels clickable. |
 | Icons | Use Tabler Outline 3.63.0 at 24 × 24 with a two-unit stroke and round ends and joins. Hide redundant icons from assistive technology. Keep the action or correction in words. |
 | Primary | Use `accent-fill` (#58279C), `on-accent` and a visible `accent` edge. Give one action emphasis. Use neutral styling for equally valid alternatives, sorting, step controls and changing language. |
 | Selection | Use `selection`, a leading `accent` bar, a tick or underline, and the exposed current or checked state. |
@@ -54,6 +55,17 @@ The exported stylesheet resolves the following roles together.
 Preserve emergency-stop and track-power imagery for railway operation.
 Identify destructive actions with a precise verb, their consequence and
 an explicit confirmation or undo action.
+
+Under **Control size**, choose Automatic, Compact, Comfortable or Touch.
+Put this group first. Reserve scroll space for the larger targets when
+switching to Touch and keep the focused label visible. Use native fieldsets
+with wrapping labels for all four groups. Show the effective size with the
+selection and explain when the device requires Touch. Keep the requested value when capabilities change. Put this
+choice outside inventory forms, without a new stored setting in I0.
+
+Use a single boundary between adjoining panes and gaps between framed cards.
+At 100%, 150% and 200% check the dividers and ensure that a focused radio
+has one clearly visible outline. Keep the reading order when content wraps.
 
 ## Components and interaction
 
@@ -164,6 +176,55 @@ Do not count a static example as a completed interaction.
 - Record actual browser and assistive technology versions, results and gaps against
   UI-04 and UI-05. Include current and previous supported Chrome, Edge, Firefox and Safari,
   Android Chrome, iOS Safari, NVDA, VoiceOver and TalkBack in the release matrix.
+
+### Mapping 3 checks
+
+The 29 December 2026 check used Chrome 159.0.8154.113 and Edge 159.0.4402.78 on
+Windows x86-64 with the [isolated setup](i0-wagon-test.md#local-preparation)
+and [Flieder 0.3.0 assets](../crates/gallery/assets/README.md).
+The exported stylesheet has SHA-256
+`8b6724a5ea6a17e6b76bed629af3e44b5f1f884e04074de67780730160fc2b4b`.
+Run the [keyboard walkthrough](i0-wagon-test.md#keyboard-only-walkthrough)
+in both languages. Compare the selected size, effective description and
+visible labels with the focused browser accessibility nodes.
+
+For each browser, disable page scripts and check the following.
+
+- At 320 CSS pixels, open **Appearance and print** on all 62 static pages
+  in each of the six screen choices. Check page width, control geometry,
+  the canvas and text contrast against the nearest opaque background.
+- On both language versions of the index, results, H0-004 lookup, short
+  placement and layout move, test 320, 390, 600, 840, 1,200 and 1,600 CSS
+  pixels at 100%, 150% and 200% root text. Check the full page and all
+  labels in the settings area for horizontal overflow.
+- In the H0-004 lookup simulate precise, mixed, coarse and absent pointers
+  by matching the corresponding CSS media conditions. At 100% and 200%
+  text test all four requests against the actual target, gap, action and
+  search minima, label size and effective description. For precise and
+  mixed input, focus all 16 options by keyboard in both languages and
+  check that the outline and entire label remain visible.
+- Switch lightness, increased contrast and forced colours independently.
+  Check the resolved colour roles, edge widths and browser adjustments
+  for each screen mode in both languages.
+- Enter H0-017 and select each orientation and print palette in turn for
+  every screen choice in both languages. Close the controls and check
+  the draft, unchanged screen colours, print colours, hidden header and
+  12/18 pt body. From Dimmed, print each combination to a browser PDF
+  using the CSS page size and check the physical page boxes.
+
+Both browsers passed the two language walkthroughs. Each passed 372 page
+and appearance combinations, 180 reflow cases, 64 input and size cases
+and 96 device colour combinations. The lowest text contrast among 12,876
+samples per browser was 5.07∶1, rounded down. The 128 focused radio labels
+per browser stayed fully visible, including the switch to Touch. The 96
+print combinations per browser kept the screen choice and draft intact.
+All 16 PDF page boxes per browser matched the selected A4 orientation to
+within 0.7 mm on both axes.
+
+These checks cover the offline gallery. Real hybrid input, desktop zoom,
+screen readers, printer output, other browser engines and the owner's phone
+remain separate checks. No change to label calibration or the camera trial
+is covered by this evidence.
 
 ### Mapping 2 checks
 
@@ -369,7 +430,7 @@ The gallery scopes this choice to the current document. The deployed website
 must retain its user's choice across pages. Validate personal accents against
 each surface and state before enabling one. Keep the existing palette on failure.
 
-The [Flieder tokens](../crates/gallery/assets/tokens.css) cover the four
+The [Flieder tokens](../crates/gallery/assets/tokens-radio.css) cover the four
 standard modes. [Depot's Dimmed override](../crates/gallery/src/theme.css)
 retains low-light surfaces and a muted primary caption. The selected row
 uses primary text and an accent indicator. Users can recognise the current
@@ -544,8 +605,10 @@ alone does not pass the [phone test](plan/04-roadmap.md#phone-photography).
 
 ## Print and patterns requiring agreement
 
-Use 12 pt type with 18 pt leading for document body text, A4 portrait and
-20 mm margins. For a screen edition use Dark. Choose **Print colours** under
+Use 12 pt type with 18 pt leading for document body text. In **Appearance
+and print** use Tab to reach **Page orientation** and the arrow keys to
+select A4 portrait (default, 20 mm margins) or A4 landscape (15 mm above
+and below, 20 mm on each side). For a screen edition use Dark. Choose **Print colours** under
 **Appearance and print** for browser print or PDF. The paper default is
 Light. Dark and the two corresponding high contrast editions are also
 available. Set these independently of the interactive palette. Check the

@@ -15,10 +15,10 @@
 }
 
 .flieder {
-    --target: var(--flieder-target-comfortable);
-    --gap: var(--flieder-gap-comfortable);
+    --target: var(--flieder-target-touch);
+    --gap: var(--flieder-gap-touch);
     --duration: var(--flieder-motion-standard);
-    --edge: 1px solid var(--flieder-border);
+    --edge: var(--flieder-edge-width, 1px) solid var(--flieder-border);
     --focus: var(--flieder-accent);
     --link: var(--flieder-accent);
     --surface: var(--flieder-canvas);
@@ -28,30 +28,8 @@
     overflow-wrap: anywhere;
     accent-color: var(--flieder-accent);
 }
-.flieder[data-density="compact"] {
-    --target: var(--flieder-target-compact);
-    --gap: var(--flieder-gap-compact);
-}
-.flieder[data-density="touch"] {
-    --target: var(--flieder-target-touch);
-    --gap: var(--flieder-gap-touch);
-}
-@media (any-pointer: coarse), not (any-pointer: fine) {
-    .flieder, .flieder[data-density] {
-        --target: var(--flieder-target-touch);
-        --gap: var(--flieder-gap-touch);
-    }
-}
 @media (prefers-reduced-motion: reduce) {
     .flieder { --duration: var(--flieder-motion-reduced); }
-}
-@media screen {
-    :where(:root:has(.scheme [value^="contrast-"]:checked)) .flieder {
-        --edge: 2px solid var(--flieder-border);
-    }
-}
-@media screen and (prefers-contrast: more) {
-    :root:where(:has(.scheme [value="system"]:checked)) .flieder { --edge: 2px solid var(--flieder-border); }
 }
 
 .flieder *, .flieder *::before, .flieder *::after { box-sizing: border-box; min-inline-size: 0; }
@@ -61,7 +39,7 @@
 .flieder h3 { font-size: 1.25rem; }
 .flieder p { max-inline-size: 66ch; margin-block: 0.75rem 1.25rem; }
 .flieder a { color: var(--link); text-underline-offset: 0.2em; }
-.flieder :focus-visible {
+.flieder :focus-visible, .flieder .scheme input:focus {
     outline: var(--flieder-shape-focus) solid var(--focus);
     outline-offset: var(--flieder-shape-clearance);
 }
@@ -85,7 +63,7 @@
     inline-size: 100%;
 }
 .flieder textarea { resize: vertical; }
-.flieder :where(button, summary, .option, select) { cursor: pointer; }
+.flieder :where(button, summary, select) { cursor: pointer; }
 .flieder button {
     font-weight: 600;
     white-space: normal;
@@ -108,14 +86,31 @@
 }
 .flieder fieldset { margin: 0 0 1rem; padding: 0; border: 0; }
 .flieder legend { padding: 0; }
+.flieder .scheme {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap);
+    padding-block: 0.5rem;
+}
+.flieder .scheme label {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: var(--gap);
+}
 .flieder .option, .flieder .actions, .flieder .options {
     display: flex;
     align-items: center;
     gap: var(--gap);
 }
 .flieder :is(.actions, .options) { flex-wrap: wrap; column-gap: max(1rem, var(--gap)); }
-.flieder .option { min-block-size: var(--target); font-weight: 400; }
-.flieder :where(button, select, input:not([type="checkbox"], [type="radio"]), textarea, summary, nav a, .actions a, .option) {
+.flieder .option, .flieder .scheme label {
+    min-block-size: var(--target);
+    min-inline-size: var(--target);
+    font-weight: 400;
+    cursor: pointer;
+}
+.flieder :where(button, select, input:not([type="checkbox"], [type="radio"]), textarea, summary, nav a, .actions a) {
     min-inline-size: var(--target);
 }
 .flieder :is([type="checkbox"], [type="radio"]) {
@@ -149,7 +144,7 @@
 .flieder td { font-variant-numeric: tabular-nums; }
 .flieder thead { background-color: var(--flieder-control); }
 @media (forced-colors: active) {
-    :root:where(:has(.scheme [value="system"]:checked)) .flieder { --focus: Highlight; }
+    :root:where(:has(input[name="scheme"][value="system"]:checked)) .flieder { --focus: Highlight; }
     .flieder :disabled, .flieder button.primary:disabled { color: GrayText; }
     .flieder button.primary { border-width: 3px; }
     .flieder button:enabled:hover { text-decoration: underline; }

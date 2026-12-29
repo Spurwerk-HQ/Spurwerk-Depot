@@ -17,7 +17,8 @@ Spurwerk connection retain separate gates.
 | [0003](0003-spurwerk-exchange.md) | Inventory exchange and retention in the first version | Accepted for Depot scope. [O-87 and D7](../plan/02-spurwerk-interface.md) decided on 20 December 2026. Spurwerk accepted ADR-0029 and decided O-14 and O-54 on 21 December 2026. |
 | [0004](0004-i0-toolchain.md) | Temporary stable Rust compiler for I0 development and tests | Expired on 24 December 2026 with Rust 1.101.0 |
 | [0005](0005-heic-without-a-decoder.md) | Preserve HEIC originals and show a placeholder in builds without HEVC decoding | Accepted |
-| [0006](0006-flieder.md) | Flieder for the web gallery and print with Dimmed and the script-free gallery | Accepted |
+| [0006](0006-flieder.md) | Flieder for the web gallery and print with Dimmed and the script-free gallery | Superseded by [0007](0007-flieder-web.md) |
+| [0007](0007-flieder-web.md) | Native appearance and print choices with Flieder 0.3.0 | Accepted |
 
 ## Owner review
 

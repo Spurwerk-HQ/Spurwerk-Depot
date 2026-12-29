@@ -8,7 +8,7 @@ use std::io;
 use std::path::Path;
 
 pub(super) const STYLESHEET: &str = concat!(
-    include_str!("../assets/tokens.css"),
+    include_str!("../assets/tokens-radio.css"),
     include_str!("../assets/flieder.css"),
     include_str!("theme.css"),
     include_str!("controls.css"),

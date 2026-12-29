@@ -1,6 +1,6 @@
 # Depot ADR-0006 — Flieder for the web gallery and print
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-29.
+> **Doc type:** Decision record — Superseded by [ADR-0007](0007-flieder-web.md). Last reviewed: 2026-12-29.
 
 - **Date** 29 December 2026
 - **Decider** @greluc

@@ -22,14 +22,50 @@ scan-manual = No box to show. Enter the number or scan again.
 # Status after stopping the scan.
 scan-cancelled = Scan stopped. Enter the box number or try again.
 
-# Opens the two independent palette controls in the banner.
+# Opens the appearance, control size and print settings in the banner.
 appearance-and-print = Appearance and print
 
 # Legend of the colour scheme radio group in the gallery banner.
 scheme = Appearance
 
-# Label of the independent print palette in the banner. Light is first for paper.
+# Legend of the independent print palette in the banner. Light is first for paper.
 print-palette = Print colours
+
+# Legend of the A4 page orientation group in the banner.
+page-orientation = Page orientation
+
+# Default A4 orientation with the short edge across the top.
+page-portrait = A4 portrait
+
+# A4 orientation for wide tables with the long edge across the top.
+page-landscape = A4 landscape
+
+# Legend of the control size group in the banner.
+control-size = Control size
+
+# Default size follows the available input devices.
+size-automatic = Automatic
+
+# Small controls for a precise pointer without touch.
+size-compact = Compact
+
+# Default size for a precise pointer without touch.
+size-comfortable = Comfortable
+
+# Large controls for touch or mixed input.
+size-touch = Touch
+
+# Effective control size beside the selector when Compact applies.
+size-using-compact = Compact controls are active.
+
+# Effective control size beside the selector when Comfortable applies.
+size-using-comfortable = Comfortable controls are active.
+
+# Effective control size when the requested size is Touch.
+size-using-touch = Touch controls are active.
+
+# Explain why smaller controls are unavailable on this device.
+size-require-touch = Touch controls are active. Smaller sizes require a precise pointer on a device without touch.
 
 # Dark choice for the screen or print palette.
 scheme-dark = Dark

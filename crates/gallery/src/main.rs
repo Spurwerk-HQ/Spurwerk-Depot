@@ -141,51 +141,88 @@ mod tests {
         for html in pages.chain(forms) {
             let (banner, _) = html.split_once("<main ").unwrap();
             assert!(!banner.contains("<form"));
-            assert!(banner.contains(r#"name="scheme" value="system" checked"#));
-            assert_eq!(banner.matches(" checked").count(), 1);
-            let choices = banner
-                .split(r#"name="scheme" value=""#)
-                .skip(1)
-                .map(|field| field.split_once('"').expect("quoted scheme value").0);
-            assert!(
-                choices.eq([
+            assert_eq!(banner.matches(" checked").count(), 4);
+            assert_choices(
+                banner,
+                "scheme",
+                &[
                     "system",
                     "dark",
                     "light",
                     "dimmed",
                     "contrast-dark",
                     "contrast-light",
-                ]),
-                "unexpected colour scheme order in {banner}"
+                ],
             );
         }
         let css = super::assets::STYLESHEET;
-        let (defaults, _) = css.split_once("@media").expect("responsive appearances");
-        let (dark, _) = defaults
-            .split_once("color-scheme: light;")
-            .expect("light mode");
+        let (dark, light) = css
+            .split_once("@media (prefers-color-scheme: light)")
+            .expect("system colour scheme");
+        let (system_light, _) = light.split_once('}').expect("light palette");
+        assert!(system_light.contains("color-scheme: light;"));
+        assert!(system_light.contains("--flieder-canvas: #F6F5FA;"));
         assert!(dark.contains("color-scheme: dark;"));
         assert!(dark.contains("--flieder-canvas: #14121B;"));
         assert!(css.contains("@media (prefers-contrast: more)"));
         assert!(css.contains("@media (forced-colors: active)"));
     }
 
+    fn assert_choices(banner: &str, name: &str, expected: &[&str]) {
+        let start = format!(r#"<fieldset class="scheme" id="{name}">"#);
+        let (_, group) = banner
+            .split_once(&start)
+            .expect("native group for wrapping labels");
+        let (body, _) = group.split_once("</fieldset>").expect("closed fieldset");
+        assert!(body.contains("<legend>"));
+        let field = format!(r#"<input type="radio" name="{name}" value=""#);
+        let choices = body.split(&field).skip(1);
+        let keys = choices.map(|item| item.split_once('"').expect("value").0);
+        assert!(keys.eq(expected.iter().copied()), "choices in {name}");
+        assert_eq!(body.matches(" checked").count(), 1);
+        assert!(body.contains(&format!(r#"{field}{}" checked"#, expected[0])));
+    }
+
+    #[test]
+    fn control_size_starts_in_automatic_and_explains_the_effective_size() {
+        for page in Page::all() {
+            let html = view::render(page).expect("render gallery page");
+            let (banner, _) = html.split_once("<main ").expect("banner before main");
+            assert_choices(
+                banner,
+                "density",
+                &["automatic", "compact", "comfortable", "touch"],
+            );
+            assert_eq!(
+                banner
+                    .matches(r#"aria-describedby="effective-size""#)
+                    .count(),
+                4
+            );
+            assert!(banner.contains(r#"<output id="effective-size""#));
+        }
+    }
+
     #[test]
     fn paper_choices_are_separate_from_the_screen_and_start_in_light() {
         for page in Page::all() {
-            let html = view::render(page).unwrap();
-            let (banner, content) = html.split_once("<main ").unwrap();
-            let (_, print) = banner.split_once(r#"<select id="paper">"#).unwrap();
-            let (options, _) = print.split_once("</select>").unwrap();
-            assert!(
-                options
-                    .split(r#"<option value=""#)
-                    .skip(1)
-                    .map(|field| field.split_once('"').unwrap().0)
-                    .eq(["light", "dark", "contrast-light", "contrast-dark"])
+            let html = view::render(page).expect("render gallery page");
+            let (banner, content) = html.split_once("<main ").expect("banner before main");
+            assert_choices(
+                banner,
+                "paper",
+                &["light", "dark", "contrast-light", "contrast-dark"],
             );
-            assert!(!options.contains(" selected"));
             assert!(content.matches(r#"class="primary""#).count() <= 1);
+        }
+    }
+
+    #[test]
+    fn orientation_is_independent_and_defaults_to_a4_portrait() {
+        for page in Page::all() {
+            let html = view::render(page).expect("render gallery page");
+            let (banner, _) = html.split_once("<main ").expect("banner before main");
+            assert_choices(banner, "orientation", &["portrait", "landscape"]);
         }
     }
 
@@ -194,7 +231,7 @@ mod tests {
         let css = super::assets::STYLESHEET;
         let (defaults, _) = css.split_once(".masthead").expect("page layout");
         for reference in css.split("var(").skip(1) {
-            let (token, _) = reference.split_once(')').unwrap();
+            let (token, _) = reference.split_once([',', ')']).expect("CSS variable name");
             assert!(
                 defaults.contains(&format!("{token}:")),
                 "missing token {token}"

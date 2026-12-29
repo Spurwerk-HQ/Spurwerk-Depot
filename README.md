@@ -48,9 +48,11 @@ Open `out/en-GB.html` or `out/de-DE.html` in a browser. Keep the stylesheet,
 fonts and licence notices with the pages. The [Flieder gallery](docs/i0-web-design.md)
 follows your device in **System** and uses Dark when no preference is available.
 Open [Appearance and print](docs/i0-web-design.md#colour-scheme) to choose Dark,
-Light, Dimmed or either high-contrast mode for the current page. Under
-**Print colours**, choose Light for paper or Dark for screen documents.
-Both offer high-contrast variants.
+Light, Dimmed or either high-contrast mode for the current page.
+**Control size** shows the size in use. Touchscreens and devices without a
+known precise pointer keep large controls. Under **Print colours**, choose Light for paper or Dark for screen documents.
+Both offer high-contrast variants. Tab to **Page orientation** and use the
+arrow keys to switch from A4 portrait to A4 landscape for wide tables.
 Press Tab and Enter to skip the banner and reach the main content.
 Filter by fitted pantograph drive or compare the two locomotives. Select the extra space above the locomotive to compare required heights for three pantograph positions. The gallery
 uses synthetic data and starts no server. Choose a different directory for another run.
