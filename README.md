@@ -50,8 +50,10 @@ follows your device in **System** and uses Dark when no preference is available.
 Open [Appearance and print](docs/i0-web-design.md#colour-scheme) to choose Dark,
 Light, Dimmed or either high-contrast mode for the current page.
 **Control size** shows the size in use. Touchscreens and devices without a
-known precise pointer keep large controls. Under **Print colours**, choose Light for paper or Dark for screen documents.
-Both offer high-contrast variants. Tab to **Page orientation** and use the
+known precise pointer keep large controls. Under **Print colours**, choose Light for white paper or Dark for screen documents.
+Both offer high-contrast variants. The print palette stays independent of
+the screen setting. Your browser can still enforce accessible colours.
+Tab to **Page orientation** and use the
 arrow keys to switch from A4 portrait to A4 landscape for wide tables.
 Press Tab and Enter to skip the banner and reach the main content.
 Filter by fitted pantograph drive or compare the two locomotives. Select the extra space above the locomotive to compare required heights for three pantograph positions. The gallery

@@ -165,7 +165,17 @@ mod tests {
         assert!(dark.contains("color-scheme: dark;"));
         assert!(dark.contains("--flieder-canvas: #14121B;"));
         assert!(css.contains("@media (prefers-contrast: more)"));
-        assert!(css.contains("@media (forced-colors: active)"));
+        let (_, paper) = css.split_once("@media print").expect("print palette");
+        let (light, _) = paper.split_once("#paper").expect("default paper");
+        assert!(light.contains("--flieder-canvas: var(--flieder-panel);"));
+        assert!(light.contains("--flieder-panel: #FFFFFF;"));
+        let (_, forced) = css
+            .split_once("@media screen and (forced-colors: active)")
+            .expect("screen-only device palette");
+        let (palette, _) = forced.split_once('}').expect("forced colour roles");
+        assert!(palette.contains(r#"input[name="scheme"][value="system"]:checked"#));
+        assert!(palette.contains("--flieder-canvas: Canvas;"));
+        assert!(palette.contains("--flieder-text: CanvasText;"));
     }
 
     fn assert_choices(banner: &str, name: &str, expected: &[&str]) {

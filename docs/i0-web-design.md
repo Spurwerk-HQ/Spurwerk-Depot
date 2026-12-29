@@ -16,8 +16,8 @@ On 29 December 2026 a comparison of the signed releases confirmed that
 Flieder 0.4.1 and the 0.3.0 baseline of ADR-0007 have identical web files,
 brand handbook, tokens, icons, font assets and licences. The
 [host acceptance criteria](https://github.com/greluc/flieder/blob/v0.4.1/docs/design/host-acceptance.md)
-also match. Mapping 3 and the [local adaptations](../crates/gallery/assets/README.md)
-therefore stay unchanged.
+also match. Mapping 3 remains in force. The [local adaptations](../crates/gallery/assets/README.md)
+scope the device palette to the System screen view.
 
 Mapping 3 supersedes [mapping 2](adr/0006-flieder.md). Keep [its checks](#mapping-2-checks)
 as evidence for that revision. Mapping 2 superseded the visual rules in the
@@ -189,8 +189,8 @@ Do not count a static example as a completed interaction.
 The 29 December 2026 check used Chrome 159.0.8154.113 and Edge 159.0.4402.78 on
 Windows x86-64 with the [isolated setup](i0-wagon-test.md#local-preparation)
 and [Flieder 0.3.0 assets](../crates/gallery/assets/README.md).
-The [0.4.1 comparison](#scope-and-baseline) covered source files only.
-The exported stylesheet has SHA-256
+The [0.4.1 source comparison](#scope-and-baseline) covers the upstream files.
+The initial gallery check used the exported stylesheet with SHA-256
 `8b6724a5ea6a17e6b76bed629af3e44b5f1f884e04074de67780730160fc2b4b`.
 Run the [keyboard walkthrough](i0-wagon-test.md#keyboard-only-walkthrough)
 in both languages. Compare the selected size, effective description and
@@ -213,7 +213,10 @@ For each browser, disable page scripts and check the following.
   check that the outline and entire label remain visible.
 - Switch lightness, increased contrast and forced colours independently.
   Check the resolved colour roles, edge widths and browser adjustments
-  for each screen mode in both languages.
+  for each screen mode in both languages. In System, emulate forced colours
+  while printing with Light. The gallery must keep Light's print roles.
+  Apply the device palette only to the System screen view. Leave the
+  browser free to adjust the rendered colours in every mode.
 - Enter H0-017 and select each orientation and print palette in turn for
   every screen choice in both languages. Close the controls and check
   the draft, unchanged screen colours, print colours, hidden header and
@@ -228,6 +231,21 @@ per browser stayed fully visible, including the switch to Touch. The 96
 print combinations per browser kept the screen choice and draft intact.
 All 16 PDF page boxes per browser matched the selected A4 orientation to
 within 0.7 mm on both axes.
+
+Corrected 2026-12-29: the device palette could replace Light print roles
+in System when forced colours were active. The Light print background
+also used the screen tint. Limit the device palette to the screen and
+use the white panel on paper. The corrected export has SHA-256
+`22d541fc020fb7bae6b43353b00f096454e6e1aedd984cfd79a040bcb2bcf722`.
+In the German and English index pages, the same Chrome and Edge versions
+each passed 96 combinations of six screen choices, four print palettes
+and two orientations. With scripts disabled, compare the canvas, panel,
+text, secondary text, border, accent, selection and control roles in print
+media before and after forcing colours. Check the computed background of
+the page in all four print palettes before forcing colours. Switch back to screen media,
+verify the System override and fixed choices, then clear forced colours.
+Check that the browser retains control of colour adjustment. All 62 pages
+use the same stylesheet. The comparison measured CSS roles.
 
 These checks cover the offline gallery. Real hybrid input, desktop zoom,
 screen readers, printer output, other browser engines and the owner's phone
@@ -618,7 +636,8 @@ and print** use Tab to reach **Page orientation** and the arrow keys to
 select A4 portrait (default, 20 mm margins) or A4 landscape (15 mm above
 and below, 20 mm on each side). For a screen edition use Dark. Choose **Print colours** under
 **Appearance and print** for browser print or PDF. The paper default is
-Light. Dark and the two corresponding high contrast editions are also
+Light on a white page, using the Light panel colour. The canvas tint stays
+on screen. Dark and the two corresponding high contrast editions are also
 available. Set these independently of the interactive palette. Check the
 background graphics setting in the print preview. Keep headings with
 the following content and allow table headers to repeat.

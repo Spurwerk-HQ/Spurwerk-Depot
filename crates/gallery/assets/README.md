@@ -15,7 +15,10 @@ and `crates/flieder-egui/assets`. The two upstream licence files also match.
 Keep [mapping 3](../../../docs/i0-web-design.md#scope-and-baseline) and its local CSS adaptations.
 The [MIT licence](LICENSE-Flieder.txt) covers the two CSS files.
 [Tokens](tokens-radio.css) adapt [the exported CSS](https://github.com/greluc/flieder/blob/v0.4.1/web/tokens-radio.css)
-to the System setting and four independent print palettes. [Components](flieder.css) use
+to the System screen setting and four independent print palettes. The
+device palette applies to screens only. Light print uses the white panel as
+its page surface. Keep browser overrides enabled in all media.
+[Components](flieder.css) use
 [the web rules](https://github.com/greluc/flieder/blob/v0.4.1/web/flieder.css)
 with local font paths and System focus colours. The [adapter](../src/theme.css)
 owns the input rules, effective control sizes, print orientation and Dimmed.

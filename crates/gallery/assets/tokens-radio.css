@@ -228,7 +228,7 @@
     :root {
         color-scheme: light;
         --flieder-edge-width: 1px;
-        --flieder-canvas: #F6F5FA;
+        --flieder-canvas: var(--flieder-panel);
         --flieder-panel: #FFFFFF;
         --flieder-control: #EFEDF5;
         --flieder-selection: #DCD4E9;
@@ -295,7 +295,7 @@
     }
 }
 
-@media (forced-colors: active) {
+@media screen and (forced-colors: active) {
     :root:where(:has(input[name="scheme"][value="system"]:checked)) {
         color-scheme: light dark;
         --flieder-canvas: Canvas;
