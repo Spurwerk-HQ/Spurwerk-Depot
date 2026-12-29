@@ -7,21 +7,17 @@ govern reuse. Files and embedded font metadata checked on 29 December 2026.
 
 ## CSS and icons
 
-Use [Flieder 0.4.1](https://github.com/greluc/flieder/tree/v0.4.1)
-at `0382b23e74a6cb5af9b30950c712d986fe7099ca7c7da97d6fa7875dc40384e2`.
-On 29 December 2026 a Git comparison with the [0.3.0 baseline](https://github.com/greluc/flieder/tree/v0.3.0)
-of ADR-0007 confirmed identical contents in `web`, `brand`, `tokens`, `icons`
-and `crates/flieder-egui/assets`. The two upstream licence files also match.
-Keep [mapping 3](../../../docs/i0-web-design.md#scope-and-baseline) and its local CSS adaptations.
-The [MIT licence](LICENSE-Flieder.txt) covers the two CSS files.
-[Tokens](tokens-radio.css) adapt [the exported CSS](https://github.com/greluc/flieder/blob/v0.4.1/web/tokens-radio.css)
-to the System screen setting and four independent print palettes. The
-device palette applies to screens only. Light print uses the white panel as
-its page surface. Keep browser overrides enabled in all media.
+Use [Flieder 0.5.0](https://github.com/greluc/flieder/tree/v0.5.0)
+at `00684af46ba593b1f8a8dae58634f68db851abc024f943dce0246d9b0b01014a`.
+The [MIT licence](LICENSE-Flieder.txt) covers both CSS files.
+[Tokens](tokens-radio.css) use [the exported CSS](https://github.com/greluc/flieder/blob/v0.5.0/web/tokens-radio.css)
+with the SPDX header. Set `data-flieder-forced-colors="system-screen"`
+and `data-flieder-page="a4"` on the root. The device palette applies to
+System on screen. Light print uses white paper. Allow browser overrides.
 [Components](flieder.css) use
-[the web rules](https://github.com/greluc/flieder/blob/v0.4.1/web/flieder.css)
+[the web rules](https://github.com/greluc/flieder/blob/v0.5.0/web/flieder.css)
 with local font paths and System focus colours. The [adapter](../src/theme.css)
-owns the input rules, effective control sizes, print orientation and Dimmed.
+owns the input rules, effective control sizes and Dimmed.
 Keep hybrid and unknown inputs at Touch, including explicit smaller preferences.
 Keep values out of the [page layout](../src/controls.css).
 
@@ -32,7 +28,7 @@ technology. The gallery ships both notices beside the stylesheet.
 
 ## Local typography
 
-[Flieder’s Noto Sans](https://github.com/greluc/flieder/blob/v0.4.1/crates/flieder-egui/assets/noto-sans/README.md)
+[Flieder’s Noto Sans](https://github.com/greluc/flieder/blob/v0.5.0/crates/flieder-egui/assets/noto-sans/README.md)
 matches [Spurwerk’s copies](https://github.com/Spurwerk-HQ/Spurwerk/tree/76d7ee0c846f3b031c46842e170895b43bdc1b98017865153421b5810939a0fa/crates/theme/fonts)
 byte for byte. Keep the unmodified files and [OFL 1.1](OFL.txt) together.
 The releases are [Noto Sans 2.015](https://github.com/notofonts/latin-greek-cyrillic/releases/tag/NotoSans-v2.015)

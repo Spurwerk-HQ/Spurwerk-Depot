@@ -166,14 +166,21 @@ mod tests {
         assert!(dark.contains("--flieder-canvas: #14121B;"));
         assert!(css.contains("@media (prefers-contrast: more)"));
         let (_, paper) = css.split_once("@media print").expect("print palette");
-        let (light, _) = paper.split_once("#paper").expect("default paper");
+        let (_, light) = paper
+            .split_once(r#"[name="paper"][value="light"]:checked"#)
+            .expect("paper palette");
+        let (palette, _) = light.split_once('}').expect("light palette");
+        assert!(palette.contains("--flieder-panel: #FFFFFF;"));
         assert!(light.contains("--flieder-canvas: var(--flieder-panel);"));
-        assert!(light.contains("--flieder-panel: #FFFFFF;"));
+        assert!(paper.contains("@page flieder-portrait { size: A4 portrait; margin: 20mm; }"));
+        assert!(
+            paper.contains("@page flieder-landscape { size: A4 landscape; margin: 15mm 20mm; }")
+        );
         let (_, forced) = css
             .split_once("@media screen and (forced-colors: active)")
             .expect("screen-only device palette");
         let (palette, _) = forced.split_once('}').expect("forced colour roles");
-        assert!(palette.contains(r#"input[name="scheme"][value="system"]:checked"#));
+        assert!(palette.contains(r#"input[type="radio"][name="scheme"][value="system"]:checked"#));
         assert!(palette.contains("--flieder-canvas: Canvas;"));
         assert!(palette.contains("--flieder-text: CanvasText;"));
     }

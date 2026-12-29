@@ -18,7 +18,8 @@ Spurwerk connection retain separate gates.
 | [0004](0004-i0-toolchain.md) | Temporary stable Rust compiler for I0 development and tests | Expired on 24 December 2026 with Rust 1.101.0 |
 | [0005](0005-heic-without-a-decoder.md) | Preserve HEIC originals and show a placeholder in builds without HEVC decoding | Accepted |
 | [0006](0006-flieder.md) | Flieder for the web gallery and print with Dimmed and the script-free gallery | Superseded by [0007](0007-flieder-web.md) |
-| [0007](0007-flieder-web.md) | Native appearance and print choices with Flieder 0.3.0 | Accepted |
+| [0007](0007-flieder-web.md) | Native appearance and print choices with Flieder 0.3.0 | Version reference superseded by [0008](0008-flieder-print.md) |
+| [0008](0008-flieder-print.md) | Flieder 0.5.0 print rules and screen colours | Accepted |
 
 ## Owner review
 

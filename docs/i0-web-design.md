@@ -6,18 +6,18 @@
 
 ## Scope and baseline
 
-UI-01 maps [Flieder 0.4.1](https://github.com/greluc/flieder/blob/v0.4.1/docs/design/README.md)
+UI-01 maps [Flieder 0.5.0](https://github.com/greluc/flieder/blob/v0.5.0/docs/design/README.md)
 to Rust-rendered HTML under [ADR-0007](adr/0007-flieder-web.md). Follow the
-[brand handbook](https://github.com/greluc/flieder/blob/v0.4.1/brand/handbook.md)
+[brand handbook](https://github.com/greluc/flieder/blob/v0.5.0/brand/handbook.md)
 for writing and publication. Recheck the version and assets before UI work.
 Record changed mappings, affected gallery cases and results together.
 
-On 29 December 2026 a comparison of the signed releases confirmed that
-Flieder 0.4.1 and the 0.3.0 baseline of ADR-0007 have identical web files,
-brand handbook, tokens, icons, font assets and licences. The
-[host acceptance criteria](https://github.com/greluc/flieder/blob/v0.4.1/docs/design/host-acceptance.md)
-also match. Mapping 3 remains in force. The [local adaptations](../crates/gallery/assets/README.md)
-scope the device palette to the System screen view.
+On 29 December 2026 we checked the signed 0.5.0 tag against 0.4.1.
+The handbook, icons and font files match. The [web styles](../crates/gallery/assets/README.md)
+supply independent print palettes, both A4 orientations and the screen-only
+device palette. Use the root attributes in [Flieder’s print example](https://github.com/greluc/flieder/blob/v0.5.0/web/print.html).
+[ADR-0008](adr/0008-flieder-print.md) updates the version reference.
+Mapping 3 keeps the Depot rules for hybrid input, Dimmed and physical labels.
 
 Mapping 3 supersedes [mapping 2](adr/0006-flieder.md). Keep [its checks](#mapping-2-checks)
 as evidence for that revision. Mapping 2 superseded the visual rules in the
@@ -42,7 +42,7 @@ may be used. Include the applicable notices in every export.
 
 ## Visual mapping
 
-Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.4.1/web/README.md)
+Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.5.0/web/README.md)
 and [these local assets](../crates/gallery/assets/README.md).
 The exported stylesheet resolves the following roles together.
 
@@ -189,7 +189,7 @@ Do not count a static example as a completed interaction.
 The 29 December 2026 check used Chrome 159.0.8154.113 and Edge 159.0.4402.78 on
 Windows x86-64 with the [isolated setup](i0-wagon-test.md#local-preparation)
 and [Flieder 0.3.0 assets](../crates/gallery/assets/README.md).
-The [0.4.1 source comparison](#scope-and-baseline) covers the upstream files.
+Repeat these checks on the [current assets](#scope-and-baseline).
 The initial gallery check used the exported stylesheet with SHA-256
 `8b6724a5ea6a17e6b76bed629af3e44b5f1f884e04074de67780730160fc2b4b`.
 Run the [keyboard walkthrough](i0-wagon-test.md#keyboard-only-walkthrough)
@@ -1099,3 +1099,14 @@ Checked on 2026-12-17 against the [HTML Living Standard on forms](https://html.s
 [WCAG 2.2](https://www.w3.org/TR/2024/REC-WCAG22-20241212/) and
 [EN 301 549 V4.1.1, clause 9](https://www.etsi.org/deliver/etsi_en/301500_301599/301549/04.01.01_60/en_301549v040101p.pdf).
 The gallery checks cover selected risks. UI-04 applies to every web change.
+
+## Local 0.5.0 checks on 29 December 2026
+
+Chrome 159.0.8154.113 and Edge 159.0.4402.78 each passed the keyboard
+walkthrough in German and British English. With page scripts disabled,
+all 62 exported pages fit at 320 CSS pixels in all six screen modes.
+On the two index pages each browser passed 96 combinations of six
+screen choices, four paper palettes and two A4 orientations with forced
+colours active during printing. These checks cover the computed page
+name and canvas token. Physical print and assistive technology remain
+separate acceptance checks.

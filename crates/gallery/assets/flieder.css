@@ -149,3 +149,13 @@
     .flieder button.primary { border-width: 3px; }
     .flieder button:enabled:hover { text-decoration: underline; }
 }
+
+@media print {
+    @page flieder-portrait { size: A4 portrait; margin: 20mm; }
+    @page flieder-landscape { size: A4 landscape; margin: 15mm 20mm; }
+
+    :root[data-flieder-page="a4"] { page: flieder-portrait; }
+    :root[data-flieder-page="a4"]:has(input[type="radio"][name="orientation"][value="landscape"]:checked) {
+        page: flieder-landscape;
+    }
+}

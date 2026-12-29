@@ -11,7 +11,7 @@ fn html(language: Language, suffix: &str) -> String {
     let name = format!("{}-move{suffix}.html", language.tag());
     let route = Page::named(&name).expect("known movement page");
     let page = view::render(route).expect("complete movement catalogue");
-    assert!(page.contains(&format!(r#"<html lang="{}" dir="ltr">"#, language.tag())));
+    assert!(page.contains(&format!(r#"<html lang="{}" dir="ltr" data-flieder-forced-colors="system-screen" data-flieder-page="a4">"#, language.tag())));
     assert!(page.contains("H0-003"));
     let example = match language {
         Language::English => "Offline simulation",

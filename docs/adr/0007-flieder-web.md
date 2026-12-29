@@ -1,6 +1,6 @@
 # Depot ADR-0007 — Native appearance and print choices with Flieder 0.3.0
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-29.
+> **Doc type:** Decision record — Accepted. Version reference superseded by [ADR-0008](0008-flieder-print.md). Last reviewed: 2026-12-29.
 
 - **Date** 29 December 2026
 - **Decider** @greluc

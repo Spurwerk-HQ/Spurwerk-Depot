@@ -54,7 +54,7 @@ pub(super) fn frame(
     let text = |id| catalogue.text(id);
     let mut page = format!(
         r##"<!doctype html>
-<html lang="{}" dir="ltr">
+<html lang="{}" dir="ltr" data-flieder-forced-colors="system-screen" data-flieder-page="a4">
 <head>
 <meta charset="utf-8">{extra}
 <meta name="viewport" content="width=device-width, initial-scale=1">

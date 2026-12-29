@@ -109,7 +109,4 @@
         --flieder-type-ui-body: 12pt;
         --outer: 0;
     }
-    @page { size: A4 portrait; margin: 20mm; }
-    @page landscape { size: A4 landscape; margin: 15mm 20mm; }
-    :root:has(#orientation [value="landscape"]:checked) { page: landscape; }
 }
