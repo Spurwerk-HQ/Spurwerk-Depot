@@ -49,8 +49,22 @@ function keyboard(page, session) {
 async function create({ page, press, input, tab, enter, submit, focus }, language) {
     const other = language === 'de-DE' ? 'en-GB' : 'de-DE';
     assert.equal(await page.locator('html').getAttribute('lang'), language);
-    assert(await page.locator('[value=dark]').isChecked());
-    await tab('.skip', 'dark');
+    assert(await page.locator('[value=system]').isChecked());
+    await tab('.skip', '.display summary');
+    await press('Enter');
+    await focus('.display summary');
+    await tab('system', '#paper');
+    assert.equal(await input('paper').inputValue(), 'light');
+    await press('ArrowDown');
+    await focus('#paper');
+    assert.equal(await input('paper').inputValue(), 'dark');
+    assert(await page.locator('[value=system]').isChecked());
+    await press('Shift+Tab');
+    await focus('system');
+    await press('Shift+Tab');
+    await focus('.display summary');
+    await press('Space');
+    await focus('.display summary');
     await press('Shift+Tab');
     await focus('.skip');
     await press('Enter');

@@ -1,6 +1,6 @@
 # I0 simulated video capture
 
-> **Doc type:** Living reference — isolated browser trial. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — isolated browser trial. Last reviewed: 2026-12-29.
 
 [Scanner interaction](i0-web-design.md#scanner-interaction) · [Trial workspace](../crates/label-check/browser/README.md) · [T05](plan/04-roadmap.md#9-verification-plan)
 
@@ -63,7 +63,8 @@ outputs again. Neither generated file belongs in Depot.
    to the initial form in memory. Keep the ordinary response script-free.
 2. Use fresh offline browser contexts, block service workers and intercept every
    request on the reserved HTTPS origin without a listener. Allow only the form,
-   local stylesheet and both reviewed assets. Refuse unexpected paths, origins,
+   local stylesheet, [three local fonts](../crates/gallery/assets/README.md)
+   and both reviewed assets. Refuse unexpected paths, origins,
    queries and methods. Deny camera and microphone by Permissions Policy. Use the
    [scanner content policy](i0-bindings.md#generation-and-inspection) with
    `'wasm-unsafe-eval'` only for the initial scanner page.

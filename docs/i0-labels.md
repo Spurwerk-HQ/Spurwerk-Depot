@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 label trial
 
-> **Doc type:** Living reference — synthetic print and scan trial. Last reviewed: 2026-12-21.
+> **Doc type:** Living reference — synthetic print and scan trial. Last reviewed: 2026-12-29.
 
 [Web design mapping](i0-web-design.md#print-and-patterns-requiring-agreement) ·
 [Storage and labels](plan/01-product-and-inventory.md#33-storage-and-labels) ·
@@ -8,8 +8,8 @@
 
 ## Print design
 
-This fixed test card covers part of LOC-05, LOC-06, UI-01 and T05. Follow
-[Spurwerk 1c, chapter 17](https://github.com/Spurwerk-HQ/Spurwerk/blob/2b8eb85f80bfdc66f8d668946132059519ddb11dfb2663ee9d28d0ef10c14a55/docs/design/system/17-print-style.md).
+This fixed test card covers part of LOC-05, LOC-06, UI-01 and T05. Follow [the current print mapping](i0-web-design.md#print-and-patterns-requiring-agreement).
+It retains the technical geometry from [Spurwerk 1c, chapter 17](https://github.com/Spurwerk-HQ/Spurwerk/blob/2b8eb85f80bfdc66f8d668946132059519ddb11dfb2663ee9d28d0ef10c14a55/docs/design/system/17-print-style.md).
 The upstream chapter matched the local copy on 17 December 2026. Use `print.ink` on
 `print.paper` for both symbols, Noto Sans Mono for the human-readable number and
 dimensions, type of at least 8 pt and a calibration frame with a 0.25 mm line.
@@ -161,7 +161,8 @@ review under the [development rules](development.md).
 
 ### Offline keyboard reader
 
-Generate the two pages per language and their stylesheet in a new directory.
+Generate the two pages per language, local stylesheet,
+[fonts and notices](../crates/gallery/assets/README.md) in a new directory.
 
 ```text
 cargo run --locked --offline -p spwk-depot-gallery -- --keyboard-pages reader

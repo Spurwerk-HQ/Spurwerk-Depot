@@ -9,14 +9,19 @@ const { wagon } = require('./trial.cjs');
 
 const FORM_URL = 'https://depot.invalid/wagon.html';
 const STYLE_URL = new URL('theme.css', FORM_URL).href;
+const FONTS = new Map([
+    'NotoSans-Regular.ttf', 'NotoSans-SemiBold.ttf', 'NotoSansMono-Regular.ttf',
+].map(name => [new URL(name, FORM_URL).href, readFileSync(resolve(__dirname, '../../assets', name))]));
 const STYLE = Buffer.concat([
+    readFileSync(resolve(__dirname, '../../assets/tokens.css')),
+    readFileSync(resolve(__dirname, '../../assets/flieder.css')),
     readFileSync(resolve(__dirname, '../../src/theme.css')),
     readFileSync(resolve(__dirname, '../../src/controls.css')),
 ]);
 const SESSION_MS = 15 * 60 * 1000;
 const HEADERS = {
     'Cache-Control': 'no-store',
-    'Content-Security-Policy': "default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    'Content-Security-Policy': "default-src 'none'; style-src 'self'; font-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
     'Referrer-Policy': 'same-origin',
 };
@@ -25,6 +30,9 @@ function reply(request, trial) {
     if (request.method() === 'GET' && request.url() === STYLE_URL
         && request.resourceType() === 'stylesheet') {
         return { headers: HEADERS, contentType: 'text/css', body: STYLE };
+    }
+    if (request.method() === 'GET' && request.resourceType() === 'font' && FONTS.has(request.url())) {
+        return { headers: HEADERS, contentType: 'font/ttf', body: FONTS.get(request.url()) };
     }
     if (!request.isNavigationRequest()) return null;
     const target = new URL(trial.action, FORM_URL);

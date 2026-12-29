@@ -84,14 +84,15 @@ fn vehicle(language: Language, selection: Selection) -> GalleryResult<String> {
         page,
         r#"</section></div>
 <section aria-labelledby="openings">
-<h2 id="openings">{}</h2>"#,
+<h2 id="openings">{}</h2>
+<div class="data" role="group" aria-labelledby="openings" tabindex="0">"#,
         text(Message::OPENINGS)?
     )?;
     heights(&mut page, &catalogue, &vehicle)?;
     widths(&mut page, &catalogue)?;
     writeln!(
         page,
-        r#"<p class="note">{}</p></section></div>"#,
+        r#"</div><p class="note">{}</p></section></div>"#,
         text(Message::CURVE_LIMIT)?,
     )?;
     if selection == Selection::All(Locomotive::Standard) {
@@ -252,7 +253,7 @@ fn allowance_form(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()>
         };
         writeln!(
             page,
-            r#"<label><input type="radio" name="margin" value="{value}"{checked}>{}</label>"#,
+            r#"<label class="option"><input type="radio" name="margin" value="{value}"{checked}>{}</label>"#,
             catalogue.with_value(Message::MILLIMETRES, value)?
         )?;
     }

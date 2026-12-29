@@ -61,7 +61,7 @@ pub(super) fn frame(
 <title>{}</title>
 <link rel="stylesheet" href="theme.css">
 </head>
-<body>
+<body class="flieder">
 <a class="skip" href="#content">{}</a>
 <header class="masthead">
 <strong class="wordmark">{}</strong>
@@ -74,28 +74,43 @@ pub(super) fn frame(
     write!(
         page,
         r#"
+<details class="display"><summary>{}</summary>
 <fieldset class="scheme">
 <legend>{}</legend>
 "#,
+        text(Message::DISPLAY)?,
         text(Message::SCHEME)?,
     )?;
+    let dark = ("dark", Message::DARK);
+    let light = ("light", Message::LIGHT);
+    let contrast_dark = ("contrast-dark", Message::CONTRAST_DARK);
+    let contrast_light = ("contrast-light", Message::CONTRAST_LIGHT);
     let choices = [
-        ("dark", Message::DARK),
-        ("light", Message::LIGHT),
         ("system", Message::SYSTEM),
+        dark,
+        light,
         ("dimmed", Message::DIMMED),
-        ("contrast-dark", Message::CONTRAST_DARK),
-        ("contrast-light", Message::CONTRAST_LIGHT),
+        contrast_dark,
+        contrast_light,
     ];
     for (index, (value, label)) in choices.into_iter().enumerate() {
         let checked = if index == 0 { " checked" } else { "" };
         writeln!(
             page,
-            r#"<label><input type="radio" name="scheme" value="{value}"{checked}>{}</label>"#,
+            r#"<label class="option"><input type="radio" name="scheme" value="{value}"{checked}>{}</label>"#,
             text(label)?,
         )?;
     }
-    page.push_str("</fieldset>\n</header>\n<main id=\"content\" tabindex=\"-1\">\n");
+    writeln!(
+        page,
+        r#"</fieldset>
+<div class="paper"><label for="paper">{}</label><select id="paper">"#,
+        text(Message::PAPER)?,
+    )?;
+    for (value, label) in [light, dark, contrast_light, contrast_dark] {
+        writeln!(page, r#"<option value="{value}">{}</option>"#, text(label)?)?;
+    }
+    page.push_str("</select></div></details>\n</header>\n<main id=\"content\" tabindex=\"-1\">\n");
     Ok(page)
 }
 
@@ -107,8 +122,8 @@ pub(super) fn error(
     write!(
         page,
         r#"<p class="feedback error" id="result" tabindex="-1" role="status">
-<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor">
-<circle cx="10" cy="10" r="8"/><path d="M10 5v6m0 2v2"/></svg> {}</p>"#,
+{} {}</p>"#,
+        include_str!("../assets/alert-circle.svg").trim_end(),
         catalogue.text(message)?,
     )?;
     Ok(())

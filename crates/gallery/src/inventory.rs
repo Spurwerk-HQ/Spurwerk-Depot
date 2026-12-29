@@ -30,7 +30,7 @@ pub(super) fn list(
         r#"<section class="vehicles" aria-labelledby="vehicles">
 <div class="tools">
 <h2 id="vehicles">{}</h2>
-<form method="get" action="{}"><button type="submit">{}</button></form>
+<form method="get" action="{}"><button type="submit" class="primary">{}</button></form>
 </div>
 <ul>"#,
         catalogue.with_value(Message::COUNT, count)?,

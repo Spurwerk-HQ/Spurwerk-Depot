@@ -1,0 +1,156 @@
+/* SPDX-License-Identifier: MIT */
+/* SPDX-FileCopyrightText: 2026 the Flieder UI contributors */
+
+@font-face {
+    font-family: "Noto Sans";
+    src: url("NotoSans-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Noto Sans";
+    src: url("NotoSans-SemiBold.ttf") format("truetype");
+    font-weight: 600;
+    font-display: swap;
+}
+
+.flieder {
+    --target: var(--flieder-target-comfortable);
+    --gap: var(--flieder-gap-comfortable);
+    --duration: var(--flieder-motion-standard);
+    --edge: 1px solid var(--flieder-border);
+    --focus: var(--flieder-accent);
+    --link: var(--flieder-accent);
+    --surface: var(--flieder-canvas);
+    color: var(--flieder-text);
+    background-color: var(--surface);
+    font: var(--flieder-type-body)/1.55 var(--flieder-type-family);
+    overflow-wrap: anywhere;
+    accent-color: var(--flieder-accent);
+}
+.flieder[data-density="compact"] {
+    --target: var(--flieder-target-compact);
+    --gap: var(--flieder-gap-compact);
+}
+.flieder[data-density="touch"] {
+    --target: var(--flieder-target-touch);
+    --gap: var(--flieder-gap-touch);
+}
+@media (any-pointer: coarse), not (any-pointer: fine) {
+    .flieder, .flieder[data-density] {
+        --target: var(--flieder-target-touch);
+        --gap: var(--flieder-gap-touch);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .flieder { --duration: var(--flieder-motion-reduced); }
+}
+@media screen {
+    :where(:root:has(.scheme [value^="contrast-"]:checked)) .flieder {
+        --edge: 2px solid var(--flieder-border);
+    }
+}
+@media screen and (prefers-contrast: more) {
+    :root:where(:has(.scheme [value="system"]:checked)) .flieder { --edge: 2px solid var(--flieder-border); }
+}
+
+.flieder *, .flieder *::before, .flieder *::after { box-sizing: border-box; min-inline-size: 0; }
+.flieder :where(h1, h2, h3, strong, th, label, legend, summary, caption) { font-weight: 600; }
+.flieder :where(h1, h2, h3) { line-height: 1.18; margin: 0; text-wrap: balance; }
+.flieder h2 { font-size: clamp(1.5rem, 1.15rem + 1vw, 2rem); }
+.flieder h3 { font-size: 1.25rem; }
+.flieder p { max-inline-size: 66ch; margin-block: 0.75rem 1.25rem; }
+.flieder a { color: var(--link); text-underline-offset: 0.2em; }
+.flieder :focus-visible {
+    outline: var(--flieder-shape-focus) solid var(--focus);
+    outline-offset: var(--flieder-shape-clearance);
+}
+.flieder :where(a, button, input, select, summary, textarea) { scroll-margin-block: 1rem; }
+.flieder :where(a, summary):hover { text-decoration-thickness: 0.15em; }
+.flieder .secondary { color: var(--flieder-secondary); }
+.flieder :where(button, select, input, textarea) {
+    border: var(--edge);
+    background-color: var(--flieder-control);
+    color: var(--flieder-text);
+    border-radius: var(--flieder-shape-radius);
+    font: inherit;
+    padding: 0.375em 0.75em;
+    min-block-size: var(--target);
+    max-inline-size: 100%;
+    transition: border-color var(--duration) ease-out;
+}
+.flieder :where(input:not([type="checkbox"], [type="radio"]), textarea) {
+    display: block;
+    margin-block: var(--gap) 1rem;
+    inline-size: 100%;
+}
+.flieder textarea { resize: vertical; }
+.flieder :where(button, summary, .option, select) { cursor: pointer; }
+.flieder button {
+    font-weight: 600;
+    white-space: normal;
+    padding-inline: 1em;
+}
+.flieder :where(button, select, input, textarea):enabled:not([aria-invalid="true"]):hover { border-color: var(--flieder-accent); }
+.flieder button:not(.primary):enabled:active { background-color: var(--flieder-selection); }
+.flieder button.primary {
+    background-color: var(--flieder-accent-fill);
+    color: var(--flieder-on-accent);
+    border: 2px solid var(--flieder-accent);
+}
+.flieder button.primary:enabled:hover { box-shadow: inset 0 0 0 1px currentColor; }
+.flieder button.primary:enabled:active { box-shadow: inset 0 0 0 2px currentColor; }
+.flieder :disabled, .flieder button.primary:disabled {
+    cursor: not-allowed;
+    border-style: dashed;
+    color: var(--flieder-secondary);
+    background-color: var(--flieder-control);
+}
+.flieder fieldset { margin: 0 0 1rem; padding: 0; border: 0; }
+.flieder legend { padding: 0; }
+.flieder .option, .flieder .actions, .flieder .options {
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+}
+.flieder :is(.actions, .options) { flex-wrap: wrap; column-gap: max(1rem, var(--gap)); }
+.flieder .option { min-block-size: var(--target); font-weight: 400; }
+.flieder :where(button, select, input:not([type="checkbox"], [type="radio"]), textarea, summary, nav a, .actions a, .option) {
+    min-inline-size: var(--target);
+}
+.flieder :is([type="checkbox"], [type="radio"]) {
+    flex: none;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    min-block-size: 0;
+    padding: 0;
+    margin: 0.25rem;
+}
+.flieder .error { color: var(--flieder-error); font-weight: 600; }
+.flieder [aria-invalid="true"] { border: 2px solid var(--flieder-error); }
+.flieder .status { display: flex; align-items: start; gap: var(--gap); }
+.flieder progress { inline-size: 100%; display: block; margin-block: 0.75rem; }
+.flieder :where(summary, nav a, .actions a) { min-block-size: var(--target); align-content: center; }
+.flieder :where(nav a, .actions a) { display: inline-block; }
+.flieder details { border-block-start: var(--edge); padding-block: 0.5rem; }
+.flieder dialog {
+    color: var(--flieder-text);
+    background-color: var(--flieder-panel);
+    border: var(--edge);
+    padding: clamp(1rem, 4vw, 2rem);
+    inline-size: min(32rem, 100% - 2rem);
+    max-block-size: calc(100dvh - 2rem);
+    overflow: auto;
+}
+.flieder dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.flieder table { border-collapse: collapse; table-layout: fixed; inline-size: min(100%, 42rem); }
+.flieder :is(th, td, caption) { text-align: start; padding: 0.75rem 0.25rem; }
+.flieder :is(th, td) { border-block-end: var(--edge); }
+.flieder td { font-variant-numeric: tabular-nums; }
+.flieder thead { background-color: var(--flieder-control); }
+@media (forced-colors: active) {
+    :root:where(:has(.scheme [value="system"]:checked)) .flieder { --focus: Highlight; }
+    .flieder :disabled, .flieder button.primary:disabled { color: GrayText; }
+    .flieder button.primary { border-width: 3px; }
+    .flieder button:enabled:hover { text-decoration: underline; }
+}

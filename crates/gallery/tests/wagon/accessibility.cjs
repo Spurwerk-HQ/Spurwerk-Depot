@@ -47,14 +47,23 @@ module.exports = async function checkFocus(page, session, stop, correction = fal
     assert.equal(focused.length, 1, 'Expected one accessible focus target at ' + stop);
     const [node] = focused;
     const field = page.locator(':focus');
+    if (stop === '#paper') {
+        assert.equal(node.role.value, 'combobox');
+        assert.equal(normalise(node.name.value), await visibleText(page.locator('label[for=paper]')));
+        assert.equal(node.value.value, await field.locator('option:checked').textContent());
+        return;
+    }
     if (stop.startsWith('#')) return checkTextField(page, node, field, correction);
     const override = stop === '[name=override]';
-    const radio = ['coach', 'freight', 'dark'].includes(stop);
+    const radio = ['coach', 'freight', 'system'].includes(stop);
     const label = override || radio ? field.locator('..') : field;
     assert.equal(normalise(node.name.value), await visibleText(label));
     if (override || radio) {
         assert.equal(node.role.value, radio ? 'radio' : 'checkbox');
         assert.equal(property(node, 'checked'), String(await field.isChecked()));
+    } else if (stop === '.display summary') {
+        assert.equal(node.role.value, 'DisclosureTriangle');
+        assert.equal(property(node, 'expanded'), await page.locator('.display[open]').count() === 1);
     } else if (stop === '.skip') {
         assert.equal(node.role.value, 'link');
     } else if (stop === 'stage') {

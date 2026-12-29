@@ -147,10 +147,14 @@ pub(super) fn controls(
         text(Message::LENGTH_LABEL)?,
         text(Message::LENGTH_HINT)?,
     )?;
-    for (_, id, message) in Action::CONTROLS {
+    for (action, id, message) in Action::CONTROLS {
+        let emphasis = match (form, action) {
+            (Form::Standalone, Action::Check) => r#" class="primary""#,
+            _ => "",
+        };
         writeln!(
             html,
-            r#"<button type="submit" name="action" value="{id}">{}</button>"#,
+            r#"<button type="submit" name="action" value="{id}"{emphasis}>{}</button>"#,
             text(message)?,
         )?;
     }

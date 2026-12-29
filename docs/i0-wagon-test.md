@@ -5,7 +5,7 @@
 [Web design](i0-web-design.md#connected-wagon-rehearsal) · [Acceptance](plan/04-roadmap.md#9-verification-plan)
 
 Use a fictional wagon in the local test tab. No sign-in, camera, label printer,
-Spurwerk connection or database is needed. The initial theme is Dark.
+Spurwerk connection or database is needed. The initial appearance is System.
 The gallery runs in a separate browser window. Use the form controls to go
 back. Browser history and resubmitting an old page are unsupported.
 Close the tab to finish. A fresh run starts with an empty draft.
@@ -91,7 +91,10 @@ foreach ($browser in 'chrome', 'msedge') {
 The [automated walkthrough](../crates/gallery/tests/wagon/walkthrough.cjs)
 uses [Playwright keyboard input](https://playwright.dev/docs/api/class-keyboard)
 for the entire task. At 320 CSS pixels check every forward Tab stop on
-the route. From the appearance group, use Shift+Tab to reach **Skip to content**.
+the route. Open **Appearance and print**. Check the System selection and
+change **Print colours** from Light to Dark. Check that the screen still
+follows the device. Return to the disclosure, close it and use Shift+Tab
+to reach **Skip to content**.
 Press Enter, then Tab. Focus should reach the name field. Use Shift+Tab to reach Cancel from the placement button
 and from the first conflict confirmation.
 Change the language with an empty form, then with a name alone and
@@ -170,7 +173,8 @@ Use a fresh directory for a new build.
 On 21 December 2026 @greluc approved the [Node test adapter](../crates/gallery/tests/wagon/launch.cjs)
 only for this isolated I0 exercise. The exception ends with I0. Keep it
 outside application code, browser assets, build tooling, CI and releases.
-The browser receives only the Rust HTML and local stylesheet. JavaScript
+The browser receives only the Rust HTML, local stylesheet and three
+[local fonts](../crates/gallery/assets/README.md). JavaScript
 in the page, service workers, downloads and network access are disabled.
 [Playwright routing](https://playwright.dev/docs/api/class-browsercontext#browser-context-route)
 intercepts the reserved origin without a web server. The

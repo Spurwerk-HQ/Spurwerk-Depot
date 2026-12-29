@@ -112,7 +112,7 @@ impl Trial {
             };
             write!(
                 html,
-                r#"<label><input type="radio" name="category" value="{slug}"{checked} required>{}</label>"#,
+                r#"<label class="option"><input type="radio" name="category" value="{slug}"{checked} required>{}</label>"#,
                 c.text(view::category_label(category)?)?
             )?;
         }
@@ -188,7 +188,7 @@ impl Trial {
         if matches!(assessment.fit, StorageFit::Overlength { .. }) {
             write!(
                 html,
-                r#"<label><input type="checkbox" name="override" required aria-describedby="decision">{}</label>"#,
+                r#"<label class="option"><input type="checkbox" name="override" required aria-describedby="decision">{}</label>"#,
                 c.text(Message::PLACE_ACCEPT)?
             )?;
         }
@@ -216,9 +216,13 @@ fn actions(
             "place" => r#" aria-describedby="decision""#,
             _ => "",
         };
+        let emphasis = match action {
+            "create" | "locate" | "place" | "confirm" => r#" class="primary""#,
+            _ => "",
+        };
         write!(
             html,
-            r#"<button type="submit" name="action" value="{action}"{attributes}>{}</button>"#,
+            r#"<button type="submit" name="action" value="{action}"{attributes}{emphasis}>{}</button>"#,
             catalogue.text(label)?
         )?;
     }

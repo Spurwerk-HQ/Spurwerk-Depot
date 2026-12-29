@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Local styles, fonts and licences shared across offline pages.
+
+use std::fs;
+use std::io;
+use std::path::Path;
+
+pub(super) const STYLESHEET: &str = concat!(
+    include_str!("../assets/tokens.css"),
+    include_str!("../assets/flieder.css"),
+    include_str!("theme.css"),
+    include_str!("controls.css"),
+);
+
+const FILES: &[(&str, &[u8])] = &[
+    ("theme.css", STYLESHEET.as_bytes()),
+    (
+        "NotoSans-Regular.ttf",
+        include_bytes!("../assets/NotoSans-Regular.ttf"),
+    ),
+    (
+        "NotoSans-SemiBold.ttf",
+        include_bytes!("../assets/NotoSans-SemiBold.ttf"),
+    ),
+    (
+        "NotoSansMono-Regular.ttf",
+        include_bytes!("../assets/NotoSansMono-Regular.ttf"),
+    ),
+    ("OFL.txt", include_bytes!("../assets/OFL.txt")),
+    (
+        "LICENSE-Flieder.txt",
+        include_bytes!("../assets/LICENSE-Flieder.txt"),
+    ),
+    (
+        "LICENSE-Tabler.txt",
+        include_bytes!("../assets/LICENSE-Tabler.txt"),
+    ),
+];
+
+pub(super) fn export(directory: &Path) -> io::Result<()> {
+    for (name, data) in FILES {
+        fs::write(directory.join(name), data)?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use super::{FILES, STYLESHEET};
+
+    #[test]
+    fn the_gallery_carries_each_local_font_once_with_the_required_notices() {
+        let mut files = BTreeSet::new();
+        for &(name, data) in FILES {
+            assert!(files.insert(name) && !data.is_empty(), "{name}");
+        }
+        for reference in STYLESHEET.split("url(").skip(1) {
+            let (path, _) = reference.split_once(')').expect("font URL");
+            assert!(files.remove(path.trim_matches('"')), "{path}");
+        }
+        for notice in ["OFL.txt", "LICENSE-Tabler.txt", "LICENSE-Flieder.txt"] {
+            assert!(files.remove(notice), "required notice {notice}");
+        }
+        assert_eq!(files, BTreeSet::from(["theme.css"]));
+    }
+}

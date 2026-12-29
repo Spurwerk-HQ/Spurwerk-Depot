@@ -118,7 +118,8 @@ pub(super) fn table(
     let text = |id| catalogue.text(id);
     write!(
         html,
-        r#"<header class="intro"><h1>{}</h1><p>{}</p></header>
+        r#"<header class="intro"><h1 id="results">{}</h1><p>{}</p></header>
+<div class="data" role="region" aria-labelledby="results" tabindex="0">
 <table class="results"><caption>{}</caption><thead><tr>
 <th scope="col" id="pick">{}</th>"#,
         text(Message::RESULTS)?,
@@ -134,13 +135,13 @@ pub(super) fn table(
         let number = row.number;
         writeln!(
             html,
-            r#"<tr><td><label><input type="checkbox" id="pick-{number}" aria-labelledby="pick row-{number}"></label></td>
+            r#"<tr><td><label class="option"><input type="checkbox" id="pick-{number}" aria-labelledby="pick row-{number}"></label></td>
 <th scope="row"><a class="number" id="row-{number}" href="{}#measured">{number}</a></th>
 <td>{}</td></tr>"#,
             row.destination.name(),
             catalogue.measurement(row.length)?,
         )?;
     }
-    html.push_str("</tbody></table>");
+    html.push_str("</tbody></table></div>");
     Ok(())
 }

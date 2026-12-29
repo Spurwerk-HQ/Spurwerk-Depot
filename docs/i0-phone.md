@@ -1,6 +1,6 @@
 # I0 phone label check
 
-> **Doc type:** Living reference — owner-only optical trial. Last reviewed: 2026-12-25.
+> **Doc type:** Living reference — owner-only optical trial. Last reviewed: 2026-12-29.
 
 [Interaction](i0-web-design.md#scanner-interaction) · [Test label](i0-labels.md) ·
 [Default simulated profile](i0-camera.md) · [T05](plan/04-roadmap.md#9-verification-plan)
@@ -14,8 +14,11 @@ browser tests use synthetic streams with the physical camera blocked. The
 No production deployment, public site, lookup, authentication or booking.
 
 1. Follow the [build instructions](../crates/label-check/browser/README.md).
-   Inspect the generated assets and compare their hashes before use. Keep the seven
-   files together. Do not copy production data into this directory. The number and
+   Inspect the generated assets and compare their hashes before use. Keep all four
+   HTML files, the stylesheet, three fonts, three licence notices and both
+   reviewed scanner files together. The seven-file approval and hashes below
+   cover only the earlier build. Obtain a fresh review and approval before any
+   listener run. Do not copy production data into this directory. The number and
    code are intentionally public test data. The review page is a static example.
 2. Before physical use complete the [input checks](development.md#per-change) and the
    [owner review](security-reviews/i0-labels.md).

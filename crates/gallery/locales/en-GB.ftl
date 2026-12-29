@@ -22,16 +22,22 @@ scan-manual = No box to show. Enter the number or scan again.
 # Status after stopping the scan.
 scan-cancelled = Scan stopped. Enter the box number or try again.
 
+# Opens the two independent palette controls in the banner.
+appearance-and-print = Appearance and print
+
 # Legend of the colour scheme radio group in the gallery banner.
 scheme = Appearance
 
-# Default colour scheme in the gallery banner.
+# Label of the independent print palette in the banner. Light is first for paper.
+print-palette = Print colours
+
+# Dark choice for the screen or print palette.
 scheme-dark = Dark
 
-# Explicit light colour scheme in the gallery banner.
+# Light choice for the screen or print palette.
 scheme-light = Light
 
-# Follow the device colour preference in the gallery banner.
+# Default appearance in the gallery. Follow device colour and contrast preferences.
 scheme-system = System
 
 # Reduced brightness option for a dark layout room in the appearance group.

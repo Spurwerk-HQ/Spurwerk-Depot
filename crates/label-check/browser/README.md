@@ -41,4 +41,5 @@ to `/cargo` and the task directory to `/build`. Deny warnings.
 Verify the same-origin module worker, one local WebAssembly fetch per context,
 camera constraints and absence of telemetry, image upload or storage.
 Check the [worker policy and inventory](../../../docs/i0-phone.md#build-and-independent-review). Never load a newly generated module before review.
-Keep the HTML, stylesheet and both generated files together and outside version control.
+Keep the HTML, stylesheet, [local fonts and notices](../../gallery/assets/README.md)
+and both generated files together outside version control.

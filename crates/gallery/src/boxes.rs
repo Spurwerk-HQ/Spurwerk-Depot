@@ -45,7 +45,7 @@ pub(super) fn export(directory: &Path, sheets: Sheets) -> GalleryResult<()> {
             )?;
         }
     }
-    std::fs::write(directory.join("theme.css"), super::STYLESHEET)?;
+    super::assets::export(directory)?;
     Ok(())
 }
 
@@ -54,11 +54,11 @@ pub(super) fn render(language: Language, entry: Option<&str>) -> GalleryResult<S
 }
 
 const REVIEW_POLICY: &str = r#"
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">"#;
 
 const PHONE_POLICY: &str = r#"
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">"#;
 
 #[derive(Clone, Copy)]
@@ -135,7 +135,7 @@ fn field(
         r#"<label id="box-label" for="box">{}</label>
 <div class="tools">
 <input id="box" {attributes} type="text" value="{value}" {feedback}{focus} required spellcheck="false">
-<button type="submit"{action}>{submit}</button>
+<button type="submit"{action} class="primary">{submit}</button>
 </div>"#,
         catalogue.text(Message::BOX_FIELD)?,
     )?;

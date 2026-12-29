@@ -44,9 +44,13 @@ Generate [the sample inspector](docs/i0.md#offline-control-gallery) in a new dir
 cargo run --locked -p spwk-depot-gallery -- out
 ```
 
-Open `out/en-GB.html` or `out/de-DE.html` in a browser. The gallery starts in Dark.
-Use the [appearance control](docs/i0-web-design.md#colour-scheme) to choose Light,
-System, Dimmed or either high-contrast theme for the current page.
+Open `out/en-GB.html` or `out/de-DE.html` in a browser. Keep the stylesheet,
+fonts and licence notices with the pages. The [Flieder gallery](docs/i0-web-design.md)
+follows your device in **System** and uses Dark when no preference is available.
+Open [Appearance and print](docs/i0-web-design.md#colour-scheme) to choose Dark,
+Light, Dimmed or either high-contrast mode for the current page. Under
+**Print colours**, choose Light for paper or Dark for screen documents.
+Both offer high-contrast variants.
 Press Tab and Enter to skip the banner and reach the main content.
 Filter by fitted pantograph drive or compare the two locomotives. Select the extra space above the locomotive to compare required heights for three pantograph positions. The gallery
 uses synthetic data and starts no server. Choose a different directory for another run.

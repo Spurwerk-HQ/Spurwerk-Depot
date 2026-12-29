@@ -40,8 +40,7 @@ boundary. Never relax a hard rule to make a check pass.
   responsibilities small. Write the failing test before domain logic and fixes.
 - Write application code and build tooling in Rust. Render HTML on the server and use Rust
   compiled to WebAssembly with reviewed generated browser bindings only. Follow the
-  [web design and accessibility rules](docs/plan/01-product-and-inventory.md) and Spurwerk's
-  design system. Agree missing patterns before writing the UI.
+  [web design and accessibility rules](docs/plan/01-product-and-inventory.md) and the [Flieder web mapping](docs/i0-web-design.md) before UI work. Agree missing patterns before writing the UI.
 - Keep code, requirements, tests and documentation together. Preserve Depot requirement IDs
   and update the [acceptance matrix](docs/plan/04-roadmap.md) in the same commit. Record
   architectural choices with context, decision, consequences and alternatives in a numbered

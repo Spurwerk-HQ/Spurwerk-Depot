@@ -107,7 +107,7 @@ fn confirmation(
 <p id="effect">{}</p>
 <form class="tools" method="get" action="{}#result" aria-labelledby="review">
 <a href="{}#{}">{}</a>
-<button type="submit" aria-describedby="effect">{}</button>
+<button type="submit" class="primary" aria-describedby="effect">{}</button>
 </form>
 </section>"#,
         catalogue.text(question)?,

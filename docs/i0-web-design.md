@@ -1,17 +1,25 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — approved I0 mapping 1. Last reviewed: 2026-12-29.
+> **Doc type:** Living reference — I0 mapping 2. Last reviewed: 2026-12-29.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
 ## Scope and baseline
 
-UI-01 maps [Spurwerk design system 1c](https://github.com/Spurwerk-HQ/Spurwerk/tree/2b8eb85f80bfdc66f8d668946132059519ddb11dfb2663ee9d28d0ef10c14a55/docs/design/system)
-to Rust-rendered HTML. Chapter numbers below refer to that revision, including chapters
-carried forward from earlier editions. Recheck the upstream revision before UI work.
-Record any changed mappings, affected gallery cases and results together. On
-17 December 2026 @greluc approved this mapping as the basis for Depot web forms.
-Actual browser and assistive technology coverage remains a separate check.
+UI-01 maps [Flieder 0.2.0](https://github.com/greluc/flieder/blob/v0.2.0/docs/design/README.md)
+to Rust-rendered HTML under [ADR-0006](adr/0006-flieder.md). Follow the
+[brand handbook](https://github.com/greluc/flieder/blob/v0.2.0/brand/handbook.md)
+for writing and publication. Recheck the version and assets before UI work.
+Record changed mappings, affected gallery cases and results together.
+
+Mapping 2 supersedes the visual rules in the
+[1c baseline](https://github.com/Spurwerk-HQ/Spurwerk/tree/2b8eb85f80bfdc66f8d668946132059519ddb11dfb2663ee9d28d0ef10c14a55/docs/design/system)
+approved on 17 December 2026. Preserve domain-specific behaviour. The chapter
+numbers and dated observations below refer to that earlier baseline.
+Repeat every acceptance test against the new mapping. Include the
+[three local fonts](../crates/gallery/assets/README.md) alongside HTML and
+CSS in every offline check. Open **Appearance and print** before selecting
+a mode. Keep historical results and the exact scope of past approvals separate.
 
 On 23 December 2026 the [Spurwerk decisions](https://github.com/Spurwerk-HQ/Spurwerk/blob/8c22929dd62fb9a8e65791c721af821ebc9915f3532c7295244c76a694279510/docs/adr/README.md)
 accepted ADR-0044 and ADR-0048 for layout cameras and local recordings
@@ -22,34 +30,34 @@ scanner or the confirmed article photo workflow.
 
 Follow [Depot’s development rules](development.md) for assets, localisation and testing.
 Keep fonts, styles and icons local. Only published, licensed assets or approved specifications
-may be used. The references below name design roles and do not supply assets.
+may be used. Include the applicable notices in every export.
 
 ## Visual mapping
 
-Follow chapters 01–09. Resolve typed component identifiers through semantic roles in the
-selected theme. Keep values in theme data. Chapter 03 §10 provides the colour reference.
-On 17 December 2026 @greluc chose Dark as the default. The [colour scheme control](#colour-scheme)
-lets the reader override it. The figures below are logical sizes at baseline scale. Allow controls to grow with text.
+Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.2.0/web/README.md)
+and [these local assets](../crates/gallery/assets/README.md).
+The exported stylesheet resolves the following roles together.
 
-| Surface or state | Spurwerk tokens and web use |
-|---|---|
-| Application and details | Use `surface.window` for the page and `component.panel.fill` → `surface.panel` for the inspector. Use `border.hairline` for decorative dividers and `border.control` for control boundaries. Keep panels flat with `radius.none`. |
-| Headings and labels | Use Noto Sans with `type.title` (20/28), `type.subtitle` (16/24), `type.body` (14/20) and `type.caption-strong` (12/16 for table headings). Use `text.primary` for content and `text.secondary` for supporting text. Underline `text.link`. |
-| Measurements | Use Noto Sans Mono for identifiers and numeric columns. Align `type.number` (14/20) to the end and use `component.field.unit` → `text.secondary` for units. Keep a value and its unit together. |
-| Spacing and density | Use the four-unit grid. Apply `space.2` (8) between related controls, `space.3` (12) inside panels, `space.4` (16) between groups and `space.6` (24) inside dialogs. Use `radius.control` (2) on controls. |
-| Targets | Read-mostly rows use `size.row-dense` (24), editable rows and buttons use `size.control` (28). Keep targets at least `size.target-min` (24) on both axes. Apply `size.touch-target` (40) to phone actions. Wrap action rows. |
-| Icons | Pair the registered outline symbols with text, e.g. `search`, `printer` and `alert-triangle`. Use `size.icon` (20) and `stroke.icon` (1.5). Hide redundant symbols from assistive technology. |
-| Primary action | Map `component.button.primary-fill-rest`, `component.button.primary-label-rest` and `component.button.primary-border-rest` to `accent.fill`, `accent.on-fill` and `accent.edge`. Reserve Deep Violet for interaction. Use at most one primary per context. |
-| Selection | Map `component.table.row-selected`, `component.table.text-selected` and `component.table.indicator` to `selection.fill`, `selection.on-fill` and `selection.indicator`. Keep the leading bar and expose the selection through the control. |
-| Focus and motion | Draw `focus.inner` (1) and `focus.ring` (2) around keyboard focus, including on a selected row. Keep both visible and unclipped. Use `motion.instant` for focus and selection. Respect reduced motion and provide a still busy indicator with text. |
+| Surface or state | Web mapping |
+| --- | --- |
+| Identity | Lead with Spurwerk Depot. Use the lowercase greluc sender where helpful. Keep approved artwork intact. Reserve `field` (#3C1F66) with white for a large identity field. Keep the work surface quiet. |
+| Application | Use `canvas` for the workspace, `panel` for details and `control` for inputs. The `border` role marks essential edges at one CSS pixel, two in high contrast. |
+| Headings and labels | Use Noto Sans Regular at 1rem with 1.5 line spacing and SemiBold for headings. Use `text`, `secondary` and underlined `accent` links. Limit paragraphs to 66ch. |
+| Measurements | Keep quantities and units together. Use Noto Sans Mono for identifiers and measured values. Align numeric columns to the end. |
+| Layout | Start at 320 CSS pixels. Use the four-unit grid, 16-unit insets, 32 for wide margins and 12 inside notices. Use six-unit corners on controls. Stack by default and let data tables scroll locally. Check content fit at 600, 840, 1200 and 1600 CSS pixels. |
+| Targets | Size each control in both directions. Use 48 with a 12-unit gap for touch, mixed or uncertain input, 36 with 8 for a precise pointer and 28 with 6 only on an explicit compact request with a precise pointer. Keep wrapped radio and checkbox labels clickable. |
+| Icons | Use Tabler Outline 3.63.0 at 24 × 24 with a two-unit stroke and round ends and joins. Hide redundant icons from assistive technology. Keep the action or correction in words. |
+| Primary | Use `accent-fill` (#58279C), `on-accent` and a visible `accent` edge. Give one action emphasis. Use neutral styling for equally valid alternatives, sorting, step controls and changing language. |
+| Selection | Use `selection`, a leading `accent` bar, a tick or underline, and the exposed current or checked state. |
+| Focus and motion | Keep the two-unit focus outline and one-unit clearance visible. Use 120 ms for short feedback and zero for reduced motion. Update palettes and focus immediately. |
 
-Keep Spurwerk’s emergency-stop shape, red fill, shortcut and track-power symbol out of
-Depot. Use the standard destructive button with `status.error-text` and `status.error`
-outline where an action destroys data.
+Preserve emergency-stop and track-power imagery for railway operation.
+Identify destructive actions with a precise verb, their consequence and
+an explicit confirmation or undo action.
 
 ## Components and interaction
 
-Map the component contracts in chapters 10–13 to native HTML first. Search, entry and
+Use native HTML for the interaction patterns in chapters 10–13. Search, entry and
 movement must work with ordinary forms. Keep live video in the Rust/WebAssembly scanner
 with reviewed generated bindings. Use a separate capture control for article photos.
 Keep the current filters and selection when returning from details. Show list and inspector side by side where space
@@ -59,9 +67,9 @@ allows. On phones, prioritise search, scan, move and quick entry.
 |---|---|
 | Buttons and links (10) | Use links for destinations and buttons for actions. Activate buttons with Enter, Space or pointer release. Show rest, hover, pressed, focused, disabled and busy states. Keep the label during submission. |
 | Search and entry (11) | Associate each control with a visible `label`. Group related choices with `fieldset` and `legend`. Provide a search field, submit and clear actions, and a result count. Support a normal form submission. Announce in-place count changes politely. |
-| Measurements and errors (11, 13) | Use `component.field.fill-rest` → `surface.sunken` and `component.field.border-rest` → `border.control`. Include the unit in the label. On commit or leaving an invalid field, keep the input, set `aria-invalid` and link the correction with `aria-describedby`. Combine `component.field.border-error` → `status.error` with a symbol and `status.error-text`. |
+| Measurements and errors (11, 13) | Use `control` with a `border` edge. Include the unit in the label. On commit or leaving an invalid field, keep the input, set `aria-invalid` and link the correction with `aria-describedby`. Pair an `error` edge with a symbol and an explicit correction. |
 | Inspector and results (12) | Use headings for sections, labelled values for measurements and explicit source labels for defaults and overrides. Use a captioned `table` with scoped headers and a link to each record. Use a button in a sortable header and put `aria-sort` on the currently sorted header. Provide native selection controls for batch actions. |
-| Confirmation (12) | Use `component.dialog.fill` → `surface.raised` and `component.dialog.border` → `border.control`. Give the dialog a name. Start on the first field or the safe choice. Confine Tab only while modal. Escape cancels and closing returns focus to the opener. Never default to a destructive choice. |
+| Confirmation (12) | Use `panel` and `border`. Give the dialog a name. Start on the first field or the safe choice. Confine Tab only while modal. Escape cancels and closing returns focus to the opener. Never default to a destructive choice. |
 | Status and recovery (12, 13) | Offer an action in an empty state. Distinguish pending, offline, permission denied and conflicting edits in text. Announce changed status without stealing focus. Preserve unsent edits until saved or deliberately discarded. Omit restricted data from the response, including accessible descriptions. |
 
 ### Page navigation and writing direction
@@ -156,6 +164,49 @@ Do not count a static example as a completed interaction.
 - Record actual browser and assistive technology versions, results and gaps against
   UI-04 and UI-05. Include current and previous supported Chrome, Edge, Firefox and Safari,
   Android Chrome, iOS Safari, NVDA, VoiceOver and TalkBack in the release matrix.
+
+### Mapping 2 checks
+
+On 29 December 2026 Chrome 159.0.8154.113 and Edge 159.0.4402.78 on Windows
+x86-64 ran the [offline setup](i0-wagon-test.md#local-preparation) with
+Node.js 26.15.1 and Playwright Core 1.66.1. Both [keyboard walkthroughs](i0-wagon-test.md#keyboard-only-walkthrough)
+passed in both browsers. Check the expanded state, accessible print control
+and default Light value. Change that value by keyboard, check the unchanged
+System choice, collapse the controls and skip to the name field.
+
+For the 62 static pages use 320 CSS pixels and all six choices. Open
+**Appearance and print**, select all rows when present and measure
+[computed colours](#contrast-across-the-static-gallery) with motion reduced.
+Include five examples at 390 with simulated touch and 1,280 with a precise
+pointer. Wait for local resources before navigating. In one earlier rapid
+run Edge reported three failed font requests. Check actual custom fonts
+on the German index at all three widths. Use the same twelve pages as
+the pointer checks below, forcing hover, hover with active, then focus
+with focus-visible on the controls in each page together. Compare the
+leading bars to the selected fill, outlines to the surrounding surface
+and text to its nearest opaque background.
+
+| Mode | Text | Control edge | Leading bar | Focus | Hover and pressed text |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dark | 5.07 | 5.10 | 5.07 | 5.07 | 5.07 |
+| Light and System with a light preference | 6.69 | 4.43 | 6.69 | 6.69 | 6.69 |
+| Dimmed | 5.64 | 5.64 | 6.97 | 6.97 | 5.96 |
+| High contrast dark | 7.69 | 8.90 | 7.69 | 7.69 | 7.69 |
+| High contrast light | 7.25 | 9.61 | 7.25 | 7.25 | 7.25 |
+
+Each browser also passed 480 palette and layout checks. Use the German
+index, results, H0-004 lookup and short placement, and English layout
+review. For each interactive choice, switch system lightness and increased
+contrast. Check page width in emulated forced colours. Select each print
+palette, check the screen remains unchanged and switch to print media.
+Check body text at 12/18 pt, hidden controls in the banner and the chosen
+background. Repeat reflow at 320, 390, 600, 840, 1,200 and 1,600 CSS pixels
+with default text and 200% root text, increased letter, word and paragraph
+spacing and 1.5 line spacing. Tables can scroll within their region.
+
+These are isolated browser observations. Actual assistive technology,
+native radio and checkbox glyphs, physical touch, desktop zoom, printer
+output, other engines and the owner’s phone test remain separate checks.
 
 ### Accessible names across the gallery
 
@@ -302,32 +353,34 @@ for Dimmed and the two bundled high-contrast themes.
 
 ## Colour scheme
 
-Start in Dark even when the device requests light colours. Use the same labelled
-radio group as the clearance allowance, outside all data forms. On 23 December
-2026 the owner approved three more options after Dark, Light and System.
-Offer Dimmed, High contrast dark and High contrast light in that order. Use the
-[Spurwerk palettes](https://github.com/Spurwerk-HQ/Spurwerk/blob/d438db031287b2c5299d7caa0a3ff349f3a65ebf1d169d643765dbe1967d94ab/docs/design/system/03-colour-and-themes.md)
-from chapter 03 §10. Keep the labels beside their radios and wrap the group
-on narrow screens. System follows changes in the device preference. Keep
-the form, comparison and keyboard focus intact on a colour change. Forced
-system colours take priority in all six modes. Printed labels stay black on white.
+Open the native **Appearance and print** disclosure with Enter or Space.
+The controls remain separate from the inventory forms. Start with **System**.
+With this choice the device supplies the light
+or dark scheme and increased contrast independently. Use Dark when no
+scheme is reported. The browser may report Light even without a user choice.
+Apply [forced colours](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/forced-colors)
+in System. Honour browser-enforced adjustments in every mode.
 
-The offline gallery demonstrates the choice on the current document only. On
-the deployed website honour the user's chosen scheme across pages.
+Use the arrows for Dark, Light, Dimmed, High contrast dark or High contrast light.
+The labelled group is outside all data forms. Changing it keeps the current
+input, selection, comparison, scroll position and keyboard focus. A fixed mode
+remains independent of changes in the reported lightness and contrast.
+The gallery scopes this choice to the current document. The deployed website
+must retain its user's choice across pages. Validate personal accents against
+each surface and state before enabling one. Keep the existing palette on failure.
 
-The [gallery stylesheet](../crates/gallery/src/theme.css) pairs each light and dark
-role with [CSS Color 5](https://drafts.csswg.org/css-color-5/#light-dark) and uses
-[system colours](https://drafts.csswg.org/css-color-adjust-1/#forced-colors-mode)
-under forced colours. Sources checked on 17 December 2026. Verify the [vehicle
-and box checks](i0.md#dark-default) and [keyboard matrix](i0-conflict.md#colour-scheme-checks).
+The [Flieder tokens](../crates/gallery/assets/tokens.css) cover the four
+standard modes. [Depot's Dimmed override](../crates/gallery/src/theme.css)
+retains low-light surfaces and a muted primary caption. The selected row
+uses primary text and an accent indicator. Users can recognise the current
+item when colours disappear. Check [input capabilities](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/any-pointer)
+and forced colours together. Sources checked 29 December 2026.
 
 ### Six appearance choices
 
 On 23 December 2026 the expanded gallery passed the [contrast checks](#contrast-across-the-static-gallery)
 in Chrome 159.0.8154.59 and Edge 159.0.4402.78 on Windows x86-64.
-The [palette](../crates/gallery/src/theme.css) and [control rules](../crates/gallery/src/controls.css)
-form one local `theme.css` in the export, keyboard and phone pages and
-offline wagon test. The browser needs no additional request or script.
+That edition combined the palette and control rules in one local stylesheet.
 
 The 62 pages fit at 320 CSS pixels. For each choice and browser, check
 1,820 text samples, 114 edges, six current vehicle marks and 756 focus
@@ -491,8 +544,16 @@ alone does not pass the [phone test](plan/04-roadmap.md#phone-photography).
 
 ## Print and patterns requiring agreement
 
-Apply chapter 17 to labels. Print `print.ink` on `print.paper` (black on white) with
-physical dimensions in millimetres and type in points. Keep the short number legible
+Use 12 pt type with 18 pt leading for document body text, A4 portrait and
+20 mm margins. For a screen edition use Dark. Choose **Print colours** under
+**Appearance and print** for browser print or PDF. The paper default is
+Light. Dark and the two corresponding high contrast editions are also
+available. Set these independently of the interactive palette. Check the
+background graphics setting in the print preview. Keep headings with
+the following content and allow table headers to repeat.
+
+Physical labels use the approved black ink and white paper at their actual
+size. Preserve physical dimensions in millimetres and type in points. Keep the short number legible
 beside the code. Check QR and Code 128 on A4 and rolls, including a physical scan.
 Exclude addresses, credentials and inventory contents from the code.
 Use the [same test card](i0-labels.md#continuous-62-mm-roll) on 62 mm stock with

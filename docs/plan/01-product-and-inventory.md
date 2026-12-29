@@ -1,6 +1,6 @@
 # Spurwerk Depot | Product and inventory
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-28.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-29.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -203,13 +203,13 @@ preview or the HEIC fallback in such a build blocks the first stable release.
 
 | ID | Priority · milestone | Requirement and acceptance example |
 |---|---|---|
-| UI-01 | M · I0 | Base the web components on Spurwerk design system 1c, rechecked before work. Record a versioned mapping for semantic tokens, typography, spacing, density, icons, focus, errors, dialogs, tables and print. Agree on any missing patterns first. Use published, licensed assets or approved specifications. Keep reserved emergency-stop visuals out of inventory actions. |
+| UI-01 | M · I0 | Use [Flieder 0.2.0](../adr/0006-flieder.md) and [web mapping 2](../i0-web-design.md), rechecked before work. Record a versioned mapping for semantic tokens, typography, spacing, density, icons, focus, errors, dialogs, tables and print. Agree on any missing patterns first. Use published, licensed assets or approved specifications. Keep reserved emergency-stop visuals out of inventory actions. |
 | UI-02 | M · I1 | Provide search, objects, locations, purchases, maintenance, reports and administration as the relevant features become available. On a wide screen show a filterable list and details. On a phone prioritise search, scan, move and quick entry. Include camera capture in the article’s photo actions (MED-05). Keep selection and filters on return. One primary action per context. |
 | UI-03 | M · I1 | Offer short entry from name and category, then optional sections based on the category. Show inherited defaults and overrides with source labels. Include empty, pending, offline, validation, permission and [conflict states](../i0-web-design.md#conflict-review). Keep an unsent edit visible until saved or deliberately discarded. Localise the complete UI in en-GB and de-DE with Fluent, including units, numbers, dates and errors. |
 | UI-04 | M · I1 | Target WCAG 2.2 AA and the applicable web requirements of EN 301 549 V4.1.1 clause 9. Use semantic HTML, labels, accessible names, reflow, full keyboard access, visible focus, status messages, non-colour cues, high contrast and reduced motion. Provide alternatives to camera, drag and hover. Test every change. |
 | UI-05 | M · I5 | Check the current stable Chrome, Edge, Firefox and Safari families and their previous supported versions on a documented matrix, including Android Chrome and iOS Safari. Cover 320 CSS px, zoom, touch, keyboards, NVDA, VoiceOver and TalkBack. Record actual test coverage, gaps and assistive technology versions. |
 
-**Visual direction.** Use the system’s semantic accent, Noto Sans and Noto Sans Mono, compact data tables and larger touch targets in the phone view. Start in [Dark](../i0-web-design.md#colour-scheme) until the user chooses a theme. Respect light, dimmed, high-contrast and system preferences. Forced colours take priority. Use black on white for labels. Start with a web component gallery and a manual usability test of adding a wagon, locating it, moving it and resolving a conflicting edit.
+**Visual direction.** Use the system’s semantic accent, Noto Sans and Noto Sans Mono, legible tables and input-aware targets. Start in [System](../i0-web-design.md#colour-scheme) with Dark as fallback. Retain the five fixed choices including Dimmed. Respect forced browser colours. Offer separate Light and Dark print palettes and their high contrast versions. Use Light for paper, Dark for screen documents and black on white for labels. Start with a web component gallery and a manual usability test of adding a wagon, locating it, moving it and resolving a conflicting edit.
 
 **Browser design.** Render HTML pages and forms in Rust on the server. Keep styles and
 fonts local. Use Rust compiled to WebAssembly for specific interactions such as scanning.
@@ -229,4 +229,4 @@ reverse proxy. If compilation requires `'wasm-unsafe-eval'`, limit it to the sca
 Never enable general `'unsafe-eval'`. If the browser blocks the module, retain the form
 and manual code entry. Sources checked 17 December 2026.
 
-References for acceptance are [WCAG 2.2](https://www.w3.org/TR/WCAG22/), [EN 301 549 V4.1.1, September 2026](https://www.etsi.org/deliver/etsi_en/301500_301599/301549/04.01.01_60/en_301549v040101p.pdf) and Spurwerk design system 1c, chapters 01–13 and 17. These are targets. Conformance requires test evidence.
+References for acceptance are [WCAG 2.2](https://www.w3.org/TR/WCAG22/), [EN 301 549 V4.1.1, September 2026](https://www.etsi.org/deliver/etsi_en/301500_301599/301549/04.01.01_60/en_301549v040101p.pdf) and [Depot’s Flieder mapping](../i0-web-design.md). These are targets. Conformance requires test evidence.

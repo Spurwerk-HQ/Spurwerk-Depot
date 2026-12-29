@@ -117,6 +117,8 @@ impl Message {
     pub(super) const RESULT_SHORTEST: Self = Self("result-shortest");
     pub(super) const RESULT_LONGEST: Self = Self("result-longest");
     pub(super) const SCHEME: Self = Self("scheme");
+    pub(super) const PAPER: Self = Self("print-palette");
+    pub(super) const DISPLAY: Self = Self("appearance-and-print");
     pub(super) const DARK: Self = Self("scheme-dark");
     pub(super) const LIGHT: Self = Self("scheme-light");
     pub(super) const SYSTEM: Self = Self("scheme-system");

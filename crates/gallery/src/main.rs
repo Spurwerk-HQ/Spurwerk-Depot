@@ -3,6 +3,7 @@
 
 //! Offline gallery for synthetic vehicle inspection, box lookup and movement review.
 
+mod assets;
 mod banner;
 mod boxes;
 mod catalogue;
@@ -39,8 +40,6 @@ use std::path::PathBuf;
 use page::Page;
 
 type GalleryResult<T> = Result<T, Box<dyn Error>>;
-
-const STYLESHEET: &str = concat!(include_str!("theme.css"), include_str!("controls.css"));
 
 fn main() -> GalleryResult<()> {
     let mut args = env::args_os().skip(1);
@@ -104,7 +103,7 @@ fn main() -> GalleryResult<()> {
     for (path, page) in pages {
         fs::write(path, page)?;
     }
-    fs::write(destination.join("theme.css"), STYLESHEET)?;
+    assets::export(&destination)?;
     Ok(())
 }
 
@@ -136,13 +135,13 @@ mod tests {
     }
 
     #[test]
-    fn every_view_offers_dark_first_without_changing_form_data() {
+    fn every_view_offers_system_first_without_changing_form_data() {
         let pages = Page::all().map(|page| view::render(page).unwrap());
         let forms = Language::ALL.map(|lang| super::boxes::render(lang, None).unwrap());
         for html in pages.chain(forms) {
             let (banner, _) = html.split_once("<main ").unwrap();
             assert!(!banner.contains("<form"));
-            assert!(banner.contains(r#"name="scheme" value="dark" checked"#));
+            assert!(banner.contains(r#"name="scheme" value="system" checked"#));
             assert_eq!(banner.matches(" checked").count(), 1);
             let choices = banner
                 .split(r#"name="scheme" value=""#)
@@ -150,9 +149,9 @@ mod tests {
                 .map(|field| field.split_once('"').expect("quoted scheme value").0);
             assert!(
                 choices.eq([
+                    "system",
                     "dark",
                     "light",
-                    "system",
                     "dimmed",
                     "contrast-dark",
                     "contrast-light",
@@ -160,15 +159,40 @@ mod tests {
                 "unexpected colour scheme order in {banner}"
             );
         }
-        let css = super::STYLESHEET;
-        let (defaults, _) = css.split_once('}').unwrap();
-        assert!(defaults.contains("color-scheme: dark;"));
+        let css = super::assets::STYLESHEET;
+        let (defaults, _) = css.split_once("@media").expect("responsive appearances");
+        let (dark, _) = defaults
+            .split_once("color-scheme: light;")
+            .expect("light mode");
+        assert!(dark.contains("color-scheme: dark;"));
+        assert!(dark.contains("--flieder-canvas: #14121B;"));
+        assert!(css.contains("@media (prefers-contrast: more)"));
+        assert!(css.contains("@media (forced-colors: active)"));
+    }
+
+    #[test]
+    fn paper_choices_are_separate_from_the_screen_and_start_in_light() {
+        for page in Page::all() {
+            let html = view::render(page).unwrap();
+            let (banner, content) = html.split_once("<main ").unwrap();
+            let (_, print) = banner.split_once(r#"<select id="paper">"#).unwrap();
+            let (options, _) = print.split_once("</select>").unwrap();
+            assert!(
+                options
+                    .split(r#"<option value=""#)
+                    .skip(1)
+                    .map(|field| field.split_once('"').unwrap().0)
+                    .eq(["light", "dark", "contrast-light", "contrast-dark"])
+            );
+            assert!(!options.contains(" selected"));
+            assert!(content.matches(r#"class="primary""#).count() <= 1);
+        }
     }
 
     #[test]
     fn theme_declares_all_control_tokens_and_margin_selectors() {
-        let css = super::STYLESHEET;
-        let (defaults, _) = css.split_once('}').unwrap();
+        let css = super::assets::STYLESHEET;
+        let (defaults, _) = css.split_once(".masthead").expect("page layout");
         for reference in css.split("var(").skip(1) {
             let (token, _) = reference.split_once(')').unwrap();
             assert!(
