@@ -6,11 +6,18 @@
 
 ## Scope and baseline
 
-UI-01 maps [Flieder 0.3.0](https://github.com/greluc/flieder/blob/v0.3.0/docs/design/README.md)
+UI-01 maps [Flieder 0.4.1](https://github.com/greluc/flieder/blob/v0.4.1/docs/design/README.md)
 to Rust-rendered HTML under [ADR-0007](adr/0007-flieder-web.md). Follow the
-[brand handbook](https://github.com/greluc/flieder/blob/v0.3.0/brand/handbook.md)
+[brand handbook](https://github.com/greluc/flieder/blob/v0.4.1/brand/handbook.md)
 for writing and publication. Recheck the version and assets before UI work.
 Record changed mappings, affected gallery cases and results together.
+
+On 29 December 2026 a comparison of the signed releases confirmed that
+Flieder 0.4.1 and the 0.3.0 baseline of ADR-0007 have identical web files,
+brand handbook, tokens, icons, font assets and licences. The
+[host acceptance criteria](https://github.com/greluc/flieder/blob/v0.4.1/docs/design/host-acceptance.md)
+also match. Mapping 3 and the [local adaptations](../crates/gallery/assets/README.md)
+therefore stay unchanged.
 
 Mapping 3 supersedes [mapping 2](adr/0006-flieder.md). Keep [its checks](#mapping-2-checks)
 as evidence for that revision. Mapping 2 superseded the visual rules in the
@@ -35,7 +42,7 @@ may be used. Include the applicable notices in every export.
 
 ## Visual mapping
 
-Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.3.0/web/README.md)
+Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.4.1/web/README.md)
 and [these local assets](../crates/gallery/assets/README.md).
 The exported stylesheet resolves the following roles together.
 
@@ -182,6 +189,7 @@ Do not count a static example as a completed interaction.
 The 29 December 2026 check used Chrome 159.0.8154.113 and Edge 159.0.4402.78 on
 Windows x86-64 with the [isolated setup](i0-wagon-test.md#local-preparation)
 and [Flieder 0.3.0 assets](../crates/gallery/assets/README.md).
+The [0.4.1 comparison](#scope-and-baseline) covered source files only.
 The exported stylesheet has SHA-256
 `8b6724a5ea6a17e6b76bed629af3e44b5f1f884e04074de67780730160fc2b4b`.
 Run the [keyboard walkthrough](i0-wagon-test.md#keyboard-only-walkthrough)
