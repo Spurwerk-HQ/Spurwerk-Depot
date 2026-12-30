@@ -15,6 +15,23 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
+name = "flieder-design"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "aa8722efb6ae05726b9c15a43e5bfc2e9a07bf072acea2cdb2faf97ae619a05e"
+
+[[package]]
+name = "flieder-web"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3c28664253bf012c3fa9021d56d4fc0b58811218bc3d7bc877434448051e7a58"
+dependencies = [
+ "flieder-design",
+ "wasm-bindgen",
+ "web-sys",
+]
+
+[[package]]
 name = "js-sys"
 version = "0.3.108"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -63,6 +80,7 @@ version = "0.1.0"
 name = "spwk-depot-keyboard-check"
 version = "0.1.0"
 dependencies = [
+ "flieder-web",
  "js-sys",
  "spwk-depot-equipment",
  "wasm-bindgen",

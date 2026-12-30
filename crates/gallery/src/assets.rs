@@ -10,8 +10,12 @@ use std::path::Path;
 pub(super) const STYLESHEET: &str = concat!(
     include_str!("../assets/tokens-radio.css"),
     include_str!("../assets/flieder.css"),
+    include_str!("../assets/layout.css"),
     include_str!("theme.css"),
     include_str!("controls.css"),
+    "\n@media print {\n",
+    include_str!("../assets/publication.css"),
+    "}\n",
 );
 
 const FILES: &[(&str, &[u8])] = &[

@@ -259,8 +259,7 @@ An isolated copy of the keyboard workspace added `flieder-web` and
 `1ee3fadb82c311836afefb94e348531ee657688077a28b1ffd8022b5e5fb97cd`.
 The existing entry point attached to `body.flieder` and kept the binding
 alive until page hide. The verification used the checked 0.2.131 CLI and
-Deno output without TypeScript. The product manifests and locks exclude
-these local dependencies.
+Deno output without TypeScript. The trial did not ship local path dependencies.
 
 Chrome and Edge each loaded the two length forms with a precise pointer,
 reported touch, and a touch release with zero reported touch points.
@@ -269,5 +268,27 @@ confirmation and 48 with touch. Arrow Up changed 208.125 to 208.225 mm
 with the correct decimal separator and `aria-valuenow`. A local interceptor
 served the page, styles, fonts, one generated module and its adjacent Wasm.
 The isolated script policy allowed `'self' 'wasm-unsafe-eval'`.
-Recheck page lifetime including restoration from the browser cache, the
-release source, licences and generated bindings before adoption.
+
+## Flieder 0.10.0
+
+Checked the [signed tag](https://github.com/greluc/flieder/tree/v0.10.0)
+at `bed13bce2703f435ea4e3db2e9fcaa82b2da1ad79bbe58b631e69e2e6f027bee` on 30 December 2026.
+The keyboard workspace pins `flieder-web =0.10.0` for wasm32. These two
+published packages use MIT OR Apache-2.0. Use the MIT option. Their original
+files match the tag. Neither contains a build script, native code, unsafe
+blocks or a network client.
+
+| Package | Registry SHA-256 |
+| --- | --- |
+| [flieder-web](https://crates.io/crates/flieder-web/0.10.0) | `3c28664253bf012c3fa9021d56d4fc0b58811218bc3d7bc877434448051e7a58` |
+| [flieder-design](https://crates.io/crates/flieder-design/0.10.0) | `aa8722efb6ae05726b9c15a43e5bfc2e9a07bf072acea2cdb2faf97ae619a05e` |
+
+The existing start function attaches input detection to `body.flieder`.
+Retain the handle across persisted page hides. Drop it on final page hide.
+Use the reviewed wasm-bindgen 0.2.131 and web-sys 0.3.108 bindings with
+`PageTransitionEvent`. Keep the script policy, local module pair and offline
+export unchanged. No separate input script or request is needed.
+
+In Chrome and Edge both languages passed the 12 page history cases and 12
+lifetime event cases. On the first touch without a capability report the
+input grew from 36 to 48 CSS pixels. Recheck on physical touch devices.

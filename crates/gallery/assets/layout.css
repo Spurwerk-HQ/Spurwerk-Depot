@@ -1,0 +1,19 @@
+:root {
+  --document-title-before: 0pt;
+  --document-title-after: 14pt;
+  --document-h1-before: 24pt;
+  --document-h1-after: 14pt;
+  --document-h2-before: 20pt;
+  --document-h2-after: 12pt;
+  --document-h3-before: 16pt;
+  --document-h3-after: 10pt;
+  --document-h4-before: 14pt;
+  --document-h4-after: 10pt;
+  --document-h5-before: 14pt;
+  --document-h5-after: 10pt;
+  --document-h6-before: 14pt;
+  --document-h6-after: 10pt;
+  --document-table-x: 8pt;
+  --document-table-y: 6pt;
+  --document-table-rule: 0.75pt;
+}

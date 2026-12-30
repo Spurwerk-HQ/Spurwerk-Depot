@@ -101,14 +101,16 @@
 :root {
     color-scheme: dark;
     --flieder-edge-width: 1px;
+    --flieder-document-heading: #BD75FF;
+    --flieder-document-link: #59B3FF;
     --flieder-canvas: #10181E;
     --flieder-panel: #202E39;
     --flieder-control: #202E39;
-    --flieder-selection: #39295A;
+    --flieder-selection: #362657;
     --flieder-text: #F7F9FC;
     --flieder-secondary: #C0CDD8;
     --flieder-border: #708593;
-    --flieder-accent: #CEB7FF;
+    --flieder-accent: #BD75FF;
     --flieder-accent-fill: #B2EC5E;
     --flieder-on-accent: #152305;
     --flieder-warning: #FFC472;
@@ -120,17 +122,20 @@
     --flieder-plot: #15212B;
     --flieder-grid: #253541;
     --flieder-nav-marker: #B2EC5E;
-    --flieder-marker: #CEB7FF;
+    --flieder-marker: #BD75FF;
     --flieder-primary-edge: #B2EC5E;
     --flieder-primary-hover: #C5F789;
     --flieder-primary-hover-edge: #B2EC5E;
     --flieder-primary-pressed: #98D448;
+    --flieder-document-stripe: #202E39;
 }
 
 @media (prefers-color-scheme: light) {
     :root {
         color-scheme: light;
         --flieder-edge-width: 1px;
+        --flieder-document-heading: #6720B0;
+        --flieder-document-link: #154E96;
         --flieder-canvas: #F4F6F7;
         --flieder-panel: #FFFFFF;
         --flieder-control: #FFFFFF;
@@ -138,7 +143,7 @@
         --flieder-text: #19222D;
         --flieder-secondary: #4E5E6D;
         --flieder-border: #78848F;
-        --flieder-accent: #502983;
+        --flieder-accent: #6720B0;
         --flieder-accent-fill: #40216D;
         --flieder-on-accent: #FFFFFF;
         --flieder-warning: #945405;
@@ -149,12 +154,13 @@
         --flieder-divider: #CED5DE;
         --flieder-plot: #E9EDF0;
         --flieder-grid: #DDE2E8;
-        --flieder-nav-marker: #502983;
-        --flieder-marker: #502983;
+        --flieder-nav-marker: #6720B0;
+        --flieder-marker: #6720B0;
         --flieder-primary-edge: #40216D;
         --flieder-primary-hover: #522E81;
         --flieder-primary-hover-edge: #522E81;
         --flieder-primary-pressed: #2C144E;
+        --flieder-document-stripe: #F4F6F7;
     }
 }
 
@@ -162,6 +168,8 @@
     :root {
         color-scheme: dark;
         --flieder-edge-width: 2px;
+        --flieder-document-heading: #BD75FF;
+        --flieder-document-link: #59B3FF;
         --flieder-canvas: #000000;
         --flieder-panel: #000000;
         --flieder-control: #000000;
@@ -169,7 +177,7 @@
         --flieder-text: #FFFFFF;
         --flieder-secondary: #FFFFFF;
         --flieder-border: #FFFFFF;
-        --flieder-accent: #D7BFFF;
+        --flieder-accent: #C383FF;
         --flieder-accent-fill: #3C1F66;
         --flieder-on-accent: #FFFFFF;
         --flieder-warning: #FFBA00;
@@ -180,12 +188,13 @@
         --flieder-divider: #FFFFFF;
         --flieder-plot: #000000;
         --flieder-grid: #FFFFFF;
-        --flieder-nav-marker: #D7BFFF;
-        --flieder-marker: #D7BFFF;
+        --flieder-nav-marker: #C383FF;
+        --flieder-marker: #C383FF;
         --flieder-primary-edge: #FFFFFF;
         --flieder-primary-hover: #522E81;
         --flieder-primary-hover-edge: #FFFFFF;
         --flieder-primary-pressed: #2C144E;
+        --flieder-document-stripe: #000000;
     }
 }
 
@@ -193,6 +202,8 @@
     :root {
         color-scheme: light;
         --flieder-edge-width: 2px;
+        --flieder-document-heading: #6720B0;
+        --flieder-document-link: #154E96;
         --flieder-canvas: #FFFFFF;
         --flieder-panel: #FFFFFF;
         --flieder-control: #FFFFFF;
@@ -200,7 +211,7 @@
         --flieder-text: #000000;
         --flieder-secondary: #000000;
         --flieder-border: #000000;
-        --flieder-accent: #480088;
+        --flieder-accent: #6720B0;
         --flieder-accent-fill: #3C1F66;
         --flieder-on-accent: #FFFFFF;
         --flieder-warning: #703400;
@@ -211,12 +222,13 @@
         --flieder-divider: #000000;
         --flieder-plot: #FFFFFF;
         --flieder-grid: #000000;
-        --flieder-nav-marker: #480088;
-        --flieder-marker: #480088;
+        --flieder-nav-marker: #6720B0;
+        --flieder-marker: #6720B0;
         --flieder-primary-edge: #000000;
         --flieder-primary-hover: #522E81;
         --flieder-primary-hover-edge: #000000;
         --flieder-primary-pressed: #2C144E;
+        --flieder-document-stripe: #FFFFFF;
     }
 }
 
@@ -225,14 +237,16 @@
     :root {
         color-scheme: dark;
         --flieder-edge-width: 1px;
+        --flieder-document-heading: #BD75FF;
+        --flieder-document-link: #59B3FF;
         --flieder-canvas: #10181E;
         --flieder-panel: #202E39;
         --flieder-control: #202E39;
-        --flieder-selection: #39295A;
+        --flieder-selection: #362657;
         --flieder-text: #F7F9FC;
         --flieder-secondary: #C0CDD8;
         --flieder-border: #708593;
-        --flieder-accent: #CEB7FF;
+        --flieder-accent: #BD75FF;
         --flieder-accent-fill: #B2EC5E;
         --flieder-on-accent: #152305;
         --flieder-warning: #FFC472;
@@ -244,11 +258,12 @@
         --flieder-plot: #15212B;
         --flieder-grid: #253541;
         --flieder-nav-marker: #B2EC5E;
-        --flieder-marker: #CEB7FF;
+        --flieder-marker: #BD75FF;
         --flieder-primary-edge: #B2EC5E;
         --flieder-primary-hover: #C5F789;
         --flieder-primary-hover-edge: #B2EC5E;
         --flieder-primary-pressed: #98D448;
+        --flieder-document-stripe: #202E39;
     }
 }
 
@@ -256,6 +271,8 @@
     :root {
         color-scheme: dark;
         --flieder-edge-width: 2px;
+        --flieder-document-heading: #BD75FF;
+        --flieder-document-link: #59B3FF;
         --flieder-canvas: #000000;
         --flieder-panel: #000000;
         --flieder-control: #000000;
@@ -263,7 +280,7 @@
         --flieder-text: #FFFFFF;
         --flieder-secondary: #FFFFFF;
         --flieder-border: #FFFFFF;
-        --flieder-accent: #D7BFFF;
+        --flieder-accent: #C383FF;
         --flieder-accent-fill: #3C1F66;
         --flieder-on-accent: #FFFFFF;
         --flieder-warning: #FFBA00;
@@ -274,26 +291,29 @@
         --flieder-divider: #FFFFFF;
         --flieder-plot: #000000;
         --flieder-grid: #FFFFFF;
-        --flieder-nav-marker: #D7BFFF;
-        --flieder-marker: #D7BFFF;
+        --flieder-nav-marker: #C383FF;
+        --flieder-marker: #C383FF;
         --flieder-primary-edge: #FFFFFF;
         --flieder-primary-hover: #522E81;
         --flieder-primary-hover-edge: #FFFFFF;
         --flieder-primary-pressed: #2C144E;
+        --flieder-document-stripe: #000000;
     }
 }
 
 :root:where(:has(input[type="radio"][name="scheme"][value="dark"]:checked)) {
     color-scheme: dark;
     --flieder-edge-width: 1px;
+    --flieder-document-heading: #BD75FF;
+    --flieder-document-link: #59B3FF;
     --flieder-canvas: #10181E;
     --flieder-panel: #202E39;
     --flieder-control: #202E39;
-    --flieder-selection: #39295A;
+    --flieder-selection: #362657;
     --flieder-text: #F7F9FC;
     --flieder-secondary: #C0CDD8;
     --flieder-border: #708593;
-    --flieder-accent: #CEB7FF;
+    --flieder-accent: #BD75FF;
     --flieder-accent-fill: #B2EC5E;
     --flieder-on-accent: #152305;
     --flieder-warning: #FFC472;
@@ -305,16 +325,19 @@
     --flieder-plot: #15212B;
     --flieder-grid: #253541;
     --flieder-nav-marker: #B2EC5E;
-    --flieder-marker: #CEB7FF;
+    --flieder-marker: #BD75FF;
     --flieder-primary-edge: #B2EC5E;
     --flieder-primary-hover: #C5F789;
     --flieder-primary-hover-edge: #B2EC5E;
     --flieder-primary-pressed: #98D448;
+    --flieder-document-stripe: #202E39;
 }
 
 :root:where(:has(input[type="radio"][name="scheme"][value="light"]:checked)) {
     color-scheme: light;
     --flieder-edge-width: 1px;
+    --flieder-document-heading: #6720B0;
+    --flieder-document-link: #154E96;
     --flieder-canvas: #F4F6F7;
     --flieder-panel: #FFFFFF;
     --flieder-control: #FFFFFF;
@@ -322,7 +345,7 @@
     --flieder-text: #19222D;
     --flieder-secondary: #4E5E6D;
     --flieder-border: #78848F;
-    --flieder-accent: #502983;
+    --flieder-accent: #6720B0;
     --flieder-accent-fill: #40216D;
     --flieder-on-accent: #FFFFFF;
     --flieder-warning: #945405;
@@ -333,17 +356,20 @@
     --flieder-divider: #CED5DE;
     --flieder-plot: #E9EDF0;
     --flieder-grid: #DDE2E8;
-    --flieder-nav-marker: #502983;
-    --flieder-marker: #502983;
+    --flieder-nav-marker: #6720B0;
+    --flieder-marker: #6720B0;
     --flieder-primary-edge: #40216D;
     --flieder-primary-hover: #522E81;
     --flieder-primary-hover-edge: #522E81;
     --flieder-primary-pressed: #2C144E;
+    --flieder-document-stripe: #F4F6F7;
 }
 
 :root:where(:has(input[type="radio"][name="scheme"]:is([value="dark-contrast"], [value="contrast-dark"]):checked)) {
     color-scheme: dark;
     --flieder-edge-width: 2px;
+    --flieder-document-heading: #BD75FF;
+    --flieder-document-link: #59B3FF;
     --flieder-canvas: #000000;
     --flieder-panel: #000000;
     --flieder-control: #000000;
@@ -351,7 +377,7 @@
     --flieder-text: #FFFFFF;
     --flieder-secondary: #FFFFFF;
     --flieder-border: #FFFFFF;
-    --flieder-accent: #D7BFFF;
+    --flieder-accent: #C383FF;
     --flieder-accent-fill: #3C1F66;
     --flieder-on-accent: #FFFFFF;
     --flieder-warning: #FFBA00;
@@ -362,17 +388,20 @@
     --flieder-divider: #FFFFFF;
     --flieder-plot: #000000;
     --flieder-grid: #FFFFFF;
-    --flieder-nav-marker: #D7BFFF;
-    --flieder-marker: #D7BFFF;
+    --flieder-nav-marker: #C383FF;
+    --flieder-marker: #C383FF;
     --flieder-primary-edge: #FFFFFF;
     --flieder-primary-hover: #522E81;
     --flieder-primary-hover-edge: #FFFFFF;
     --flieder-primary-pressed: #2C144E;
+    --flieder-document-stripe: #000000;
 }
 
 :root:where(:has(input[type="radio"][name="scheme"]:is([value="light-contrast"], [value="contrast-light"]):checked)) {
     color-scheme: light;
     --flieder-edge-width: 2px;
+    --flieder-document-heading: #6720B0;
+    --flieder-document-link: #154E96;
     --flieder-canvas: #FFFFFF;
     --flieder-panel: #FFFFFF;
     --flieder-control: #FFFFFF;
@@ -380,7 +409,7 @@
     --flieder-text: #000000;
     --flieder-secondary: #000000;
     --flieder-border: #000000;
-    --flieder-accent: #480088;
+    --flieder-accent: #6720B0;
     --flieder-accent-fill: #3C1F66;
     --flieder-on-accent: #FFFFFF;
     --flieder-warning: #703400;
@@ -391,12 +420,13 @@
     --flieder-divider: #000000;
     --flieder-plot: #FFFFFF;
     --flieder-grid: #000000;
-    --flieder-nav-marker: #480088;
-    --flieder-marker: #480088;
+    --flieder-nav-marker: #6720B0;
+    --flieder-marker: #6720B0;
     --flieder-primary-edge: #000000;
     --flieder-primary-hover: #522E81;
     --flieder-primary-hover-edge: #000000;
     --flieder-primary-pressed: #2C144E;
+    --flieder-document-stripe: #FFFFFF;
 }
 
 @media print {
@@ -405,14 +435,16 @@
     :root:where([data-flieder-forced-colors="system-screen"], [data-flieder-page="a4"]):where(:has(input[type="radio"]:is([name="print"], [name="paper"])[value="dark"]:checked)) {
         color-scheme: dark;
         --flieder-edge-width: 1px;
+        --flieder-document-heading: #BD75FF;
+        --flieder-document-link: #59B3FF;
         --flieder-canvas: #10181E;
         --flieder-panel: #202E39;
         --flieder-control: #202E39;
-        --flieder-selection: #39295A;
+        --flieder-selection: #362657;
         --flieder-text: #F7F9FC;
         --flieder-secondary: #C0CDD8;
         --flieder-border: #708593;
-        --flieder-accent: #CEB7FF;
+        --flieder-accent: #BD75FF;
         --flieder-accent-fill: #B2EC5E;
         --flieder-on-accent: #152305;
         --flieder-warning: #FFC472;
@@ -424,15 +456,18 @@
         --flieder-plot: #15212B;
         --flieder-grid: #253541;
         --flieder-nav-marker: #B2EC5E;
-        --flieder-marker: #CEB7FF;
+        --flieder-marker: #BD75FF;
         --flieder-primary-edge: #B2EC5E;
         --flieder-primary-hover: #C5F789;
         --flieder-primary-hover-edge: #B2EC5E;
         --flieder-primary-pressed: #98D448;
+        --flieder-document-stripe: #202E39;
     }
     :root[data-print="light"], :root:where(:has(input[type="radio"][name="print"][value="light"]:checked)), :root:where([data-flieder-forced-colors="system-screen"], [data-flieder-page="a4"]):where(:has(input[type="radio"][name="paper"][value="light"]:checked)) {
         color-scheme: light;
         --flieder-edge-width: 1px;
+        --flieder-document-heading: #6720B0;
+        --flieder-document-link: #154E96;
         --flieder-canvas: #F4F6F7;
         --flieder-panel: #FFFFFF;
         --flieder-control: #FFFFFF;
@@ -440,7 +475,7 @@
         --flieder-text: #19222D;
         --flieder-secondary: #4E5E6D;
         --flieder-border: #78848F;
-        --flieder-accent: #502983;
+        --flieder-accent: #6720B0;
         --flieder-accent-fill: #40216D;
         --flieder-on-accent: #FFFFFF;
         --flieder-warning: #945405;
@@ -451,16 +486,19 @@
         --flieder-divider: #CED5DE;
         --flieder-plot: #E9EDF0;
         --flieder-grid: #DDE2E8;
-        --flieder-nav-marker: #502983;
-        --flieder-marker: #502983;
+        --flieder-nav-marker: #6720B0;
+        --flieder-marker: #6720B0;
         --flieder-primary-edge: #40216D;
         --flieder-primary-hover: #522E81;
         --flieder-primary-hover-edge: #522E81;
         --flieder-primary-pressed: #2C144E;
+        --flieder-document-stripe: #F4F6F7;
     }
     :root:where([data-flieder-forced-colors="system-screen"], [data-flieder-page="a4"]):where(:has(input[type="radio"]:is([name="print"], [name="paper"]):is([value="dark-contrast"], [value="contrast-dark"]):checked)) {
         color-scheme: dark;
         --flieder-edge-width: 2px;
+        --flieder-document-heading: #BD75FF;
+        --flieder-document-link: #59B3FF;
         --flieder-canvas: #000000;
         --flieder-panel: #000000;
         --flieder-control: #000000;
@@ -468,7 +506,7 @@
         --flieder-text: #FFFFFF;
         --flieder-secondary: #FFFFFF;
         --flieder-border: #FFFFFF;
-        --flieder-accent: #D7BFFF;
+        --flieder-accent: #C383FF;
         --flieder-accent-fill: #3C1F66;
         --flieder-on-accent: #FFFFFF;
         --flieder-warning: #FFBA00;
@@ -479,16 +517,19 @@
         --flieder-divider: #FFFFFF;
         --flieder-plot: #000000;
         --flieder-grid: #FFFFFF;
-        --flieder-nav-marker: #D7BFFF;
-        --flieder-marker: #D7BFFF;
+        --flieder-nav-marker: #C383FF;
+        --flieder-marker: #C383FF;
         --flieder-primary-edge: #FFFFFF;
         --flieder-primary-hover: #522E81;
         --flieder-primary-hover-edge: #FFFFFF;
         --flieder-primary-pressed: #2C144E;
+        --flieder-document-stripe: #000000;
     }
     :root:where([data-flieder-forced-colors="system-screen"], [data-flieder-page="a4"]):where(:has(input[type="radio"]:is([name="print"], [name="paper"]):is([value="light-contrast"], [value="contrast-light"]):checked)) {
         color-scheme: light;
         --flieder-edge-width: 2px;
+        --flieder-document-heading: #6720B0;
+        --flieder-document-link: #154E96;
         --flieder-canvas: #FFFFFF;
         --flieder-panel: #FFFFFF;
         --flieder-control: #FFFFFF;
@@ -496,7 +537,7 @@
         --flieder-text: #000000;
         --flieder-secondary: #000000;
         --flieder-border: #000000;
-        --flieder-accent: #480088;
+        --flieder-accent: #6720B0;
         --flieder-accent-fill: #3C1F66;
         --flieder-on-accent: #FFFFFF;
         --flieder-warning: #703400;
@@ -507,12 +548,13 @@
         --flieder-divider: #000000;
         --flieder-plot: #FFFFFF;
         --flieder-grid: #000000;
-        --flieder-nav-marker: #480088;
-        --flieder-marker: #480088;
+        --flieder-nav-marker: #6720B0;
+        --flieder-marker: #6720B0;
         --flieder-primary-edge: #000000;
         --flieder-primary-hover: #522E81;
         --flieder-primary-hover-edge: #000000;
         --flieder-primary-pressed: #2C144E;
+        --flieder-document-stripe: #FFFFFF;
     }
     :root:where([data-flieder-forced-colors="system-screen"], [data-flieder-page="a4"])[data-print="light"], :root:where([data-flieder-forced-colors="system-screen"], [data-flieder-page="a4"]):where(:has(input[type="radio"]:is([name="print"], [name="paper"])[value="light"]:checked)) { --flieder-canvas: var(--flieder-panel); }
 }
@@ -536,6 +578,9 @@
         --flieder-control: ButtonFace;
         --flieder-selection: ButtonFace;
         --flieder-text: CanvasText;
+        --flieder-document-heading: CanvasText;
+        --flieder-document-link: LinkText;
+        --flieder-document-stripe: Canvas;
         --flieder-secondary: CanvasText;
         --flieder-border: ButtonText;
         --flieder-accent: LinkText;
@@ -569,6 +614,9 @@
         --flieder-control: ButtonFace;
         --flieder-selection: ButtonFace;
         --flieder-text: CanvasText;
+        --flieder-document-heading: CanvasText;
+        --flieder-document-link: LinkText;
+        --flieder-document-stripe: Canvas;
         --flieder-secondary: CanvasText;
         --flieder-border: ButtonText;
         --flieder-accent: LinkText;

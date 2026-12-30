@@ -12,7 +12,7 @@ mod rows;
 mod spin;
 
 use wasm_bindgen::prelude::{Closure, JsCast, JsValue, wasm_bindgen};
-use web_sys::{Event, EventTarget, KeyboardEvent};
+use web_sys::{Event, EventTarget, KeyboardEvent, PageTransitionEvent};
 
 type Trial<T> = Result<T, JsValue>;
 
@@ -31,7 +31,20 @@ pub fn start() -> Trial<()> {
     if let Some(table) = document.query_selector("table.results")? {
         rows::attach(&table)?;
     }
-    Ok(())
+    let root = document
+        .query_selector("body.flieder")?
+        .ok_or("missing Flieder root")?;
+    let window = document.default_view().ok_or("missing gallery window")?;
+    let mut binding = Some(flieder_web::input::attach(&root)?);
+    listen(&window, "pagehide", move |event| {
+        if !event
+            .dyn_ref::<PageTransitionEvent>()
+            .is_some_and(PageTransitionEvent::persisted)
+        {
+            drop(binding.take());
+        }
+        Ok(())
+    })
 }
 
 fn listen(
