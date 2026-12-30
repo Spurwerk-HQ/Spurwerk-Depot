@@ -69,7 +69,9 @@
     white-space: normal;
     padding-inline: 1em;
 }
-.flieder :where(button, select, input, textarea):enabled:not([aria-invalid="true"]):hover { border-color: var(--flieder-accent); }
+.flieder :where(button, select, input, textarea):enabled:not([aria-invalid="true"]):hover {
+    border-color: var(--hover-edge, var(--flieder-accent));
+}
 .flieder button:not(.primary):enabled:active { background-color: var(--flieder-selection); }
 .flieder button.primary {
     background-color: var(--flieder-accent-fill);

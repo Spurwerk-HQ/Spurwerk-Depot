@@ -161,9 +161,19 @@ mod tests {
             .expect("system colour scheme");
         let (system_light, _) = light.split_once('}').expect("light palette");
         assert!(system_light.contains("color-scheme: light;"));
-        assert!(system_light.contains("--flieder-canvas: #F6F5FA;"));
+        assert!(system_light.contains("--flieder-canvas: #F1F2F4;"));
         assert!(dark.contains("color-scheme: dark;"));
-        assert!(dark.contains("--flieder-canvas: #14121B;"));
+        assert!(dark.contains("--flieder-canvas: #16181C;"));
+        for palette in [dark, system_light] {
+            assert!(palette.contains("--flieder-accent-fill: #B2EC5E;"));
+            assert!(palette.contains("--flieder-on-accent: #3C1F66;"));
+        }
+        let (_, dimmed) = css
+            .split_once(r#"[value="dimmed"]:checked"#)
+            .expect("Dimmed");
+        let (dimmed, _) = dimmed.split_once('}').expect("Dimmed palette");
+        assert!(dimmed.contains("--flieder-accent-fill: #58279C;"));
+        assert!(dimmed.contains("--flieder-on-accent: #C9CCD0;"));
         assert!(css.contains("@media (prefers-contrast: more)"));
         let (_, paper) = css.split_once("@media print").expect("print palette");
         let (_, light) = paper

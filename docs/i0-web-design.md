@@ -1,22 +1,22 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — I0 mapping 3. Last reviewed: 2026-12-29.
+> **Doc type:** Living reference — I0 mapping 3. Last reviewed: 2026-12-30.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
 ## Scope and baseline
 
-UI-01 maps [Flieder 0.5.0](https://github.com/greluc/flieder/blob/v0.5.0/docs/design/README.md)
+UI-01 maps [Flieder 0.7.0](https://github.com/greluc/flieder/blob/v0.7.0/docs/design/README.md)
 to Rust-rendered HTML under [ADR-0007](adr/0007-flieder-web.md). Follow the
-[brand handbook](https://github.com/greluc/flieder/blob/v0.5.0/brand/handbook.md)
+[brand handbook](https://github.com/greluc/flieder/blob/v0.7.0/brand/handbook.md)
 for writing and publication. Recheck the version and assets before UI work.
 Record changed mappings, affected gallery cases and results together.
 
-On 29 December 2026 we checked the signed 0.5.0 tag against 0.4.1.
-The handbook, icons and font files match. The [web styles](../crates/gallery/assets/README.md)
+On 30 December 2026 we checked the signed 0.7.0 tag. The new handbook
+uses lime primary actions with violet text. The icons and fonts match. The [web styles](../crates/gallery/assets/README.md)
 supply independent print palettes, both A4 orientations and the screen-only
-device palette. Use the root attributes in [Flieder’s print example](https://github.com/greluc/flieder/blob/v0.5.0/web/print.html).
-[ADR-0008](adr/0008-flieder-print.md) updates the version reference.
+device palette. Use the root attributes in [Flieder’s print example](https://github.com/greluc/flieder/blob/v0.7.0/web/print.html).
+[ADR-0009](adr/0009-flieder-lime.md) updates the palettes and hover edge.
 Mapping 3 keeps the Depot rules for hybrid input, Dimmed and physical labels.
 
 Mapping 3 supersedes [mapping 2](adr/0006-flieder.md). Keep [its checks](#mapping-2-checks)
@@ -42,7 +42,7 @@ may be used. Include the applicable notices in every export.
 
 ## Visual mapping
 
-Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.5.0/web/README.md)
+Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.7.0/web/README.md)
 and [these local assets](../crates/gallery/assets/README.md).
 The exported stylesheet resolves the following roles together.
 
@@ -55,7 +55,7 @@ The exported stylesheet resolves the following roles together.
 | Layout | Start at 320 CSS pixels. Use the four-unit grid, 16-unit insets capped at 5% of the viewport at narrow widths, 32 for wide margins and 12 inside notices. Use six-unit corners on controls. Stack by default and let data tables scroll locally. Check content fit at 600, 840, 1200 and 1600 CSS pixels. |
 | Targets | Size each control in both directions. Use 48 with a 12-unit gap for touch, mixed or uncertain input even with a smaller preference. Use 36 with 8 for a precise pointer alone. Only an explicit Compact request with a precise pointer alone uses a 6-unit gap, 32 for actions and search and 28 for other controls. Start control labels at 16, 14 and 13 units respectively. Keep wrapped radio and checkbox labels clickable. |
 | Icons | Use Tabler Outline 3.63.0 at 24 × 24 with a two-unit stroke and round ends and joins. Hide redundant icons from assistive technology. Keep the action or correction in words. |
-| Primary | Use `accent-fill` (#58279C), `on-accent` and a visible `accent` edge. Give one action emphasis. Use neutral styling for equally valid alternatives, sorting, step controls and changing language. |
+| Primary | Use `accent-fill` (#B2EC5E), `on-accent` (#3C1F66) and a visible `accent` edge. Give one action emphasis. Use neutral styling for equally valid alternatives, sorting, step controls and changing language. |
 | Selection | Use `selection`, a leading `accent` bar, a tick or underline, and the exposed current or checked state. |
 | Focus and motion | Keep the two-unit focus outline and one-unit clearance visible. Use 120 ms for short feedback and zero for reduced motion. Update palettes and focus immediately. |
 
@@ -1110,3 +1110,12 @@ screen choices, four paper palettes and two A4 orientations with forced
 colours active during printing. These checks cover the computed page
 name and canvas token. Physical print and assistive technology remain
 separate acceptance checks.
+
+## Local 0.7.0 checks on 30 December 2026
+
+All 54 gallery tests passed. Chrome 159.0.8154.113 and Edge 159.0.4402.78
+passed the keyboard walkthroughs in both languages. We checked the six
+screen choices, four print palettes and both orientations on each index
+and sample 002. In both browsers the primary action retained its Dimmed
+colours and used violet on lime in all four common modes. The generated
+index PDFs had the expected A4 dimensions in both orientations.
