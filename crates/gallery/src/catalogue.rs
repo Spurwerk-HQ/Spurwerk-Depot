@@ -129,7 +129,7 @@ impl Message {
     pub(super) const USING_COMPACT: Self = Self("size-using-compact");
     pub(super) const USING_COMFORTABLE: Self = Self("size-using-comfortable");
     pub(super) const USING_TOUCH: Self = Self("size-using-touch");
-    pub(super) const REQUIRE_TOUCH: Self = Self("size-require-touch");
+    pub(super) const TOUCH_ONLY: Self = Self("size-touch-only");
     pub(super) const DISPLAY: Self = Self("appearance-and-print");
     pub(super) const DARK: Self = Self("scheme-dark");
     pub(super) const LIGHT: Self = Self("scheme-light");

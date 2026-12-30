@@ -20,7 +20,8 @@ Spurwerk connection retain separate gates.
 | [0006](0006-flieder.md) | Flieder for the web gallery and print with Dimmed and the script-free gallery | Superseded by [0007](0007-flieder-web.md) |
 | [0007](0007-flieder-web.md) | Native appearance and print choices with Flieder 0.3.0 | Version reference superseded by [0008](0008-flieder-print.md) |
 | [0008](0008-flieder-print.md) | Flieder 0.5.0 print rules and screen colours | Version and colours superseded by [0009](0009-flieder-lime.md) |
-| [0009](0009-flieder-lime.md) | Flieder 0.7.0 in the gallery | Accepted |
+| [0009](0009-flieder-lime.md) | Flieder 0.7.0 in the gallery | Superseded in part by [0010](0010-flieder-workspaces.md) |
+| [0010](0010-flieder-workspaces.md) | Flieder 0.9.0, Design D and confirmed touch | Accepted |
 
 ## Owner review
 

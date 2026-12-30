@@ -7,18 +7,20 @@ govern reuse. Files and embedded font metadata checked on 30 December 2026.
 
 ## CSS and icons
 
-Use [Flieder 0.7.0](https://github.com/greluc/flieder/tree/v0.7.0)
-at `41d70c4244729cbd911a02fd804922f9cd2d7cde35f633c83e94a14437871316`.
+Use [Flieder 0.9.0](https://github.com/greluc/flieder/tree/v0.9.0)
+at `75c8795b6f243627a2f9065d6ec3d545ae721e903df2c6c20e743db257ef2e00`.
 The [MIT licence](LICENSE-Flieder.txt) covers both CSS files.
-[Tokens](tokens-radio.css) use [the exported CSS](https://github.com/greluc/flieder/blob/v0.7.0/web/tokens-radio.css)
+[Tokens](tokens-radio.css) use [the exported CSS](https://github.com/greluc/flieder/blob/v0.9.0/web/tokens-radio.css)
 with the SPDX header. Set `data-flieder-forced-colors="system-screen"`
 and `data-flieder-page="a4"` on the root. The device palette applies to
 System on screen. Light print uses white paper. Allow browser overrides.
 [Components](flieder.css) use
-[the web rules](https://github.com/greluc/flieder/blob/v0.7.0/web/flieder.css)
+[the web rules](https://github.com/greluc/flieder/blob/v0.9.0/web/flieder.css)
 with local font paths and System focus colours. The [adapter](../src/theme.css)
 owns the input rules, effective control sizes and Dimmed.
-Keep hybrid and unknown inputs at Touch, including explicit smaller preferences.
+Start at Comfortable. Use Touch on confirmed touch-only devices and as the
+hybrid default. Honour explicit desktop choices on mixed devices. Keep the
+[isolated browser trial](../../../docs/i0-bindings.md) separate from the static export.
 Keep values out of the [page layout](../src/controls.css).
 
 [Tabler Outline 3.63.0](https://github.com/tabler/tabler-icons/releases/tag/v3.63.0)
@@ -28,7 +30,7 @@ technology. The gallery ships both notices beside the stylesheet.
 
 ## Local typography
 
-[Flieder’s Noto Sans](https://github.com/greluc/flieder/blob/v0.7.0/crates/flieder-egui/assets/noto-sans/README.md)
+[Flieder’s Noto Sans](https://github.com/greluc/flieder/blob/v0.9.0/crates/flieder-egui/assets/noto-sans/README.md)
 matches [Spurwerk’s copies](https://github.com/Spurwerk-HQ/Spurwerk/tree/76d7ee0c846f3b031c46842e170895b43bdc1b98017865153421b5810939a0fa/crates/theme/fonts)
 byte for byte. Keep the unmodified files and [OFL 1.1](OFL.txt) together.
 The releases are [Noto Sans 2.015](https://github.com/notofonts/latin-greek-cyrillic/releases/tag/NotoSans-v2.015)

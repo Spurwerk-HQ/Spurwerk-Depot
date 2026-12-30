@@ -1,6 +1,6 @@
 # I0 generated browser bindings
 
-> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-30.
 
 [Label readback](i0-labels.md) · [I0 evidence](i0.md) ·
 [Browser requirements](plan/01-product-and-inventory.md) · [T05](plan/04-roadmap.md)
@@ -251,3 +251,23 @@ and a height of at least 40 CSS pixels.
 This demonstrates local QR and Code 128 readback and independent manual entry.
 The generated module does not populate the form or handle camera events. Test
 real devices and both deployed HTTPS paths separately before accepting the scanner.
+
+## Flieder input trial on 30 December 2026
+
+An isolated copy of the keyboard workspace added `flieder-web` and
+`flieder-design` from signed Flieder commit
+`1ee3fadb82c311836afefb94e348531ee657688077a28b1ffd8022b5e5fb97cd`.
+The existing entry point attached to `body.flieder` and kept the binding
+alive until page hide. The verification used the checked 0.2.131 CLI and
+Deno output without TypeScript. The product manifests and locks exclude
+these local dependencies.
+
+Chrome and Edge each loaded the two length forms with a precise pointer,
+reported touch, and a touch release with zero reported touch points.
+All 12 offline cases passed. The input measured 36 CSS pixels before
+confirmation and 48 with touch. Arrow Up changed 208.125 to 208.225 mm
+with the correct decimal separator and `aria-valuenow`. A local interceptor
+served the page, styles, fonts, one generated module and its adjacent Wasm.
+The isolated script policy allowed `'self' 'wasm-unsafe-eval'`.
+Recheck page lifetime including restoration from the browser cache, the
+release source, licences and generated bindings before adoption.

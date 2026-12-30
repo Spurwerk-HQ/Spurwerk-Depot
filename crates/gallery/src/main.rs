@@ -161,12 +161,38 @@ mod tests {
             .expect("system colour scheme");
         let (system_light, _) = light.split_once('}').expect("light palette");
         assert!(system_light.contains("color-scheme: light;"));
-        assert!(system_light.contains("--flieder-canvas: #F1F2F4;"));
         assert!(dark.contains("color-scheme: dark;"));
-        assert!(dark.contains("--flieder-canvas: #16181C;"));
-        for palette in [dark, system_light] {
-            assert!(palette.contains("--flieder-accent-fill: #B2EC5E;"));
-            assert!(palette.contains("--flieder-on-accent: #3C1F66;"));
+        for (roles, canvas, fill, ink) in [
+            (dark, "#10181E", "#B2EC5E", "#152305"),
+            (system_light, "#F4F6F7", "#40216D", "#FFFFFF"),
+        ] {
+            assert!(
+                roles.contains(&format!("--flieder-canvas: {canvas};")),
+                "canvas"
+            );
+            assert!(
+                roles.contains(&format!("--flieder-accent-fill: {fill};")),
+                "action"
+            );
+            assert!(
+                roles.contains(&format!("--flieder-on-accent: {ink};")),
+                "action label"
+            );
+        }
+        for selector in [
+            "@media (prefers-contrast: more) {",
+            "@media (prefers-contrast: more) and (prefers-color-scheme: light) {",
+        ] {
+            let (_, palette) = css.split_once(selector).expect("contrast selector");
+            let (roles, _) = palette.split_once('}').expect("contrast palette");
+            assert!(
+                roles.contains("--flieder-accent-fill: #3C1F66;"),
+                "contrast action"
+            );
+            assert!(
+                roles.contains("--flieder-on-accent: #FFFFFF;"),
+                "contrast label"
+            );
         }
         let (_, dimmed) = css
             .split_once(r#"[value="dimmed"]:checked"#)

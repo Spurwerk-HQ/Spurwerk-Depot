@@ -45,12 +45,14 @@ cargo run --locked -p spwk-depot-gallery -- out
 ```
 
 Open `out/en-GB.html` or `out/de-DE.html` in a browser. Keep the stylesheet,
-fonts and licence notices with the pages. The [Flieder 0.7.0 gallery](docs/i0-web-design.md)
+fonts and licence notices with the pages. The [Flieder 0.9.0 gallery](docs/i0-web-design.md)
 follows your device in **System** and uses Dark when no preference is available.
 Open [Appearance and print](docs/i0-web-design.md#colour-scheme) to choose Dark,
 Light, Dimmed or either high-contrast mode for the current page.
-**Control size** shows the size in use. Touchscreens and devices without a
-known precise pointer keep large controls. Under **Print colours**, choose Light for white paper or Dark for screen documents.
+**Control size** shows the size in use. Automatic uses Comfortable
+until touch is confirmed. With a mouse and touchscreen you can choose
+a desktop size. The static gallery works offline without device detection.
+Under **Print colours**, choose Light for white paper or Dark for screen documents.
 Both offer high-contrast variants. The print palette stays independent of
 the screen setting. Your browser can still enforce accessible colours.
 Tab to **Page orientation** and use the

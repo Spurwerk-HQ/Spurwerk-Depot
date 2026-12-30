@@ -64,8 +64,8 @@ size-using-comfortable = Comfortable controls are active.
 # Effective control size when the requested size is Touch.
 size-using-touch = Touch controls are active.
 
-# Explain why smaller controls are unavailable on this device.
-size-require-touch = Touch controls are active. Smaller sizes require a precise pointer on a device without touch.
+# Explain the enforced size when touch is the only confirmed input.
+size-touch-only = Touch controls are active. Only touch input is available.
 
 # Dark choice for the screen or print palette.
 scheme-dark = Dark

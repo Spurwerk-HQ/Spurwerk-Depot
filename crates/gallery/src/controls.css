@@ -43,7 +43,7 @@ footer { margin-block: var(--gutter); }
 
 .masthead {
     padding-block: var(--flieder-space-12);
-    background: var(--flieder-panel);
+    background: var(--flieder-header);
     border-block-end: var(--divider);
 }
 
@@ -73,6 +73,11 @@ footer { margin-block: var(--gutter); }
     display: grid;
     gap: var(--flieder-space-8);
     margin-block: var(--flieder-space-32) var(--gutter);
+}
+
+.flieder .inspector { border-block-start: 0; }
+.flieder .inspector > section {
+    border-block-start: var(--flieder-shape-inspector) solid var(--flieder-marker);
 }
 
 .inspector, .side, .movement, .comparison {

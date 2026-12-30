@@ -127,7 +127,7 @@ fn appearance(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()> {
         catalogue.text(Message::USING_COMPACT)?,
         catalogue.text(Message::USING_COMFORTABLE)?,
         catalogue.text(Message::USING_TOUCH)?,
-        catalogue.text(Message::REQUIRE_TOUCH)?,
+        catalogue.text(Message::TOUCH_ONLY)?,
     )?;
     page.push_str("<div class=\"settings\">\n");
     choices(page, catalogue, Picker::Scheme, &modes)?;

@@ -15,18 +15,43 @@
 }
 
 .flieder {
-    --target: var(--flieder-target-touch);
-    --gap: var(--flieder-gap-touch);
+    --target: var(--flieder-target-comfortable);
+    --action: var(--flieder-controls-comfortable-action-target);
+    --label: var(--flieder-controls-comfortable-label);
+    --gap: var(--flieder-gap-comfortable);
+    --workspace-tab: var(--flieder-controls-comfortable-workspace-tab-visual);
+    --panel-tab: var(--flieder-controls-comfortable-panel-tab-visual);
     --duration: var(--flieder-motion-standard);
     --edge: var(--flieder-edge-width, 1px) solid var(--flieder-border);
+    --frame: var(--flieder-edge-width) solid var(--flieder-frame);
+    --divider: var(--flieder-edge-width) solid var(--flieder-divider);
     --focus: var(--flieder-accent);
+    --ring: calc(var(--flieder-shape-focus) + var(--flieder-shape-clearance));
     --link: var(--flieder-accent);
     --surface: var(--flieder-canvas);
+    --flieder-range-length: 10rem;
     color: var(--flieder-text);
     background-color: var(--surface);
     font: var(--flieder-type-body)/1.55 var(--flieder-type-family);
     overflow-wrap: anywhere;
     accent-color: var(--flieder-accent);
+}
+.flieder[data-density="compact"] {
+    --target: var(--flieder-target-compact);
+    --action: var(--flieder-controls-compact-action-target);
+    --label: var(--flieder-controls-compact-label);
+    --gap: var(--flieder-gap-compact);
+    --workspace-tab: var(--flieder-controls-compact-workspace-tab-visual);
+    --panel-tab: var(--flieder-controls-compact-panel-tab-visual);
+}
+.flieder[data-input="touch"],
+.flieder[data-input="hybrid"]:not([data-density="compact"], [data-density="comfortable"]) {
+    --target: var(--flieder-target-touch);
+    --action: var(--flieder-controls-touch-action-target);
+    --label: var(--flieder-controls-touch-label);
+    --gap: var(--flieder-gap-touch);
+    --workspace-tab: var(--flieder-controls-touch-workspace-tab-visual);
+    --panel-tab: var(--flieder-controls-touch-panel-tab-visual);
 }
 @media (prefers-reduced-motion: reduce) {
     .flieder { --duration: var(--flieder-motion-reduced); }
@@ -52,40 +77,60 @@
     color: var(--flieder-text);
     border-radius: var(--flieder-shape-radius);
     font: inherit;
-    padding: 0.375em 0.75em;
+    padding: 0.25em 0.75em;
     min-block-size: var(--target);
     max-inline-size: 100%;
     transition: border-color var(--duration) ease-out;
+    line-height: 1.35;
+    font-size: var(--label);
 }
 .flieder :where(input:not([type="checkbox"], [type="radio"]), textarea) {
     display: block;
     margin-block: var(--gap) 1rem;
+    background-color: var(--flieder-control);
     inline-size: 100%;
 }
 .flieder textarea { resize: vertical; }
 .flieder :where(button, summary, select) { cursor: pointer; }
 .flieder button {
-    font-weight: 600;
     white-space: normal;
-    padding-inline: 1em;
+    padding-inline: 0.875em;
+    min-block-size: var(--action);
+    min-inline-size: var(--action);
+    transition: border-color var(--duration) ease-out, background-color var(--duration) ease-out;
 }
-.flieder :where(button, select, input, textarea):enabled:not([aria-invalid="true"]):hover {
-    border-color: var(--hover-edge, var(--flieder-accent));
+.flieder input[type="search"] { min-block-size: var(--action); }
+.flieder :where(button, select, input, textarea):where(:enabled:not([aria-invalid="true"]):hover) {
+    border-color: var(--hover-edge, var(--flieder-text));
 }
-.flieder button:not(.primary):enabled:active { background-color: var(--flieder-selection); }
+.flieder button:where(:enabled:active), .flieder button[aria-pressed="true"] {
+    background-color: var(--flieder-selection);
+}
+.flieder button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 0.2em; }
+.flieder button.destructive { color: var(--flieder-error); }
 .flieder button.primary {
     background-color: var(--flieder-accent-fill);
     color: var(--flieder-on-accent);
-    border: 2px solid var(--flieder-accent);
+    border-color: var(--flieder-primary-edge);
+    font-weight: var(--flieder-type-semibold);
 }
-.flieder button.primary:enabled:hover { box-shadow: inset 0 0 0 1px currentColor; }
-.flieder button.primary:enabled:active { box-shadow: inset 0 0 0 2px currentColor; }
-.flieder :disabled, .flieder button.primary:disabled {
+.flieder button.primary:enabled:hover {
+    background-color: var(--flieder-primary-hover);
+    border-color: var(--flieder-primary-hover-edge);
+}
+.flieder button.primary:enabled:active {
+    background-color: var(--flieder-primary-pressed);
+    border-color: var(--flieder-primary-hover-edge);
+}
+.flieder :disabled, .flieder button:disabled, .flieder button.primary:disabled {
     cursor: not-allowed;
+    border: var(--edge);
     border-style: dashed;
     color: var(--flieder-secondary);
     background-color: var(--flieder-control);
 }
+.flieder :is(:disabled, [role="status"], [role="alert"], [data-immediate]),
+.flieder :is([role="status"], [role="alert"], [data-immediate]) * { transition: none; }
 .flieder fieldset { margin: 0 0 1rem; padding: 0; border: 0; }
 .flieder legend { padding: 0; }
 .flieder .scheme {
@@ -126,14 +171,15 @@
 .flieder .error { color: var(--flieder-error); font-weight: 600; }
 .flieder [aria-invalid="true"] { border: 2px solid var(--flieder-error); }
 .flieder .status { display: flex; align-items: start; gap: var(--gap); }
-.flieder progress { inline-size: 100%; display: block; margin-block: 0.75rem; }
+.flieder progress { accent-color: var(--flieder-success); inline-size: 100%; display: block; margin-block: 0.75rem; }
 .flieder :where(summary, nav a, .actions a) { min-block-size: var(--target); align-content: center; }
 .flieder :where(nav a, .actions a) { display: inline-block; }
-.flieder details { border-block-start: var(--edge); padding-block: 0.5rem; }
+.flieder details { border-block-start: var(--frame); padding-block: 0.5rem; }
 .flieder dialog {
     color: var(--flieder-text);
     background-color: var(--flieder-panel);
     border: var(--edge);
+    border-radius: var(--flieder-shape-radius);
     padding: clamp(1rem, 4vw, 2rem);
     inline-size: min(32rem, 100% - 2rem);
     max-block-size: calc(100dvh - 2rem);
@@ -142,12 +188,56 @@
 .flieder dialog::backdrop { background: rgb(0 0 0 / 60%); }
 .flieder table { border-collapse: collapse; table-layout: fixed; inline-size: min(100%, 42rem); }
 .flieder :is(th, td, caption) { text-align: start; padding: 0.75rem 0.25rem; }
-.flieder :is(th, td) { border-block-end: var(--edge); }
+.flieder :is(th, td) { border-block-end: var(--divider); }
 .flieder td { font-variant-numeric: tabular-nums; }
-.flieder thead { background-color: var(--flieder-control); }
+.flieder thead { background-color: var(--flieder-plot); color: var(--flieder-secondary); }
+.flieder .panel {
+    background-color: var(--flieder-panel);
+    border: var(--frame);
+    border-radius: var(--flieder-shape-radius);
+}
+.flieder .inspector { border-block-start: var(--flieder-shape-inspector) solid var(--flieder-marker); }
+.flieder :is(.kicker, .eyebrow) {
+    color: var(--flieder-accent);
+    font-size: var(--flieder-type-ui-small);
+    font-weight: var(--flieder-type-semibold);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-block-end: 0.375rem;
+}
+.flieder .kicker::before {
+    content: "";
+    display: inline-block;
+    inline-size: 1.25rem;
+    margin-inline-end: 0.5rem;
+    border-block-start: var(--flieder-shape-focus) solid currentColor;
+    vertical-align: middle;
+}
+.flieder .fields {
+    display: grid;
+    gap: var(--gap);
+    align-items: baseline;
+}
+.flieder .fields :is(input, textarea, select) { margin: 0; inline-size: 100%; }
+.flieder .fields .error { margin-block: 0; }
+@media (min-width: 37.5rem) {
+    .flieder .fields { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+    .flieder .fields :is(.error, .actions) { grid-column: 2; }
+}
+.flieder .field { scroll-margin-block: var(--ring); }
+.flieder .field:has([aria-invalid="true"]) :is(input, textarea, .error) { margin-block-end: var(--gap); }
+.flieder .field .error { margin-block-start: 0; }
+.flieder [type="range"] { padding: 0; margin: 0; accent-color: var(--flieder-accent); }
+.flieder [type="range"][aria-orientation="vertical"] {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    block-size: var(--target);
+    inline-size: var(--flieder-range-length);
+}
+
 @media (forced-colors: active) {
     :root:where(:has(input[name="scheme"][value="system"]:checked)) .flieder { --focus: Highlight; }
-    .flieder :disabled, .flieder button.primary:disabled { color: GrayText; }
+    .flieder :disabled, .flieder button:disabled, .flieder button.primary:disabled { color: GrayText; }
     .flieder button.primary { border-width: 3px; }
     .flieder button:enabled:hover { text-decoration: underline; }
 }

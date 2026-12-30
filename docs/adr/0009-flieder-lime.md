@@ -1,6 +1,6 @@
 # Depot ADR-0009 — Adopt Flieder 0.7.0 in the gallery
 
-> **Doc type:** Decision record — Accepted. Last reviewed: 2026-12-30.
+> **Doc type:** Decision record — Superseded in part by [ADR-0010](0010-flieder-workspaces.md). Last reviewed: 2026-12-30.
 
 - **Date** 30 December 2026
 - **Decider** @greluc

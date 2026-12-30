@@ -1,25 +1,25 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — I0 mapping 3. Last reviewed: 2026-12-30.
+> **Doc type:** Living reference — I0 mapping 4. Last reviewed: 2026-12-30.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
 ## Scope and baseline
 
-UI-01 maps [Flieder 0.7.0](https://github.com/greluc/flieder/blob/v0.7.0/docs/design/README.md)
+UI-01 maps [Flieder 0.9.0](https://github.com/greluc/flieder/blob/v0.9.0/docs/design/README.md)
 to Rust-rendered HTML under [ADR-0007](adr/0007-flieder-web.md). Follow the
-[brand handbook](https://github.com/greluc/flieder/blob/v0.7.0/brand/handbook.md)
+[brand handbook](https://github.com/greluc/flieder/blob/v0.9.0/brand/handbook.md)
 for writing and publication. Recheck the version and assets before UI work.
 Record changed mappings, affected gallery cases and results together.
 
-On 30 December 2026 we checked the signed 0.7.0 tag. The new handbook
-uses lime primary actions with violet text. The icons and fonts match. The [web styles](../crates/gallery/assets/README.md)
-supply independent print palettes, both A4 orientations and the screen-only
-device palette. Use the root attributes in [Flieder’s print example](https://github.com/greluc/flieder/blob/v0.7.0/web/print.html).
-[ADR-0009](adr/0009-flieder-lime.md) updates the palettes and hover edge.
-Mapping 3 keeps the Depot rules for hybrid input, Dimmed and physical labels.
+On 30 December 2026 we checked the signed 0.9.0 tag. The
+[shared styles](../crates/gallery/assets/README.md) include the independent
+print palettes, both A4 orientations and screen-only device colours.
+Follow [Design D](https://github.com/greluc/flieder/blob/v0.9.0/docs/design/workspaces.md).
+[ADR-0010](adr/0010-flieder-workspaces.md) adopts mapping 4 for navigation,
+actions, surfaces and input. Preserve Dimmed and physical label calibration.
 
-Mapping 3 supersedes [mapping 2](adr/0006-flieder.md). Keep [its checks](#mapping-2-checks)
+Mapping 3 superseded [mapping 2](adr/0006-flieder.md). Keep [its checks](#mapping-2-checks)
 as evidence for that revision. Mapping 2 superseded the visual rules in the
 [1c baseline](https://github.com/Spurwerk-HQ/Spurwerk/tree/2b8eb85f80bfdc66f8d668946132059519ddb11dfb2663ee9d28d0ef10c14a55/docs/design/system)
 approved on 17 December 2026. Preserve domain-specific behaviour. The chapter
@@ -42,7 +42,7 @@ may be used. Include the applicable notices in every export.
 
 ## Visual mapping
 
-Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.7.0/web/README.md)
+Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.9.0/web/README.md)
 and [these local assets](../crates/gallery/assets/README.md).
 The exported stylesheet resolves the following roles together.
 
@@ -52,10 +52,10 @@ The exported stylesheet resolves the following roles together.
 | Application | Use `canvas` for the workspace, `panel` for details and `control` for inputs. The `border` role marks essential edges at one CSS pixel, two in high contrast. |
 | Headings and labels | Use Noto Sans Regular at 1rem with 1.5 line spacing and SemiBold for headings. Use `text`, `secondary` and underlined `accent` links. Limit paragraphs to 66ch. |
 | Measurements | Keep quantities and units together. Use Noto Sans Mono for identifiers and measured values. Align numeric columns to the end. |
-| Layout | Start at 320 CSS pixels. Use the four-unit grid, 16-unit insets capped at 5% of the viewport at narrow widths, 32 for wide margins and 12 inside notices. Use six-unit corners on controls. Stack by default and let data tables scroll locally. Check content fit at 600, 840, 1200 and 1600 CSS pixels. |
-| Targets | Size each control in both directions. Use 48 with a 12-unit gap for touch, mixed or uncertain input even with a smaller preference. Use 36 with 8 for a precise pointer alone. Only an explicit Compact request with a precise pointer alone uses a 6-unit gap, 32 for actions and search and 28 for other controls. Start control labels at 16, 14 and 13 units respectively. Keep wrapped radio and checkbox labels clickable. |
+| Layout | Start at 320 CSS pixels. Use the four-unit grid, 16-unit insets capped at 5% of the viewport at narrow widths, 32 for wide margins and 12 inside notices. Use two-unit corners on controls. Stack by default and let data tables scroll locally. Check content fit at 600, 840, 1200 and 1600 CSS pixels. |
+| Targets | Start at 36/8 without confirmed touch. Touch-only input requires 48/12. On mixed input default to Touch but honour desktop choices. Explicit Compact uses 32/6 for actions, toggles and search and 28/6 elsewhere. Minimum label sizes are 14, 16 and 13 respectively. Keep wrapped radio and checkbox labels clickable. |
 | Icons | Use Tabler Outline 3.63.0 at 24 × 24 with a two-unit stroke and round ends and joins. Hide redundant icons from assistive technology. Keep the action or correction in words. |
-| Primary | Use `accent-fill` (#B2EC5E), `on-accent` (#3C1F66) and a visible `accent` edge. Give one action emphasis. Use neutral styling for equally valid alternatives, sorting, step controls and changing language. |
+| Primary | Use `accent-fill` with `on-accent` and an explicit edge. Dark pairs #B2EC5E with #152305. Light pairs #40216D with white. Both contrast palettes pair #3C1F66 with white. Give one action emphasis. Use neutral styling for equally valid alternatives, sorting, step controls and changing language. |
 | Selection | Use `selection`, a leading `accent` bar, a tick or underline, and the exposed current or checked state. |
 | Focus and motion | Keep the two-unit focus outline and one-unit clearance visible. Use 120 ms for short feedback and zero for reduced motion. Update palettes and focus immediately. |
 
@@ -1119,3 +1119,14 @@ screen choices, four print palettes and both orientations on each index
 and sample 002. In both browsers the primary action retained its Dimmed
 colours and used violet on lime in all four common modes. The generated
 index PDFs had the expected A4 dimensions in both orientations.
+
+## Mapping 4 checks on 30 December 2026
+
+All 54 gallery tests passed. Chrome and Edge each opened the 62 static
+pages offline at 320 CSS pixels without scripts. Six scheme choices gave
+372 width checks per browser. The two main language pages also covered
+96 combinations of scheme, page orientation and print palette per browser.
+We supplied the four input reports separately and checked all four density
+choices, the resolved target, action, search, gap and label dimensions and
+the single visible status. See the [isolated adapter trial](i0-bindings.md).
+Physical touch, printer output and native speech still require device checks.
