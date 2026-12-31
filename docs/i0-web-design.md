@@ -1,21 +1,21 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — I0 mapping 4. Last reviewed: 2026-12-30.
+> **Doc type:** Living reference — I0 mapping 4. Last reviewed: 2026-12-31.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
 ## Scope and baseline
 
-UI-01 maps [Flieder 0.10.0](https://github.com/greluc/flieder/blob/v0.10.0/docs/design/README.md)
+UI-01 maps [Flieder 0.11.0](https://github.com/greluc/flieder/blob/v0.11.0/docs/design/README.md)
 to Rust-rendered HTML under [ADR-0007](adr/0007-flieder-web.md). Follow the
-[brand handbook](https://github.com/greluc/flieder/blob/v0.10.0/brand/handbook.md)
+[brand handbook](https://github.com/greluc/flieder/blob/v0.11.0/brand/handbook.md)
 for writing and publication. Recheck the version and assets before UI work.
 Record changed mappings, affected gallery cases and results together.
 
-On 30 December 2026 we checked the signed 0.10.0 tag. The
+On 31 December 2026 we checked the signed 0.11.0 tag. The
 [shared styles](../crates/gallery/assets/README.md) include the independent
 print palettes, both A4 orientations and screen-only device colours.
-Follow [Design D](https://github.com/greluc/flieder/blob/v0.10.0/docs/design/workspaces.md).
+Follow [Design D](https://github.com/greluc/flieder/blob/v0.11.0/docs/design/workspaces.md).
 [ADR-0010](adr/0010-flieder-workspaces.md) adopts mapping 4 for navigation,
 actions, surfaces and input. Preserve Dimmed and physical label calibration.
 
@@ -42,7 +42,7 @@ may be used. Include the applicable notices in every export.
 
 ## Visual mapping
 
-Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.10.0/web/README.md)
+Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.11.0/web/README.md)
 and [these local assets](../crates/gallery/assets/README.md).
 The [reviewed input adapter](i0-bindings.md#flieder-0100) runs inside the
 existing keyboard module. Static pages keep their manual choices. Printed

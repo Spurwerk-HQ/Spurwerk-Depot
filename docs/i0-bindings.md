@@ -1,6 +1,6 @@
 # I0 generated browser bindings
 
-> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-30.
+> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-31.
 
 [Label readback](i0-labels.md) · [I0 evidence](i0.md) ·
 [Browser requirements](plan/01-product-and-inventory.md) · [T05](plan/04-roadmap.md)
@@ -273,7 +273,7 @@ The isolated script policy allowed `'self' 'wasm-unsafe-eval'`.
 
 Checked the [signed tag](https://github.com/greluc/flieder/tree/v0.10.0)
 at `bed13bce2703f435ea4e3db2e9fcaa82b2da1ad79bbe58b631e69e2e6f027bee` on 30 December 2026.
-The keyboard workspace pins `flieder-web =0.10.0` for wasm32. These two
+The keyboard workspace pinned `flieder-web =0.10.0` for wasm32. These two
 published packages use MIT OR Apache-2.0. Use the MIT option. Their original
 files match the tag. Neither contains a build script, native code, unsafe
 blocks or a network client.
@@ -292,3 +292,26 @@ export unchanged. No separate input script or request is needed.
 In Chrome and Edge both languages passed the 12 page history cases and 12
 lifetime event cases. On the first touch without a capability report the
 input grew from 36 to 48 CSS pixels. Recheck on physical touch devices.
+
+## Flieder 0.11.0
+
+On 31 December 2026 the [signed tag](https://github.com/greluc/flieder/tree/v0.11.0)
+at `7a6c462f7bc8f32a63c902ff9434dd2e8feb21d8fc51cb5f50bbfffe0ec394f5` matched the original files in both registry packages.
+Use the MIT option for both. The web adapter source, web assets and
+the dependency graph are unchanged. Keep mapping 4, the isolated
+keyboard entry point, its input lifetime and the static export.
+The adapter is a wasm32 dependency only. Neither package adds a build
+script, native code, unsafe code or a network client.
+
+| Package | Registry SHA-256 |
+| --- | --- |
+| [flieder-web](https://crates.io/crates/flieder-web/0.11.0) | `d9253f6fe22cb274b83adc1655f00a7694b360f7b180ccd9c9ecd692a3a0dc75` |
+| [flieder-design](https://crates.io/crates/flieder-design/0.11.0) | `9fafd07ac43c23d3e34b38d4d21b1aaeca9955a1f8b189d4f30db48b2accccc1` |
+
+In Chrome and Edge, each language passed three input cases on the synthetic
+length form. With no touch report, a trusted touch release changed the field
+height from 36 to 48 CSS pixels. Keyboard steps kept the local decimal mark
+and the numeric accessible value. All 12 cases also passed after a return
+from the back/forward cache. A persisted page hide kept the binding and a
+final page hide removed it. All 62 static pages and their assets matched
+the previous export byte for byte. Touch input was simulated.
