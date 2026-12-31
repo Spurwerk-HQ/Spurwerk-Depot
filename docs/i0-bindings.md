@@ -293,6 +293,31 @@ In Chrome and Edge both languages passed the 12 page history cases and 12
 lifetime event cases. On the first touch without a capability report the
 input grew from 36 to 48 CSS pixels. Recheck on physical touch devices.
 
+## Flieder 0.11.2
+
+On 31 December 2026 the [signed tag](https://github.com/greluc/flieder/tree/v0.11.2)
+at `f4bc17b7e10a92e51266329a7d210469246be2a898c18ec2ca57e1f54e3982d1` matched the original files in both registry packages.
+Use the MIT option for both. The web adapter source and
+the dependency graph are unchanged. Keep mapping 4, the isolated
+keyboard entry point, its input lifetime and the static export.
+The adapter is a wasm32 dependency only. Neither package adds a build
+script, native code, unsafe code or a network client.
+
+| Package | Registry SHA-256 |
+| --- | --- |
+| [flieder-web](https://crates.io/crates/flieder-web/0.11.2) | `837bbaae80e19f4f0cf37fe889bbd3f1c6365a386217b13bd8ad3e0c380b3aeb` |
+| [flieder-design](https://crates.io/crates/flieder-design/0.11.2) | `168198173d5f2c51c74d324cc95a7cd058bc147a4c7d3dac3d40e48f06316ed0` |
+
+Ship `web/tokens-radio.css` and `documents/site/publication.css` together.
+The shared paper token supplies the table background in every print palette.
+
+In Chrome and Edge, each language passed the keyboard trial with a mouse,
+emulated touch and simulated mixed input. Arrow Up and Page Down took
+124 mm to 124.1 mm and then 123.1 mm. The action minimum was 36 CSS pixels
+with a mouse and 48 with touch or mixed input. An explicit comfortable
+choice restored 36 with mixed input. The static gallery used no script.
+The German sample 002 printed on A4 in both orientations in all four modes.
+
 ## Flieder 0.11.1
 
 On 31 December 2026 the [signed tag](https://github.com/greluc/flieder/tree/v0.11.1)

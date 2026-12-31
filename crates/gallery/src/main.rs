@@ -285,17 +285,17 @@ mod tests {
         let (defaults, _) = css.split_once(".masthead").expect("page layout");
         let publication = include_str!("../assets/publication.css");
         let (controls, _) = css.split_once(publication).expect("shared print rules");
-        assert!(!controls.contains("var(--paper)"));
+        assert!(!controls.contains("var(--flieder-document-paper)"));
         let (_, table) = publication.split_once(".flieder table {").expect("table");
         let (table, _) = table.split_once('}').expect("table declarations");
-        assert!(table.contains("--paper: light-dark(var(--flieder-panel), var(--flieder-canvas))"));
+        assert!(table.contains("background-color: var(--flieder-document-paper)"));
+        assert!(!publication.contains("light-dark("));
         assert!(defaults.contains("--document-table-rule: 0.75pt;"));
         assert!(publication.contains("border-block-start: var(--document-table-rule)"));
         for reference in css.split("var(").skip(1) {
             let (token, _) = reference.split_once([',', ')']).expect("CSS variable name");
             assert!(
-                defaults.contains(&format!("{token}:"))
-                    || (token == "--paper" && table.contains("--paper:")),
+                defaults.contains(&format!("{token}:")),
                 "missing token {token}"
             );
         }

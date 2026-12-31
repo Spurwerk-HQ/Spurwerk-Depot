@@ -20,9 +20,8 @@
 }
 
 .flieder table {
-    --paper: light-dark(var(--flieder-panel), var(--flieder-canvas));
     inline-size: 100%;
-    background-color: var(--paper);
+    background-color: var(--flieder-document-paper);
     border: 0;
     border-collapse: separate;
     border-spacing: 0;
@@ -36,7 +35,7 @@
     break-after: avoid;
 }
 .flieder tr { break-inside: avoid; }
-.flieder tbody tr { background-color: var(--paper); }
+.flieder tbody tr { background-color: var(--flieder-document-paper); }
 .flieder tbody tr:nth-child(even) {
     background-color: var(--flieder-document-stripe);
 }
