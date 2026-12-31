@@ -293,6 +293,27 @@ In Chrome and Edge both languages passed the 12 page history cases and 12
 lifetime event cases. On the first touch without a capability report the
 input grew from 36 to 48 CSS pixels. Recheck on physical touch devices.
 
+## Flieder 0.11.1
+
+On 31 December 2026 the [signed tag](https://github.com/greluc/flieder/tree/v0.11.1)
+at `1ca0c5cc74230b1b3d68e997ae00cfa9239d381b4dc2b7443ed384d5b223e7d3` matched the original files in both registry packages.
+Use the MIT option for both. The web adapter source, web assets and
+the dependency graph are unchanged. Keep mapping 4, the isolated
+keyboard entry point, its input lifetime and the static export.
+The adapter is a wasm32 dependency only. Neither package adds a build
+script, native code, unsafe code or a network client.
+
+| Package | Registry SHA-256 |
+| --- | --- |
+| [flieder-web](https://crates.io/crates/flieder-web/0.11.1) | `722fa041320af0c7b5a48d5f9944c320ed5d14abada8587b170dad30103bfd8e` |
+| [flieder-design](https://crates.io/crates/flieder-design/0.11.1) | `6e44803d498b53ea1f6f036a270cd88f43b0dd0d1bf051df5422570f0a0a90a0` |
+
+Chrome and Edge passed the twelve synthetic form checks in both languages.
+With no touch report, the first touch raised the target height from 36 to
+48 CSS pixels. ArrowUp and ArrowDown preserved the local decimal mark and
+the accessible numeric value. The 62 static pages and seven resources
+matched the 0.11.0 export byte for byte.
+
 ## Flieder 0.11.0
 
 On 31 December 2026 the [signed tag](https://github.com/greluc/flieder/tree/v0.11.0)

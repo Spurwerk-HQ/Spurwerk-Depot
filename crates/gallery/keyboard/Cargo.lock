@@ -16,15 +16,15 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "flieder-design"
-version = "0.11.0"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9fafd07ac43c23d3e34b38d4d21b1aaeca9955a1f8b189d4f30db48b2accccc1"
+checksum = "6e44803d498b53ea1f6f036a270cd88f43b0dd0d1bf051df5422570f0a0a90a0"
 
 [[package]]
 name = "flieder-web"
-version = "0.11.0"
+version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d9253f6fe22cb274b83adc1655f00a7694b360f7b180ccd9c9ecd692a3a0dc75"
+checksum = "722fa041320af0c7b5a48d5f9944c320ed5d14abada8587b170dad30103bfd8e"
 dependencies = [
  "flieder-design",
  "wasm-bindgen",
