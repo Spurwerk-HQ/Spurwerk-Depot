@@ -45,7 +45,7 @@ cargo run --locked -p spwk-depot-gallery -- out
 ```
 
 Open `out/en-GB.html` or `out/de-DE.html` in a browser. Keep the stylesheet,
-fonts and licence notices with the pages. The [Flieder 0.11.2 gallery](docs/i0-web-design.md)
+fonts and licence notices with the pages. The [Flieder 0.11.3 gallery](docs/i0-web-design.md)
 follows your device in **System** and uses Dark when no preference is available.
 Open [Appearance and print](docs/i0-web-design.md#colour-scheme) to choose Dark,
 Light, Dimmed or either high-contrast mode for the current page.

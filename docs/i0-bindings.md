@@ -293,6 +293,25 @@ In Chrome and Edge both languages passed the 12 page history cases and 12
 lifetime event cases. On the first touch without a capability report the
 input grew from 36 to 48 CSS pixels. Recheck on physical touch devices.
 
+## Flieder 0.11.3
+
+On 31 December 2026 the [signed tag](https://github.com/greluc/flieder/tree/v0.11.3)
+at `0418f01c0f25187670a8cb895409c57147a91dec6c93d2023f036e49cbadc76e` matched the original files in both registry packages.
+Use the MIT option for both. The web adapter source and
+the dependency graph are unchanged. Keep mapping 4, the isolated
+keyboard entry point, its input lifetime and the static export.
+The adapter is a wasm32 dependency only. Neither package adds a build
+script, native code, unsafe code or a network client.
+
+| Package | Registry SHA-256 |
+| --- | --- |
+| [flieder-web](https://crates.io/crates/flieder-web/0.11.3) | `810bc60efca4ab09d147cb1e36167be7a1949b9d04cde5a42f606902d58bd95d` |
+| [flieder-design](https://crates.io/crates/flieder-design/0.11.3) | `0b5e828e6adbadc8719325dcec7659e8369687c33b8dbedd8118fa194cc3933a` |
+
+Use the paired publication and palette files from the same tag.
+The static gallery remains script-free. Check keyboard navigation and
+touch detection with the compiled Rust adapter in both languages.
+
 ## Flieder 0.11.2
 
 On 31 December 2026 the [signed tag](https://github.com/greluc/flieder/tree/v0.11.2)
