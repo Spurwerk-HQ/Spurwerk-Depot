@@ -87,7 +87,7 @@ footer { margin-block: var(--gutter); }
     grid-template-columns: minmax(0, 1fr);
 }
 
-section {
+section, .lookup[role="region"], .movement > [role="region"] {
     background: var(--flieder-panel);
     padding: var(--flieder-space-16);
 }
@@ -206,7 +206,7 @@ dd, td { text-align: end; }
 .comparison dd, .movement strong { display: block; margin-block-start: var(--flieder-space-4); }
 .movement a { justify-content: center; }
 .movement .tools { justify-content: start; }
-.movement section > a { margin-block-start: var(--gutter); }
+.movement :is(section, [role="region"]) > a { margin-block-start: var(--gutter); }
 .choices a { border: var(--edge); border-radius: var(--flieder-shape-radius); }
 
 @media (width < 37.5rem) {

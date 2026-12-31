@@ -1,6 +1,6 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — I0 mapping 4. Last reviewed: 2026-12-31.
+> **Doc type:** Living reference — I0 mapping 4. Last reviewed: 2027-01-01.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
@@ -111,6 +111,29 @@ Use whole, sentence-case Fluent messages with typed IDs. Include translator comm
 `en-GB` and update `de-DE` together. Match the accessible name to the visible action.
 Check locale-specific decimal separators, units and plural forms without altering stored
 values. Include dates and amounts when those fields appear.
+
+### Named form regions
+
+For a panel labelled by the existing page heading or a field label,
+use a [named region](https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/examples/region.html)
+and reference that visible text with `aria-labelledby`. Use a
+[section](https://html.spec.whatwg.org/multipage/sections.html#the-section-element)
+for a topic with its own heading. Keep the Flieder panel surface and
+insets, fragment destinations and keyboard order. Apply this to the box
+and length forms, the placement check and the confirmed placement.
+Sources checked on 1 January 2027.
+
+On 1 January 2027 we compared the revised static export with
+`8e4ad909` on Windows x86-64. Playwright Core
+1.66.1 used offline Chrome 159.0.8154.113 and Edge 159.0.4402.78 with
+page scripts disabled. Test at 320 CSS px and at 1280 CSS px with
+forced colours. In each run the number of sections without a heading
+fell from 24 to zero across 62 pages. The accessibility snapshots,
+control order, fragment links and page widths matched. No page overflowed
+horizontally. Full-page screenshots matched byte for byte for all four
+box lookups, sixteen checks and four confirmations in both browsers at
+both widths. This targeted DOM check leaves the full Nu validation and
+spoken screen reader checks separate.
 
 ## Vehicle filter and inspector
 

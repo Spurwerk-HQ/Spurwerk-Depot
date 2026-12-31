@@ -194,7 +194,7 @@ fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<
 <h1>{}</h1>
 <p>{}</p>
 </header>
-<section class="lookup" aria-labelledby="box-label">
+<div class="lookup" role="region" aria-labelledby="box-label">
 <form method="{method}" action="{}-{target}.html#result" autocomplete="off">
 "#,
         text(Message::BOX_AREA)?,
@@ -248,7 +248,7 @@ fn lookup(language: Language, entry: Option<&str>, mode: Mode) -> GalleryResult<
         (Mode::Static(Sheets::Keyboard), Entry::Empty)
         | (Mode::Server, Entry::Review(_) | Entry::Invalid(_)) => {}
     }
-    page.push_str("</section>\n</main>\n</body>\n</html>\n");
+    page.push_str("</div>\n</main>\n</body>\n</html>\n");
     Ok(page)
 }
 

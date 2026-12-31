@@ -36,6 +36,46 @@ fn the_first_link_bypasses_the_banner_in_each_language() {
 }
 
 #[test]
+fn placement_regions_keep_their_visible_labels() {
+    for page in Page::all() {
+        let label = match page {
+            Page::Locate(_) => "box-label",
+            Page::Placement { .. } => "check",
+            Page::Placed(_) => "placed",
+            Page::Results { .. }
+            | Page::Vehicle { .. }
+            | Page::Wagon(_)
+            | Page::Movement { .. } => {
+                continue;
+            }
+        };
+        let html = view::render(page).expect("render placement page");
+        assert_named_region(&html, label);
+    }
+}
+
+fn assert_named_region(html: &str, label: &str) {
+    let name = format!(r#"role="region" aria-labelledby="{label}""#);
+    assert_eq!(html.matches(&name).count(), 1, "expected region {label}");
+    assert_eq!(
+        attributes(html, r#" id=""#)
+            .filter(|id| *id == label)
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn standalone_forms_keep_their_field_labels_as_region_names() {
+    for language in Language::ALL {
+        let lookup = crate::boxes::render(language, None).expect("render box lookup");
+        let length = crate::length_form::render(language, None).expect("render length entry");
+        assert_named_region(&lookup, "box-label");
+        assert_named_region(&length, "length-label");
+    }
+}
+
+#[test]
 fn labels_and_descriptions_resolve_once_on_the_same_page() {
     for page in Page::all() {
         let html = view::render(page).expect("render gallery page");

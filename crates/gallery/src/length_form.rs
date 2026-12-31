@@ -84,7 +84,7 @@ pub(super) fn render(language: Language, request: Option<(Action, &str)>) -> Gal
     writeln!(
         html,
         r#"<header class="intro"><h1>{}</h1></header>
-<section class="lookup" aria-labelledby="length-label">
+<div class="lookup" role="region" aria-labelledby="length-label">
 <form method="post" action="{}-length.html#length" autocomplete="off">"#,
         text(Message::LENGTH_TITLE)?,
         language.tag()
@@ -107,7 +107,7 @@ pub(super) fn render(language: Language, request: Option<(Action, &str)>) -> Gal
             Err(error) => banner::error(&mut html, &catalogue, correction(error))?,
         }
     }
-    html.push_str("</section></main></body></html>\n");
+    html.push_str("</div></main></body></html>\n");
     Ok(html)
 }
 

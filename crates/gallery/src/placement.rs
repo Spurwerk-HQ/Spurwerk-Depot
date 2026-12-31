@@ -30,7 +30,7 @@ fn start(
     write!(
         html,
         r#"<header class="intro"><h1 id="{anchor}" tabindex="-1">{}</h1><p>{}</p></header>
-<div class="movement"><section aria-labelledby="{anchor}"><dl class="metrics">"#,
+<div class="movement"><div role="region" aria-labelledby="{anchor}"><dl class="metrics">"#,
         catalogue.text(title)?,
         catalogue.text(Message::MOVE_SAMPLE)?
     )?;
@@ -57,7 +57,7 @@ pub(super) fn locate(route: WagonRoute) -> GalleryResult<String> {
 <p class="eyebrow">{} <span class="number">{}</span></p>
 <h1>{}</h1>
 </header>
-<section class="lookup" aria-labelledby="box-label">
+<div class="lookup" role="region" aria-labelledby="box-label">
 <form method="get" action="{}#check" autocomplete="off">"#,
         catalogue.text(Message::MOVE_WAGON)?,
         route.wagon.number(),
@@ -71,7 +71,7 @@ pub(super) fn locate(route: WagonRoute) -> GalleryResult<String> {
 <p class="hint" id="hint">{}</p>
 </form>
 <nav aria-labelledby="cancel"><a id="cancel" href="{}#place">{}</a></nav>
-</section></main></body></html>"#,
+</div></main></body></html>"#,
         catalogue.with_text(Message::LOCATE_HINT, BOX_NUMBER)?,
         Page::Wagon(route).name(),
         catalogue.text(Message::PLACE_CANCEL)?,
@@ -137,7 +137,7 @@ pub(super) fn review(route: WagonRoute, trial: PositionTrial) -> GalleryResult<S
     })?;
     assessment.describe(&mut html, &catalogue)?;
     decision(&mut html, route, &catalogue, assessment.fit)?;
-    html.push_str("</section>");
+    html.push_str("</div>");
     cases(&mut html, route, &catalogue, trial)?;
     html.push_str("</div></main></body></html>\n");
     Ok(html)
@@ -215,7 +215,7 @@ pub(super) fn placed(route: WagonRoute) -> GalleryResult<String> {
         r#"</dl><nav class="choices" aria-labelledby="placed">
 <a href="{}#place">{}</a>
 <a href="{}#comparison">{}</a>
-</nav></section></div></main></body></html>"#,
+</nav></div></div></main></body></html>"#,
         Page::Wagon(route).name(),
         catalogue.text(Message::PLACE_UNDO)?,
         MovementReview::Pending.name(route),
