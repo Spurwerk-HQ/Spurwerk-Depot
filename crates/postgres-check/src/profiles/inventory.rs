@@ -134,6 +134,14 @@ const ORIGINAL_SET: Upgrade = Upgrade {
         AND to_regproc('depot.apply_group_change') IS NULL FROM depot.schema_version;",
 };
 
+const TRAIN_ORDER: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/017-train-order.sql"),
+    fixture: include_str!("../../sql/inventory-v17-check.sql"),
+    rollback_check: "SELECT version = 16 AND NOT EXISTS (
+            SELECT FROM pg_enum WHERE enumtypid = 'depot.group_kind'::regtype
+              AND enumlabel = 'train') FROM depot.schema_version;",
+};
+
 const REPORT: &str = include_str!("../../sql/inventory-report.sql");
 const EXPECTED_ROWS: &str = include_str!("../../sql/inventory-report.txt");
 const CHANGE_TIMES: &str = include_str!("../../sql/inventory-times.sql");
@@ -234,6 +242,9 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
         .apply(cluster, source)
         .map_err(|error| format!("original set: {error}"))?;
     competition::set_position(cluster, source)?;
+    TRAIN_ORDER
+        .apply(cluster, source)
+        .map_err(|error| format!("train order: {error}"))?;
     verify(cluster, source, marker)?;
     let history_times = change_times(cluster, source)?;
     verify_neighbour(cluster, source, neighbour)?;
@@ -291,7 +302,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
     let rows = EXPECTED_ROWS
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
-    let expected = format!("{database}\n16\n10|t\n20|t\n30|t\n40|f\n{marker}|f\n{rows}");
+    let expected = format!("{database}\n17\n10|t\n20|t\n30|t\n40|f\n{marker}|f\n{rows}");
     super::execute(cluster, database, REPORT, &expected)?;
     super::execute(
         cluster,

@@ -116,10 +116,20 @@
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local
 1|original_set|8|3|10|5|2|local
+1|train|7|1|10|5|1|local
+1|train|7|2|10|5|2|local
+1|train|7|3|10|6|1|local
+1|train|8|1|10|5|2|local
+1|train|8|2|10|5|1|local
+1|train|8|3|10|||local
 2|original_set|7|1|20|5|1|local
+2|train|7|1|20|5|1|local
 1|original_set|5|1|7|1
 1|original_set|5|2|8|3
+1|train|6|1|7|3
+1|train|||8|3
 2|original_set|5|1|7|1
+2|train|5|1|7|1
 1|1|1|10|{Historic,"Set A"}|local
 1|1|2|10|{"Set A",模型}|local
 1|2|1|10|{"Set B"}|local
