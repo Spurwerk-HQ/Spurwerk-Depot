@@ -32,4 +32,5 @@ mod replay;
 mod retry_after;
 mod scope;
 mod stock_grant;
+mod stock_lot;
 mod warranty;

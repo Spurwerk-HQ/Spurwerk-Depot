@@ -35,6 +35,10 @@ impl LotUnit {
         Ok(decimal_factor(scale))
     }
 
+    fn compatible_with(self, other: Self) -> bool {
+        (self == Self::Piece) == (other == Self::Piece)
+    }
+
     fn base_units(self) -> u64 {
         match self {
             Self::Piece => 1,
@@ -127,8 +131,7 @@ impl LotQuantity {
         unit: LotUnit,
         scale: u8,
     ) -> Result<Self, QuantityError> {
-        let counted = self.unit == LotUnit::Piece;
-        if counted != (movement.unit == LotUnit::Piece) || counted != (unit == LotUnit::Piece) {
+        if !self.unit.compatible_with(movement.unit) || !self.unit.compatible_with(unit) {
             return Err(QuantityError::Unit);
         }
         if movement.digits == 0 {
@@ -138,10 +141,33 @@ impl LotQuantity {
             .base_amount()
             .checked_sub(movement.base_amount())
             .ok_or(QuantityError::Insufficient)?;
+        Self::from_base(remainder, unit, scale)
+    }
+
+    pub(crate) const fn zero(self) -> Self {
+        Self { digits: 0, ..self }
+    }
+
+    pub(crate) fn debit(self, movement: Self) -> Result<Self, QuantityError> {
+        self.remaining_after(movement, self.unit, self.scale)
+    }
+
+    pub(crate) fn credit(self, movement: Self) -> Result<Self, QuantityError> {
+        if !self.unit.compatible_with(movement.unit) {
+            return Err(QuantityError::Unit);
+        }
+        let total = self
+            .base_amount()
+            .checked_add(movement.base_amount())
+            .ok_or(QuantityError::Range)?;
+        Self::from_base(total, self.unit, self.scale)
+    }
+
+    fn from_base(amount: u64, unit: LotUnit, scale: u8) -> Result<Self, QuantityError> {
         let step = unit.base_units() / unit.factor(scale)?;
-        if !remainder.is_multiple_of(step) {
+        if !amount.is_multiple_of(step) {
             return Err(QuantityError::Inexact);
         }
-        Self::new(unit, remainder / step, scale)
+        Self::new(unit, amount / step, scale)
     }
 }
