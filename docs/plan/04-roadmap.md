@@ -417,6 +417,13 @@ and distinguish missing amounts from zero. Advance a line to the next
 purchase revision and refuse a return to the older one. Preserve the
 existing amounts and their scale across the migration and recovery.
 
+For EXT-01, SEC-02, T01, T07 and T11 [upgrade to version twenty-eight](../../migrations/README.md#defaults-at-creation).
+Test a change to the suggested rotor diameter. Compare the proposal
+for a new object with a cleared value, an existing measurement and an
+empty field on three existing objects. Decline a suggestion and check the new article
+has no value. Restore the earlier suggestions
+and current definition without changing any recorded measurement.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

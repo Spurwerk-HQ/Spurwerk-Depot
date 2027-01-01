@@ -291,6 +291,18 @@ pub(super) const UPGRADES: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "creation defaults",
+        migration: include_str!("../../../../migrations/028-creation-defaults.sql"),
+        fixture: include_str!("../../sql/inventory-v28-check.sql"),
+        rollback_check: "SELECT version = 27
+            AND to_regproc('depot.creation_defaults') IS NULL
+            AND NOT EXISTS (SELECT FROM pg_catalog.pg_attribute
+                WHERE attrelid = 'depot.field_definition'::regclass
+                  AND attname LIKE 'proposed%')
+            FROM depot.schema_version;",
+        after: None,
+    },
 ];
 
 fn check_tags(cluster: &Cluster, source: &str) -> Trial {
