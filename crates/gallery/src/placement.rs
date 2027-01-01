@@ -166,7 +166,8 @@ fn decision(
     if matches!(fit, StorageFit::Overlength { .. }) {
         write!(
             html,
-            r#"<label class="option"><input type="checkbox" required aria-describedby="decision">{}</label>"#,
+            "<label class=\"option\"><input type=\"checkbox\" required \
+             aria-describedby=\"decision\">{}</label>",
             catalogue.text(Message::PLACE_ACCEPT)?
         )?;
     }

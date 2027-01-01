@@ -180,9 +180,12 @@ impl Verdict {
         };
         if code != Some(expected) || stdout != line || !diagnostic {
             return Err(format!(
-                "unexpected offline signature verdict (status {code:?}, expected output {}, expected diagnostic {diagnostic}, stderr bytes {})",
-                stdout == line, stderr.len()
-            ).into());
+                "unexpected offline signature verdict (status {code:?}, expected output {}, \
+                 expected diagnostic {diagnostic}, stderr bytes {})",
+                stdout == line,
+                stderr.len()
+            )
+            .into());
         }
         Ok(())
     }

@@ -29,8 +29,10 @@ impl DatabasePair {
         let recovery = profile.recovery_target();
         reader.write(&format!(
             "SELECT unnest(ARRAY[
-                (SELECT oid FROM pg_catalog.pg_database WHERE datname = '{source}' AND datallowconn),
-                (SELECT oid FROM pg_catalog.pg_database WHERE datname = '{recovery}' AND datallowconn)
+                (SELECT oid FROM pg_catalog.pg_database \
+                 WHERE datname = '{source}' AND datallowconn),
+                (SELECT oid FROM pg_catalog.pg_database \
+                 WHERE datname = '{recovery}' AND datallowconn)
              ]);"
         ))?;
         let source = DatabaseId(reader.row()?.parse()?);

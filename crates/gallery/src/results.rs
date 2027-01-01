@@ -98,9 +98,11 @@ fn heading(
     let id = column.slug();
     writeln!(
         html,
-        r#"<th scope="col"{state} aria-label="{}"><form class="tools" method="get" action="{}#sort-{id}">
-<button type="submit" id="sort-{id}" aria-label="{}">{} <span aria-hidden="true">{arrow}</span></button>
-</form></th>"#,
+        "<th scope=\"col\"{state} aria-label=\"{}\">\
+         <form class=\"tools\" method=\"get\" action=\"{}#sort-{id}\">\n\
+         <button type=\"submit\" id=\"sort-{id}\" aria-label=\"{}\">{} \
+         <span aria-hidden=\"true\">{arrow}</span></button>\n\
+         </form></th>",
         heading.as_deref().unwrap_or(&label),
         Sort(column, next).name(language),
         catalogue.text(action)?,
@@ -135,9 +137,12 @@ pub(super) fn table(
         let number = row.number;
         writeln!(
             html,
-            r#"<tr><td><label class="option"><input type="checkbox" id="pick-{number}" aria-labelledby="pick row-{number}"></label></td>
-<th scope="row"><a class="number" id="row-{number}" href="{}#measured">{number}</a></th>
-<td>{}</td></tr>"#,
+            "<tr><td><label class=\"option\"><input type=\"checkbox\" \
+             id=\"pick-{number}\" \
+             aria-labelledby=\"pick row-{number}\"></label></td>\n\
+             <th scope=\"row\"><a class=\"number\" id=\"row-{number}\" \
+             href=\"{}#measured\">{number}</a></th>\n\
+             <td>{}</td></tr>",
             row.destination.name(),
             catalogue.measurement(row.length)?,
         )?;

@@ -238,7 +238,7 @@ impl IdentityPolicy {
     }
 
     /// Finalises an independently authorised closure against the complete administrator roster.
-    /// The inventory operation must apply membership and device changes together or leave them untouched.
+    /// Apply membership and device changes atomically.
     ///
     /// # Errors
     /// Refuses unknown or closed accounts, loss of the last active administrator

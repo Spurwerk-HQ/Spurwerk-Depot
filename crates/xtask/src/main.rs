@@ -12,13 +12,13 @@ mod deployment;
 mod documents;
 mod fragments;
 mod offline;
+mod rust_source;
 mod sbom;
 
 use std::env;
 use std::error::Error;
 use std::ffi::OsStr;
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 
 use architecture::Graph;
@@ -74,7 +74,8 @@ fn main() -> CheckResult {
         (Some(command), None) if command == OsStr::new("check-engines") => offline::check_engines(),
         (Some(command), None) if command == OsStr::new("offline-images") => offline::run(),
         _ => Err(concat!(
-            "usage: cargo xtask check | check-apps | sbom | probe-sbom | deployment-sbom [package] | ",
+            "usage: cargo xtask check | check-apps | sbom | probe-sbom | ",
+            "deployment-sbom [package] | ",
             "check-engines | offline-images | inspect-compose | ",
             "watch-preview <docker|podman> <image> <program> [case]"
         )
@@ -109,7 +110,7 @@ fn check(root: &Path) -> CheckResult {
     let graph = metadata()?;
     let files = documents::files(root)?;
     documents::check(root, &files)?;
-    check_headers(&files)?;
+    rust_source::check(&files)?;
     fragments::check(&files)?;
     verify_applications(&graph)?;
     verify_workspace("Cargo.toml")?;
@@ -268,23 +269,6 @@ fn run(command: &mut Command) -> CheckResult {
     Ok(())
 }
 
-fn check_headers(files: &[PathBuf]) -> CheckResult {
-    const HEADER: &str = concat!(
-        "// SPDX-License-Identifier: GPL-3.0-or-later\n",
-        "// SPDX-FileCopyrightText: The Spurwerk contributors\n\n",
-    );
-    for file in files
-        .iter()
-        .filter(|file| file.extension().is_some_and(|ext| ext == "rs"))
-    {
-        let source = fs::read_to_string(file)?;
-        if !source.replace("\r\n", "\n").starts_with(HEADER) {
-            return Err(format!("{} lacks its SPDX header", file.display()).into());
-        }
-    }
-    Ok(())
-}
-
 #[test]
 fn both_container_roles_are_in_the_separate_checks() {
     let graph = metadata().unwrap();
@@ -304,7 +288,7 @@ fn isolated_trials_share_the_workspace_lints_and_rust_floor() -> CheckResult {
     for (manifest, _) in ISOLATED_MANIFESTS {
         let path = root.join(manifest);
         workspace_members(&path)?;
-        let trial = fs::read_to_string(path)?.replace("\r\n", "\n");
+        let trial = std::fs::read_to_string(path)?.replace("\r\n", "\n");
         assert_eq!(lints(&depot), lints(&trial), "{manifest}");
     }
     Ok(())
@@ -350,7 +334,7 @@ fn only_reviewed_trials_add_exact_licence_exceptions() {
             )
             .unwrap();
         }
-        let actual = fs::read_to_string(root.join(policy)).unwrap();
+        let actual = std::fs::read_to_string(root.join(policy)).unwrap();
         assert_eq!(actual.replace("\r\n", "\n"), expected);
     }
     assert_eq!(overrides.next(), None);

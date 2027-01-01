@@ -107,8 +107,10 @@ async fn check(stage: Stage) -> Trial {
         let denied = config(database, Login::Migration)
             .connect_raw(stream, NoTls)
             .await;
-        if !matches!(denied, Err(ref err) if err.code() == Some(&SqlState::INVALID_AUTHORIZATION_SPECIFICATION))
-        {
+        if !matches!(
+            denied,
+            Err(ref err) if err.code() == Some(&SqlState::INVALID_AUTHORIZATION_SPECIFICATION)
+        ) {
             return Err("wrong PostgreSQL certificate identity was not refused".into());
         }
     }

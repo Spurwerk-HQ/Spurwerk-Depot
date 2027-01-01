@@ -30,7 +30,8 @@ impl Trial {
         let mut html = banner::frame(self.language, &c, title, "", "")?;
         write!(
             html,
-            r#"<header class="intro"><h1 id="stage" tabindex="-1"{focus}>{}</h1><p>{}</p></header>"#,
+            "<header class=\"intro\">\
+             <h1 id=\"stage\" tabindex=\"-1\"{focus}>{}</h1><p>{}</p></header>",
             c.text(title)?,
             c.text(Message::MOVE_SAMPLE)?
         )?;
@@ -38,7 +39,8 @@ impl Trial {
             let category = self.category.ok_or("missing category")?;
             write!(
                 html,
-                r#"<p class="eyebrow"><span class="number">{NUMBER}</span> · <bdi>{}</bdi> · {}</p>"#,
+                "<p class=\"eyebrow\"><span class=\"number\">{NUMBER}</span> \
+                 · <bdi>{}</bdi> · {}</p>",
                 escape_html(&self.name),
                 c.text(view::category_label(category)?)?
             )?;
@@ -63,7 +65,9 @@ impl Trial {
         };
         write!(
             html,
-            r#"<div class="tools"><button type="submit" lang="{}" name="action" value="switch" formnovalidate>{}</button></div></form></main></body></html>"#,
+            "<div class=\"tools\"><button type=\"submit\" lang=\"{}\" \
+             name=\"action\" value=\"switch\" formnovalidate>{}\
+             </button></div></form></main></body></html>",
             other.tag(),
             c.text(other.name())?
         )?;
@@ -95,8 +99,12 @@ impl Trial {
         };
         write!(
             html,
-            r#"<div class="lookup"><label for="designation">{}</label><div class="tools"><span class="field-frame"><input type="text" name="designation" id="designation" dir="auto" value="{}"{error} required></span></div></div>
-<fieldset><legend>{}</legend>"#,
+            "<div class=\"lookup\"><label for=\"designation\">{}</label>\
+             <div class=\"tools\"><span class=\"field-frame\">\
+             <input type=\"text\" name=\"designation\" \
+             id=\"designation\" dir=\"auto\" value=\"{}\"{error} required>\
+             </span></div></div>\n\
+             <fieldset><legend>{}</legend>",
             c.text(Message::TRIAL_NAME)?,
             escape_html(&self.name),
             c.text(Message::CATEGORY)?
@@ -112,7 +120,8 @@ impl Trial {
             };
             write!(
                 html,
-                r#"<label class="option"><input type="radio" name="category" value="{slug}"{checked} required>{}</label>"#,
+                "<label class=\"option\"><input type=\"radio\" \
+                 name=\"category\" value=\"{slug}\"{checked} required>{}</label>",
                 c.text(view::category_label(category)?)?
             )?;
         }
@@ -167,7 +176,8 @@ impl Trial {
     fn position(&self, html: &mut String, c: &Catalogue) -> GalleryResult<()> {
         write!(
             html,
-            r#"<dl class="metrics"><div><dt>{}</dt><dd>{BOX_NUMBER}</dd></div><div><dt>{}</dt><dd>{}</dd></div>"#,
+            "<dl class=\"metrics\"><div><dt>{}</dt><dd>{BOX_NUMBER}</dd></div>\
+             <div><dt>{}</dt><dd>{}</dd></div>",
             c.text(Message::MOVE_BOX)?,
             c.text(Message::PLACE_SLOT)?,
             placement::SLOT
@@ -188,7 +198,9 @@ impl Trial {
         if matches!(assessment.fit, StorageFit::Overlength { .. }) {
             write!(
                 html,
-                r#"<label class="option"><input type="checkbox" name="override" required aria-describedby="decision">{}</label>"#,
+                "<label class=\"option\"><input type=\"checkbox\" \
+                 name=\"override\" required \
+                 aria-describedby=\"decision\">{}</label>",
                 c.text(Message::PLACE_ACCEPT)?
             )?;
         }
@@ -222,7 +234,8 @@ fn actions(
         };
         write!(
             html,
-            r#"<button type="submit" name="action" value="{action}"{attributes}{emphasis}>{}</button>"#,
+            "<button type=\"submit\" name=\"action\" \
+             value=\"{action}\"{attributes}{emphasis}>{}</button>",
             catalogue.text(label)?
         )?;
     }

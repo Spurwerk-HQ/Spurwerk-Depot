@@ -99,7 +99,8 @@ impl Check {
                     Two distinct PostgreSQL restarts confirmed in the same cluster. \
                     All four databases retained their Depot rows across both restarts. \
                     Runtime access checked on all four databases before and after each restart. \
-                    Database identities survived both restarts and only recovery targets changed on restore. \
+                    Database identities survived both restarts and only \
+                    recovery targets changed on restore. \
                     Proof contention and restart passed on both profiles. \
                     Slot reclamation and second restart passed on both profiles. \
                     Renewal contention and persistent revocation passed on both profiles. \

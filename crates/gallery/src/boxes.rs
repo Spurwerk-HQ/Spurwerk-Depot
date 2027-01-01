@@ -53,13 +53,24 @@ pub(super) fn render(language: Language, entry: Option<&str>) -> GalleryResult<S
     lookup(language, entry, Mode::Server)
 }
 
-const REVIEW_POLICY: &str = r#"
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'self'">
-<meta name="referrer" content="no-referrer">"#;
+const REVIEW_POLICY: &str = concat!(
+    "\n",
+    r#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; "#,
+    r#"style-src 'self'; font-src 'self'; "#,
+    r#"base-uri 'none'; form-action 'self'">"#,
+    "\n",
+    r#"<meta name="referrer" content="no-referrer">"#,
+);
 
-const PHONE_POLICY: &str = r#"
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'">
-<meta name="referrer" content="no-referrer">"#;
+const PHONE_POLICY: &str = concat!(
+    "\n",
+    r#"<meta http-equiv="Content-Security-Policy" content="default-src 'none'; "#,
+    r#"script-src 'self' 'wasm-unsafe-eval'; "#,
+    r#"worker-src 'self'; style-src 'self'; font-src 'self'; "#,
+    r#"connect-src 'self'; base-uri 'none'; form-action 'self'">"#,
+    "\n",
+    r#"<meta name="referrer" content="no-referrer">"#,
+);
 
 #[derive(Clone, Copy)]
 enum Entry<'a> {
@@ -132,11 +143,13 @@ fn field(
     };
     write!(
         page,
-        r#"<label id="box-label" for="box">{}</label>
-<div class="tools">
-<span class="field-frame"><input id="box" {attributes} type="text" value="{value}" {feedback}{focus} required spellcheck="false"></span>
-<button type="submit"{action} class="primary">{submit}</button>
-</div>"#,
+        "<label id=\"box-label\" for=\"box\">{}</label>\n\
+         <div class=\"tools\">\n\
+         <span class=\"field-frame\"><input id=\"box\" {attributes} \
+         type=\"text\" value=\"{value}\" \
+         {feedback}{focus} required spellcheck=\"false\"></span>\n\
+         <button type=\"submit\"{action} class=\"primary\">{submit}</button>\n\
+         </div>",
         catalogue.text(Message::BOX_FIELD)?,
     )?;
     Ok(())

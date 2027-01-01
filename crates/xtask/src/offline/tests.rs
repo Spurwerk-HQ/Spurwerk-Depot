@@ -64,7 +64,8 @@ fn requires_both_local_engines_before_any_image_access() {
             "docker --host=unix:///var/run/docker.sock version --format {{.Server.Version}}",
             concat!(
                 "docker --host=unix:///var/run/docker.sock info --format ",
-                r#"{{range .SecurityOptions}}{{if eq . "name=seccomp,profile=builtin"}}true{{end}}{{end}}"#,
+                r#"{{range .SecurityOptions}}{{if eq . "name=seccomp,profile=builtin"}}"#,
+                "true{{end}}{{end}}",
             ),
             concat!(
                 "docker --host=unix:///var/run/docker.sock info --format ",
@@ -183,7 +184,8 @@ fn a_signer_never_accepts_arbitrary_paths_or_exports_its_key() {
 fn requires_a_matching_package_pair_before_the_first_crypto_command() {
     let record = |name| {
         format!(
-            "Package: {name}\nStatus: install ok installed\nArchitecture: amd64\nVersion: 3.5.10-1~deb13u1\n\n"
+            "Package: {name}\nStatus: install ok installed\n\
+             Architecture: amd64\nVersion: 3.5.10-1~deb13u1\n\n"
         )
     };
     let pair = record("openssl") + &record("libssl3t64");

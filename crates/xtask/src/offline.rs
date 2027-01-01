@@ -68,9 +68,10 @@ impl Engine {
         }
         let mut info = |template: &str| query(self.command().args(["info", "--format", template]));
         let filter = match self {
-            Self::Docker => {
-                r#"{{range .SecurityOptions}}{{if eq . "name=seccomp,profile=builtin"}}true{{end}}{{end}}"#
-            }
+            Self::Docker => concat!(
+                "{{range .SecurityOptions}}",
+                r#"{{if eq . "name=seccomp,profile=builtin"}}true{{end}}{{end}}"#,
+            ),
             Self::Podman => {
                 if info("{{.Host.Security.Rootless}}")? != "true" {
                     return Err("expected rootless Podman".into());
