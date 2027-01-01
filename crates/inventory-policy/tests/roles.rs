@@ -111,6 +111,47 @@ fn location_history_and_membership_are_independent() {
     }
 }
 
+const PRIVATE_OWNER: AccountId = AccountId(17);
+const SECOND_OWNER: AccountId = AccountId(42);
+
+#[test]
+fn private_start_has_one_owner_and_no_implicit_members() {
+    let mut inventory = Inventory::new_with_private_owner(PRIVATE, PRIVATE_OWNER);
+    assert_eq!(
+        inventory.owner_history(PRIVATE, PRIVATE_OWNER),
+        Some([].as_slice())
+    );
+    for outsider in [SERVER_ADMIN, OWNER, SECOND_OWNER, VIEWER] {
+        assert_eq!(inventory.owner_history(PRIVATE, outsider), None);
+        assert_eq!(
+            inventory.grant_definitions(PRIVATE, PRIVATE_OWNER, outsider),
+            Decision::Deny
+        );
+        assert_eq!(
+            inventory.check(PRIVATE, outsider, Action::DefineFields),
+            Decision::Deny
+        );
+    }
+}
+
+#[test]
+fn the_same_article_and_slot_ids_do_not_share_private_memberships() {
+    let first = Inventory::new_with_private_owner(PRIVATE, PRIVATE_OWNER);
+    let second = Inventory::new_with_private_owner(CLUB, SECOND_OWNER);
+    for action in [
+        Action::Availability(TRAIN),
+        Action::ExactLocation(ASSIGNED),
+        Action::DefineFields,
+    ] {
+        assert_eq!(first.check(PRIVATE, PRIVATE_OWNER, action), Decision::Allow);
+        assert_eq!(second.check(CLUB, SECOND_OWNER, action), Decision::Allow);
+        assert_eq!(first.check(PRIVATE, SECOND_OWNER, action), Decision::Deny);
+        assert_eq!(second.check(CLUB, PRIVATE_OWNER, action), Decision::Deny);
+        assert_eq!(first.check(CLUB, PRIVATE_OWNER, action), Decision::Deny);
+        assert_eq!(second.check(PRIVATE, SECOND_OWNER, action), Decision::Deny);
+    }
+}
+
 #[test]
 fn owner_access_stops_at_the_inventory_and_server_admin_is_no_membership() {
     let members = [member(OWNER, Role::Owner)];

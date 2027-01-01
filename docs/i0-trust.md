@@ -1872,6 +1872,14 @@ for the [synthetic T07 cases](../crates/inventory-policy/tests/roles.rs). Each f
 one inventory within a single instance. A request must match that inventory and a unique
 current member. Instance administration alone gives no inventory access.
 
+The [private start](../crates/inventory-policy/src/inventory.rs) takes an unused
+inventory identity and a confirmed active local account from the trusted setup
+caller. Only that account has a membership. It starts as owner with no other
+members, delegations or business history. A second private inventory can reuse
+article and slot numbers without transferring any rights. Check the two owners
+in both directions and refuse delegation to a non-member. This decision does
+not create an account, process a setup secret or write to a database.
+
 - Editors see available quantities only for permitted articles.
 - Storekeepers may take stock and move items within assigned slots. Editors also
   need a separate grant for each action at the relevant slots. A stocktake covers
