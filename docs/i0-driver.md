@@ -203,7 +203,9 @@ copies with the restricted migration login. Require local peer authentication
 and read-only transactions. The [operator](../crates/postgres-check/src/instance.rs)
 checks the data directory during setup. The reader needs no access to
 restricted server settings. Verify the profile marker. Find the synthetic
-straight track by its exact model number and gauge. Pass its article ID
+straight track by its exact model number, gauge and both current tags
+`Track` and `Yard`. Require no result when replacing either tag with
+`Historic`. Bind each tag as a text parameter. Pass the matching article ID
 to the lot overview. Check identity, unit, precision, revision, nulls and
 the order of the two box rows. Compare the total, A, B and remainder with
 the [same expected quantities](../crates/inventory-policy/tests/lot_placements/readback.txt)

@@ -9,7 +9,7 @@ use tokio::net::UnixStream;
 use tokio::runtime::Builder;
 use tokio_postgres::{Client, Row};
 
-use super::{Database, SOCKET, Trial, isolation, open};
+use super::{Database, SOCKET, Trial, isolation};
 
 const INVENTORY: i64 = 1;
 const OWNER: i64 = 10;
@@ -17,7 +17,7 @@ const VIEWER: i64 = 20;
 const MODEL: &str = "007";
 const TRACKS: &str = include_str!("../../../../inventory-policy/tests/lot_placements/readback.txt");
 const SEARCH: &str = "SELECT article_id, designation FROM depot.search_articles(
-    $1, $2, model => $3, track_gauge_um => 16500)";
+    $1, $2, model => $3, track_gauge_um => 16500, required_tags => ARRAY[$4::text, $5::text])";
 const OVERVIEW: &str = "SELECT inventory_id, article_id, lot_id, revision, unit::text, places,
     total_digits, unassigned_digits, place_id, short_number, placed_digits
     FROM depot.lot_overview($1, $2, $3) ORDER BY lot_id, place_id NULLS FIRST";
@@ -37,7 +37,7 @@ fn owner_lots() -> Trial<()> {
                 ("provided_recovery", 102),
             ] {
                 let socket = UnixStream::connect(SOCKET).await?;
-                let (client, driver) = open(socket, Database::Readback(name)).await?;
+                let (client, driver) = super::open(socket, Database::Readback(name)).await?;
                 let result = check(&client, marker).await;
                 drop(client);
                 driver.await??;
@@ -63,21 +63,35 @@ async fn check(client: &Client, marker: i64) -> Trial<()> {
         )
         .await?;
 
-    let found = client
-        .query_one(SEARCH, &[&INVENTORY, &OWNER, &MODEL])
-        .await?;
+    let matches = search(client, OWNER, ["Track", "Yard"]).await?;
+    let [found] = matches.as_slice() else {
+        return Err("expected one tagged track".into());
+    };
     let article: i64 = found.try_get("article_id")?;
     assert_eq!(found.try_get::<_, &str>("designation")?, "Straight");
     let rows = client
         .query(OVERVIEW, &[&INVENTORY, &OWNER, &article])
         .await?;
     check_tracks(&rows)?;
-    let search = client.query(SEARCH, &[&INVENTORY, &VIEWER, &MODEL]).await?;
+    for tags in [["Historic", "Yard"], ["Track", "Historic"]] {
+        let partial = search(client, OWNER, tags).await?;
+        if !partial.is_empty() {
+            return Err("unexpected partial tag match".into());
+        }
+    }
+    let denied = search(client, VIEWER, ["Track", "Yard"]).await?;
     let stock = client
         .query(OVERVIEW, &[&INVENTORY, &VIEWER, &article])
         .await?;
-    assert!(search.is_empty() && stock.is_empty());
+    assert!(denied.is_empty() && stock.is_empty());
     Ok(())
+}
+
+async fn search(client: &Client, actor: i64, [left, right]: [&str; 2]) -> Trial<Vec<Row>> {
+    let rows = client
+        .query(SEARCH, &[&INVENTORY, &actor, &MODEL, &left, &right])
+        .await?;
+    Ok(rows)
 }
 
 fn check_tracks(rows: &[Row]) -> Trial<()> {

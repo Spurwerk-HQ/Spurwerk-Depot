@@ -316,7 +316,8 @@ verify the name of the database at each step.
 
 For INV-07, LOC-02, T02, T07 and T11 [read back the source and recovery databases](../i0-driver.md#inventory-readback)
 with Rust on both native Linux runners. Match the article selection and lot
-revision. Compare the twenty tracks and both occupied boxes with the same
+revision with two required tags. Refuse both partial tag matches. Compare
+the twenty tracks and both occupied boxes with the same
 synthetic transfer in the domain model. Refuse both queries to a viewer.
 
 ### Phone photography
