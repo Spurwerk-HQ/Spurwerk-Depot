@@ -573,6 +573,20 @@ to active inventory owners in this trial. Definition rights convey no value
 access. Other targets, member grants, choices, references, range rules,
 translations, defaults and search still require separate checks.
 
+## Charge precision
+
+[027-charge-precision.sql](027-charge-precision.sql) upgrades version
+twenty-six to twenty-seven. Apply `depot.valid_charge` to shipping, discount
+and line prices as well as custom money fields. A missing amount may lack
+a currency. A known zero still needs one. Check representability without
+rounding or changing the recorded scale.
+
+Only replace the two purchase header checks on currency, shipping and
+discount. Retain the purchase line identity and header revision checks.
+See the PostgreSQL 19 [constraint catalogue](https://www.postgresql.org/docs/19/catalog-pg-constraint.html)
+and [function replacement rules](https://www.postgresql.org/docs/19/sql-createfunction.html),
+checked on 1 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -606,7 +620,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through twenty-six. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through twenty-seven. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -629,8 +643,9 @@ versions two through twenty-six. Run the [object cases](../crates/postgres-check
 [search grant cases](../crates/postgres-check/sql/inventory-v22-check.sql),
 [scoped search cases](../crates/postgres-check/sql/inventory-v23-check.sql),
 [member search cases](../crates/postgres-check/sql/inventory-v24-check.sql),
-[field definition cases](../crates/postgres-check/sql/inventory-v25-check.sql) and
-[record value cases](../crates/postgres-check/sql/inventory-v26-check.sql).
+[field definition cases](../crates/postgres-check/sql/inventory-v25-check.sql),
+[record value cases](../crates/postgres-check/sql/inventory-v26-check.sql) and
+[charge precision cases](../crates/postgres-check/sql/inventory-v27-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

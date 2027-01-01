@@ -423,6 +423,13 @@ label change. Refuse reads and writes by a suspended owner, an editor
 and a delegate. Compare history and visible values after recovery in
 both profiles, including the hidden value of an archived field.
 
+For INV-05, EXT-01, T01 and T11 [upgrade to version twenty-seven](../../migrations/README.md#charge-precision).
+Apply the same four currency examples to shipping, discounts, line
+prices and custom amounts. Refuse an inexact amount at every entry point
+and distinguish missing amounts from zero. Advance a line to the next
+purchase revision and refuse a return to the older one. Preserve the
+existing amounts and their scale across the migration and recovery.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
