@@ -63,7 +63,7 @@ The exported stylesheet resolves the following roles together.
 | Icons | Use Tabler Outline 3.63.0 at 24 × 24 with a two-unit stroke and round ends and joins. Hide redundant icons from assistive technology. Keep the action or correction in words. |
 | Primary | Use `accent-fill` with `on-accent` and an explicit edge. Dark pairs #B2EC5E with #152305. Light pairs #40216D with white. Both contrast palettes pair #3C1F66 with white. Give one action emphasis. Use neutral styling for equally valid alternatives, sorting, step controls and changing language. |
 | Selection | Use `selection`, a leading `accent` bar, a tick or underline, and the exposed current or checked state. |
-| Focus and motion | Keep the two-unit focus outline and one-unit clearance visible. Use 120 ms for short feedback and zero for reduced motion. Update palettes and focus immediately. |
+| Focus and motion | Keep the two-unit focus outline and one-unit clearance visible. Update palettes and focus immediately. Change text, border and fill together on buttons and form fields, including hover and press. Use 120 ms for other short feedback and zero for reduced motion. |
 
 Preserve emergency-stop and track-power imagery for railway operation.
 Identify destructive actions with a precise verb, their consequence and
@@ -537,6 +537,9 @@ for Dimmed and the two bundled high-contrast themes.
 
 ## Colour scheme
 
+On 1 January 2027 the owner confirmed System with Dark as the fallback
+under ADR-0007 and approved immediate colour changes on form controls.
+
 Open the native **Appearance and print** disclosure with Enter or Space.
 The controls remain separate from the inventory forms. Start with **System**.
 With this choice the device supplies the light
@@ -559,6 +562,39 @@ retains low-light surfaces and a muted primary caption. The selected row
 uses primary text and an accent indicator. Users can recognise the current
 item when colours disappear. Check [input capabilities](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/any-pointer)
 and forced colours together. Sources checked 29 December 2026.
+
+### Immediate control colours
+
+Corrected 2027-01-01. In the English H0-004 placement form, open the
+appearance options on a light device, focus System and press Right for Dark.
+The primary button used the new text on the old fill while its background
+changed over 120 ms. The initial text contrast was 1.30:1. The local
+control rule now applies the complete palette immediately.
+
+Use the [offline browser setup](i0-wagon-test.md#local-preparation) on
+Windows x86-64. Chrome 159.0.8154.113 and Edge 159.0.4402.78 each gave
+the following results with Flieder 0.11.3.
+
+- At 320 CSS px, open the settings on each of the 62 pages. Choose System,
+  Dark, Light, Dimmed, High contrast dark and High contrast light in order.
+  Read computed styles immediately. Compare visible HTML text nodes with
+  their nearest opaque background. Before the correction, 126 of 16,500
+  samples fell below 4.5:1 or the high-contrast target of 7:1. All passed
+  after the transitions settled. With the correction all passed immediately.
+  The lowest ratios were 4.55:1 and 7.06:1 respectively.
+- Measure the H0-004 box field at rest and on hover, then the main button
+  at rest, on hover and while pressed. Release on the button. In both
+  languages across six choices, active transitions fell from 52 of 60
+  observations to zero. The lowest text contrast was 5.96:1.
+  In Dimmed the primary fill and edge match on hover and press. In both
+  high-contrast choices the field edge stays the same on hover.
+- Check all 16 settings labels on the index, results, H0-004 placement,
+  short slot and layout conflict pages in both languages. At widths of
+  320, 390, 600, 840, 1,200 and 1,600 CSS px with root text at 100%, 150%
+  and 200%, all 180 layouts fitted without label or page overflow.
+
+These are computed styles and layout measurements. They do not measure
+the physical display or speech output.
 
 ### Six appearance choices
 

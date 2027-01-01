@@ -4,6 +4,7 @@
 body, h1, h2, dl, dd, form { margin: 0; }
 body.flieder { line-height: 1.5; hyphens: auto; font-synthesis: none; }
 .flieder :is(p, fieldset) { margin: 0; }
+.flieder :is(button, input, select, textarea) { transition: none; }
 .flieder :is(p, footer, thead, dt) { color: var(--flieder-secondary); }
 .flieder h1 { font: var(--type-title); }
 .flieder :is(h2, .wordmark) { font: var(--type-subtitle); }
