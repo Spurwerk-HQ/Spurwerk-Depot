@@ -33,6 +33,13 @@ pub(super) enum Direction {
 impl Direction {
     pub(super) const ALL: [Self; 2] = [Self::ToB, Self::ToA];
 
+    fn slots(self) -> (SlotId, SlotId) {
+        match self {
+            Self::ToA => (BOX_B, BOX_A),
+            Self::ToB => (BOX_A, BOX_B),
+        }
+    }
+
     fn slug(self) -> &'static str {
         match self {
             Self::ToA => "ba",
@@ -84,25 +91,28 @@ impl TrackPage {
         let inventory = Inventory::new_with_private_owner(TRACKS.inventory, OWNER);
         let mut places = lot.placed_at(BOX_A);
         places.move_quantity(&inventory, OWNER, BOX_A, BOX_B, pieces(PER_BOX)?)?;
-        match self {
-            Self::Overview | Self::Choose(_) => {}
-            Self::Review(way, count) | Self::Result(way, count) => {
-                let (from, to) = match way {
-                    Direction::ToA => (BOX_B, BOX_A),
-                    Direction::ToB => (BOX_A, BOX_B),
-                };
-                places.move_quantity(&inventory, OWNER, from, to, pieces(count)?)?;
-            }
+        if let Self::Result(way, count) = self {
+            let (from, to) = way.slots();
+            places.move_quantity(&inventory, OWNER, from, to, pieces(count)?)?;
         }
-        let held = |slot| -> GalleryResult<u32> {
-            let value = places
+        let held = |slot| {
+            places
                 .stocktake(&inventory, OWNER, slot)
-                .ok_or("place unavailable")?;
-            Ok(value.digits().try_into()?)
+                .ok_or("place unavailable")
+        };
+        let (a, b) = if let Self::Review(way, count) = self {
+            let (from, to) = way.slots();
+            let review = places.preview_move(&inventory, OWNER, from, to, pieces(count)?)?;
+            match way {
+                Direction::ToA => (review.destination_after, review.source_after),
+                Direction::ToB => (review.source_after, review.destination_after),
+            }
+        } else {
+            (held(BOX_A)?, held(BOX_B)?)
         };
         let total = u32::try_from(lot.balance().digits())?;
-        let a = held(BOX_A)?;
-        let b = held(BOX_B)?;
+        let a = u32::try_from(a.digits())?;
+        let b = u32::try_from(b.digits())?;
         let unassigned = total
             .checked_sub(a)
             .and_then(|n| n.checked_sub(b))

@@ -119,7 +119,7 @@ impl StockLot {
     /// Distributes the lot starting with all stock at one confirmed place.
     #[must_use]
     pub fn placed_at(&self, place: SlotId) -> LotPlacements<'_> {
-        LotPlacements::new(self.key.inventory, &self.balance, place)
+        LotPlacements::new(self.key.inventory, self.key.article, &self.balance, place)
     }
 
     /// Restores distinct positive balances, leaving any remainder unassigned.
@@ -150,6 +150,7 @@ impl StockLot {
         }
         Ok(LotPlacements::from_balances(
             self.key.inventory,
+            self.key.article,
             &self.balance,
             places,
         ))

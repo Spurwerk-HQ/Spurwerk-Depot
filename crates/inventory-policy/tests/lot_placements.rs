@@ -5,6 +5,9 @@
 
 #![cfg(test)]
 
+#[path = "lot_placements/preview.rs"]
+mod preview;
+
 use spwk_depot_inventory_policy::api::{
     AccountId, ArticleId, Generation, InstanceId, Inventory, InventoryId, LotKey, LotQuantity,
     LotUnit, Member, OriginId, PlacementError, PlacementRow, QuantityError, RecordId, Role, SlotId,
