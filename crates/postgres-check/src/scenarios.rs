@@ -4,12 +4,12 @@
 //! Migration, concurrent stock changes and a consistent dump under concurrent writes.
 
 use super::Trial;
-use super::claims::{self, recovery::Recovery};
+use super::claims::recovery::Recovery;
 use super::cluster::{Cluster, Profile};
 use super::instance::Instance;
 use super::output::Step;
 use super::server_run::{ServerRun, SystemId};
-use super::{profiles, roles, snapshot};
+use super::{claims, profiles, roles, snapshot};
 
 const BALANCE: &str = "SELECT owned, owned-installed, installed, reserved,
     owned-installed-reserved, revision FROM depot.lot
@@ -19,6 +19,7 @@ const CHECKPOINT: &str = "/var/lib/postgresql/snapshot.dump";
 pub(super) fn run(cluster: &mut Cluster) -> Trial {
     let provided = profiles::run(cluster)?;
     cluster.expect("inventory", crate::INVENTORY_SEED, "")?;
+    claims::empty::check(cluster)?;
     claims::competing_claims(cluster)?;
     backup(cluster)?;
     super::proofs::before_restart(cluster)?;

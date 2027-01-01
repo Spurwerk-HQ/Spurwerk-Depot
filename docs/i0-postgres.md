@@ -1,6 +1,6 @@
 # I0 PostgreSQL transaction and recovery checks
 
-> **Doc type:** Living reference — isolated test. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — isolated test. Last reviewed: 2027-01-01.
 
 [Deployment decision](adr/0001-service-and-storage.md) · [Test tool register](i0.md#postgresql-test-tools) · [Transaction rules](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment)
 
@@ -963,6 +963,13 @@ pairings in one transaction before exercising runtime access.
 Run the [stock checks](../crates/postgres-check/src/claims.rs) over the
 private socket. The [statement](../crates/postgres-check/sql/move.sql) requires
 current membership and a matching grant with permission to move stock.
+
+Corrected 2027-01-01. An empty movement without a slot advanced the revision
+and created a receipt. With a slot it failed the movement constraint. Before the first
+reservation, attempt this with and without a slot. Expect `review` with
+no receipt, unchanged balances and revisions, and no movement or event.
+Reuse both operation numbers for the first real bookings. A transfer of
+three reserved pieces into installation remains valid.
 
 1. Reserve four straights on pairing 1 with operation 4. Discard the result
    in `psql` while checking process success. The harness sees no receipt.

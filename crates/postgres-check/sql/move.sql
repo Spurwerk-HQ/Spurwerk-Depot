@@ -22,6 +22,7 @@ WITH request AS (
     FROM authorised r
     WHERE (l.inventory, l.article, l.revision) = (r.inventory, r.article, r.revision)
       AND NOT EXISTS (SELECT FROM previous)
+      AND (r.reserved_delta <> 0 OR r.installed_delta <> 0)
       AND l.reserved + r.reserved_delta >= 0
       AND l.installed + r.installed_delta >= 0
       AND l.reserved + r.reserved_delta + l.installed + r.installed_delta <= l.owned
