@@ -23,7 +23,7 @@ flieder-web = "=0.11.3"
 wasm-bindgen = "=0.2.131"
 js-sys = { version = "=0.3.108", default-features = false }
 web-sys = { version = "=0.3.108", default-features = false, features = [
-    "Window", "Document", "Element", "EventTarget", "Event", "HtmlElement",
+    "Window", "Document", "Element", "EventTarget", "Event", "FocusEvent", "HtmlElement",
     "HtmlInputElement", "KeyboardEvent", "PageTransitionEvent", "Node", "NodeList",
 ] }
 

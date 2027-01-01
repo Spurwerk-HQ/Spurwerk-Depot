@@ -6,7 +6,49 @@
 #[path = "../src/navigation.rs"]
 mod navigation;
 
-use navigation::{Cursor, Motion};
+use navigation::{Cursor, Motion, Table};
+
+fn number(query: &str) -> Option<usize> {
+    ["H0-001", "H0-002", "H0-003", "H0-004"]
+        .iter()
+        .position(|value| value.starts_with(query) || value.ends_with(query))
+}
+
+#[test]
+fn leaving_results_discards_the_query_and_anchor_even_on_fast_return() {
+    let table = Table::default();
+    table.update(|state| {
+        assert_eq!(state.find("h", 10.0, number), Some(0));
+        assert_eq!(
+            state.cursor.travel(0, "ArrowDown", 4, 1, Motion::Extend),
+            Some(1)
+        );
+    });
+    table.leave();
+    table.update(|state| {
+        assert_eq!(
+            state.cursor.travel(1, "ArrowDown", 4, 1, Motion::Extend),
+            Some(2)
+        );
+        assert_eq!(state.cursor.selection(2), 1..=2);
+        assert_eq!(state.find("0", 11.0, number), None);
+    });
+}
+
+#[test]
+fn focus_within_results_keeps_the_number_until_the_deadline() {
+    let table = Table::default();
+    table.update(|state| {
+        assert_eq!(state.find("h", 10.0, number), Some(0));
+    });
+    table.update(|state| {
+        assert_eq!(state.find("0", 1_010.0, number), Some(0));
+        assert_eq!(state.find("-", 2_011.0, number), None);
+        assert_eq!(state.find("4", 2_012.0, number), Some(3));
+        state.clear_query();
+        assert_eq!(state.find("0", 2_013.0, number), None);
+    });
+}
 
 #[test]
 fn shift_keeps_the_anchor_while_a_range_grows_and_shrinks() {

@@ -3,7 +3,63 @@
 
 //! Row motion and selection in the current sort order.
 
+use core::cell::Cell;
 use core::ops::RangeInclusive;
+
+const SEARCH_DELAY_MS: f64 = 1_000.0;
+
+#[derive(Default)]
+pub(super) struct Table(Cell<Navigation>);
+
+impl Table {
+    pub(super) fn update<T>(&self, action: impl FnOnce(&mut Navigation) -> T) -> T {
+        let mut state = self.0.take();
+        let result = action(&mut state);
+        self.0.set(state);
+        result
+    }
+
+    pub(super) fn leave(&self) {
+        self.0.set(Navigation::default());
+    }
+}
+
+#[derive(Default)]
+pub(super) struct Navigation {
+    pub(super) cursor: Cursor,
+    query: String,
+    last_key: f64,
+}
+
+impl Navigation {
+    pub(super) fn clear_query(&mut self) {
+        self.query.clear();
+    }
+
+    pub(super) fn find<T>(
+        &mut self,
+        key: &str,
+        time: f64,
+        matches: impl Fn(&str) -> Option<T>,
+    ) -> Option<T> {
+        if time - self.last_key > SEARCH_DELAY_MS {
+            self.clear_query();
+        }
+        self.last_key = time;
+        let start = self.query.len();
+        self.query.push_str(key);
+        self.query.make_ascii_uppercase();
+        let row = matches(&self.query).or_else(|| {
+            if start == 0 {
+                return None;
+            }
+            self.query.replace_range(..start, "");
+            matches(&self.query)
+        })?;
+        self.cursor = Cursor::default();
+        Some(row)
+    }
+}
 
 pub(super) fn modifier(name: &str) -> bool {
     matches!(name, "Shift" | "Control" | "Meta")

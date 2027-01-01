@@ -1038,6 +1038,32 @@ and checked controls remained available by role. Blocking the WebAssembly
 response preserved checkbox operation. A synthetic Meta key on Windows
 does not establish macOS compatibility.
 
+### Leaving the results table
+
+Corrected 2027-01-01. The [keyboard trial](i0-bindings.md#result-table-focus)
+kept a partial number and range anchor when focus left without a key.
+Reset both when the [focus destination](https://developer.mozilla.org/en-US/docs/Web/API/Element/focusout_event)
+is outside the table or unavailable. Leave the checked rows intact.
+Finish keyboard navigation before moving focus so a change between
+links can continue the same search or range.
+
+On Windows, Chrome 159.0.8154.113 and Edge 159.0.4402.78 each ran both
+languages with normal and emulated forced colours. For each of the
+eight runs, start in ascending number order.
+
+1. From H0-004 type `h`. Focus moves to H0-001. Move focus to the main
+   region, return to H0-004 and type `0` within one second of `h`.
+   All eight runs previously returned to H0-001. All eight now stay
+   on H0-004. The measured sequences took 28 to 52 ms.
+2. Use Home and Shift+Down, click the page heading and return focus
+   to H0-002. Shift+Down selects only the second and third rows.
+   A further Shift+Down adds the fourth row.
+3. Press Home and type `4`, then `h0-003`. Focus moves to H0-004 then
+   H0-003. Tab reaches the fourth checkbox.
+
+All three steps passed. The [native tests](../crates/gallery/keyboard/tests/rows.rs)
+also cover the one-second boundary. Physical assistive devices remain untested.
+
 ### Script-free vehicle list
 
 Open the [gallery](i0.md#offline-control-gallery) and follow **Vehicle list**.
