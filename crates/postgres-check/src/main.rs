@@ -45,11 +45,12 @@ const INVENTORY_SEED: &str = concat!(
     include_str!("../sql/seed-original.sql"),
 );
 
-const USAGE: &str =
-    "usage: spwk-depot-postgres-check docker|podman [--tls [<test>] | --driver <test>]";
+const USAGE: &str = "usage: spwk-depot-postgres-check docker|podman \
+    [--inventory | --tls [<test>] | --driver <test>]";
 
 enum Check {
     Profiles,
+    Inventory,
     Driver(Driver),
     Tls(Option<Driver>),
 }
@@ -58,6 +59,7 @@ impl Check {
     fn parse(mut args: impl Iterator<Item = OsString>) -> Trial<Self> {
         match (args.next(), args.next(), args.next()) {
             (None, None, None) => Ok(Self::Profiles),
+            (Some(mode), None, None) if mode == "--inventory" => Ok(Self::Inventory),
             (Some(mode), file, None) if mode == "--tls" => file
                 .as_deref()
                 .map(|path| Harness::Tls.driver(Path::new(path)))
@@ -72,7 +74,7 @@ impl Check {
 
     fn mount(&self) -> Option<&Driver> {
         match self {
-            Self::Profiles => None,
+            Self::Profiles | Self::Inventory => None,
             Self::Driver(driver) => Some(driver),
             Self::Tls(driver) => driver.as_ref(),
         }
@@ -105,6 +107,10 @@ impl Check {
                     Slot reclamation and second restart passed on both profiles. \
                     Renewal contention and persistent revocation passed on both profiles. \
                     Lot creation rollback and replay passed on both profiles.")
+            }
+            Self::Inventory => {
+                profiles::inventory::run(cluster)?;
+                Ok("Inventory migration, constraints and recovery passed for both profiles.")
             }
             Self::Driver(_) => {
                 driver::peer_transactions(cluster)?;
@@ -152,6 +158,15 @@ fn with_cleanup<T>(result: Trial<T>, cleanup: Trial) -> Trial<T> {
 #[cfg(test)]
 mod tests {
     use super::Check;
+
+    #[test]
+    fn inventory_migrations_have_a_separate_socket_only_mode() {
+        let choice = Check::parse(["--inventory".into()].into_iter()).expect("inventory profile");
+        assert!(choice.mount().is_none());
+        for extra in ["--tls", "--driver", "file"] {
+            assert!(Check::parse(["--inventory".into(), extra.into()].into_iter()).is_err());
+        }
+    }
 
     #[test]
     fn only_the_tls_mode_can_enable_container_loopback() {

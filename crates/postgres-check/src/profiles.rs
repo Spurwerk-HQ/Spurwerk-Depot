@@ -3,6 +3,7 @@
 
 //! Migration and recovery of bundled and pre-provisioned disposable databases.
 
+pub(super) mod inventory;
 mod migration;
 
 use super::claims::recovery::{self, Recovery};

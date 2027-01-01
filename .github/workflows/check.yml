@@ -548,6 +548,8 @@ jobs:
             if ($LASTEXITCODE) { throw 'Isolated Rust driver trial failed.' }
             cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName
             if ($LASTEXITCODE) { throw 'Isolated PostgreSQL trial failed.' }
+            cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName --inventory
+            if ($LASTEXITCODE) { throw 'I1 inventory migration trial failed.' }
             cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName --tls $tlsDriver
             if ($LASTEXITCODE) { throw 'PostgreSQL reference or Rust TLS trial failed.' }
           }
