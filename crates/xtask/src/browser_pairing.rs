@@ -182,7 +182,11 @@ fn retired_sessions_stop_before_the_permission_lookup() {
                     .rotate_session(id, DECIDE)
                     .expect("privilege change");
             },
-            |accounts: &mut IdentityPolicy, _: &SessionId| accounts.suspend(OWNER.id),
+            |accounts: &mut IdentityPolicy, _: &SessionId| {
+                accounts
+                    .suspend(OWNER.id, &[OTHER.id], |_, _| Ok(()))
+                    .expect("another active administrator");
+            },
             |accounts: &mut IdentityPolicy, _: &SessionId| accounts.invalidate_on_restore(),
         ] {
             let (mut trial, id) = Trial::start(client);

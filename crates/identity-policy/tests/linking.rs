@@ -228,7 +228,9 @@ fn suspension_blocks_direct_recognition_and_pending_changes() {
     let west = pending(&policy, first);
     assert_eq!(policy.confirm(west, LOCAL), Ok(FIRST));
     let east = pending(&policy, evidence(EAST, ORIGINAL));
-    policy.suspend(FIRST);
+    policy
+        .suspend(FIRST, &[SECOND], |_, _| Ok(()))
+        .expect("active administrator");
     assert_eq!(policy.decide(first), Decision::Denied);
     assert_eq!(policy.confirm(east, LOCAL), Err(Refused));
     assert_eq!(policy.decide(evidence(EAST, ORIGINAL)), Decision::Denied);
@@ -308,7 +310,9 @@ fn reactivation_requires_fresh_proposals_even_after_repeated_suspension() {
     let oldest = pending(&policy, claim);
     for _ in 0..2 {
         let stale = pending(&policy, claim);
-        policy.suspend(FIRST);
+        policy
+            .suspend(FIRST, &[SECOND], |_, _| Ok(()))
+            .expect("active administrator");
         assert_eq!(policy.reactivate(FIRST), Ok(()));
         assert_eq!(policy.confirm(stale, LOCAL), Err(Refused));
     }
@@ -334,7 +338,9 @@ fn existing_methods_must_still_resolve_after_provider_or_account_changes() {
     policy.disable_issuer(EAST);
     assert_eq!(policy.existing_account(linked), Err(Refused));
     assert_eq!(policy.existing_account(LOCAL), Ok(FIRST));
-    policy.suspend(FIRST);
+    policy
+        .suspend(FIRST, &[SECOND], |_, _| Ok(()))
+        .expect("active administrator");
     assert_eq!(policy.existing_account(LOCAL), Err(Refused));
     assert_eq!(
         policy.existing_account(ExistingMethod::Local(SECOND)),

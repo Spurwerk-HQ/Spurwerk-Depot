@@ -109,7 +109,9 @@ fn suspension_covers_local_and_linked_browsers_but_only_for_one_account() {
     let local = start(&mut policy, LOCAL);
     let remote = start(&mut policy, ExistingMethod::Linked(SECOND));
     let club = start(&mut policy, ExistingMethod::Linked(NEIGHBOUR));
-    policy.suspend(HOME.id);
+    policy
+        .suspend(HOME.id, &[CLUB.id], |_, _| Ok(()))
+        .expect("active administrator");
     for id in [local, remote] {
         assert_eq!(check(&mut policy, &id), Err(Refused));
     }
@@ -128,7 +130,9 @@ fn reactivation_requires_new_sessions_and_keeps_disabled_links_disabled() {
     let remote = start(&mut policy, linked);
     let club = start(&mut policy, ExistingMethod::Linked(NEIGHBOUR));
     policy.disable_link(FIRST, LOCAL).expect("owner");
-    policy.suspend(HOME.id);
+    policy
+        .suspend(HOME.id, &[CLUB.id], |_, _| Ok(()))
+        .expect("active administrator");
     assert_eq!(policy.reactivate(HOME.id), Ok(()));
     for method in [LOCAL, linked] {
         let fresh = start(&mut policy, method);
@@ -155,7 +159,9 @@ fn reactivation_is_only_available_during_temporary_suspension() {
     let mut policy = accounts();
     assert_eq!(policy.reactivate(AccountId(3)), Err(Refused));
     assert_eq!(policy.reactivate(HOME.id), Err(Refused));
-    policy.suspend(HOME.id);
+    policy
+        .suspend(HOME.id, &[CLUB.id], |_, _| Ok(()))
+        .expect("active administrator");
     policy
         .close_account(HOME.id, &[CLUB.id], |_, _| Ok(()))
         .expect("another active administrator");

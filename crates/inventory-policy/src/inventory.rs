@@ -79,6 +79,22 @@ impl<'a> Inventory<'a> {
             .is_some_and(|member| member.role == Role::Owner)
     }
 
+    /// Requires unique inventory IDs and another confirmed active owner in every inventory.
+    /// Supply the complete roster before suspending or closing the account.
+    pub fn check_successors(
+        inventories: &[Self],
+        account: AccountId,
+        active: impl Fn(AccountId) -> bool,
+    ) -> Decision {
+        let mut seen = BTreeSet::new();
+        for inventory in inventories {
+            if !seen.insert(inventory.id) || !inventory.has_successor(account, &active) {
+                return Decision::Deny;
+            }
+        }
+        Decision::Allow
+    }
+
     /// Applies a confirmed account closure to the complete set of retained inventories.
     /// Every retained inventory must keep at least one other active owner.
     pub(crate) fn close_memberships(
@@ -86,11 +102,9 @@ impl<'a> Inventory<'a> {
         account: AccountId,
         active: impl Fn(AccountId) -> bool,
     ) -> Decision {
-        let mut seen = BTreeSet::new();
-        for inventory in inventories.iter() {
-            if !seen.insert(inventory.id) || !inventory.has_successor(account, &active) {
-                return Decision::Deny;
-            }
+        match Self::check_successors(inventories, account, active) {
+            Decision::Allow => {}
+            Decision::Deny => return Decision::Deny,
         }
         for inventory in inventories {
             inventory.delegates.remove(&account);

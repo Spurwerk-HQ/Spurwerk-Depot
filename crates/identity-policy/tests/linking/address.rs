@@ -89,7 +89,9 @@ fn rejected_changes_preserve_the_original_owners_and_pending_links() {
 #[test]
 fn suspended_accounts_keep_their_address_but_cannot_change_it() {
     let mut policy = policy();
-    policy.suspend(SECOND);
+    policy
+        .suspend(SECOND, &[FIRST], |_, _| Ok(()))
+        .expect("active administrator");
     assert_eq!(
         policy.change_address(SECOND, SECOND_LOCAL, Claim::Verified(NEW)),
         Err(Refused)

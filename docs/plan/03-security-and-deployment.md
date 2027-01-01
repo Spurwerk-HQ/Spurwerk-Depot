@@ -1,6 +1,6 @@
 # Spurwerk Depot | Security and deployment
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-28.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2027-01-01.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -103,6 +103,17 @@ gives access to the pairing. Refuse persistence on FAT and exFAT.
 Enforce the [field, save and disconnection rules](02-spurwerk-interface.md) on both builds.
 
 References include [WebAuthn Level 3, 25 August 2026](https://www.w3.org/TR/webauthn-3/), [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/), [Argon2, RFC 9106](https://www.rfc-editor.org/rfc/rfc9106.html), [OAuth security BCP, RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html), [native apps, RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252), [device grant, RFC 8628](https://datatracker.ietf.org/doc/html/rfc8628) and [DPoP, RFC 9449](https://www.rfc-editor.org/rfc/rfc9449.html). Validate the chosen flow on every target. Apply [OWASP ASVS 5.0.0](https://asvs.owasp.org/downloads/), [upload guidance](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) and [session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+
+#### Temporary suspension
+
+On 1 January 2027 the owner confirmed that suspension preserves memberships
+but blocks all access until deliberate reactivation. For SEC-01 and SEC-02
+require another active server administrator and an active owner other than
+the target for each retained inventory. Refuse the entire suspension if a
+check fails. On success, end affected sessions and preserve the verified
+address. Require fresh authentication after reactivation and apply only
+the roles and permissions still assigned at that time.
+See the [isolated suspension checks](../i0-trust.md#suspension-safeguards).
 
 #### Account closure
 
