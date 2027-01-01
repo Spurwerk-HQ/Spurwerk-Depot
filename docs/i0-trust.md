@@ -43,6 +43,8 @@ inventory only. A separate inventory role is needed for an instance administrato
 | Action | Viewer | Storekeeper | Editor | Inventory owner | Instance administrator |
 |---|---|---|---|---|---|
 | Read available quantities of permitted articles | Yes | Yes | Yes | Own | No |
+| Save, list and run personal searches on permitted records and fields | Yes | Yes | Yes | Own | No |
+| Read another member's private searches | No | No | No | No | No |
 | Browse permitted objects | Yes | Yes | Within editing scope | Own | No |
 | Maintain articles, objects and equipment | No | No | Yes | Own | No |
 | Stocktake and move within assigned locations | No | Yes | Grant | Own | No |
@@ -2559,6 +2561,7 @@ storage positions and originals. Treat authentication and recovery material as s
 | Isolated I1 [Rust inventory readback](i0-driver.md#inventory-readback) | Synthetic profile markers, inventory and member IDs, article search, lot totals, place balances and denied reads. Restricted migration login over the disposable PostgreSQL 19.0 Unix socket in read-only mode. The launcher checks the captured test output in memory and logs only status. | Approved 1 January 2027 for the unchanged musl test driver on both hosted Linux architectures in the two networkless engine trials. No service grant, new dependencies or external access. |
 | Isolated I1 inventory selection | Inventory display names and local account activation flags alongside approved account and membership IDs. | Approved 1 January 2027 for synthetic private setup, membership, selection, active leadership and restore checks in both disposable PostgreSQL socket profiles. No credentials, real accounts, service grants or external access. |
 | Isolated stock placements | Inventory, place and lot IDs, synthetic labels and balances, source, destination, amount, actor, time, reason, local origin and revision. | Approved 1 January 2027 for synthetic placement and restore checks in both disposable socket profiles. No real locations, devices, service access or persistent volume. |
+| Isolated I1 private searches | Inventory, account, search ID, display name, search term, selected filters, sort direction and local revision history. | Approved 1 January 2027 for synthetic records in both disposable socket profiles. Check current access on every read. No saved hits, real queries, service grants or exchange. |
 | Isolated I1 object relationships | Inventory, object and group identifiers, position, actor, time and revision for original sets, train order and installed components. | Approved 1 January 2027 for separate synthetic checks in both disposable PostgreSQL socket profiles. No real objects, device control, runtime access or external transfer. |
 | Isolated I1 object details | Inventory and object IDs, serial and running numbers, condition and ownership descriptions, notes, actor, local origin, revision and time. | Approved 1 January 2027 for synthetic records in the two disposable PostgreSQL socket profiles. No personal details, real inventory, service access or exchange. |
 | Isolated I1 article tags | Inventory, article, complete label set, actor, local origin, revision and change time. | Approved 1 January 2027 for synthetic master data, searches and recovery in both disposable PostgreSQL socket profiles. No service access, real data or exchange. |

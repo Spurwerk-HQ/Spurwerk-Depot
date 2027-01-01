@@ -60,6 +60,15 @@ Each ID below belongs to Depot. All requirements are mandatory (**M**) for the f
 | INV-10 | M · I4 | Import CSV with mapping, units, decimal convention, validation, duplicate preview and atomic confirmation. Export authorised subsets as spreadsheet-safe CSV and versioned lossless JSON with optional authorised attachments and manifest. Round-trip custom definitions, links and units. Never export credentials or hidden local metadata. |
 | INV-11 | M · I2 | While creating an entry, optionally scan the manufacturer's packaging with a phone camera or keyboard scanner. Support EAN-8, EAN-13 and manufacturer article numbers in Code 128. Offer manual entry. Preserve the exact text including leading zeroes. Show the proposed identifier and its type for confirmation before saving. Search the selected inventory and let the user choose an existing article or create a new one. Never book stock or link an object on scan alone. |
 
+**Private searches (INV-07, SEC-02).** An active member can save a named
+search within one inventory for permitted articles and fields. Save the
+criteria and sort order only on request. Never save the results. Recheck
+current access when listing or running the search, including each new page.
+If a criterion is no longer permitted, hide the value and withhold the
+entire result. Never broaden a search by omitting a restricted filter.
+Other members, including inventory owners, cannot read a member's private
+searches. Confirmed on 1 January 2027.
+
 **Identity rule.** A designation, SKU, barcode, vehicle number or digital address may match several physical objects. Match suggestions need confirmation. Every link carries the inventory instance, inventory, entity kind and stable ID. Spurwerk keeps the paired installation identifier and local Collection identifier solely in its local link record. Neither identifier is sent to Depot. Linking in I2 is read-only and writes nothing to Depot. A copy of a layout cannot silently claim the physical inventory.
 
 **Quantity example.** Buy twelve straights, reserve four for a layout, install three of the four and leave one reserved on the shelf. The report shows twelve owned, nine physically in storage, three installed, one reserved and eight freely available. A drawing of a fourth straight makes no stock movement.

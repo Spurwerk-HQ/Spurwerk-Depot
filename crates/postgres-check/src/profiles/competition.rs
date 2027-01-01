@@ -128,6 +128,25 @@ pub(super) fn fitment(cluster: &Cluster, database: &str) -> Trial {
     check_competing_write(cluster, database, board, "8", inverse)
 }
 
+/// Checks competing changes to one private search.
+///
+/// # Errors
+/// Returns an error if both revisions commit or the sessions fail to contend.
+pub(super) fn saved_search(cluster: &Cluster, database: &str) -> Trial {
+    let save = "BEGIN;
+        INSERT INTO depot.saved_search
+            (inventory_id, actor_id, search_id, revision, display_name, description)
+            VALUES (2, 20, 1, 2, 'Wagon', 'Wag') RETURNING revision;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.saved_search VALUES (2, 20, 1, 2, 'Other');
+            RAISE EXCEPTION 'concurrent search replaced the selected filters';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, save, "2", rival)
+}
+
 fn check_competing_write(
     cluster: &Cluster,
     database: &str,

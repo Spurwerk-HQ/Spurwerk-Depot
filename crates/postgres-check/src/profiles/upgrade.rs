@@ -184,6 +184,15 @@ const UPGRADES: &[Upgrade] = &[
             AND to_regproc('depot.search_articles') IS NOT NULL FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "private search",
+        migration: include_str!("../../../../migrations/020-saved-search.sql"),
+        fixture: include_str!("../../sql/inventory-v20-check.sql"),
+        rollback_check: "SELECT version = 19 AND to_regclass('depot.saved_search') IS NULL
+            AND to_regproc('depot.private_searches') IS NULL
+            AND to_regproc('depot.run_saved_search') IS NULL FROM depot.schema_version;",
+        after: Some(competition::saved_search),
+    },
 ];
 
 /// Installs the initial schema and checks each successive migration in order.
