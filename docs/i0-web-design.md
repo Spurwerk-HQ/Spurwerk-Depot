@@ -669,10 +669,25 @@ text field and chapter 03 light and dark tokens against the unchanged 1c baselin
 on 17 December 2026. A full-page lookup targets the result fragment. Keep a missed
 entry editable and link its visible correction to the field.
 
+## Packaging at entry
+
+The planned INV-11 scan belongs to the new entry form. Keep it separate
+from the LOC-06 box lookup. Reuse explicit camera start, stop, keyboard
+input and manual fallback. Stop the camera on a match or cancellation.
+If several symbols are visible, ask the user to isolate one. Show the
+value, identifier type and target field before accepting it. Preserve
+existing values until the user confirms a replacement.
+
+For MED-06 offer the label photo separately from the object photo.
+Show the intended role and target in the review. Retain each locally
+until confirmation and a saved target exist. Discard unsubmitted images
+on cancellation. No scanner frame becomes a photo. Confirm the detailed
+interaction under UI-01 before implementation.
+
 ## Article photos on a phone
 
 On 17 December 2026 @greluc approved this interaction for MED-05 and UI-01 in I3.
-Confirm each photo separately before transmission. The I0 trials have no camera access.
+Confirm each photo separately before transmission. The I0 article photo trial does not use a camera.
 
 1. In the article's photo section, offer separate, labelled actions to take a new
    photo or select an existing file. Only a deliberate action starts capture.

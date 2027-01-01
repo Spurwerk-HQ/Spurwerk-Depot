@@ -1,6 +1,6 @@
 # Spurwerk Depot | Product and inventory
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-31.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2027-01-01.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -58,6 +58,7 @@ Each ID below belongs to Depot. All requirements are mandatory (**M**) for the f
 | INV-08 | M · I1 | Record each edit with actor, time, origin, revision and changed fields under appropriate access controls. Offer undo by a checked compensating change. Archive and restore records without reusing IDs. Redact private values in history as well as in search. |
 | INV-09 | M · I4 | Keep a manual maintenance log for each object with work done, costs, service intervals and due dates. Record loans, returns and sales. A loan removes the object from available stock until its return. A sold object leaves owned and available stock. Preserve its sale and service history. |
 | INV-10 | M · I4 | Import CSV with mapping, units, decimal convention, validation, duplicate preview and atomic confirmation. Export authorised subsets as spreadsheet-safe CSV and versioned lossless JSON with optional authorised attachments and manifest. Round-trip custom definitions, links and units. Never export credentials or hidden local metadata. |
+| INV-11 | M · I2 | While creating an entry, optionally scan the manufacturer's packaging with a phone camera or keyboard scanner. Support EAN-8, EAN-13 and manufacturer article numbers in Code 128. Offer manual entry. Preserve the exact text including leading zeroes. Show the proposed identifier and its type for confirmation before saving. Search the selected inventory and let the user choose an existing article or create a new one. Never book stock or link an object on scan alone. |
 
 **Identity rule.** A designation, SKU, barcode, vehicle number or digital address may match several physical objects. Match suggestions need confirmation. Every link carries the inventory instance, inventory, entity kind and stable ID. Spurwerk keeps the paired installation identifier and local Collection identifier solely in its local link record. Neither identifier is sent to Depot. Linking in I2 is read-only and writes nothing to Depot. A copy of a layout cannot silently claim the physical inventory.
 
@@ -143,6 +144,7 @@ format decision.
 | MED-03 | M · I3 | Validate the actual format, pixel count, dimensions, frames, total decoded bytes, memory, processing time and concurrent jobs. Decode in an isolated worker container with no network, account or database access. Start with one job at a time per worker container. Reject invalid files with an actionable reason. No inline active documents or untrusted SVG. Check rights on every thumbnail and original. |
 | MED-04 | M · I3 | Make quotas configurable per inventory and optionally per object. Show space in use, projected import cost and remaining capacity. Deduplicate identical bytes only within one inventory. Generate metadata-free derivatives. Restrict originals containing location data, remove hidden metadata from shared exports and delete bytes only when all authorised references and retention periods permit it. |
 | MED-05 | M · I3 | From an open article on a phone, [take a photo](../i0-web-design.md#article-photos-on-a-phone), review it, retake or cancel, then explicitly attach it to that article. Show the inventory and article and confirm each photo separately before upload. Allow another shot without reopening the article. Keep a separate option to select an existing image. Apply MED-01–04 to both routes. |
+| MED-06 | M · I3 | During entry or later, capture or select a packaging label photo separately from photographs of the item. Keep both on the chosen record with distinct roles. Allow either without a barcode or the other photo. Apply MED-01–05, including individual confirmation. A scan never creates an attachment. |
 | EXT-01 | M · I1 | The inventory owner can create fields on a category, article, object, component, location or purchase. Only the owner can grant this right to individual members of that inventory. Support text, number with unit, amount with currency, date, yes/no/unknown, single or multiple choices and references. Set validation, visibility, translation, order, searchability and optional defaults. Keep stable IDs through renames. |
 | EXT-02 | M · I3 | Version definitions and category templates. Preview migration errors before changing type, retain previous values, archive used fields and export definitions with data. Example — add a fan diameter in mm to one locomotive series and find all fitted examples over a chosen value. A field never grants permission to private information. |
 | EXT-03 | M · I3 | Add a capability group, label renderer, codec, importer or synchronisation adapter through a narrow interface with common tests. Keep rules and templates declarative. Reserve arbitrary scripts and uploaded plug-ins for a separate decision. |
@@ -219,7 +221,7 @@ selection and unsent edits when switching between scanning and manual entry.
 
 Camera access needs a [secure browser context](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia).
 The [BarcodeDetector API](https://developer.mozilla.org/en-US/docs/Web/API/BarcodeDetector)
-has limited availability. Test a bundled local decoder for both formats and the manual entry
+has limited availability. Test a bundled local decoder for the box and packaging formats and the manual entry
 path. No images go to an external recognition service.
 
 For LOC-06 and SEC-04, serve the scanner module as

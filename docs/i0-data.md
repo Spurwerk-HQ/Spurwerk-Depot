@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 field dictionary and storage lifecycle
 
-> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2027-01-01.
 
 [Inventory requirements](plan/01-product-and-inventory.md) · [Decisions](adr/README.md) · [I0 evidence](i0.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -73,6 +73,22 @@ millimetres with three decimal places, then metres with three and two.
 The `quantities-v1` line carries twelve digits per resulting coefficient or
 twelve dashes for refusal. Expect 79 exact results in 676 cases. This trace
 stays outside the interface. It exercises no parser or database write.
+
+### Packaging identifiers and photos
+
+INV-11 and MED-06. Store a confirmed GTIN as text on the article variant.
+Preserve the scanned digits including the check digit. Record the identifier
+kind and input source separately. Keep the manufacturer's article number
+independent. The [GS1 guidance on trade item identification](https://support.gs1.org/support/solutions/articles/43000734137-what-is-the-gs1-barcode-commonly-used-for-trade-item-identification)
+checked on 1 January 2027 explains why the GTIN alone cannot supply the
+manufacturer's catalogue number. Validate the length and check digit of
+an EAN before accepting its GTIN. Do not infer the contents of a boxed set
+from its code or copy that code to each component.
+
+Use separate attachment roles for packaging labels and object photographs.
+A label specific to one example stays with that example. The chosen cover
+is independent of the attachment role. Keep the role on each reference
+even when the underlying bytes are shared.
 
 ### Unidentified wagon
 
@@ -336,7 +352,7 @@ dependent compatibility result before applying it to the new configuration.
 
 ## Inventory, holdings and costs
 
-[INV-01–10](plan/01-product-and-inventory.md#31-catalogue-ownership-and-purchases)
+[INV-01–11](plan/01-product-and-inventory.md#31-catalogue-ownership-and-purchases)
 and [EXT-01–02](plan/01-product-and-inventory.md#34-media-documents-and-extensibility)
 separate a product definition, what is owned, how it was acquired and where it is.
 
