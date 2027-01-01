@@ -90,6 +90,17 @@ A label specific to one example stays with that example. The chosen cover
 is independent of the attachment role. Keep the role on each reference
 even when the underlying bytes are shared.
 
+The [record photo trial](../crates/media-study/src/record_photos.rs) starts
+after the caller has checked the record, version, rights and confirmation.
+An attachment can have one role on the record. A duplicate cannot reclassify
+it. Report a duplicate separately. Missing and foreign photos have the same
+unavailable outcome. Cover selection is explicit. Removing the cover leaves the selection empty.
+The [synthetic cases](../crates/media-study/tests/record_photos.rs) link
+two roles to the same original, detach only the label and verify the item
+and cover remain. They also exercise the same attachment ID in another
+inventory. Run `cargo test --locked --offline -p spwk-depot-media-study --test record_photos`.
+Atomic persistence of the metadata and file references belongs to I3.
+
 ### Unidentified wagon
 
 The [article trial](../crates/equipment/src/wagon_article.rs) accepts a

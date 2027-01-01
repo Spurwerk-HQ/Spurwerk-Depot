@@ -94,7 +94,7 @@ Also generate property tests for quantity conservation, unique placement, no con
 - Repeat with two identical vehicles. Reuse the article only after
   confirmation and keep each physical object separate. A match in a
   different inventory must stay hidden. A packaging scan never moves stock.
-- T06 in I3. Photograph the label and the vehicle independently during
+- T06 in I3. Repeat the [reference and cover checks](../../crates/media-study/tests/record_photos.rs) after reopening. Photograph the label and the vehicle independently during
   creation. Confirm each upload to the chosen record. Reopen it, verify both
   roles and the selected cover, then replace or detach only the label photo.
   Repeat with file selection and without a scan. Check cancellation, loss of

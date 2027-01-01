@@ -9,6 +9,7 @@ mod attempt;
 mod delivery;
 mod download;
 mod file_transfer;
+mod record_photos;
 mod report;
 mod resources;
 mod shared_original;
