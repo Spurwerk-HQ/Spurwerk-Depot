@@ -277,6 +277,20 @@ pub(super) const UPGRADES: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::record_value),
     },
+    Upgrade {
+        name: "charge precision",
+        migration: include_str!("../../../../migrations/027-charge-precision.sql"),
+        fixture: include_str!("../../sql/inventory-v27-check.sql"),
+        rollback_check: "SELECT version = 26
+            AND (SELECT count(*) FROM pg_catalog.pg_constraint
+                WHERE conrelid = 'depot.purchase_change'::regclass
+                  AND conname IN ('purchase_change_check2', 'purchase_change_check3')) = 2
+            AND NOT EXISTS (SELECT FROM pg_catalog.pg_constraint
+                WHERE conrelid = 'depot.purchase_change'::regclass
+                  AND conname = 'valid_purchase_charges')
+            FROM depot.schema_version;",
+        after: None,
+    },
 ];
 
 fn check_tags(cluster: &Cluster, source: &str) -> Trial {
