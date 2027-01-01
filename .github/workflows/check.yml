@@ -548,8 +548,14 @@ jobs:
             if ($LASTEXITCODE) { throw 'Isolated Rust driver trial failed.' }
             cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName
             if ($LASTEXITCODE) { throw 'Isolated PostgreSQL trial failed.' }
-            cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName --inventory-readback ($driver[0].executable)
+            $inventory = @(cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName --inventory-readback ($driver[0].executable))
             if ($LASTEXITCODE) { throw 'I1 inventory migration or readback failed.' }
+            if ($inventory.Count -ne 2 -or
+                $inventory[0] -cne 'Bundled inventory checks passed. Database container removal confirmed.' -or
+                $inventory[1] -cne 'Provided inventory checks passed. Database container removal confirmed.') {
+              throw 'Expected both profile checks and removals in order.'
+            }
+            Write-Output $inventory
             cargo run --locked --offline -p spwk-depot-postgres-check -- $EngineName --tls $tlsDriver
             if ($LASTEXITCODE) { throw 'PostgreSQL reference or Rust TLS trial failed.' }
           }

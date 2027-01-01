@@ -188,7 +188,7 @@ under BUILD-01 and BUILD-02 to this I1 read check only. Keep the approved
 version checks. Check new versions separately. No dependency or runtime grant
 is added. The [native jobs](../.github/workflows/check.yml) reuse the musl
 test executable on hosted Linux amd64 and arm64 with Docker and rootless Podman.
-The host checks the executable path, target and runner. The ignored test
+The host checks the executable path, target and runner. Each ignored test
 requires explicit container consent and checks network isolation.
 
 On 1 January 2027 the crates.io releases and checksums for
@@ -198,8 +198,10 @@ Verified connection options, parameterised queries and row access against
 [the published sources](https://github.com/rust-postgres/rust-postgres/tree/187fa1a7ace846f87269fa1587cf96af88578e73/tokio-postgres/src)
 and the [PostgreSQL 19 read-only mode](https://www.postgresql.org/docs/19/sql-set-transaction.html).
 
-After SQL verification, open the two source databases and both restored
-copies with the restricted migration login. Require local peer authentication
+Run each profile in a separate disposable container. After SQL verification
+open its source database and restored copy with the restricted migration login.
+Require the matching profile test to pass and confirm container removal
+before continuing. Require local peer authentication
 and read-only transactions. The [operator](../crates/postgres-check/src/instance.rs)
 checks the data directory during setup. The reader needs no access to
 restricted server settings. Verify the profile marker. Find the synthetic

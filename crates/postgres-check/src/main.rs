@@ -34,7 +34,7 @@ use std::ffi::OsString;
 use std::io::{self, Write};
 use std::path::Path;
 
-use cluster::Cluster;
+use cluster::{Cluster, Profile};
 use driver::{Driver, Harness};
 use engine::Engine;
 
@@ -83,9 +83,9 @@ impl Check {
         }
     }
 
-    fn run(&self, cluster: &mut Cluster) -> Trial<&'static str> {
+    fn run(&self, engine: Engine) -> Trial {
         match self {
-            Self::Profiles => {
+            Self::Profiles => self.in_cluster(engine, |cluster| {
                 scenarios::run(cluster)?;
                 Ok("Disposable PostgreSQL checks passed. \
                     Migration version and rollback checks passed on both profiles. \
@@ -110,22 +110,25 @@ impl Check {
                     Slot reclamation and second restart passed on both profiles. \
                     Renewal contention and persistent revocation passed on both profiles. \
                     Lot creation rollback and replay passed on both profiles.")
-            }
-            Self::Inventory(reader) => {
-                profiles::inventory::run(cluster)?;
-                if reader.is_some() {
-                    driver::Case::InventoryReadback.run(cluster)?;
-                    Ok("Inventory migration, recovery and Rust readback passed for both profiles.")
-                } else {
-                    Ok("Inventory migration, constraints and recovery passed for both profiles.")
-                }
-            }
-            Self::Driver(_) => {
+            }),
+            Self::Inventory(reader) => run_inventory_profiles(|profile| {
+                self.in_cluster(engine, |cluster| {
+                    profiles::inventory::run(cluster, profile)?;
+                    if reader.is_some() {
+                        driver::Case::InventoryReadback(profile).run(cluster)?;
+                    }
+                    Ok(match profile {
+                        Profile::Bundled => "Bundled inventory checks passed.",
+                        Profile::Provided => "Provided inventory checks passed.",
+                    })
+                })
+            }),
+            Self::Driver(_) => self.in_cluster(engine, |cluster| {
                 driver::peer_transactions(cluster)?;
                 Ok("Rust driver and independent psql balance passed. \
                     Commit disconnect and replay passed.")
-            }
-            Self::Tls(driver) => {
+            }),
+            Self::Tls(driver) => self.in_cluster(engine, |cluster| {
                 profiles::run(cluster)?;
                 tls::run(cluster, driver.as_ref())?;
                 match driver {
@@ -136,23 +139,37 @@ impl Check {
                     None => Ok("PostgreSQL TLS 1.3 and X25519 passed for both profiles, \
                          logins and rotation."),
                 }
-            }
+            }),
         }
     }
+
+    fn in_cluster(
+        &self,
+        engine: Engine,
+        check: impl FnOnce(&mut Cluster) -> Trial<&'static str>,
+    ) -> Trial {
+        let mut cluster = Cluster::start(engine, self.mount())?;
+        let result = cluster.initialise().and_then(|()| check(&mut cluster));
+        let message = with_cleanup(result, cluster.stop())?;
+        writeln!(
+            io::stdout(),
+            "{message} Database container removal confirmed."
+        )?;
+        Ok(())
+    }
+}
+
+fn run_inventory_profiles(mut run: impl FnMut(Profile) -> Trial) -> Trial {
+    for profile in [Profile::Bundled, Profile::Provided] {
+        run(profile)?;
+    }
+    Ok(())
 }
 
 fn main() -> Trial {
     let mut args = env::args_os().skip(1);
     let engine = Engine::parse(args.by_ref().take(1))?;
-    let check = Check::parse(args)?;
-    let mut cluster = Cluster::start(engine, check.mount())?;
-    let result = cluster.initialise().and_then(|()| check.run(&mut cluster));
-    let message = with_cleanup(result, cluster.stop())?;
-    writeln!(
-        io::stdout(),
-        "{message} Database container removal confirmed."
-    )?;
-    Ok(())
+    Check::parse(args)?.run(engine)
 }
 
 fn with_cleanup<T>(result: Trial<T>, cleanup: Trial) -> Trial<T> {
@@ -165,7 +182,46 @@ fn with_cleanup<T>(result: Trial<T>, cleanup: Trial) -> Trial<T> {
 
 #[cfg(test)]
 mod tests {
-    use super::Check;
+    use super::{Check, Profile};
+
+    #[test]
+    fn inventory_checks_both_profiles_in_separate_trials() {
+        let mut started = Vec::new();
+        super::run_inventory_profiles(|profile| {
+            started.push(profile);
+            Ok(())
+        })
+        .expect("both trials");
+        assert!(matches!(
+            started.as_slice(),
+            [Profile::Bundled, Profile::Provided]
+        ));
+    }
+
+    #[test]
+    fn inventory_stops_on_failed_checks_or_unconfirmed_removal() {
+        for failing_step in 1..=2 {
+            for (check, cleanup) in [
+                (Err("check"), Ok(())),
+                (Ok(()), Err("cleanup")),
+                (Err("check"), Err("cleanup")),
+            ] {
+                let mut started = 0;
+                let result = super::run_inventory_profiles(|_| {
+                    started += 1;
+                    if started == failing_step {
+                        return super::with_cleanup(
+                            check.map_err(Into::into),
+                            cleanup.map_err(Into::into),
+                        );
+                    }
+                    Ok(())
+                });
+                assert!(result.is_err());
+                assert_eq!(started, failing_step);
+            }
+        }
+    }
 
     #[test]
     fn inventory_migrations_have_a_separate_socket_only_mode() {
