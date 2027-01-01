@@ -238,7 +238,7 @@ Compare the high and low parts in base ten raised to 16,383, the maximum
 fractional precision. For a divisor below one, split before division so that
 both results fit. PostgreSQL 19 references checked on 1 January 2027.
 Each [page](https://www.postgresql.org/docs/19/sql-select.html) returns up to
-100 articles in increasing ID order in this trial. Start after zero and pass
+100 articles in increasing ID order by default. Start after zero and pass
 the last ID with the same inventory and filters for subsequent pages. Restart
 when filters change. Each call reads a fresh statement snapshot at read
 committed isolation. No search terms or results are persisted.
@@ -416,6 +416,21 @@ after waiting. With [snapshot isolation](https://www.postgresql.org/docs/19/tran
 a concurrent change to that inventory row can require a transaction retry.
 References checked on 1 January 2027. The race trial uses read committed.
 
+## Search order
+
+[019-search-order.sql](019-search-order.sql) upgrades version eighteen
+to nineteen for INV-07. The same [article search](#article-search) accepts
+ascending or descending ID order. Keep the default ascending. In either
+direction use zero for the first page. Continue strictly beyond the last
+returned ID in the chosen direction. Start again when the inventory,
+filters or direction change. Reject a null direction or negative cursor
+by returning no rows. The order and cursor use the original positive IDs
+without arithmetic. Each page is a new read of current data and permissions.
+
+Checked PostgreSQL 19 [ordering](https://www.postgresql.org/docs/19/queries-order.html)
+and [page limits](https://www.postgresql.org/docs/19/queries-limit.html)
+on 1 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -444,7 +459,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through eighteen. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through nineteen. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -459,8 +474,9 @@ versions two through eighteen. Run the [object cases](../crates/postgres-check/s
 [selection cases](../crates/postgres-check/sql/inventory-v14-check.sql),
 [activation cases](../crates/postgres-check/sql/inventory-v15-check.sql),
 [set cases](../crates/postgres-check/sql/inventory-v16-check.sql),
-[train cases](../crates/postgres-check/sql/inventory-v17-check.sql) and
-[fitment cases](../crates/postgres-check/sql/inventory-v18-check.sql).
+[train cases](../crates/postgres-check/sql/inventory-v17-check.sql),
+[fitment cases](../crates/postgres-check/sql/inventory-v18-check.sql) and
+[search order cases](../crates/postgres-check/sql/inventory-v19-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

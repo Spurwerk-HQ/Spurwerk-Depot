@@ -90,6 +90,8 @@ SELECT inventory_id, component_id, revision, host_id, slot
   FROM depot.fitment_state ORDER BY inventory_id, component_id;
 SELECT inventory_id, array_agg(object_id ORDER BY object_id)
   FROM depot.unfitted_object GROUP BY inventory_id ORDER BY inventory_id;
+SELECT array_agg(article_id ORDER BY ordinality)
+  FROM depot.search_articles(1, 10, direction => 'descending') WITH ORDINALITY;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision

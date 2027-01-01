@@ -356,6 +356,12 @@ a second inventory and verify both loose counts. Try closing cycles of two to fi
 objects. Race inverse installations in two sessions. Compare positions,
 history, actors, timestamps and separate stock counts before and after restore.
 
+For INV-07, SEC-02, T01, T07 and T11 [upgrade to version nineteen](../../migrations/README.md#search-order).
+Read the first hundred matching articles in both directions. Continue each
+page to the last match and include the largest possible ID once per direction.
+Check tag and designation filters, denied access and invalid bounds.
+Compare descending results before backup and after recovery in both profiles.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
