@@ -662,6 +662,17 @@ the current definition revision and the article category revision. Zero
 identifies the initial category. Use the same language fallback as the
 field catalogue. Values belong to individual articles.
 
+## Values for category templates
+
+[033-template-values.sql](033-template-values.sql) upgrades version
+thirty-two to thirty-three for EXT-01 and INV-08. A template value belongs
+to one article. Supply the definition revision and the article category
+revision returned with the template. The database checks both at the time
+of the write. A category change leaves earlier values in the history.
+Returning to a category requires a fresh value for that revision.
+An ordinary article field is independent of category changes. The trial
+keeps reading and writing values restricted to active owners.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -696,7 +707,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through thirty-two. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through thirty-three. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -725,8 +736,9 @@ versions two through thirty-two. Run the [object cases](../crates/postgres-check
 [default proposal cases](../crates/postgres-check/sql/inventory-v28-check.sql),
 [measurement bound cases](../crates/postgres-check/sql/inventory-v29-check.sql),
 [field translation cases](../crates/postgres-check/sql/inventory-v30-check.sql),
-[category history cases](../crates/postgres-check/sql/inventory-v31-check.sql) and
-[category template cases](../crates/postgres-check/sql/inventory-v32-check.sql).
+[category history cases](../crates/postgres-check/sql/inventory-v31-check.sql),
+[category template cases](../crates/postgres-check/sql/inventory-v32-check.sql) and
+[template value cases](../crates/postgres-check/sql/inventory-v33-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

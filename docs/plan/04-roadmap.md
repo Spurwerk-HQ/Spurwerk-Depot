@@ -452,6 +452,13 @@ revision after a change.
 Refuse retargeting. Exclude other categories, archived fields, foreign
 inventories and inactive members. Check the assignments after recovery.
 
+For EXT-01, INV-08, SEC-02, T01, T07 and T11 [upgrade to version thirty-three](../../migrations/README.md#values-for-category-templates).
+Enter two different rail profiles against the same template. Change one
+category and change it back. Verify the earlier entry survives in history
+only. Race a pending submission against a category round trip. Refuse two
+target IDs before checking value history. Verify a current wagon value
+and a historical track value after recovery.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
