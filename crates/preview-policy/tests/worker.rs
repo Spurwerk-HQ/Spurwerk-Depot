@@ -232,6 +232,29 @@ fn an_interrupted_job_holds_its_worker_until_the_reservation_is_dropped() {
 }
 
 #[test]
+fn contention_consumes_only_new_observations_from_this_worker() {
+    let slot = WorkerSlot::new(FIRST);
+    let worker = isolated_worker();
+    let running = slot
+        .reserve(observed(FIRST, 1, &worker))
+        .expect("idle worker");
+    let competing = observed(FIRST, 2, &worker);
+    for claim in [
+        competing,
+        observed(FIRST, 1, &worker),
+        observed(SECOND, u64::MAX, &worker),
+    ] {
+        assert_eq!(slot.reserve(claim).unwrap_err(), PreviewRefusal::Busy);
+    }
+    drop(running);
+    assert_eq!(slot.reserve(competing).unwrap_err(), STALE);
+    drop(
+        slot.reserve(observed(FIRST, 3, &worker))
+            .expect("fresh claim"),
+    );
+}
+
+#[test]
 fn a_refused_recheck_invalidates_the_job_until_it_stops() {
     let worker = isolated_worker();
     let mut no_cpu = worker;

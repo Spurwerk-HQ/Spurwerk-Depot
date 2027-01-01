@@ -20,6 +20,32 @@ const TICK: Duration = Duration::from_nanos(1);
 const LAST: Duration = LIMIT.checked_sub(TICK).expect("positive preview interval");
 
 #[test]
+fn contention_cannot_hide_a_lost_control_from_the_active_job() {
+    let slot = WorkerSlot::new(FIRST);
+    let worker = super::isolated_worker();
+    let mut broken = worker;
+    broken.memory.observed = Enforcement::Missing;
+    let sample = |n| super::observed(FIRST, n, &worker);
+    let mut job = PreviewJob::start(&slot, sample(1), OUTPUT).expect("idle worker");
+    for claim in [
+        super::observed(super::SECOND, 10, &broken),
+        super::observed(FIRST, 1, &broken),
+    ] {
+        assert_eq!(slot.reserve(claim).unwrap_err(), PreviewRefusal::Busy);
+    }
+    job.revalidate(sample(2), TICK).expect("unrelated claims");
+    let lost = super::observed(FIRST, 3, &broken);
+    assert_eq!(slot.reserve(lost).unwrap_err(), PreviewRefusal::Busy);
+    let failure = JobRefusal::Worker(PreviewRefusal::Missing(Control::Memory));
+    assert_eq!(job.reserve(FRAME, TICK), Err(failure));
+    assert_eq!(job.revalidate(lost, TICK), Err(failure));
+    assert_eq!(job.finish(sample(4), TICK), Err(failure));
+    let mut next = PreviewJob::start(&slot, sample(5), OUTPUT).expect("fresh claim");
+    next.reserve(FRAME, TICK).expect("restored controls");
+    next.finish(sample(6), TICK).expect("protected output");
+}
+
+#[test]
 fn refusal_before_dispatch_frees_the_worker_but_consumes_the_observation() {
     let slot = WorkerSlot::new(FIRST);
     let worker = super::isolated_worker();

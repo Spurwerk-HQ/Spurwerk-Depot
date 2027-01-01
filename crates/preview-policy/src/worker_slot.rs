@@ -40,12 +40,19 @@ pub struct WorkerObservation<'observed> {
     pub controls: &'observed Worker,
 }
 
+#[derive(Clone, Copy, Debug)]
+enum SlotState {
+    Idle,
+    Active,
+    Refused(PreviewRefusal),
+}
+
 /// The single scheduler's slot for one deployed worker.
 /// Keep it across jobs and retire it after the last job stops on redeployment.
 #[derive(Debug)]
 pub struct WorkerSlot {
     source: ObservationSource,
-    occupied: Cell<bool>,
+    state: Cell<SlotState>,
     latest: Cell<Option<ObservationSequence>>,
 }
 
@@ -55,12 +62,13 @@ impl WorkerSlot {
     pub const fn new(source: ObservationSource) -> Self {
         Self {
             source,
-            occupied: Cell::new(false),
+            state: Cell::new(SlotState::Idle),
             latest: Cell::new(None),
         }
     }
 
     /// Reserves the worker for one job using current deployment evidence.
+    /// A competing claim still consumes a fresh observation from this deployment.
     ///
     /// # Errors
     ///
@@ -69,18 +77,26 @@ impl WorkerSlot {
         &self,
         observation: WorkerObservation<'_>,
     ) -> Result<Reservation<'_>, PreviewRefusal> {
-        if self.occupied.replace(true) {
+        let fresh = self.consume(observation);
+        if !matches!(self.state.get(), SlotState::Idle) {
+            if fresh.is_ok() {
+                self.record(observation.controls.check_start(JobSlot::Exclusive));
+            }
             return Err(PreviewRefusal::Busy);
         }
-        let mut reservation = Reservation {
-            slot: self,
-            protection: Ok(()),
-        };
-        reservation.revalidate(observation)?;
-        Ok(reservation)
+        fresh?;
+        observation.controls.check_start(JobSlot::Exclusive)?;
+        self.state.set(SlotState::Active);
+        Ok(Reservation { slot: self })
     }
 
-    fn check(&self, observation: WorkerObservation<'_>) -> Result<(), PreviewRefusal> {
+    fn record(&self, check: Result<(), PreviewRefusal>) {
+        if let (SlotState::Active, Err(failure)) = (self.state.get(), check) {
+            self.state.set(SlotState::Refused(failure));
+        }
+    }
+
+    fn consume(&self, observation: WorkerObservation<'_>) -> Result<(), PreviewRefusal> {
         if observation.source != self.source {
             return Err(PreviewRefusal::Unverified(Control::ObservationSource));
         }
@@ -92,7 +108,7 @@ impl WorkerSlot {
             return Err(PreviewRefusal::Unverified(Control::ObservationOrder));
         }
         self.latest.set(Some(observation.sequence));
-        observation.controls.check_start(JobSlot::Exclusive)
+        Ok(())
     }
 }
 
@@ -102,10 +118,17 @@ impl WorkerSlot {
 #[must_use]
 pub struct Reservation<'worker> {
     slot: &'worker WorkerSlot,
-    protection: Result<(), PreviewRefusal>,
 }
 
 impl Reservation<'_> {
+    pub(crate) fn protection(&self) -> Result<(), PreviewRefusal> {
+        match self.slot.state.get() {
+            SlotState::Idle => Err(PreviewRefusal::Unverified(Control::SingleJob)),
+            SlotState::Active => Ok(()),
+            SlotState::Refused(failure) => Err(failure),
+        }
+    }
+
     /// Rechecks the active job with a new observation of the reserved deployment.
     /// On refusal, stop the job and hold its reservation until it has stopped.
     ///
@@ -113,9 +136,12 @@ impl Reservation<'_> {
     ///
     /// Returns the first control failure for this job, even if protection returns.
     pub fn revalidate(&mut self, observation: WorkerObservation<'_>) -> Result<(), PreviewRefusal> {
-        // Consume fresh observations even while an earlier refusal prevents publication.
-        self.protection = self.protection.and(self.slot.check(observation));
-        self.protection
+        let check = self
+            .slot
+            .consume(observation)
+            .and_then(|()| observation.controls.check_start(JobSlot::Exclusive));
+        self.slot.record(check);
+        self.protection()
     }
 
     /// Checks protection once more after the job stops and releases the slot.
@@ -130,6 +156,6 @@ impl Reservation<'_> {
 
 impl Drop for Reservation<'_> {
     fn drop(&mut self) {
-        self.slot.occupied.set(false);
+        self.slot.state.set(SlotState::Idle);
     }
 }
