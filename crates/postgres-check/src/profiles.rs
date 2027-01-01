@@ -5,6 +5,7 @@
 
 mod competition;
 mod financial_access;
+mod installer;
 pub(super) mod inventory;
 mod migration;
 mod upgrade;

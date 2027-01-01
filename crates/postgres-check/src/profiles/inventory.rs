@@ -3,7 +3,7 @@
 
 //! I1 application schema in independent disposable databases.
 
-use super::upgrade;
+use super::installer;
 use crate::Trial;
 use crate::cluster::{Cluster, Profile};
 use crate::output::{self, Step};
@@ -42,7 +42,7 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
     let neighbour = prepare_neighbour(cluster, profile, source, 17)?;
     roles::require_closed(cluster, source)?;
     super::execute(cluster, source, "SHOW server_encoding;", "UTF8")?;
-    upgrade::install(cluster, source, marker)?;
+    installer::install(cluster, source, marker)?;
     verify(cluster, source, marker)?;
     let history_times = change_times(cluster, source)?;
     verify_neighbour(cluster, source, neighbour)?;

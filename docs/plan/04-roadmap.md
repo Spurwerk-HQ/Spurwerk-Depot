@@ -417,8 +417,9 @@ history and the active labels after recovery.
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
-with every numbered migration and its fixture. Run the rollback, repeat
-and contention cases at their declared versions before taking the snapshot.
+with every numbered migration and its fixture. The [installer](../../crates/postgres-check/src/profiles/installer.rs)
+runs the rollback, repeat and contention cases at their declared versions
+before taking the snapshot.
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)
 against both the source and restored databases in both profiles. Match each history
