@@ -11,22 +11,28 @@ use crate::inventory::Inventory;
 use crate::lot_quantity::{LotQuantity, QuantityError};
 use crate::scope::{AccountId, Action, Decision, InventoryId, SlotId};
 
-/// A rejected redistribution of a quantity between two places.
+/// A rejected placement snapshot or movement between two places.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum PlacementError {
-    /// The caller lacks movement rights for the selected inventory or either place.
+    /// The snapshot identity differs or the caller lacks movement rights.
     Unavailable,
+    /// A snapshot contains two balances for the same place.
+    DuplicatePlace,
+    /// A stored balance differs from the parent lot's unit or precision.
+    Representation,
     /// Source and destination coincide.
     SamePlace,
-    /// The amount cannot be transferred exactly from the source balance.
+    /// The amount is invalid for the lot or the source balance.
     Quantity(QuantityError),
 }
 
 impl fmt::Display for PlacementError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Unavailable => formatter.write_str("movement unavailable"),
+            Self::Unavailable => formatter.write_str("placement unavailable"),
+            Self::DuplicatePlace => formatter.write_str("duplicate storage place"),
+            Self::Representation => formatter.write_str("unexpected placement unit or precision"),
             Self::SamePlace => formatter.write_str("identical storage places"),
             Self::Quantity(error) => error.fmt(formatter),
         }
@@ -37,7 +43,9 @@ impl Error for PlacementError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Quantity(error) => Some(error),
-            Self::Unavailable | Self::SamePlace => None,
+            Self::Unavailable | Self::SamePlace | Self::DuplicatePlace | Self::Representation => {
+                None
+            }
         }
     }
 }
@@ -59,12 +67,20 @@ impl fmt::Debug for LotPlacements<'_> {
 }
 
 impl<'lot> LotPlacements<'lot> {
-    pub(crate) fn new(inventory_id: InventoryId, total: &'lot LotQuantity, place: SlotId) -> Self {
-        let mut distribution = Self {
+    pub(crate) fn from_balances(
+        inventory_id: InventoryId,
+        total: &'lot LotQuantity,
+        places: BTreeMap<SlotId, LotQuantity>,
+    ) -> Self {
+        Self {
             inventory_id,
             total,
-            places: BTreeMap::new(),
-        };
+            places,
+        }
+    }
+
+    pub(crate) fn new(inventory_id: InventoryId, total: &'lot LotQuantity, place: SlotId) -> Self {
+        let mut distribution = Self::from_balances(inventory_id, total, BTreeMap::new());
         distribution.set(place, *total);
         distribution
     }
