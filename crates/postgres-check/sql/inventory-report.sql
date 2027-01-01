@@ -88,6 +88,17 @@ SELECT inventory_id, array_agg(object_id ORDER BY object_id)
   FROM depot.unfitted_object GROUP BY inventory_id ORDER BY inventory_id;
 SELECT array_agg(article_id ORDER BY ordinality)
   FROM depot.search_articles(1, 10, direction => 'descending') WITH ORDINALITY;
+SELECT inventory_id, actor_id, search_id, revision, display_name, archived, direction,
+       description, maker, product_number, barcode, model, size_name, model_part,
+       original_part, track_gauge_um, item_number, serial, running, required_tags, origin
+  FROM depot.saved_search ORDER BY inventory_id, actor_id, search_id, revision;
+SELECT search_id, display_name FROM depot.private_searches(1, 10) ORDER BY search_id;
+SELECT array_agg(article_id ORDER BY ordinality)
+  FROM depot.run_saved_search(1, 10, 2, 2) WITH ORDINALITY;
+SELECT count(*) FROM depot.run_saved_search(1, 10, 1, 1);
+SELECT count(*) FROM depot.private_searches(1, 40);
+SELECT count(*) FROM depot.run_saved_search(1, 40, 1, 1);
+SELECT article_id FROM depot.run_saved_search(2, 20, 1, 2);
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision

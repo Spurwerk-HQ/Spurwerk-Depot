@@ -349,6 +349,15 @@ page to the last match and include the largest possible ID once per direction.
 Check tag and designation filters, denied access and invalid bounds.
 Compare descending results before backup and after recovery in both profiles.
 
+For INV-07, INV-08, SEC-02, T01, T07 and T11 [upgrade to version twenty](../../migrations/README.md#private-searches).
+Use the same search ID for different owners and inventories. Refuse stale
+revisions, lost rights, invalid filters and unauthorised writes. Archive and
+restore one search. Change article tags and require fresh results. Race two
+edits to the same revision. Keep a suspended member's saved criteria in the
+fixture and deny both listing and running the search after restore. Compare
+saved criteria, revision times and live queries across backup and recovery
+in both profiles.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

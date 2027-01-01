@@ -133,6 +133,20 @@
 1|{7,8,9,10}
 2|{7}
 {5,4,3,2,1}
+1|10|1|1|Coach details|f|ascending|oac|Example|000-A|00120340|0007b|H0e|2|174|9000|007b|007|001 234-5|{"Set A",模型}|local
+1|10|2|1|Model set|f|ascending|||||||||||||{"Set A"}|local
+1|10|2|2|Set A|f|descending|||||||||||||{"Set A"}|local
+1|40|1|1|Track|f|ascending|Straight||||||||||||{}|local
+2|20|1|1|Club|f|ascending|||||||||||||{Historic}|local
+2|20|1|2|Wagon|f|ascending|Wag||||||||||||{}|local
+3|10|1|1|West|f|ascending|||||||||||||{}|local
+1|Coach details
+2|Set A
+{3,1}
+1
+0
+0
+1
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local

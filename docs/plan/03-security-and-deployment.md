@@ -1,6 +1,6 @@
 # Spurwerk Depot | Security and deployment
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2026-12-28.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2027-01-01.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -26,7 +26,7 @@ Depot owns its local users and inventory permissions. A server may also accept s
 | Viewer | Browse permitted objects and available counts | Exact location, price, originals and export |
 | Storekeeper | Viewer plus stocktake and movements for assigned locations. Check the slot number, occupancy and expected stock at each assigned slot. | Other locations, movement history, deletion, price changes, administration |
 | Editor | Maintain articles, objects, equipment and permitted media. Check available quantities of permitted articles. | Financial details, sensitive documents, bulk export |
-| Inventory owner | Full rights within the owned inventory, including membership, grants and recovery. The first private inventory starts with its owner alone. | Host operation and other inventories |
+| Inventory owner | Full rights over inventory records, membership, grants and recovery. Each member's saved searches remain private. The first private inventory starts with its owner alone. | Host operation and other inventories |
 | Instance administrator | Configure service, backups, updates and local users | Application access to each inventory is explicit. Host administrators remain trusted at machine level. |
 | Paired installation | Acts only within the intersection of user rights and device grants | Separate grants for creation, editing, movement, locations, maintenance, media and custom fields. Finance and warranty grants are read-only in Spurwerk. No hardware rights exist here. |
 

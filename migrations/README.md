@@ -241,7 +241,7 @@ Each [page](https://www.postgresql.org/docs/19/sql-select.html) returns up to
 100 articles in increasing ID order by default. Start after zero and pass
 the last ID with the same inventory and filters for subsequent pages. Restart
 when filters change. Each call reads a fresh statement snapshot at read
-committed isolation. No search terms or results are persisted.
+committed isolation. An ordinary query persists neither terms nor results.
 
 ## Lot overview
 
@@ -287,7 +287,7 @@ no matches.
 Changing the input signature requires [replacing the function](https://www.postgresql.org/docs/19/sql-createfunction.html)
 inside the migration transaction. Keep existing calls through a trailing
 default and repeat the version ten cases. Check owner membership on every
-search. No runtime grant, saved search or shared interface change.
+search. Tag filtering grants no runtime access and leaves the shared interface unchanged.
 PostgreSQL 19 references checked on 1 January 2027.
 
 ## Purchase subtotals
@@ -431,6 +431,26 @@ Checked PostgreSQL 19 [ordering](https://www.postgresql.org/docs/19/queries-orde
 and [page limits](https://www.postgresql.org/docs/19/queries-limit.html)
 on 1 January 2027.
 
+## Private searches
+
+[020-saved-search.sql](020-saved-search.sql) upgrades version nineteen
+to twenty for INV-07, INV-08 and SEC-02. Save only an explicit request
+with a name, optional typed filters and [search order](#search-order).
+The inventory, authenticated local account and search ID identify a private
+history. Never store hits or a page position. Only the migration role can
+run this isolated trial. The caller supplies the trusted account from the
+session and the selected inventory. The form cannot supply the actor.
+
+Check active ownership to save, list or run a search. A second owner cannot
+see the first owner's names, filters or results through these queries.
+Keep previous revisions private. [Select the latest revision](https://www.postgresql.org/docs/19/sql-select.html)
+before excluding archived records. A compensating revision can restore a
+search under its original ID. Require the current revision for each page.
+A stale revision returns no rows. [Run each query](https://www.postgresql.org/docs/19/queries-table-expressions.html)
+against current articles and permissions. PostgreSQL 19 references checked
+on 1 January 2027. Access for other roles, a service interface and an
+account closure retention policy require separate checks.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -459,7 +479,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through nineteen. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through twenty. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -475,8 +495,9 @@ versions two through nineteen. Run the [object cases](../crates/postgres-check/s
 [activation cases](../crates/postgres-check/sql/inventory-v15-check.sql),
 [set cases](../crates/postgres-check/sql/inventory-v16-check.sql),
 [train cases](../crates/postgres-check/sql/inventory-v17-check.sql),
-[fitment cases](../crates/postgres-check/sql/inventory-v18-check.sql) and
-[search order cases](../crates/postgres-check/sql/inventory-v19-check.sql).
+[fitment cases](../crates/postgres-check/sql/inventory-v18-check.sql),
+[search order cases](../crates/postgres-check/sql/inventory-v19-check.sql) and
+[private search cases](../crates/postgres-check/sql/inventory-v20-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
