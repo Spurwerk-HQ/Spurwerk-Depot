@@ -222,6 +222,19 @@ circular extensions, changed targets, unauthorised actors and reversed dates.
 Check that a non-owner receives the same denial for a missing parent and a
 duplicate revision.
 
+### Article detail recovery
+
+For T01, T07 and T11 [upgrade to version eight](../../migrations/README.md#article-details).
+Compare a minimal article with two variants at 1 to 87 on different gauges.
+Retain model number zeroes and distinguish the same article key in a second
+inventory at 1 to 22.5. Recover both the first snapshot and an editor's
+correction after that editor loses write access. Check that the article
+report retains the minimal article when joined to current details.
+Filter the current records for 16.5 mm at 1 to 87. Only the straight track
+matches in the first inventory and none in the second. Reject fractional
+micrometres and accept both exact bounds. Reject partial and invalid ratios,
+gaps in revision numbers, duplicate revisions and cross-inventory references.
+
 ### Inventory recovery reports
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)
