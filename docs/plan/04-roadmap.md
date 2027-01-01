@@ -446,6 +446,13 @@ empty field on three existing objects. Decline a suggestion and check the new ar
 has no value. Restore the earlier suggestions
 and current definition without changing any recorded measurement.
 
+For EXT-01, INV-08, T01 and T11 [upgrade to version twenty-nine](../../migrations/README.md#measurement-bounds).
+Keep the original 12.750 mm rotor measurement when a new definition limits
+the diameter to 12.500 mm. Accept that exact upper limit and refuse 12.501 mm.
+Check the same excluded lower limit for both proposals and measurements.
+Test an upper limit alone and remove it before entering a larger value.
+Restore the definition, limits and measurement revisions in both profiles.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

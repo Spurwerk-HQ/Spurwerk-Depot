@@ -547,7 +547,8 @@ the full history. A rename cannot change the target, type or measurement unit.
 Changing those requires a separate migration with a preview. [Record values](#record-values)
 covers the first article and object bindings. Choice lists, translations,
 further validation and visibility still need separate checks.
-See [defaults at creation](#defaults-at-creation) for initial proposals.
+See [defaults at creation](#defaults-at-creation) for initial proposals
+and [measurement bounds](#measurement-bounds) for numeric validation.
 
 ## Record values
 
@@ -571,8 +572,9 @@ A currency with no defined precision cannot accept even a zero amount.
 A missing entry is distinct from an explicit answer. Withhold archived
 fields and cleared values from current results. Restrict reads and writes
 to active inventory owners in this trial. Definition rights convey no value
-access. Other targets, member grants, choices, references, range rules,
-translations and search still require separate checks.
+access. See [measurement bounds](#measurement-bounds) for range checks.
+Other targets, member grants, choices, references, translations and search
+still require separate checks.
 
 ## Charge precision
 
@@ -604,6 +606,20 @@ behaviour for a blank field, a deliberately cleared field and a previously
 recorded measurement. The caller must confirm a value and use the normal
 revision checks to save it. A bulk change requires separate preview and
 confirmation.
+
+## Measurement bounds
+
+[029-measurement-bounds.sql](029-measurement-bounds.sql) upgrades version
+twenty-eight to twenty-nine for EXT-01. A numeric definition can restrict
+measurements in its unit with a lower limit, an upper limit or both. Each
+endpoint can be open or closed. Omit the range for an unrestricted field.
+Reject empty ranges and explicit non-finite endpoints. Use the same
+[PostgreSQL 19 numeric range](https://www.postgresql.org/docs/19/rangetypes.html)
+for proposals and new measurements, checked on 1 January 2027.
+
+Keep earlier measurements on their original revisions. Adjusting the limits
+neither converts nor clears them. The next measurement must satisfy the
+current definition. An explicit clear remains available.
 
 ## Disposable verification
 
@@ -638,7 +654,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through twenty-eight. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through twenty-nine. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -663,8 +679,9 @@ versions two through twenty-eight. Run the [object cases](../crates/postgres-che
 [member search cases](../crates/postgres-check/sql/inventory-v24-check.sql),
 [field definition cases](../crates/postgres-check/sql/inventory-v25-check.sql),
 [record value cases](../crates/postgres-check/sql/inventory-v26-check.sql),
-[charge precision cases](../crates/postgres-check/sql/inventory-v27-check.sql) and
-[default proposal cases](../crates/postgres-check/sql/inventory-v28-check.sql).
+[charge precision cases](../crates/postgres-check/sql/inventory-v27-check.sql),
+[default proposal cases](../crates/postgres-check/sql/inventory-v28-check.sql) and
+[measurement bound cases](../crates/postgres-check/sql/inventory-v29-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

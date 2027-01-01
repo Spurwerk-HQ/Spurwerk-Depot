@@ -303,6 +303,18 @@ pub(super) const UPGRADES: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "measurement bounds",
+        migration: include_str!("../../../../migrations/029-measurement-bounds.sql"),
+        fixture: include_str!("../../sql/inventory-v29-check.sql"),
+        rollback_check: "SELECT version = 28
+            AND to_regproc('depot.check_measurement_bounds') IS NULL
+            AND NOT EXISTS (SELECT FROM pg_catalog.pg_attribute
+                WHERE attrelid = 'depot.field_definition'::regclass
+                  AND attname = 'number_bounds')
+            FROM depot.schema_version;",
+        after: None,
+    },
 ];
 
 fn check_tags(cluster: &Cluster, source: &str) -> Trial {
