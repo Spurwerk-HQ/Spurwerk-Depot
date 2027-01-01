@@ -65,6 +65,8 @@ and cannot open the inventory until the existing user confirms the new sign-in m
 Sign in again through each linked provider. Both must reach the same account, inventories and
 permissions. Test simultaneous requests, unverified claims, [reassignment](../i0-trust.md#verified-address-reassignment), provider outage
 and local recovery as specified in [§6.1](03-security-and-deployment.md).
+Check [reactivation](../i0-trust.md#account-reactivation) across repeated suspensions.
+Require fresh sessions and fresh link proposals for the affected account.
 Check [account closure](../i0-trust.md#account-closure-and-inventory-history)
 across two inventories. Refusal leaves both unchanged. After success preserve
 movement and service revisions under local former member numbers and verify

@@ -121,6 +121,49 @@ fn suspension_covers_local_and_linked_browsers_but_only_for_one_account() {
 }
 
 #[test]
+fn reactivation_requires_new_sessions_and_keeps_disabled_links_disabled() {
+    let mut policy = linked();
+    let local = start(&mut policy, LOCAL);
+    let linked = ExistingMethod::Linked(SECOND);
+    let remote = start(&mut policy, linked);
+    let club = start(&mut policy, ExistingMethod::Linked(NEIGHBOUR));
+    policy.disable_link(FIRST, LOCAL).expect("owner");
+    policy.suspend(HOME.id);
+    assert_eq!(policy.reactivate(HOME.id), Ok(()));
+    for method in [LOCAL, linked] {
+        let fresh = start(&mut policy, method);
+        assert_eq!(check(&mut policy, &fresh), Ok(HOME.id));
+    }
+    for ended in [local, remote] {
+        assert_eq!(check(&mut policy, &ended), Err(Refused));
+    }
+    assert_eq!(check(&mut policy, &club), Ok(CLUB.id));
+    let disabled = Evidence {
+        intended: FIRST.issuer,
+        identity: FIRST,
+        address: Claim::Verified(HOME.address),
+    };
+    assert_eq!(policy.decide(disabled), Decision::Denied);
+    assert_eq!(
+        policy.start_session(ExistingMethod::Linked(FIRST), None, START, limits()),
+        Err(Refused)
+    );
+}
+
+#[test]
+fn reactivation_is_only_available_during_temporary_suspension() {
+    let mut policy = accounts();
+    assert_eq!(policy.reactivate(AccountId(3)), Err(Refused));
+    assert_eq!(policy.reactivate(HOME.id), Err(Refused));
+    policy.suspend(HOME.id);
+    policy
+        .close_account(HOME.id, &[CLUB.id], |_, _| Ok(()))
+        .expect("another active administrator");
+    assert_eq!(policy.reactivate(HOME.id), Err(Refused));
+    assert_eq!(policy.existing_account(LOCAL), Err(Refused));
+}
+
+#[test]
 fn only_a_successful_sign_in_replaces_the_previous_marker() {
     let mut policy = accounts();
     let first = start(&mut policy, LOCAL);

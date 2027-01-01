@@ -301,6 +301,27 @@ fn independent_links_survive_loss_of_an_issuer() {
 }
 
 #[test]
+fn reactivation_requires_fresh_proposals_even_after_repeated_suspension() {
+    let mut policy = policy();
+    let claim = evidence(WEST, ORIGINAL);
+    let independent = pending(&policy, evidence(EAST, OTHER));
+    let oldest = pending(&policy, claim);
+    for _ in 0..2 {
+        let stale = pending(&policy, claim);
+        policy.suspend(FIRST);
+        assert_eq!(policy.reactivate(FIRST), Ok(()));
+        assert_eq!(policy.confirm(stale, LOCAL), Err(Refused));
+    }
+    assert_eq!(policy.confirm(oldest, LOCAL), Err(Refused));
+    assert_eq!(
+        policy.confirm(independent, ExistingMethod::Local(SECOND)),
+        Ok(SECOND)
+    );
+    let fresh = pending(&policy, claim);
+    assert_eq!(policy.confirm(fresh, LOCAL), Ok(FIRST));
+}
+
+#[test]
 fn existing_methods_must_still_resolve_after_provider_or_account_changes() {
     let mut policy = policy();
     let claim = evidence(WEST, ORIGINAL);

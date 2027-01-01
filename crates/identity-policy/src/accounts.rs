@@ -33,13 +33,22 @@ impl Error for SetupError {}
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct Revision(u64);
 
+impl Revision {
+    fn next(self) -> Result<Self, Refused> {
+        self.0.checked_add(1).map(Self).ok_or(Refused)
+    }
+}
+
 #[derive(Debug)]
 enum Registration {
     Active {
         address: AddressId,
         revision: Revision,
     },
-    Suspended(AddressId),
+    Suspended {
+        address: AddressId,
+        revision: Revision,
+    },
     Closed,
 }
 
@@ -86,17 +95,29 @@ impl Accounts {
 
     pub(crate) fn suspend(&mut self, id: AccountId) {
         if let Some(state) = self.registrations.get_mut(&id)
-            && let Registration::Active { address, .. } = *state
+            && let Registration::Active { address, revision } = *state
         {
-            *state = Registration::Suspended(address);
+            *state = Registration::Suspended { address, revision };
         }
+    }
+
+    pub(crate) fn reactivate(&mut self, id: AccountId) -> Result<(), Refused> {
+        let state = self.registrations.get_mut(&id).ok_or(Refused)?;
+        let Registration::Suspended { address, revision } = *state else {
+            return Err(Refused);
+        };
+        *state = Registration::Active {
+            address,
+            revision: revision.next()?,
+        };
+        Ok(())
     }
 
     pub(crate) fn reserved_address(&self, id: AccountId) -> Result<AddressId, Refused> {
         match self.registrations.get(&id) {
-            Some(Registration::Active { address, .. } | Registration::Suspended(address)) => {
-                Ok(*address)
-            }
+            Some(
+                Registration::Active { address, .. } | Registration::Suspended { address, .. },
+            ) => Ok(*address),
             Some(Registration::Closed) | None => Err(Refused),
         }
     }
@@ -128,7 +149,7 @@ impl Accounts {
         if self.owners.contains_key(&address) {
             return Err(Refused);
         }
-        *revision = Revision(revision.0.checked_add(1).ok_or(Refused)?);
+        *revision = revision.next()?;
         self.owners.remove(current);
         self.owners.insert(address, id);
         *current = address;

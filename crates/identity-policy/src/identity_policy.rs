@@ -273,6 +273,16 @@ impl IdentityPolicy {
         self.sessions.retain(|id, _| id != account);
     }
 
+    /// Restores sign-in after independent authorisation without restoring sessions.
+    /// The caller must discard outstanding provider exchanges and require fresh authentication.
+    ///
+    /// # Errors
+    ///
+    /// Refuses accounts outside suspension and exhausted revisions.
+    pub fn reactivate(&mut self, account: AccountId) -> Result<(), Refused> {
+        self.accounts.reactivate(account)
+    }
+
     /// Disables one binding on the verified owner's request.
     ///
     /// # Errors
