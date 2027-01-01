@@ -401,6 +401,15 @@ another inventory. Verify archive visibility and refuse changes to the type,
 unit or target. Compare the archived field, all revision pointers, the
 history and the active labels after recovery.
 
+For EXT-01, INV-08, SEC-02, T01, T07 and T11 [upgrade to version twenty-six](../../migrations/README.md#record-values).
+Check two coaches and one shared article. Rename a measurement while
+preserving its original definition revision, unit and decimal scale.
+Distinguish zero, unknown, no, omission and an explicit clear. Test
+incompatible payloads, reversed revisions and an edit racing with a
+label change. Refuse reads and writes by a suspended owner, an editor
+and a delegate. Compare history and visible values after recovery in
+both profiles, including the hidden value of an archived field.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
