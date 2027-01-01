@@ -2606,6 +2606,14 @@ in both orders and verify the second cannot leave either inventory unowned.
 Check successive closures, suspension, prior memberships, a delegated
 editor, stale provider evidence and address reuse separately.
 
+#### Inventory suspension
+
+On 1 January 2027 the owner confirmed that temporary suspension retains
+membership but blocks access. Explicit reactivation uses only roles still
+assigned at that time. A removed assignment must not return. Transfer
+active leadership before suspension. Check the [synthetic migration](../migrations/README.md#account-activation)
+in both profiles. The active flag does not restore any session or grant.
+
 #### Device access after account closure
 
 Use the same [closure operation](../crates/inventory-policy/src/closure.rs)

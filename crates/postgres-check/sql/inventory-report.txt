@@ -1,3 +1,4 @@
+0|0|0
 10|1|Privat 駅|owner
 10|3|West|owner
 20|1|Privat 駅|viewer
@@ -6,6 +7,7 @@
 1|10|10|owner
 1|10|20|viewer
 1|10|30|storekeeper
+1|10|40|owner
 2|20|20|owner
 3|10|10|owner
 1|1|Coach|coach|000-A|00120340
