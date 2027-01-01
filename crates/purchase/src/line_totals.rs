@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use crate::api::{Currency, Price};
 
 /// Stable identity of an original purchase line within one inventory.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct PurchaseLineId(pub u64);
 
 /// One original charge, independent of how many items the purchase covers.
