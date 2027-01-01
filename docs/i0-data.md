@@ -64,8 +64,15 @@ The [offline calculation](../crates/inventory-policy/src/lot_placements.rs)
 borrows the lot and checks movement rights for both places before looking up
 their quantities. Stocktake checks the expected stock right separately.
 The caller supplies eligible places, the authenticated actor and the applicable
-inventory from one trusted snapshot. Capacity, history, persistence, the
-confirmation screen and general location search remain separate I2 work.
+inventory from one trusted snapshot.
+
+On reopening, supply the [decoded balances](../crates/inventory-policy/src/stock_lot.rs)
+for the same lot and revision. Require one positive amount per occupied place,
+in the lot's unit and precision. A partial distribution leaves the difference
+unassigned. It cannot be moved out of a box. A duplicate place, foreign lot or
+overdraw invalidates the whole distribution. The caller still resolves the
+revision and eligible places. Capacity, confirmation, the live database adapter
+and general location search remain separate I2 work.
 
 ### Lot transfers by acquisition
 

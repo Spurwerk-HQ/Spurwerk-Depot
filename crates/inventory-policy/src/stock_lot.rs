@@ -8,7 +8,7 @@ use core::fmt;
 use std::collections::BTreeMap;
 
 use crate::authority::{Generation, InstanceId};
-use crate::lot_placements::LotPlacements;
+use crate::lot_placements::{LotPlacements, PlacementError};
 use crate::lot_quantity::{LotQuantity, QuantityError};
 use crate::scope::{ArticleId, InventoryId, RecordId, SlotId};
 
@@ -25,6 +25,34 @@ pub struct LotKey {
     pub article: ArticleId,
     /// Permanent lot identity in the inventory.
     pub lot: RecordId,
+}
+
+/// One decoded place balance from a trusted inventory snapshot.
+#[derive(Clone, Copy)]
+pub struct PlacementRow {
+    key: LotKey,
+    place: SlotId,
+    quantity: LotQuantity,
+}
+
+impl PlacementRow {
+    /// Keeps the source identity for validation against the parent lot.
+    #[must_use]
+    pub const fn new(key: LotKey, place: SlotId, quantity: LotQuantity) -> Self {
+        Self {
+            key,
+            place,
+            quantity,
+        }
+    }
+}
+
+impl fmt::Debug for PlacementRow {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("PlacementRow")
+            .finish_non_exhaustive()
+    }
 }
 
 /// Inventory-local acquisition link retained across splits and merges.
@@ -92,6 +120,39 @@ impl StockLot {
     #[must_use]
     pub fn placed_at(&self, place: SlotId) -> LotPlacements<'_> {
         LotPlacements::new(self.key.inventory, &self.balance, place)
+    }
+
+    /// Restores distinct positive balances, leaving any remainder unassigned.
+    /// The caller resolves eligible places and the lot at one revision.
+    ///
+    /// # Errors
+    /// Rejects foreign rows, duplicate places, incompatible representations and
+    /// zero or excessive amounts without exposing a partial distribution.
+    pub fn restore_placements(
+        &self,
+        rows: &[PlacementRow],
+    ) -> Result<LotPlacements<'_>, PlacementError> {
+        let mut places = BTreeMap::new();
+        let mut remaining = self.balance;
+        for row in rows {
+            if row.key != self.key {
+                return Err(PlacementError::Unavailable);
+            }
+            if row.quantity.zero() != self.balance.zero() {
+                return Err(PlacementError::Representation);
+            }
+            if places.insert(row.place, row.quantity).is_some() {
+                return Err(PlacementError::DuplicatePlace);
+            }
+            remaining = remaining
+                .debit(row.quantity)
+                .map_err(PlacementError::Quantity)?;
+        }
+        Ok(LotPlacements::from_balances(
+            self.key.inventory,
+            &self.balance,
+            places,
+        ))
     }
 
     /// Returns the total stock from all acquisitions.

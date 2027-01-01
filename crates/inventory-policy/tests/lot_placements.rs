@@ -7,7 +7,8 @@
 
 use spwk_depot_inventory_policy::api::{
     AccountId, ArticleId, Generation, InstanceId, Inventory, InventoryId, LotKey, LotQuantity,
-    LotUnit, Member, OriginId, PlacementError, QuantityError, RecordId, Role, SlotId, StockLot,
+    LotUnit, Member, OriginId, PlacementError, PlacementRow, QuantityError, RecordId, Role, SlotId,
+    StockLot,
 };
 
 const INVENTORY: InventoryId = InventoryId(1);
@@ -16,15 +17,15 @@ const BOX_A: SlotId = SlotId(5);
 const BOX_B: SlotId = SlotId(6);
 const PURCHASE: OriginId = OriginId(17);
 
+const TRACKS: LotKey = LotKey {
+    instance: InstanceId(5),
+    generation: Generation(8),
+    inventory: INVENTORY,
+    article: ArticleId(23),
+    lot: RecordId(67),
+};
 fn tracks(quantity: LotQuantity) -> StockLot {
-    let key = LotKey {
-        instance: InstanceId(5),
-        generation: Generation(8),
-        inventory: INVENTORY,
-        article: ArticleId(23),
-        lot: RecordId(67),
-    };
-    StockLot::new(key, PURCHASE, quantity)
+    StockLot::new(TRACKS, PURCHASE, quantity)
 }
 
 fn pieces(count: u64) -> LotQuantity {
@@ -57,6 +58,136 @@ fn twenty_tracks_in_two_boxes_keep_one_total_and_one_origin() {
     );
     assert_eq!(places.stocktake(&inventory, ACTOR, BOX_A), Some(pieces(7)));
     assert_eq!(places.stocktake(&inventory, ACTOR, BOX_B), Some(pieces(13)));
+}
+
+#[test]
+fn restored_balances_are_independent_of_row_order() {
+    let inventory = Inventory::new_with_private_owner(INVENTORY, ACTOR);
+    let lot = tracks(pieces(20));
+    for left in 1..20 {
+        for right in 1..=20 - left {
+            let first = PlacementRow::new(TRACKS, BOX_A, pieces(left));
+            let second = PlacementRow::new(TRACKS, BOX_B, pieces(right));
+            for rows in [[first, second], [second, first]] {
+                let mut places = lot.restore_placements(&rows).expect("within the lot");
+                assert_eq!(
+                    places.stocktake(&inventory, ACTOR, BOX_A),
+                    Some(pieces(left))
+                );
+                assert_eq!(
+                    places.stocktake(&inventory, ACTOR, BOX_B),
+                    Some(pieces(right))
+                );
+                places
+                    .move_quantity(&inventory, ACTOR, BOX_B, BOX_A, pieces(right))
+                    .expect("gather placed tracks");
+                assert_eq!(
+                    places.stocktake(&inventory, ACTOR, BOX_A),
+                    Some(pieces(left + right))
+                );
+                assert_eq!(places.stocktake(&inventory, ACTOR, BOX_B), Some(pieces(0)));
+                assert_eq!(
+                    places.move_quantity(&inventory, ACTOR, BOX_A, BOX_B, pieces(left + right + 1)),
+                    Err(PlacementError::Quantity(QuantityError::Insufficient))
+                );
+            }
+        }
+    }
+    assert_eq!(lot.origin_balance(PURCHASE), pieces(20));
+    assert_eq!(
+        lot.restore_placements(&[])
+            .expect("unassigned")
+            .stocktake(&inventory, ACTOR, BOX_A),
+        Some(pieces(0))
+    );
+}
+
+#[test]
+fn recovery_rejects_mixed_snapshots_even_with_the_same_place_numbers() {
+    let lot = tracks(pieces(20));
+    for foreign in [
+        LotKey {
+            instance: InstanceId(6),
+            ..TRACKS
+        },
+        LotKey {
+            generation: Generation(9),
+            ..TRACKS
+        },
+        LotKey {
+            inventory: InventoryId(2),
+            ..TRACKS
+        },
+        LotKey {
+            article: ArticleId(24),
+            ..TRACKS
+        },
+        LotKey {
+            lot: RecordId(68),
+            ..TRACKS
+        },
+    ] {
+        let rows = [
+            PlacementRow::new(TRACKS, BOX_A, pieces(7)),
+            PlacementRow::new(foreign, BOX_B, pieces(13)),
+        ];
+        assert_eq!(
+            lot.restore_placements(&rows).unwrap_err(),
+            PlacementError::Unavailable
+        );
+    }
+}
+
+#[test]
+fn restored_lengths_retain_trailing_zeroes_and_the_stocktake_scope() {
+    let owner = Inventory::new_with_private_owner(INVENTORY, ACTOR);
+    let foreign = Inventory::new_with_private_owner(InventoryId(2), ACTOR);
+    let metre = |digits| LotQuantity::new(LotUnit::Metre, digits, 3).expect("metres");
+    let lot = tracks(metre(750));
+    let balances = [
+        PlacementRow::new(TRACKS, BOX_A, metre(500)),
+        PlacementRow::new(TRACKS, BOX_B, metre(250)),
+    ];
+    let mut places = lot.restore_placements(&balances).expect("measured stock");
+    assert_eq!(places.stocktake(&foreign, ACTOR, BOX_A), None);
+    assert_eq!(
+        places.move_quantity(&foreign, ACTOR, BOX_A, BOX_B, metre(500)),
+        Err(PlacementError::Unavailable)
+    );
+    assert_eq!(places.stocktake(&owner, ACTOR, BOX_A), Some(metre(500)));
+    assert_eq!(places.stocktake(&owner, ACTOR, BOX_B), Some(metre(250)));
+}
+
+#[test]
+fn invalid_balances_cannot_be_restored() {
+    let lot = tracks(pieces(20));
+    let first = PlacementRow::new(TRACKS, BOX_A, pieces(7));
+    let second = |count| PlacementRow::new(TRACKS, BOX_B, pieces(count));
+    for (row, error) in [
+        (first, PlacementError::DuplicatePlace),
+        (
+            second(0),
+            PlacementError::Quantity(QuantityError::ZeroMovement),
+        ),
+        (
+            second(14),
+            PlacementError::Quantity(QuantityError::Insufficient),
+        ),
+    ] {
+        assert_eq!(lot.restore_placements(&[first, row]).unwrap_err(), error);
+    }
+    let measured = tracks(LotQuantity::new(LotUnit::Metre, 750, 3).expect("metres"));
+    for quantity in [
+        pieces(1),
+        LotQuantity::new(LotUnit::Millimetre, 500, 0).expect("mm"),
+        LotQuantity::new(LotUnit::Metre, 50, 2).expect("different scale"),
+    ] {
+        let row = PlacementRow::new(TRACKS, BOX_A, quantity);
+        assert_eq!(
+            measured.restore_placements(&[row]).unwrap_err(),
+            PlacementError::Representation
+        );
+    }
 }
 
 #[test]

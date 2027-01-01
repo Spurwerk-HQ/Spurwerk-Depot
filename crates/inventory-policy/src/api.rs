@@ -49,5 +49,5 @@ pub use crate::scope::{
     Role, SlotId,
 };
 pub use crate::stock_grant::{StockAction, StockGrant};
-pub use crate::stock_lot::{LotKey, OriginId, StockLot, TransferError};
+pub use crate::stock_lot::{LotKey, OriginId, PlacementRow, StockLot, TransferError};
 pub use crate::warranty::WarrantyOffer;
