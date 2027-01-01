@@ -59,6 +59,9 @@ BEGIN
     END IF;
 END;
 $check$;
+INSERT INTO depot.field_definition
+    (inventory_id, field_id, revision, actor_id, target, kind, label)
+VALUES (2, 9, 1, 20, 'category', 'text', 'Club note');
 COMMIT;
 
 BEGIN;

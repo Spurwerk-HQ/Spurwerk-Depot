@@ -444,6 +444,14 @@ a stale category, a skipped revision and a change by a suspended owner.
 Race a compensating change against a different replacement. Verify both
 history rows and the restored category after recovery.
 
+For EXT-01, SEC-02, T01, T07 and T11 [upgrade to version thirty-two](../../migrations/README.md#category-templates).
+Check that two articles in the track category share the same template.
+Bind an older template in another inventory with the same field ID and
+revision to a different category. Verify both languages and the category
+revision after a change.
+Refuse retargeting. Exclude other categories, archived fields, foreign
+inventories and inactive members. Check the assignments after recovery.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

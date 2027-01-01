@@ -648,6 +648,20 @@ Active editors and owners may change categories in the trial. A field
 delegation conveys no article edit permission. Category templates and
 values per article require their own checks.
 
+## Category templates
+
+[032-category-templates.sql](032-category-templates.sql) upgrades version
+thirty-one to thirty-two for EXT-01. A category field applies to every
+article with the selected category in the same inventory. Its category
+stays fixed across label changes and archival. Earlier unbound definitions
+remain outside article results until a designer assigns a category in a
+new revision. A designer may define a template without gaining read access.
+
+The trial lists matching templates for an active owner. Each result includes
+the current definition revision and the article category revision. Zero
+identifies the initial category. Use the same language fallback as the
+field catalogue. Values belong to individual articles.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -682,7 +696,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through thirty-one. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through thirty-two. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -710,8 +724,9 @@ versions two through thirty-one. Run the [object cases](../crates/postgres-check
 [charge precision cases](../crates/postgres-check/sql/inventory-v27-check.sql),
 [default proposal cases](../crates/postgres-check/sql/inventory-v28-check.sql),
 [measurement bound cases](../crates/postgres-check/sql/inventory-v29-check.sql),
-[field translation cases](../crates/postgres-check/sql/inventory-v30-check.sql) and
-[category history cases](../crates/postgres-check/sql/inventory-v31-check.sql).
+[field translation cases](../crates/postgres-check/sql/inventory-v30-check.sql),
+[category history cases](../crates/postgres-check/sql/inventory-v31-check.sql) and
+[category template cases](../crates/postgres-check/sql/inventory-v32-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

@@ -151,6 +151,14 @@ SELECT inventory_id, article_id, revision, actor_id, previous_category, category
   FROM depot.category_change ORDER BY inventory_id, article_id, revision;
 SELECT inventory_id, article_id, category_revision, category
   FROM depot.article WHERE category_revision IS NOT NULL ORDER BY inventory_id, article_id;
+SELECT inventory_id, field_id, revision, template_category
+  FROM depot.field_definition WHERE target = 'category'
+ ORDER BY inventory_id, field_id, revision;
+SELECT field_id, revision, label, category_revision
+  FROM depot.article_templates(2, 20, 1, 'en-GB') ORDER BY field_id;
+SELECT field_id, revision, label, category_revision
+  FROM depot.article_templates(1, 10, 3, 'de-DE') ORDER BY field_id;
+SELECT count(*) FROM depot.article_templates(1, 30, 3, 'de-DE');
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision

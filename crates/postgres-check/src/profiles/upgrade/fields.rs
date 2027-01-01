@@ -102,4 +102,17 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::category),
     },
+    Upgrade {
+        name: "category templates",
+        migration: include_str!("../../../../../migrations/032-category-templates.sql"),
+        fixture: include_str!("../../../sql/inventory-v32-check.sql"),
+        rollback_check: "SELECT version = 31
+            AND to_regproc('depot.check_template_category') IS NULL
+            AND to_regproc('depot.article_templates') IS NULL
+            AND NOT EXISTS (SELECT FROM pg_catalog.pg_attribute
+                WHERE attrelid = 'depot.field_definition'::regclass
+                  AND attname = 'template_category')
+            FROM depot.schema_version;",
+        after: None,
+    },
 ];
