@@ -32,6 +32,25 @@ its supported predecessor and run a tested forward migration.
   migration. Version one stores only their confirmed values. The service
   must still check user permissions, size limits and confirmation.
 
+## Physical objects
+
+[002-objects.sql](002-objects.sql) upgrades version one to two for INV-02
+and INV-08. The migration locks and checks the version before creating tables.
+Each object references an article in the same inventory. Numbers are compared
+exactly within that inventory, preserving case, internal spaces and leading
+zeroes. Reject surrounding whitespace instead of trimming it.
+
+Append a local change with the next revision and the acting member.
+A [row trigger](https://www.postgresql.org/docs/19/plpgsql-trigger.html)
+checks the owner or editor membership under a
+[shared row lock](https://www.postgresql.org/docs/19/explicit-locking.html)
+before checking for duplicate revisions. A second trigger applies each
+inserted row in the same transaction. Creation starts at one.
+Renumbering preserves both object and article identity. The history retains
+the number, actor, origin and time for each revision. The migration role is
+trusted. No runtime role may write the projection or supply arbitrary actors.
+Authentication, account closure and external origins need separate checks.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -53,7 +72,9 @@ if ($LASTEXITCODE) { throw 'Inventory migration trial failed.' }
 The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transient
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
-and rejects reapplication. Verify the database name and distinct account
+and rejects reapplication. Repeat rollback and reapplication checks for
+version two. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql)
+and compare history including exact timestamps after recovery. Verify the database name and distinct account
 markers for each profile. Compare rows, ownership and restricted access before
 and after restoring a fresh database. The provided profile limits the dump to
 the Depot schema and checks that unrelated markers survive unchanged. CI also runs
