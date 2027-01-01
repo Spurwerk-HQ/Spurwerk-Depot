@@ -5,6 +5,7 @@
 
 use crate::Trial;
 use crate::cluster::{Cluster, Profile};
+use crate::contention::{self, Finish};
 use crate::output::{self, Step};
 use crate::roles::{self, Database};
 use crate::session::{Login, Response};
@@ -12,8 +13,51 @@ use crate::snapshot;
 
 const MIGRATION: &str = include_str!("../../../../migrations/001-inventory.sql");
 const CHECKS: &str = include_str!("../../sql/inventory-v1-check.sql");
-const OBJECTS: &str = include_str!("../../../../migrations/002-objects.sql");
-const OBJECT_CHECKS: &str = include_str!("../../sql/inventory-v2-check.sql");
+struct Upgrade {
+    migration: &'static str,
+    fixture: &'static str,
+    rollback_check: &'static str,
+}
+
+const OBJECTS: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/002-objects.sql"),
+    fixture: include_str!("../../sql/inventory-v2-check.sql"),
+    rollback_check: "SELECT version = 1 AND to_regclass('depot.physical_object') IS NULL
+        AND to_regclass('depot.object_change') IS NULL FROM depot.schema_version;",
+};
+const LOTS: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/003-lots.sql"),
+    fixture: include_str!("../../sql/inventory-v3-check.sql"),
+    rollback_check: "SELECT version = 2 AND to_regclass('depot.stock_lot') IS NULL
+        AND to_regclass('depot.lot_share') IS NULL AND to_regclass('depot.lot_change') IS NULL
+        FROM depot.schema_version;",
+};
+
+const LOT_REPORT: &str = "SELECT inventory_id, lot_id, revision, article_id, unit, places, digits
+      FROM depot.stock_lot ORDER BY inventory_id, lot_id;
+    SELECT inventory_id, lot_id, acquisition_id, digits FROM depot.lot_share
+     ORDER BY inventory_id, lot_id, acquisition_id;
+    SELECT inventory_id, change_id, article_id, acquisition_id, lot_id, revision, unit, places,
+           digits, actor_id, source_id, source_revision, origin
+      FROM depot.lot_change ORDER BY inventory_id, change_id;";
+const EXPECTED_LOTS: &str = "1|7|4|1|piece|0|12
+1|8|4|1|piece|0|2
+1|9|2|2|m|3|750
+1|10|1|2|mm|3|500000
+2|7|1|1|piece|0|1
+1|7|41|12
+1|8|42|2
+1|9|43|750
+1|10|43|500000
+2|7|41|1
+1|1|1|41|7|1|piece|0|12|10|||local
+1|2|1|42|8|1|piece|0|2|10|||local
+1|3|2|43|9|1|m|3|1250|10|||local
+1|4|1|41|8|2|piece|0|3|10|7|2|local
+1|5|1|41|7|3|piece|0|1|10|8|3|local
+1|6|2|43|10|1|mm|3|500000|10|9|2|local
+1|7|1|41|7|4|piece|0|2|10|8|4|local
+2|1|1|41|7|1|piece|0|1|20|||local";
 const OBJECT_REPORT: &str = "SELECT inventory_id, object_id, revision, article_id, inventory_number
     FROM depot.physical_object ORDER BY inventory_id, object_id;
     SELECT inventory_id, object_id, revision, article_id, inventory_number, actor_id,
@@ -87,17 +131,12 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
         "SELECT version FROM depot.schema_version;",
         "1",
     )?;
-    check_failed_commit(cluster, source, OBJECTS)?;
-    execute(
-        cluster,
-        source,
-        "SELECT version, to_regclass('depot.physical_object') IS NULL,
-                to_regclass('depot.object_change') IS NULL FROM depot.schema_version;",
-        "1|t|t",
-    )?;
-    execute(cluster, source, OBJECTS, "").map_err(|error| format!("object upgrade: {error}"))?;
-    refuse_repeat(cluster, source, OBJECTS)?;
-    execute(cluster, source, OBJECT_CHECKS, "").map_err(|error| format!("objects: {error}"))?;
+    OBJECTS
+        .apply(cluster, source)
+        .map_err(|error| format!("objects: {error}"))?;
+    LOTS.apply(cluster, source)
+        .map_err(|error| format!("lots: {error}"))?;
+    competing_returns(cluster, source)?;
     verify(cluster, source, marker)?;
     let history_times = change_times(cluster, source)?;
     verify_neighbour(cluster, source, neighbour)?;
@@ -108,6 +147,36 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
     verify(cluster, target, marker)?;
     execute(cluster, target, CHANGE_TIMES, &history_times)?;
     verify_neighbour(cluster, target, neighbour)
+}
+
+impl Upgrade {
+    fn apply(&self, cluster: &Cluster, database: &str) -> Trial {
+        check_failed_commit(cluster, database, self.migration)?;
+        execute(cluster, database, self.rollback_check, "t")?;
+        execute(cluster, database, self.migration, "")?;
+        refuse_repeat(cluster, database, self.migration)?;
+        execute(cluster, database, self.fixture, "")
+    }
+}
+
+fn competing_returns(cluster: &Cluster, database: &str) -> Trial {
+    let mut holder = cluster.login(database, Login::Migration)?;
+    holder.write(
+        "BEGIN;
+         INSERT INTO depot.lot_change VALUES (1, 7, 1, 41, 7, 4, 'piece', 0, 2, 10, 8, 4);
+         SELECT digits FROM depot.stock_lot WHERE inventory_id = 1 AND lot_id = 8;",
+    )?;
+    output::require_rows(&holder.row()?, "2")?;
+    let competitor = cluster.login(database, Login::Migration)?;
+    let competing_split = "DO $check$
+        BEGIN
+            INSERT INTO depot.lot_change VALUES (1, 8, 1, 41, 11, 1, 'piece', 0, 2, 10, 8, 4);
+            RAISE EXCEPTION 'duplicate withdrawal';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+        $check$;";
+    let rows = contention::resolve(holder, competitor, competing_split, Finish::Commit)?;
+    output::require_rows(&rows, "")
 }
 
 fn prepare_neighbour(
@@ -141,7 +210,8 @@ fn execute(cluster: &Cluster, database: &str, sql: &str, expected: &str) -> Tria
 }
 
 const CHANGE_TIMES: &str = "SELECT extract(epoch FROM changed_at)
-    FROM depot.object_change ORDER BY inventory_id, object_id, revision;";
+    FROM depot.object_change ORDER BY inventory_id, object_id, revision;
+    SELECT extract(epoch FROM changed_at) FROM depot.lot_change ORDER BY inventory_id, change_id;";
 
 fn change_times(cluster: &Cluster, database: &str) -> Trial<String> {
     let mut migration = cluster.login(database, Login::Migration)?;
@@ -151,9 +221,10 @@ fn change_times(cluster: &Cluster, database: &str) -> Trial<String> {
 
 fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
     roles::require_closed(cluster, database)?;
-    let expected = format!("{database}\n2\n10\n20\n30\n{marker}\n{EXPECTED_MEMBERS_AND_ARTICLES}");
+    let expected = format!("{database}\n3\n10\n20\n30\n{marker}\n{EXPECTED_MEMBERS_AND_ARTICLES}");
     execute(cluster, database, REPORT, &expected)?;
     execute(cluster, database, OBJECT_REPORT, EXPECTED_OBJECTS)?;
+    execute(cluster, database, LOT_REPORT, EXPECTED_LOTS)?;
     execute(
         cluster,
         database,
@@ -164,8 +235,13 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
                 has_function_privilege('depot_runtime', 'depot.valid_gtin(text)', 'EXECUTE'),
                 has_function_privilege(
                     'depot_runtime', 'depot.require_inventory_editor()', 'EXECUTE'),
-                has_function_privilege('depot_runtime', 'depot.apply_object_change()', 'EXECUTE');",
-        "7|t\nf|f|f|f",
+                has_function_privilege('depot_runtime', 'depot.apply_object_change()', 'EXECUTE'),
+                has_function_privilege('depot_runtime', 'depot.apply_lot_change()', 'EXECUTE'),
+                has_function_privilege(
+                    'depot_runtime', 'depot.debit_share(depot.lot_change)', 'EXECUTE'),
+                has_function_privilege('depot_runtime',
+                    'depot.lot_step(depot.lot_unit,depot.lot_places)', 'EXECUTE');",
+        "10|t\nf|f|f|f|f|f|f",
     )
 }
 
