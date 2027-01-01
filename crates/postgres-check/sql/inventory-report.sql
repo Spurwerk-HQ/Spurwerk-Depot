@@ -75,6 +75,11 @@ SELECT p.inventory_id, p.object_id, d.revision, d.serial_number, d.running_numbe
   FROM depot.physical_object p
   LEFT JOIN depot.current_object_detail d USING (inventory_id, object_id)
  ORDER BY p.inventory_id, p.object_id;
+SELECT inventory_id, article_id, revision, actor_id, tags, origin
+  FROM depot.article_tags ORDER BY inventory_id, article_id, revision;
+SELECT inventory_id, article_id FROM depot.search_articles(1, 10, required_tags => ARRAY['Set A'])
+ ORDER BY article_id;
+SELECT count(*) FROM depot.search_articles(1, 20, required_tags => ARRAY['Set A']);
 SELECT inventory_id, article_id, designation, manufacturer_number, gtin, manufacturer, model_number
   FROM depot.search_articles(1, 10, product_number => '000-A', barcode => '00120340')
  ORDER BY article_id;

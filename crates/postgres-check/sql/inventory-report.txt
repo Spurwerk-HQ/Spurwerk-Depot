@@ -97,6 +97,16 @@
 1|8|1|007|001 234-5|||
 1|9||||||
 2|7|1|0007|001 234-5|Worn|Private|
+1|1|1|10|{Historic,"Set A"}|local
+1|1|2|10|{"Set A",模型}|local
+1|2|1|10|{"Set B"}|local
+1|2|2|10|{}|local
+1|3|1|10|{"Set A",Track}|local
+1|3|2|30|{"Set A",Track,Yard}|local
+2|1|1|20|{Historic}|local
+1|1
+1|3
+0
 1|1|Coach|000-A|00120340|Example|0007b
 1|3|Straight
 0
