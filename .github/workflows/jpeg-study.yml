@@ -90,11 +90,23 @@ jobs:
           $stage = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/jpeg-root"
           Copy-Item -LiteralPath "target/$target/debug/spwk-depot-jxl-check" -Destination "$stage/probe"
 
-          $manifest = 'crates/jxl-check/independent/Cargo.toml'
-          $digest = (Get-FileHash -LiteralPath 'crates/jxl-check/independent/Cargo.lock' -Algorithm SHA256).Hash
-          if ($digest -cne '1058201C73F49C7932F00D967DB021073411EA9A3B76C86626F986429FBE6F2F') {
-            throw 'Review the independent decoder and lock before compiling.'
+      - name: Build the four isolated image workspaces
+        run: |
+          $target = "$env:MACHINE-unknown-linux-musl"
+          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:RUSTFLAGS = '-D warnings'
+          $trialPins = @(Get-Content -LiteralPath 'crates/xtask/trial-locks.sha256')
+          function Assert-ImageTrialLock([string]$Path) {
+            $entries = @($trialPins | Where-Object { $_.EndsWith("  $Path", [StringComparison]::OrdinalIgnoreCase) })
+            $digest = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($entries.Count -ne 1 -or !$entries[0].Equals("$digest  $Path", [StringComparison]::Ordinal)) {
+              throw "Review the image trial lock for $Path before building."
+            }
           }
+
+          $manifest = 'crates/jxl-check/independent/Cargo.toml'
+          Assert-ImageTrialLock 'crates/jxl-check/independent/Cargo.lock'
           cargo clippy --locked --manifest-path $manifest --all-targets --target $target -- -D warnings
           if ($LASTEXITCODE) { throw 'Independent decoder lint failed.' }
           cargo build --locked --offline --manifest-path $manifest --target $target
@@ -103,23 +115,13 @@ jobs:
           Copy-Item -LiteralPath "$secondary/spwk-depot-independent-jxl" -Destination "$env:RUNNER_TEMP/independent"
           Copy-Item -LiteralPath "$secondary/spwk-depot-oxideav-preview" -Destination $env:RUNNER_TEMP
 
-      - name: Build the three isolated preview workspaces
-        run: |
-          $target = "$env:MACHINE-unknown-linux-musl"
-          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
-          $env:CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER = 'rust-lld'
+          $env:RUSTFLAGS = $null
           $env:CARGO_ENCODED_RUSTFLAGS = @('-D', 'warnings', "--remap-path-prefix=$env:GITHUB_WORKSPACE=/depot",
             "--remap-path-prefix=$HOME/.cargo=/cargo") -join [char]31
-          $locks = @{
-            raster = '7C7DEC76A861210155C066FC2750721D94F1EF4A0071B6B65514F2915456E701'
-            jxl = '5BF0A7DB47B036A288E8FC0F6B10CB2AB8CDE8D0E582F443DBF9D2D487A44995'
-            heif = '329A8C7DE23FD1AAF016478712D3066E2AE67B796E795F0F74FCC732A2867015'
-          }
-          foreach ($trial in $locks.Keys) {
+          $program = @{ raster = 'spwk-depot-raster'; heif = 'spwk-depot-heif-check'; jxl = 'spwk-depot-jxl-preview' }
+          foreach ($trial in $program.Keys) {
             $directory = "crates/preview-probe/$trial"
-            if ((Get-FileHash -LiteralPath "$directory/Cargo.lock" -Algorithm SHA256).Hash -cne $locks[$trial]) {
-              throw "Review the $trial preview lock before building."
-            }
+            Assert-ImageTrialLock "$directory/Cargo.lock"
             $selection = @('--locked', '--manifest-path', "$directory/Cargo.toml")
             cargo fetch @selection --target $target
             if ($LASTEXITCODE) { throw "Cannot fetch the locked $trial sources." }
@@ -147,7 +149,6 @@ jobs:
                 if (($actual -join ',') -cne ($pins -join ',')) { throw 'Unexpected JPEG XL compiler inputs.' }
               }
             }
-            $program = @{ raster = 'spwk-depot-raster'; heif = 'spwk-depot-heif-check'; jxl = 'spwk-depot-jxl-preview' }
             Copy-Item -LiteralPath "$output/$($program[$trial])" -Destination $env:RUNNER_TEMP
           }
 

@@ -46,6 +46,16 @@ compares the files offline. The daily step additionally checks the
 registered paths, local package names, registry checksums and versions.
 The root workspace still follows the separate gallery exception rules.
 
+On 1 January 2027 [both native builds](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/53128903736)
+stopped before raster compilation. The reviewed TIFF lock had changed while
+the [image workflow](../.github/workflows/jpeg-study.yml) still held a copy
+of its old digest. The image job now reads the same inventory and verifies
+each of its four fixed paths immediately before using the locked project.
+A local PowerShell run accepted all four exact rows. For each path it rejected
+a missing row, a duplicate, a changed digest, a case change, a duplicate in
+another case, a single separator space and trailing whitespace. Keep the
+separate complete inventory check for unexpected paths.
+
 For an offline repeat, run the PR step and the digest portion of
 `Test-Registry` with a temporary list. Retain the real Git index and
 files. Both accepted the reviewed list and rejected 38 changes each.
