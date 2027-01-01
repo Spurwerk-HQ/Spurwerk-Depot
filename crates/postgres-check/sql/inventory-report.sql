@@ -79,6 +79,10 @@ SELECT p.inventory_id, p.object_id, d.revision, d.serial_number, d.running_numbe
   FROM depot.physical_object p
   LEFT JOIN depot.current_object_detail d USING (inventory_id, object_id)
  ORDER BY p.inventory_id, p.object_id;
+SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
+  FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
+SELECT inventory_id, kind, group_id, slot, object_id, revision
+  FROM depot.object_group ORDER BY inventory_id, kind, group_id, slot, object_id;
 SELECT inventory_id, article_id, revision, actor_id, tags, origin
   FROM depot.article_tags ORDER BY inventory_id, article_id, revision;
 SELECT inventory_id, article_id FROM depot.search_articles(1, 10, required_tags => ARRAY['Set A'])
