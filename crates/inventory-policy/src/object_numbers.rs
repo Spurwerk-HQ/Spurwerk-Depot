@@ -28,10 +28,11 @@ pub struct ObjectKey {
 pub struct InventoryNumber<'text>(&'text str);
 
 impl<'text> InventoryNumber<'text> {
-    /// Accepts non-blank text without control characters.
+    /// Accepts non-empty text without controls or surrounding whitespace.
     #[must_use]
     pub fn new(text: &'text str) -> Option<Self> {
-        (!text.trim().is_empty() && !text.chars().any(char::is_control)).then_some(Self(text))
+        (!text.is_empty() && text.trim() == text && !text.chars().any(char::is_control))
+            .then_some(Self(text))
     }
 
     /// Returns the original spelling, including leading zeroes.

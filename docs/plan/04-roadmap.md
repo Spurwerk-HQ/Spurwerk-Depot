@@ -86,7 +86,9 @@ Also generate property tests for quantity conservation, unique placement, no con
 ### Physical object numbers
 
 For T01 check [editable inventory numbers](../i0-data.md#editable-inventory-numbers)
-on two coaches of one article. Reject an occupied number without losing either
+on two coaches of one article. Keep case and leading zeroes significant.
+Reject outer whitespace with a visible correction and no silent trimming.
+Reject an occupied number without losing either
 lookup. Repeat with matching numbers in another inventory, instance and restore
 generation. A foreign object must be indistinguishable from an absent one.
 

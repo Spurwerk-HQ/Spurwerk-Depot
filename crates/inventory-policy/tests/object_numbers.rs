@@ -114,10 +114,24 @@ fn matching_numbers_in_another_inventory_or_restore_are_independent() {
 
 #[test]
 fn preserve_exact_visible_text_and_refuse_empty_or_control_values() {
-    for invalid in ["", "  ", "\u{2003}", "W\n01", "W\0", "\t7"] {
+    for invalid in [
+        "",
+        "  ",
+        "\u{2003}",
+        "W\n01",
+        "W\0",
+        "\t7",
+        " 007",
+        "007 ",
+        "\u{a0}W",
+        "W\u{2003}",
+    ] {
         assert_eq!(InventoryNumber::new(invalid), None);
     }
-    for text in ["W-0001", "Ä 03", "w-0001"] {
+    let mut objects = register();
+    for (id, text) in [(1, "W-0001"), (2, "Ä 03"), (3, "w-0001")] {
+        objects.register(key(id), COACH, number(text)).unwrap();
+        assert_eq!(objects.find(number(text)), Some(key(id)));
         assert_eq!(number(text).text(), text);
     }
 }

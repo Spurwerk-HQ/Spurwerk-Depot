@@ -124,8 +124,11 @@ Atomic persistence of the metadata and file references belongs to I3.
 
 For INV-02 and T01 the [object index](../crates/inventory-policy/src/object_numbers.rs)
 keeps each physical example separate from its article. Changing the number leaves
-both identities in place. Compare numbers as exact text in this trial. A number
-cannot be blank or contain control characters. Keep leading zeroes.
+both identities in place. On 1 January 2027 the owner confirmed exact,
+case-sensitive comparison. Keep leading zeroes and internal spaces. Reject
+empty values, controls and surrounding whitespace. The entry form must
+show the error and keep the original input for correction. Manufacturer
+numbers and GTINs retain their own rules.
 A repeated assignment of the same number leaves the index unchanged.
 
 The caller supplies one complete trusted inventory snapshot, resolves local
