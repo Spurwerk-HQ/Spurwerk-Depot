@@ -46,94 +46,10 @@ const PLACEMENTS: Upgrade = Upgrade {
         AND to_regclass('depot.placement') IS NULL AND to_regclass('depot.placement_change') IS NULL
         FROM depot.schema_version;",
 };
-const PLACEMENT_REPORT: &str =
-    "SELECT inventory_id, place_id, short_number FROM depot.storage_place
-      ORDER BY inventory_id, place_id;
-    SELECT inventory_id, lot_id, place_id, digits FROM depot.placement
-      ORDER BY inventory_id, lot_id, place_id;
-    SELECT inventory_id, lot_id, revision, actor_id, source_id, destination_id,
-           digits, reason, origin
-      FROM depot.placement_change ORDER BY inventory_id, lot_id, revision;";
-const EXPECTED_PLACEMENTS: &str = "1|1|A
-1|2|B
-2|1|A
-2|3|C
-1|9|1|250
-1|11|1|7
-1|11|2|13
-1|9|3|10||1|250|measure|local
-1|11|2|10||1|10|first count|local
-1|11|3|10||2|10|second count|local
-1|11|4|10|1|2|3|regroup|local";
 
-const PURCHASE_REPORT: &str = "SELECT inventory_id, purchase_id, revision, actor_id,
-    dealer, reference, receipt_ref, bought_year, bought_month, bought_day, currency,
-    shipping, discount, origin FROM depot.purchase_change
-    ORDER BY inventory_id, purchase_id, revision;";
-const EXPECTED_PURCHASES: &str = "1|1|1|10|Model Shop|0007|001|2024|5||EUR|4.500||local
-1|1|2|10|Model Shop|0007|001|2024|5||EUR|4.500|0.00|local
-1|2|1|10||||2000|2|29|KWD||0.001|local
-1|3|1|10||||1999|||JPY|500||local
-2|1|1|20||0007||||||||local";
-
-const LOT_REPORT: &str = "SELECT inventory_id, lot_id, revision, article_id, unit, places, digits
-      FROM depot.stock_lot ORDER BY inventory_id, lot_id;
-    SELECT inventory_id, lot_id, acquisition_id, digits FROM depot.lot_share
-     ORDER BY inventory_id, lot_id, acquisition_id;
-    SELECT inventory_id, change_id, article_id, acquisition_id, lot_id, revision, unit, places,
-           digits, actor_id, source_id, source_revision, origin
-      FROM depot.lot_change ORDER BY inventory_id, change_id;";
-const EXPECTED_LOTS: &str = "1|7|4|1|piece|0|12
-1|8|4|1|piece|0|2
-1|9|3|2|m|3|750
-1|10|1|2|mm|3|500000
-1|11|4|3|piece|0|20
-2|7|1|1|piece|0|1
-1|7|41|12
-1|8|42|2
-1|9|43|750
-1|10|43|500000
-1|11|44|20
-2|7|41|1
-1|1|1|41|7|1|piece|0|12|10|||local
-1|2|1|42|8|1|piece|0|2|10|||local
-1|3|2|43|9|1|m|3|1250|10|||local
-1|4|1|41|8|2|piece|0|3|10|7|2|local
-1|5|1|41|7|3|piece|0|1|10|8|3|local
-1|6|2|43|10|1|mm|3|500000|10|9|2|local
-1|7|1|41|7|4|piece|0|2|10|8|4|local
-1|8|3|44|11|1|piece|0|20|10|||local
-2|1|1|41|7|1|piece|0|1|20|||local";
-const OBJECT_REPORT: &str = "SELECT inventory_id, object_id, revision, article_id, inventory_number
-    FROM depot.physical_object ORDER BY inventory_id, object_id;
-    SELECT inventory_id, object_id, revision, article_id, inventory_number, actor_id,
-           changed_at IS NOT NULL, origin
-      FROM depot.object_change ORDER BY inventory_id, object_id, revision;";
-const EXPECTED_OBJECTS: &str = "1|7|2|1|w 07
-1|8|1|1|7
-1|9|1|2|W 07
-2|7|1|1|007
-1|7|1|1|007|10|t|local
-1|7|2|1|w 07|30|t|local
-1|8|1|1|7|10|t|local
-1|9|1|2|W 07|10|t|local
-2|7|1|1|007|20|t|local";
-const REPORT: &str = "SELECT current_database();
-    SELECT version FROM depot.schema_version;
-    SELECT account_id FROM depot.local_account ORDER BY account_id;
-    SELECT i.inventory_id, i.lead_id, m.account_id, m.member_role
-      FROM depot.inventory i JOIN depot.membership m USING (inventory_id)
-     ORDER BY i.inventory_id, m.account_id;
-    SELECT inventory_id, article_id, designation, category, manufacturer_number, gtin
-      FROM depot.article ORDER BY inventory_id, article_id;";
-const EXPECTED_MEMBERS_AND_ARTICLES: &str = "1|10|10|owner
-1|10|20|viewer
-1|10|30|storekeeper
-2|20|20|owner
-1|1|Coach|coach|000-A|00120340
-1|2|Gebäude 駅|building||
-1|3|Straight|track||
-2|1|Wagon|wagon|000-A|0123456789012";
+const REPORT: &str = include_str!("../../sql/inventory-report.sql");
+const EXPECTED_ROWS: &str = include_str!("../../sql/inventory-report.txt");
+const CHANGE_TIMES: &str = include_str!("../../sql/inventory-times.sql");
 
 /// Checks both I1 installation profiles on the same isolated cluster.
 ///
@@ -286,14 +202,6 @@ fn execute(cluster: &Cluster, database: &str, sql: &str, expected: &str) -> Tria
     output::require_rows(&migration.finish()?, expected)
 }
 
-const CHANGE_TIMES: &str = "SELECT extract(epoch FROM changed_at)
-    FROM depot.object_change ORDER BY inventory_id, object_id, revision;
-    SELECT extract(epoch FROM changed_at) FROM depot.lot_change ORDER BY inventory_id, change_id;
-    SELECT extract(epoch FROM changed_at) FROM depot.purchase_change
-     ORDER BY inventory_id, purchase_id, revision;
-    SELECT extract(epoch FROM changed_at) FROM depot.placement_change
-     ORDER BY inventory_id, lot_id, revision;";
-
 fn change_times(cluster: &Cluster, database: &str) -> Trial<String> {
     let mut migration = cluster.login(database, Login::Migration)?;
     migration.write(CHANGE_TIMES)?;
@@ -302,12 +210,11 @@ fn change_times(cluster: &Cluster, database: &str) -> Trial<String> {
 
 fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
     roles::require_closed(cluster, database)?;
-    let expected = format!("{database}\n5\n10\n20\n30\n{marker}\n{EXPECTED_MEMBERS_AND_ARTICLES}");
+    let rows = EXPECTED_ROWS
+        .strip_suffix('\n')
+        .ok_or("missing report newline")?;
+    let expected = format!("{database}\n5\n10\n20\n30\n{marker}\n{rows}");
     execute(cluster, database, REPORT, &expected)?;
-    execute(cluster, database, OBJECT_REPORT, EXPECTED_OBJECTS)?;
-    execute(cluster, database, LOT_REPORT, EXPECTED_LOTS)?;
-    execute(cluster, database, PURCHASE_REPORT, EXPECTED_PURCHASES)?;
-    execute(cluster, database, PLACEMENT_REPORT, EXPECTED_PLACEMENTS)?;
     execute(
         cluster,
         database,

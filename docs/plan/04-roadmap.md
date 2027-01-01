@@ -185,6 +185,13 @@ Check every transfer and return of one to ten tracks. Deny a viewer and
 unassigned storekeeper and editor. Race a 0.250 m placement against a split
 with the same expected revision and require the waiting split to fail.
 
+### Inventory recovery reports
+
+For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)
+against both the source and restored databases in both profiles. Match each history
+timestamp to the source in primary key order. Preserve the profile marker and
+verify the name of the database at each step.
+
 ### Phone photography
 
 For T06, take photos directly from an open article in Android Chrome and iOS Safari.
