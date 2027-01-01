@@ -19,10 +19,10 @@ pub(super) const RED: Rgba<u8> = Rgba([255, 0, 0, 255]);
 pub(super) const BLUE: Rgba<u8> = Rgba([0, 0, 255, 255]);
 
 const CLEAR: Rgba<u8> = Rgba([0, 0, 255, 0]);
-const GREEN: Rgba<u8> = Rgba([0, 255, 0, 255]);
+pub(super) const GREEN: Rgba<u8> = Rgba([0, 255, 0, 255]);
 
-pub(super) fn create(format: ImageFormat, limits: Limits) -> TrialResult<Vec<u8>> {
-    let pixels = RgbaImage::from_fn(WIDTH, HEIGHT, |x, y| {
+pub(super) fn pattern() -> RgbaImage {
+    RgbaImage::from_fn(WIDTH, HEIGHT, |x, y| {
         if x < WIDTH / 2 {
             RED
         } else if y < HEIGHT / 2 {
@@ -30,7 +30,11 @@ pub(super) fn create(format: ImageFormat, limits: Limits) -> TrialResult<Vec<u8>
         } else {
             CLEAR
         }
-    });
+    })
+}
+
+pub(super) fn create(format: ImageFormat, limits: Limits) -> TrialResult<Vec<u8>> {
+    let pixels = pattern();
     let mut output = Cursor::new(Vec::new());
     if format == ImageFormat::Jpeg {
         jpeg(pixels, &mut output)?;

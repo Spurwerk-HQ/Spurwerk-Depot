@@ -21,6 +21,7 @@ enum Job {
     Raster,
     Memory,
     Detail,
+    Pages,
     Stall,
     Jxl,
     Oxide,
@@ -58,9 +59,9 @@ impl HeifInput {
 
 impl Job {
     fn parse(program: &str, option: Option<&str>) -> CheckResult<Self> {
-        use Job::{Detail, Heif, Jxl, Limits, Memory, Oxide, Raster, Stall};
+        use Job::{Detail, Heif, Jxl, Limits, Memory, Oxide, Pages, Raster, Stall};
 
-        [Limits, Raster, Memory, Detail, Stall, Jxl, Oxide]
+        [Limits, Raster, Memory, Detail, Pages, Stall, Jxl, Oxide]
             .into_iter()
             .chain(HeifInput::ALL.map(Heif))
             .find(|job| job.command() == (program, option))
@@ -74,6 +75,7 @@ impl Job {
             Self::Raster => (RASTER, None),
             Self::Memory => (RASTER, Some("--memory-trial")),
             Self::Detail => (RASTER, Some("--detail-trial")),
+            Self::Pages => (RASTER, Some("--pages-trial")),
             Self::Stall => (RASTER, Some("--stall-trial")),
             Self::Jxl => ("spwk-depot-jxl-preview", None),
             Self::Oxide => ("spwk-depot-oxideav-preview", None),
@@ -84,7 +86,9 @@ impl Job {
     fn profile(self) -> Profile {
         match self {
             Self::Limits => Profile::LimitTrial,
-            Self::Raster | Self::Memory | Self::Detail | Self::Stall => Profile::Small,
+            Self::Raster | Self::Memory | Self::Detail | Self::Pages | Self::Stall => {
+                Profile::Small
+            }
             Self::Jxl | Self::Oxide => Profile::Codec,
             Self::Heif(_) => Profile::Heif,
         }
@@ -102,6 +106,7 @@ impl Job {
             | Self::Raster
             | Self::Memory
             | Self::Detail
+            | Self::Pages
             | Self::Jxl
             | Self::Oxide
             | Self::Heif(_) => CASE_LIMIT,

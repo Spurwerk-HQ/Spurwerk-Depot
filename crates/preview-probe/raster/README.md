@@ -3,6 +3,7 @@
 Run the [test binary](src/main.rs) without arguments for the six-format trial or
 with `--memory-trial` in a fresh container for the [JPEG canvas checks](../../../docs/i0-raster-memory.md).
 Use `--detail-trial` for the [textured JPEG](../../../docs/i0-raster-memory.md#textured-input).
+Use `--pages-trial` for the [two-page TIFF](../../../docs/i0-raster.md#two-page-tiff) in its own worker.
 Reserve `--stall-trial` for the [host deadline test](../../../docs/i0-ci.md#host-deadline-check).
 No mode accepts files or standard input.
 Read only the [worker settings and counters](../measurement.rs) from the kernel.
@@ -28,6 +29,6 @@ cargo build --locked --offline --target <target>
 ```
 
 The [host tests](src/budget.rs) exercise pixel and byte ceilings without a codec.
-Only the two musl targets include `image`. Stage just `spwk-depot-raster` from the target's
+Only the two musl targets include `image` and `tiff`. Stage just `spwk-depot-raster` from the target's
 debug directory. For normal completion require exit zero and one line matching
 the registered result. Only the supervised stall requires forced termination.

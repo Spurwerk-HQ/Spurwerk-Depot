@@ -245,6 +245,7 @@ name = "spwk-depot-raster"
 version = "0.1.0"
 dependencies = [
  "image",
+ "tiff",
 ]
 
 [[package]]

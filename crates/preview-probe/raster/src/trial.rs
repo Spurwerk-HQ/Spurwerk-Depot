@@ -5,6 +5,7 @@
 
 mod fixture;
 mod memory;
+mod pages;
 
 use std::io::{self, Cursor};
 
@@ -46,6 +47,7 @@ pub(super) fn run() -> TrialResult<()> {
         (None, None) => small_batch,
         (Some(flag), None) if flag == "--memory-trial" => memory::check,
         (Some(flag), None) if flag == "--detail-trial" => memory::detail,
+        (Some(flag), None) if flag == "--pages-trial" => pages::check,
         (Some(flag), None) if flag == "--stall-trial" => stall,
         _ => return Err("unexpected raster trial".into()),
     };
@@ -123,10 +125,14 @@ fn decode(source: &[u8], limits: Limits, budget: Budget) -> TrialResult<Raster> 
 }
 
 fn check_format(format: ImageFormat) -> TrialResult<usize> {
-    const EDGE: u32 = 16;
     let input = fixture::create(format, small_limits(WIDTH))?;
-    let original = input.clone();
-    let source = decode(&input, small_limits(WIDTH), Budget::TRIAL)?;
+    check_input(format, &input)
+}
+
+fn check_input(format: ImageFormat, input: &[u8]) -> TrialResult<usize> {
+    const EDGE: u32 = 16;
+    let original = input.to_vec();
+    let source = decode(input, small_limits(WIDTH), Budget::TRIAL)?;
     if source.format != format {
         return Err("wrong input format".into());
     }
@@ -143,7 +149,7 @@ fn check_format(format: ImageFormat) -> TrialResult<usize> {
 
     let preview = png_preview(&source.pixels, EDGE, Budget::TRIAL)?;
     verify_samples(&preview.into_rgba8(), format)?;
-    let rejected = verify_refusals(&input, source.decoded)?;
+    let rejected = verify_refusals(input, source.decoded)?;
     if input != original {
         return Err("changed synthetic input".into());
     }

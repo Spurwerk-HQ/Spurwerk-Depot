@@ -384,6 +384,7 @@ temporary image even on failure. No image, test input or preview is published.
 | Isolated trial | CPU / memory | Required result per native platform |
 |---|---|---|
 | [Raster](i0-raster.md#native-linux-trial) | 0.1 CPU / 64 MiB | Six PNG previews, 26 refusals, originals intact and metadata absent |
+| [Two-page TIFF](i0-raster.md#two-page-tiff) | 0.1 CPU / 64 MiB | One PNG of the first page, four refusals and an unchanged original |
 | [JPEG XL](i0-jxl-preview.md#native-preview-worker) | 1 CPU / 256 MiB | Nine independently generated containers, exact input digest and 86,400 matching RGB bytes |
 | [HEIC and AVIF](i0-heif.md#combined-ci-trial) | 1 CPU / 512 MiB | [Four complete RGBA8 checks](i0-heif.md#heifer-190-review), two refusals and positive wall time, CPU time and peak memory counters |
 

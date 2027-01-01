@@ -48,6 +48,18 @@ fn rejects_container_names_and_arbitrary_programs_or_options() {
 }
 
 #[test]
+fn paged_tiff_is_a_single_raster_job() {
+    const FLAG: Option<&str> = Some("--pages-trial");
+    const PROGRAM: &str = "spwk-depot-raster";
+    let job = Job::parse(PROGRAM, FLAG).expect("the raster worker accepts the two-page TIFF");
+    assert_eq!(job.command(), (PROGRAM, FLAG));
+    assert!(Job::parse("spwk-depot-heif-check", FLAG).is_err());
+    assert!(verify(job, Outcome::Complete, "exited:0:false").is_ok());
+    assert!(verify(job, Outcome::Late, "exited:0:false").is_err());
+    assert!(verify(job, Outcome::Complete, "exited:0:true").is_err());
+}
+
+#[test]
 fn heif_requires_one_fixed_input_with_a_single_job_deadline() {
     const PROGRAM: &str = "spwk-depot-heif-check";
     assert!(Job::parse(PROGRAM, None).is_err());
@@ -71,6 +83,7 @@ fn all_workers_keep_their_approved_resource_and_isolation_flags() {
         (Job::Raster, "0.1", "64m", 120),
         (Job::Memory, "0.1", "64m", 120),
         (Job::Detail, "0.1", "64m", 120),
+        (Job::Pages, "0.1", "64m", 120),
         (Job::Stall, "0.1", "64m", 3),
         (Job::Jxl, "1", "256m", 120),
         (Job::Oxide, "1", "256m", 120),

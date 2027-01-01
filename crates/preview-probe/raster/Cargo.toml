@@ -16,6 +16,7 @@ kind = "support"
 
 [target.'cfg(all(target_os = "linux", target_env = "musl", any(target_arch = "x86_64", target_arch = "aarch64")))'.dependencies]
 image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "gif", "bmp", "tiff", "webp"] }
+tiff = { version = "=0.11.3", default-features = false }
 
 [lints]
 workspace = true

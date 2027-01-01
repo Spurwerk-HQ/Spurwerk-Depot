@@ -1,6 +1,6 @@
 # I0 raster preview trial
 
-> **Doc type:** Living reference — isolated feasibility check. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — isolated feasibility check. Last reviewed: 2027-01-01.
 
 [Additional I0 trial approvals](i0.md#additional-i0-trial-approvals) ·
 [Worker limits](i0-containers.md#worker-limit-experiment) ·
@@ -23,12 +23,13 @@ before changing the input set. The parent dependency constraints exclude the new
 | fax 0.2.7 | 0.3.0 | TIFF fax support |
 | miniz_oxide 0.8.9 | 0.9.1 | PNG also uses flate2 with 0.9.1 |
 | moxcms 0.8.2 | 0.9.3 | image colour processing |
-| syn 2.0.119 | [3.0.12](i0-updates.md#dependency-review-on-28-december-2026) | zerocopy-derive through TIFF and half |
+| syn 2.0.119 | [3.0.15](i0-updates.md#dependency-review-on-1-january-2027) | zerocopy-derive through TIFF and half |
 | weezl 0.1.12 | 0.2.1 | GIF and TIFF LZW |
 
-Corrected 2026-12-28. The pxfm entry reflects the 25 December renewal.
+Corrected 2027-01-01. The [current trial review](i0-updates.md#dependency-review-on-1-january-2027)
+records the pxfm and syn updates.
 BUILD-02 approval with the same scope and expiry covers the AArch64 assembly in
-[pxfm 0.2.4](i0-updates.md#dependency-review-on-25-december-2026) and
+[pxfm 0.2.5](i0-updates.md#dependency-review-on-1-january-2027) and
 [half 2.7.1](https://docs.rs/crate/half/2.7.1/source/src/binary16/arch/aarch64.rs).
 The former contains a compiler barrier and the latter FP16 conversions. Both are excluded
 by target guards on amd64. The approved Rust compiler probes are num-traits 0.2.19
@@ -92,7 +93,7 @@ dependencies are authorised.
 The [unpublished workspace](../crates/preview-probe/raster/README.md) contains the
 [fixture generator](../crates/preview-probe/raster/src/trial/fixture.rs) and
 [preview checks](../crates/preview-probe/raster/src/trial.rs). Its [lock file](../crates/preview-probe/raster/Cargo.lock)
-has SHA-256 `7db403a91d49b6928074d2341df17462bcb8a5e07550e443fac9c070bd6469c8`
+had SHA-256 `7db403a91d49b6928074d2341df17462bcb8a5e07550e443fac9c070bd6469c8`
 after the [JPEG decoder review](i0-updates.md#jpeg-decoder-review).
 The [pxfm review](i0-updates.md#compiler-and-maths-package-review) used
 `00af18157cd9b55dd272cb4daee393127fbfbeb795dd157fc0440b4a7897a628`.
@@ -137,6 +138,35 @@ paths in either slash convention. Local Docker 29.10.2 on native Linux amd64
 (kernel 7.0.14-linuxkit) produced the exact line above. The single imported layer
 matched the local archive digest and the container ran as the specified user.
 The [two native CI jobs](i0-ci.md#native-preview-results) reproduced the line on both architectures.
+
+### Two-page TIFF
+
+On 1 January 2027 the [fixture generator](../crates/preview-probe/raster/src/trial/pages.rs)
+began using [tiff 0.11.3](https://github.com/image-rs/image-tiff/tree/e41159ce058bf193718b017599e2d7d53e9ccc92)
+directly. The [registry](https://index.crates.io/ti/ff/tiff) and archive digest match.
+The original manifest matches upstream. The MIT package has no build script, native
+linkage or independent network client. Its byte views use unsafe slice conversions.
+Both musl targets retain the same packages and features as the six-format trial.
+The only new lock entry is a second reference to the existing TIFF package.
+The [reviewed lock](../crates/xtask/trial-locks.sha256) has SHA-256
+`6b515fb5431d07b206e6f264569b14ea4736b5c5da79c317b0e4229dfa4fdc6c`.
+
+Run `--pages-trial` separately in a fresh worker with the same limits on both
+engines and architectures. The fixture check reads back both RGBA8 pages and
+compares all their bytes before handing the file to the preview path. The first
+page has the usual 32 × 16 pattern. The second is solid green and 33 × 16.
+It exceeds both the width and pixel limits for the first preview.
+
+Require a single 16 × 8 PNG with the first page's colour and transparency
+samples, no EXIF or ICC, an unchanged input and all four refusal cases.
+Require this prefix followed by the [worker counters](i0-ci.md#preview-resource-measurements).
+
+```text
+raster tiff_pages=2 preview_page=1 rejected=4 original=unchanged
+```
+
+This checks page selection at the output. It does not measure a decoder's
+internal allocations for other directories or clear a production codec.
 
 ### Initial amd64 experiment
 
@@ -198,7 +228,9 @@ The seventh test rejected empty input and a short SVG string.
 
 This isolated trial establishes a small common preview path. The synthetic marker
 exercises metadata handling only. Colour-managed ICC conversion, HDR tone mapping,
-other bit depths and codec profiles, lossy WebP, multi-page TIFF, frame-count and
+other bit depths and codec profiles, lossy WebP, frame-count and
 aggregate byte limits, timeouts, hostile-input fuzzing, high-resolution resource
-measurements and rootless preview runs remain open. No result here changes original retention,
+measurements and rootless runs were outside that initial experiment. See the
+[two-page trial](#two-page-tiff) and [two-engine checks](i0-ci.md#two-engine-preview-checks).
+No result here changes original retention,
 authorises a production decoder or demonstrates a complete MED-02 or MED-03 path.

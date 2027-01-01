@@ -418,6 +418,8 @@ jobs:
             $raster = '^raster previews=6 rejected=26 originals=unchanged metadata=stripped '
             Test-DepotPreview $engine 'spwk-depot-raster' '^raster stall ready$' @('--stall-trial')
             Test-DepotPreview $engine 'spwk-depot-raster' ($raster + $counters)
+            $pages = '^raster tiff_pages=2 preview_page=1 rejected=4 original=unchanged '
+            Test-DepotPreview $engine 'spwk-depot-raster' ($pages + $counters) @('--pages-trial')
             $memory = '^raster memory jpeg_pixels=12000000 decoded_bytes=36000000 png=400x300 ' +
               'refused_pixels=200000000 reason=decoded-bytes '
             Test-DepotPreview $engine 'spwk-depot-raster' ($memory + $counters) @('--memory-trial')

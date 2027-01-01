@@ -71,6 +71,12 @@ check does not query upstream versions.
 
 ## Dependency review on 1 January 2027
 
+The [two-page TIFF trial](i0-raster.md#two-page-tiff) adds a direct reference to the
+existing tiff package. The raster lock digest changed from
+`7c7dec76a861210155c066fc2750721d94f1ef4a0071b6b65514f2915456e701` to
+`6b515fb5431d07b206e6f264569b14ea4736b5c5da79c317b0e4229dfa4fdc6c`. The registered
+versions and exceptions are unchanged.
+
 The review of 330 entries passed after updating 20 distinct packages
 in eight locks, the [offline workflow tool](i0-ci.md) and the exception
 baselines. The independent JPEG XL and fuzz locks are unchanged. The
