@@ -769,18 +769,31 @@ entry editable and link its visible correction to the field.
 
 ## Packaging at entry
 
-The planned INV-11 scan belongs to the new entry form. Keep it separate
-from the LOC-06 box lookup. Reuse explicit camera start, stop, keyboard
-input and manual fallback. Stop the camera on a match or cancellation.
-If several symbols are visible, ask the user to isolate one. Show the
-value, identifier type and target field before accepting it. Preserve
-existing values until the user confirms a replacement.
+On 1 January 2027 the owner approved the following UI-01 flow for INV-11
+and MED-06. Both actions are optional on the new entry form.
 
-For MED-06 offer the label photo separately from the object photo.
-Show the intended role and target in the review. Retain each locally
-until confirmation and a saved target exist. Discard unsubmitted images
-on cancellation. No scanner frame becomes a photo. Confirm the detailed
-interaction under UI-01 before implementation.
+1. Offer packaging scanning and number entry separately from the LOC-06
+   box lookup. Start the camera only on request. Stop it on a match or
+   cancellation. If several symbols are visible, ask the user to isolate
+   one. Keep keyboard readers and manual entry available.
+2. Propose a GTIN for EAN-8 or EAN-13 and a manufacturer article number
+   for Code 128. Show the exact value, type and destination field.
+   Preserve leading zeroes. A failed check or cancellation keeps the
+   draft and existing values intact. Require explicit confirmation of
+   both value and type for an empty field as well as a replacement.
+3. Only after confirmation, search the selected inventory within the
+   current permissions. Offer a choice between using a matching article
+   and creating one. Even a single result needs an explicit choice.
+   Scanning alone never links a physical object or changes stock.
+
+Provide separate areas for packaging labels and item photographs. Either
+works without the other or a scan. Show each image with its role and
+target article or physical object before transfer. Keep the image local
+until the target has been saved and the user has confirmed that image
+for that target. Changing the role or target requires fresh confirmation.
+Discard pending images on cancellation. Never attach a scanner frame.
+
+See the [acceptance cases](plan/04-roadmap.md#packaging-at-entry).
 
 ## Article photos on a phone
 
