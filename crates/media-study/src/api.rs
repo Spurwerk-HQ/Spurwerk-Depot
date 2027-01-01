@@ -12,6 +12,7 @@ pub use crate::file_transfer::{
     ClassifiedFile, Direction, DocumentCheck, FileCategory, FileFormat, FileGrants, FileTransfer,
     RepresentationDigest, TransferDecision, UploadMedia,
 };
+pub use crate::record_photos::{PhotoError, PhotoRole, RecordPhotos};
 pub use crate::report::{Report, Totals};
 pub use crate::resources::{Measurements, Resources};
 pub use crate::shared_original::{
