@@ -81,3 +81,9 @@ SELECT inventory_id, article_id, designation, manufacturer_number, gtin, manufac
 SELECT inventory_id, article_id, designation FROM depot.search_articles(1, 10, model_part => 1,
     original_part => 87, track_gauge_um => 16500) ORDER BY article_id;
 SELECT count(*) FROM depot.search_articles(1, 20);
+SELECT b.inventory_id, b.article_id, b.lot_id, b.revision, b.unit, b.places,
+       b.total_digits, b.unassigned_digits, b.place_id, b.short_number, b.placed_digits
+  FROM depot.search_articles(1, 10) a
+ CROSS JOIN LATERAL depot.lot_overview(a.inventory_id, 10, a.article_id) b
+ ORDER BY b.article_id, b.lot_id, b.place_id NULLS FIRST;
+SELECT count(*) FROM depot.lot_overview(1, 30, 3);
