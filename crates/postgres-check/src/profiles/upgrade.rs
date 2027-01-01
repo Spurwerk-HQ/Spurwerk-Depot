@@ -6,21 +6,29 @@
 use super::{competition, financial_access};
 use crate::Trial;
 use crate::cluster::Cluster;
-use crate::session::{Login, Response};
 
-const MIGRATION: &str = include_str!("../../../../migrations/001-inventory.sql");
-const CHECKS: &str = include_str!("../../sql/inventory-v1-check.sql");
+/// Initial schema for a new inventory database.
+pub(super) const MIGRATION: &str = include_str!("../../../../migrations/001-inventory.sql");
+/// Cases for the initial schema.
+pub(super) const CHECKS: &str = include_str!("../../sql/inventory-v1-check.sql");
 const SEARCH_CASES: &str = include_str!("../../sql/inventory-v10-check.sql");
 
-struct Upgrade {
-    name: &'static str,
-    migration: &'static str,
-    fixture: &'static str,
-    rollback_check: &'static str,
-    after: Option<fn(&Cluster, &str) -> Trial>,
+/// A single version and the checks that must pass before continuing.
+pub(super) struct Upgrade {
+    /// Identifies the failing step without exposing SQL or data.
+    pub(super) name: &'static str,
+    /// Forward migration including its transaction.
+    pub(super) migration: &'static str,
+    /// Synthetic cases for this version.
+    pub(super) fixture: &'static str,
+    /// Query that must return true after rolling back a rejected write.
+    pub(super) rollback_check: &'static str,
+    /// Optional checks requiring independent sessions.
+    pub(super) after: Option<fn(&Cluster, &str) -> Trial>,
 }
 
-const UPGRADES: &[Upgrade] = &[
+/// Contiguous migrations in application order.
+pub(super) const UPGRADES: &[Upgrade] = &[
     Upgrade {
         name: "objects",
         migration: include_str!("../../../../migrations/002-objects.sql"),
@@ -258,86 +266,9 @@ const UPGRADES: &[Upgrade] = &[
     },
 ];
 
-/// Installs the initial schema and checks each successive migration in order.
-///
-/// # Errors
-/// Returns the first failed schema, fixture, rollback or concurrency check.
-pub(super) fn install(cluster: &Cluster, source: &str, marker: u32) -> Trial {
-    check_rollback(cluster, source).map_err(|error| format!("rollback check: {error}"))?;
-    super::execute(cluster, source, MIGRATION, "")
-        .map_err(|error| format!("installation: {error}"))?;
-    super::execute(cluster, source, CHECKS, "").map_err(|error| format!("fixture: {error}"))?;
-    super::execute(
-        cluster,
-        source,
-        &format!("INSERT INTO depot.local_account (account_id) VALUES ({marker});"),
-        "",
-    )?;
-    refuse_repeat(cluster, source, MIGRATION)?;
-    super::execute(
-        cluster,
-        source,
-        "SELECT version FROM depot.schema_version;",
-        "1",
-    )?;
-    for step in UPGRADES {
-        step.apply(cluster, source)
-            .map_err(|error| format!("{}: {error}", step.name))?;
-    }
-    Ok(())
-}
-
 fn check_tags(cluster: &Cluster, source: &str) -> Trial {
     super::execute(cluster, source, SEARCH_CASES, "")?;
     competition::tags(cluster, source)
-}
-
-impl Upgrade {
-    fn apply(&self, cluster: &Cluster, database: &str) -> Trial {
-        check_failed_commit(cluster, database, self.migration)?;
-        super::execute(cluster, database, self.rollback_check, "t")?;
-        super::execute(cluster, database, self.migration, "")?;
-        refuse_repeat(cluster, database, self.migration)?;
-        super::execute(cluster, database, self.fixture, "")?;
-        if let Some(check) = self.after {
-            check(cluster, database)?;
-        }
-        Ok(())
-    }
-}
-
-fn refuse_repeat(cluster: &Cluster, database: &str, script: &str) -> Trial {
-    let mut migration = cluster.login(database, Login::Migration)?;
-    migration.write(script)?;
-    if !matches!(migration.response()?, Response::WrongSchema) {
-        return Err("inventory migration did not refuse an occupied schema".into());
-    }
-    Ok(())
-}
-
-fn check_rollback(cluster: &Cluster, database: &str) -> Trial {
-    check_failed_commit(cluster, database, MIGRATION)?;
-    super::execute(
-        cluster,
-        database,
-        "SELECT count(*) FROM pg_catalog.pg_class WHERE relnamespace = 'depot'::regnamespace;
-         SELECT count(*) FROM pg_catalog.pg_proc WHERE pronamespace = 'depot'::regnamespace;",
-        "0\n0",
-    )
-}
-
-fn check_failed_commit(cluster: &Cluster, database: &str, script: &str) -> Trial {
-    let ddl = script
-        .trim_end()
-        .strip_suffix("COMMIT;")
-        .ok_or("missing commit")?;
-    let mut migration = cluster.login(database, Login::Migration)?;
-    migration.write(ddl)?;
-    migration.write("UPDATE depot.schema_version SET version = 0;")?;
-    if !matches!(migration.response()?, Response::CheckViolation) {
-        return Err("expected a failed version update before commit".into());
-    }
-    Ok(())
 }
 
 #[cfg(test)]

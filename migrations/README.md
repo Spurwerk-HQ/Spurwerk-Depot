@@ -551,7 +551,9 @@ The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
 each numbered migration with its cases, rollback proof and any extra
 checks needed before the next step. A Rust test compares the embedded
 scripts with the numbered files. Keep the installation order contiguous.
-The profile runner handles database setup, isolation and recovery.
+The [installer](../crates/postgres-check/src/profiles/installer.rs) runs
+the ordered list. The profile runner handles database setup, isolation
+and recovery.
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
 for these I1 migrations. Verified the [supported server release](https://www.postgresql.org/support/versioning/),
