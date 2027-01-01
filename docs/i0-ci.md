@@ -1,12 +1,45 @@
 # I0 continuous integration
 
-> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2027-01-01.
 
 The [check workflow](../.github/workflows/check.yml) covers pull requests and pushes to
 `main`. Its only permission is read access to repository contents. Checkout fetches full
 history and removes its credentials before any project code runs. No step requests secrets,
 restores shared build output or publishes artefacts. See the [CI rules](development.md#development-environments-and-ci)
 and [GitHub security guidance](https://docs.github.com/en/actions/reference/security/secure-use).
+
+## Static gallery snapshot
+
+UI-01, BUILD-03 and T12. On each primary Linux builder use the same
+[workflow step](../.github/workflows/check.yml) after the workspace
+checks. Export the native development gallery with
+[`cargo run --locked --offline`](https://doc.rust-lang.org/cargo/commands/cargo-run.html)
+to a fresh runner directory. Compare every file with the
+[reviewed Windows snapshot](../crates/gallery/tests/export.sha256).
+Include 31 HTML pages per language, one stylesheet, three fonts and three
+licence texts. Names must match exactly. Reject directories and links.
+No gallery files leave the runner.
+
+For an intentional change, run the step locally in PowerShell 7 with
+`RUNNER_TEMP` pointing to an empty private task directory. Inspect
+the files that differ and their rendered results. To prepare a candidate
+use the step through the assignment of `$actual` and write that string to
+a separate file with `[IO.File]::WriteAllText`. Compare it with the tracked
+snapshot before updating it alongside the relevant change. The rows use
+uppercase [SHA-256](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash),
+two spaces, the exact file name and LF in ordinal file name order.
+The [YAML alias](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)
+keeps the checks identical. Sources checked on 1 January 2027.
+
+On 1 January 2027 the Windows x86-64 run used Rust 1.101.0 and Flieder
+0.11.3 at Depot `0b998f9`. Changing an English placement confirmation
+left the German reference page unchanged. The full comparison detected
+the difference and matched a fresh export. Appending one space to each
+of the 69 files in turn failed every time. Omitting `theme.css`, changing
+its case, adding a file or adding a directory also failed. Restoring the
+original bytes reproduced the snapshot. This covers the static export.
+[Binary reproducibility](i0-reproducibility.md#host-architecture),
+dynamic responses and browser rendering have separate checks.
 
 ## Verified inputs
 
