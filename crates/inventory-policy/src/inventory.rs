@@ -20,6 +20,23 @@ pub struct Inventory<'a> {
 }
 
 impl<'a> Inventory<'a> {
+    /// Starts a private inventory for the single active owner confirmed during setup.
+    /// The caller supplies a fresh inventory identity and a verified local account.
+    #[must_use]
+    pub fn new_with_private_owner(id: InventoryId, owner: AccountId) -> Self {
+        let member = Member {
+            account: owner,
+            role: Role::Owner,
+            articles: &[],
+            assigned_slots: &[],
+            stocktake_grants: &[],
+            movement_grants: &[],
+            exact_locations: &[],
+            movement_histories: &[],
+        };
+        Self::snapshot(id, Cow::Owned(vec![member]), History::new([]))
+    }
+
     /// Starts with the supplied memberships and no delegated field definitions.
     #[must_use]
     pub fn new(id: InventoryId, members: &'a [Member<'a>]) -> Self {
@@ -33,11 +50,15 @@ impl<'a> Inventory<'a> {
         members: &'a [Member<'a>],
         entries: impl IntoIterator<Item = (Activity, AccountId)>,
     ) -> Self {
+        Self::snapshot(id, Cow::Borrowed(members), History::new(entries))
+    }
+
+    fn snapshot(id: InventoryId, members: Cow<'a, [Member<'a>]>, history: History) -> Self {
         Self {
             id,
-            members: Cow::Borrowed(members),
+            members,
             delegates: BTreeSet::new(),
-            history: History::new(entries),
+            history,
         }
     }
 
