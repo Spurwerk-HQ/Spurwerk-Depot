@@ -1,6 +1,9 @@
 SELECT current_database();
 SELECT version FROM depot.schema_version;
 SELECT account_id FROM depot.local_account ORDER BY account_id;
+SELECT a.account_id, c.inventory_id, c.display_name, c.member_role
+  FROM depot.local_account a CROSS JOIN LATERAL depot.inventory_choices(a.account_id) c
+ ORDER BY a.account_id, c.inventory_id;
 SELECT i.inventory_id, i.lead_id, m.account_id, m.member_role
   FROM depot.inventory i JOIN depot.membership m USING (inventory_id)
  ORDER BY i.inventory_id, m.account_id;

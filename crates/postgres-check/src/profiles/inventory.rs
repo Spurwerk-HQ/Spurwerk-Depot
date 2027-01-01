@@ -109,6 +109,14 @@ const PURCHASE_SUBTOTALS: Upgrade = Upgrade {
         AND to_regproc('depot.purchase_subtotals') IS NULL
         FROM depot.schema_version;",
 };
+const INVENTORY_CHOICES: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/014-inventory-choices.sql"),
+    fixture: include_str!("../../sql/inventory-v14-check.sql"),
+    rollback_check: "SELECT version = 13 AND to_regproc('depot.inventory_choices') IS NULL
+        AND to_regproc('depot.create_private_inventory') IS NULL
+        AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'depot.inventory'::regclass
+                        AND attname = 'display_name') FROM depot.schema_version;",
+};
 
 const REPORT: &str = include_str!("../../sql/inventory-report.sql");
 const EXPECTED_ROWS: &str = include_str!("../../sql/inventory-report.txt");
@@ -197,6 +205,10 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
         .apply(cluster, source)
         .map_err(|error| format!("purchase subtotals: {error}"))?;
     super::financial_access::check(cluster, source)?;
+    INVENTORY_CHOICES
+        .apply(cluster, source)
+        .map_err(|error| format!("inventory selection: {error}"))?;
+    competing_starts(cluster, source)?;
     verify(cluster, source, marker)?;
     let history_times = change_times(cluster, source)?;
     verify_neighbour(cluster, source, neighbour)?;
@@ -270,6 +282,18 @@ fn competing_tags(cluster: &Cluster, database: &str) -> Trial {
     check_competing_write(cluster, database, edit, "2", competing_edit)
 }
 
+fn competing_starts(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        DO $$ BEGIN PERFORM depot.create_private_inventory(3, 10, 'West'); END $$;
+        SELECT member_role FROM depot.inventory_choices(10) WHERE inventory_id = 3;";
+    let rival = "DO $$ BEGIN
+        PERFORM depot.create_private_inventory(3, 20, 'East');
+        RAISE EXCEPTION 'duplicate private inventory';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END $$;";
+    check_competing_write(cluster, database, claim, "owner", rival)
+}
+
 fn check_competing_write(
     cluster: &Cluster,
     database: &str,
@@ -326,7 +350,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
     let rows = EXPECTED_ROWS
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
-    let expected = format!("{database}\n13\n10\n20\n30\n{marker}\n{rows}");
+    let expected = format!("{database}\n14\n10\n20\n30\n{marker}\n{rows}");
     execute(cluster, database, REPORT, &expected)?;
     execute(
         cluster,
@@ -337,7 +361,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
          SELECT has_schema_privilege('depot_runtime', 'depot', 'USAGE');
          SELECT count(*), bool_or(has_function_privilege('depot_runtime', oid, 'EXECUTE'))
            FROM pg_catalog.pg_proc WHERE pronamespace = 'depot'::regnamespace;",
-        "20|t\nf\n16|f",
+        "20|t\nf\n18|f",
     )
 }
 

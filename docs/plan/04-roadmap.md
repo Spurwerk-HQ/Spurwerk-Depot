@@ -298,6 +298,14 @@ with an unknown amount and keep the free JPY item's three decimal places.
 Test 121 pairs in CHF in both orders against exact thousandths. Deny a second read after another session withdraws ownership.
 Repeat the grouped results and denial after recovery in both profiles.
 
+### Private setup and inventory selection
+
+For SEC-01, SEC-02, T01, T07 and T11 [upgrade to version fourteen](../../migrations/README.md#inventory-choices).
+Keep unnamed inventories visible to members. Give both the same display
+name. Check separate IDs and roles, page boundaries and loss of access
+after removal. Race two private starts for one ID. Only the winning
+account may see that inventory before and after restoring both profiles.
+
 ### Inventory recovery reports
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)
