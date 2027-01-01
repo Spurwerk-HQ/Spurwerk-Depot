@@ -27,6 +27,7 @@ struct Materials<'a> {
     config: &'a str,
     layer: &'a str,
     binary: &'a str,
+    embedded: &'a [Value],
     build: String,
 }
 
@@ -55,18 +56,35 @@ impl Archive {
             config,
             layer: self.identity.layer_digest()?,
             binary: &self.binary_digest,
+            embedded: &self.embedded,
             build: self.append_bill(listing, source, host, tool)?,
         })
     }
 }
 
-fn hashes(digest: &str) -> CheckResult<Value> {
+pub(super) fn hashes(digest: &str) -> CheckResult<Value> {
     validate_id(digest)?;
     Ok(json!([{"alg": "SHA-256", "content": digest}]))
 }
 
 impl Materials<'_> {
     fn component(&self, host: &str) -> CheckResult<Value> {
+        let mut application = json!({
+            "type": "application",
+            "name": self.role.executable(),
+            "hashes": hashes(self.binary)?,
+            "externalReferences": [{
+                "type": "bom",
+                "url": bill_name(self.role, host)?,
+                "hashes": hashes(&self.build)?
+            }]
+        });
+        if !self.embedded.is_empty() {
+            application
+                .as_object_mut()
+                .ok_or("expected an application component")?
+                .insert("components".into(), json!(self.embedded));
+        }
         Ok(json!({
             "type": "container",
             "name": self.role.archive_name(),
@@ -82,16 +100,7 @@ impl Materials<'_> {
                     "type": "file",
                     "name": format!("{}{}", super::identity::BLOBS, self.layer),
                     "hashes": hashes(self.layer)?,
-                    "components": [{
-                        "type": "application",
-                        "name": self.role.executable(),
-                        "hashes": hashes(self.binary)?,
-                        "externalReferences": [{
-                            "type": "bom",
-                            "url": bill_name(self.role, host)?,
-                            "hashes": hashes(&self.build)?
-                        }]
-                    }]
+                    "components": [application]
                 }
             ]
         }))

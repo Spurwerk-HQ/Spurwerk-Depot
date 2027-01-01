@@ -239,6 +239,10 @@ fn install(root: &Path, source: &Path, directory: &Path, digests: &Tool) -> Chec
             report,
             "Verified the native deployment SBOM. Rejected omission and all five digest swaps."
         )?;
+        writeln!(
+            report,
+            "Verified eight embedded gallery files including the stylesheet and its six sources."
+        )?;
         for engine in [Engine::Podman, Engine::Docker] {
             let provider = |seen: &BTreeSet<String>| match engine {
                 Engine::Docker => {

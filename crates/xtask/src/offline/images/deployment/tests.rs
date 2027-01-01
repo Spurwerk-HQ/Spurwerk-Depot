@@ -20,6 +20,7 @@ fn sample(
         config,
         layer,
         binary,
+        embedded: &[],
         build,
     }
 }
@@ -117,10 +118,12 @@ fn native_inventories_bind_each_build_to_its_own_image() {
     for arch in ["amd64", "arm64"] {
         let platform = format!("linux/{arch}");
         let [gallery, worker] = digests();
-        let records = [
+        let mut records = [
             sample(Role::Gallery, &gallery, "a".repeat(64)),
             sample(Role::Preview, &worker, "b".repeat(64)),
         ];
+        let files = super::super::embedded::tests::sample();
+        records[0].embedded = &files;
         let bytes = generate(&records, &platform).unwrap();
         assert_eq!(bytes, generate(&records, &platform).unwrap());
         let bill: Value = serde_json::from_slice(&bytes).unwrap();
@@ -154,6 +157,11 @@ fn native_inventories_bind_each_build_to_its_own_image() {
             assert_eq!(binary["type"], "application");
             assert_eq!(binary["name"], executable);
             assert_digest(binary, record.binary);
+            if record.role == Role::Gallery {
+                assert_eq!(binary["components"], json!(record.embedded));
+            } else {
+                assert!(binary.get("components").is_none());
+            }
             let references = binary["externalReferences"].as_array().unwrap();
             assert_eq!(references.len(), 1);
             let build = &references[0];
@@ -161,6 +169,26 @@ fn native_inventories_bind_each_build_to_its_own_image() {
             assert_eq!(build["url"], format!("{name}-{arch}.cdx.json"));
             assert_digest(build, &record.build);
         }
+    }
+}
+
+#[test]
+fn altered_asset_inventory_stops_the_next_load() {
+    let [gallery, worker] = digests();
+    let files = super::super::embedded::tests::sample();
+    let mut changed = files.clone();
+    changed.last_mut().unwrap()["components"][0]["hashes"][0]["content"] = json!("d".repeat(64));
+    let mut records = [
+        sample(Role::Gallery, &gallery, "a".repeat(64)),
+        sample(Role::Preview, &worker, "b".repeat(64)),
+    ];
+    records[0].embedded = &files;
+    let host = "linux/amd64";
+    let original = generate(&records, host).unwrap();
+    for replacement in [&changed[..], &files[1..], &[]] {
+        records[0].embedded = replacement;
+        let altered = generate(&records, host).unwrap();
+        assert!(require_match(&original, &altered[..]).is_err());
     }
 }
 

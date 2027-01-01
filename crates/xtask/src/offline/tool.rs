@@ -16,7 +16,7 @@ pub(super) use spwk_depot_container_check::api::POSTGRES_IMAGE as IMAGE;
 use super::{Engine, checked, container, docker, finish, images, raw_output, runner_temp};
 use crate::CheckResult;
 
-const MAX_ARCHIVE_BYTES: u64 = 256 * 1024 * 1024;
+pub(super) const MAX_ARCHIVE_BYTES: u64 = 256 * 1024 * 1024;
 const MAX_PUBLIC_BYTES: usize = 4096;
 pub(super) const MAX_MEMBER_BYTES: u64 = 64 * 1024;
 const PACKAGE_VERSION: &str = include_str!("../../../postgres-check/openssl-version.txt");
@@ -167,6 +167,13 @@ impl Tool {
     pub(super) fn hash_bytes(&self, data: &[u8]) -> CheckResult<String> {
         if !(1..=MAX_MEMBER_BYTES).contains(&u64::try_from(data.len())?) {
             return Err("expected bounded image metadata".into());
+        }
+        self.hash_payload(data)
+    }
+
+    pub(super) fn hash_payload(&self, data: &[u8]) -> CheckResult<String> {
+        if !(1..=MAX_ARCHIVE_BYTES).contains(&u64::try_from(data.len())?) {
+            return Err("expected a bounded image payload".into());
         }
         digest(&self.pipe(&["dgst", "-sha256", "-binary"], data)?)
     }

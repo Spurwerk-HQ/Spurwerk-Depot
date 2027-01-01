@@ -1,6 +1,6 @@
 # I0 signed archive installation on native Linux
 
-> **Doc type:** Living reference — internal preflight and installation trials. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — internal preflight and installation trials. Last reviewed: 2027-01-01.
 
 [Installation plan](i0-offline.md) · [Earlier two-platform OCI archives](i0-oci.md) · [BUILD-03](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
 
@@ -236,6 +236,39 @@ and rejected an unknown hash algorithm in each. The native jobs use
 their own measured digests. The signed result applies only to the
 archives in that run. Release images and their licences need separate
 reconciliation.
+
+### Embedded gallery assets
+
+On 1 January 2027 the owner extended the internal I0 signing trial to the
+gallery resources. The [asset check](../crates/xtask/src/offline/images/embedded.rs)
+reads the native musl gallery once into a bounded buffer (256 MiB maximum)
+and hashes that same buffer with the isolated test tool. Require each of
+the following files in full in the executable, up to 1 MiB per file.
+
+- Compare the three Noto fonts, OFL text, Flieder and Tabler licences and
+  combined `theme.css` from the [independent export](i0-ci.md#static-gallery-snapshot)
+  with the pinned SHA-256 for each name.
+- Match the inline Tabler symbol against the complete checked-in
+  [SVG](../crates/gallery/assets/alert-circle.svg).
+- Account for every stylesheet byte in [assembly order](../crates/gallery/src/assets.rs).
+  Check the four Flieder sources, the two local sources and the print wrapper.
+
+Record the eight files with SHA-256 beneath the gallery application in
+the native inventory. Nest the six sources with their own digests beneath
+the combined stylesheet. The preview application has no such entries.
+Before each load, the executable digest binds the saved measurements to
+the same binary. Reconstruct the inventory from those measurements and
+check the entire file against the signed listing. Missing bytes, a renamed
+licence, reordered styles or a changed nested digest must stop the trial.
+This checks byte inclusion. Rendering and licence clearance remain separate.
+
+In local Windows x64 development and optimised builds each of the 14 byte
+sequences occurred once in the gallery and none occurred in the preview
+probe. PowerShell 7.7.1 validated both 4,271-byte synthetic inventories
+against the [four pinned schemas](i0-sbom.md#repeat-the-schema-check)
+and rejected an unknown embedded file type in each. Repeat the Rust cases
+with `cargo test --locked --offline -p spwk-depot-xtask offline::images`.
+The native jobs measure their own inputs before signing.
 
 ### Deployment inventory file checks
 

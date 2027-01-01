@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 Cargo software bill of materials
 
-> **Doc type:** Living reference — pre-build and probe inventories verified. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — pre-build and probe inventories verified. Last reviewed: 2027-01-01.
 
 [I0 evidence](i0.md) · [BUILD-03](plan/03-security-and-deployment.md) · [T12](plan/04-roadmap.md)
 
@@ -303,6 +303,11 @@ on independent builders for the same architecture. The inventory stays
 outside the image. Its file name, byte length and SHA-256 are part of
 the [signed test listing](i0-native-install.md#build-inventory-binding).
 Recheck both roles before each archive load.
+
+The [embedded gallery assets](i0-native-install.md#embedded-gallery-assets)
+add eight files and six stylesheet sources to the native deployment inventory.
+They are part of the executable. Count the executable once when measuring
+archive size.
 
 ## Remaining release evidence
 

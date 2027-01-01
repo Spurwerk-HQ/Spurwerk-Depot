@@ -5,6 +5,7 @@
 
 pub(super) mod bill;
 pub(super) mod deployment;
+mod embedded;
 mod footprint;
 mod identity;
 mod layout;
@@ -79,6 +80,7 @@ pub(super) struct Archive {
     identity: Identity,
     tar_digest: String,
     binary_digest: String,
+    embedded: Vec<serde_json::Value>,
     footprint: Footprint,
 }
 
@@ -143,7 +145,13 @@ impl TrialImage for Archive {
 pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive> {
     let part = role.name();
     let input = root.join(role.seed_name());
-    let binary_digest = tool.sha256(&role.binary_path())?;
+    let (binary_digest, embedded) = match role {
+        Role::Gallery => {
+            let export = super::runner_temp()?.join("gallery-export");
+            embedded::inspect(&role.binary_path(), &export, tool)?
+        }
+        Role::Preview => (tool.sha256(&role.binary_path())?, Vec::new()),
+    };
     let executable = seed::verify(&input, role)?;
     let path = root.join(role.archive_name());
     let stamp = SystemTime::now()
@@ -193,6 +201,7 @@ pub(super) fn save(root: &Path, role: Role, tool: &Tool) -> CheckResult<Archive>
         identity,
         tar_digest,
         binary_digest,
+        embedded,
         footprint,
     })
 }
