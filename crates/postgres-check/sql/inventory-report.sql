@@ -111,6 +111,10 @@ SELECT inventory_id, member_id, revision, actor_id, granted, article_id, object_
   FROM depot.search_grant_change ORDER BY inventory_id, member_id, revision;
 SELECT inventory_id, member_id, revision, article_id, object_id, field
   FROM depot.active_search_grant ORDER BY inventory_id, member_id, revision;
+SELECT article_id, designation, category, manufacturer_number, gtin, manufacturer, model_number
+  FROM depot.search_articles(1, 20, serial => '007');
+SELECT count(*) FROM depot.search_articles(1, 20, serial => '0007');
+SELECT article_id, designation FROM depot.search_articles(1, 30, required_tags => ARRAY['Track']);
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision

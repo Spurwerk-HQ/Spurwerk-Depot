@@ -215,7 +215,7 @@ before sending a value. Never truncate numbers.
 
 [010-article-search.sql](010-article-search.sql) upgrades version nine to ten
 for INV-01, INV-02, INV-07, INV-11 and SEC-02. The isolated query takes an
-inventory and a trusted account ID. It checks owner membership on every call.
+inventory and a trusted account ID. Version ten checks owner membership on every call.
 Only the migration role runs it in the trial. It uses
 [invoker privileges](https://www.postgresql.org/docs/19/sql-createfunction.html)
 and grants no runtime access. A future service must derive the account from
@@ -286,8 +286,10 @@ no matches.
 
 Changing the input signature requires [replacing the function](https://www.postgresql.org/docs/19/sql-createfunction.html)
 inside the migration transaction. Keep existing calls through a trailing
-default and repeat the version ten cases. Check owner membership on every
-search. Tag filtering grants no runtime access and leaves the shared interface unchanged.
+default and repeat the version ten cases. Version twelve requires ownership for
+each search. [Scoped article search](#scoped-article-search) also supports
+members with explicit grants. Tag filtering grants no runtime access and
+leaves the shared interface unchanged.
 PostgreSQL 19 references checked on 1 January 2027.
 
 ## Purchase subtotals
@@ -487,8 +489,24 @@ grant leaves other records and fields alone. Check object and article
 membership together when filtering on object data. Withdraw remaining
 permissions in the transaction that removes a member. Rejoining grants
 no access. The history remains available to the isolated recovery test.
-This step records permissions. The query still requires active ownership
-until it can apply all checks before matching, paging and projection.
+Version twenty-two records permissions. [Scoped article search](#scoped-article-search)
+applies the checks before matching, paging and projection.
+
+## Scoped article search
+
+[023-scoped-search.sql](023-scoped-search.sql) upgrades version twenty-two
+to twenty-three for INV-07 and SEC-02. Use the current active membership,
+article grants and permitted fields before matching or paging. An article
+grant makes its ID eligible. Each displayed value needs its own field
+permission. Hide an unavailable value with SQL null. A restricted filter
+withholds all results, even if another condition would match.
+
+Object filters require both the article and the individual object. All
+object criteria must match one permitted object. Test the same article
+with two otherwise identical coaches. Only active inventory owners have
+the complete article scope. Use trusted inventory and account IDs with
+the existing invoker checks. Saved searches remain restricted to owners
+in this migration. No runtime access is granted.
 
 ## Disposable verification
 
@@ -518,7 +536,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through twenty-two. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through twenty-three. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -537,8 +555,9 @@ versions two through twenty-two. Run the [object cases](../crates/postgres-check
 [fitment cases](../crates/postgres-check/sql/inventory-v18-check.sql),
 [search order cases](../crates/postgres-check/sql/inventory-v19-check.sql),
 [private search cases](../crates/postgres-check/sql/inventory-v20-check.sql),
-[delegation cases](../crates/postgres-check/sql/inventory-v21-check.sql) and
-[search grant cases](../crates/postgres-check/sql/inventory-v22-check.sql).
+[delegation cases](../crates/postgres-check/sql/inventory-v21-check.sql),
+[search grant cases](../crates/postgres-check/sql/inventory-v22-check.sql) and
+[scoped search cases](../crates/postgres-check/sql/inventory-v23-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

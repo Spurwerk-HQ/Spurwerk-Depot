@@ -219,6 +219,18 @@ const UPGRADES: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::search_grant),
     },
+    Upgrade {
+        name: "scoped article search",
+        migration: include_str!("../../../../migrations/023-scoped-search.sql"),
+        fixture: include_str!("../../sql/inventory-v23-check.sql"),
+        rollback_check: "SELECT version = 22
+            AND to_regclass('depot.searchable_article') IS NULL
+            AND to_regclass('depot.searchable_object') IS NULL
+            AND to_regclass('depot.search_scope') IS NULL
+            AND to_regproc('depot.filter_fields') IS NULL
+            FROM depot.schema_version;",
+        after: None,
+    },
 ];
 
 /// Installs the initial schema and checks each successive migration in order.
