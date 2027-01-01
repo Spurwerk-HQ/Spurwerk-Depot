@@ -195,6 +195,22 @@ The caller still needs an authorised inventory scope. Keep earlier snapshots
 for history. The source reference is opaque.
 This trial covers one recorded gauge per variant and single-line notes.
 
+## Object details
+
+[009-object-details.sql](009-object-details.sql) upgrades version eight to
+nine for INV-02, INV-07 and INV-08. Store serial and running numbers as text
+on each physical example. Two examples of the same article can carry the
+same running number. The inventory number remains a separate, editable key.
+Object detail snapshots reference the immutable identity so renumbering
+preserves the current details and history. No detail row is required.
+
+Keep optional single-line notes for condition, ownership and other observations.
+These descriptions grant no rights and cannot transfer ownership or change
+stock. Only synthetic descriptions are in scope. Filter by inventory and
+current running number under the caller's permissions. Any future exchange
+must check the separate [Spurwerk field limits](../docs/plan/02-spurwerk-interface.md#51-data-ownership-and-planned-permissions)
+before sending a value. Never truncate numbers.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -217,13 +233,14 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through eight. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through nine. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
 [line cases](../crates/postgres-check/sql/inventory-v6-check.sql),
-[warranty cases](../crates/postgres-check/sql/inventory-v7-check.sql) and
-[article cases](../crates/postgres-check/sql/inventory-v8-check.sql).
+[warranty cases](../crates/postgres-check/sql/inventory-v7-check.sql),
+[article cases](../crates/postgres-check/sql/inventory-v8-check.sql) and
+[object detail cases](../crates/postgres-check/sql/inventory-v9-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

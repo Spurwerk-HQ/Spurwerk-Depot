@@ -235,6 +235,17 @@ matches in the first inventory and none in the second. Reject fractional
 micrometres and accept both exact bounds. Reject partial and invalid ratios,
 gaps in revision numbers, duplicate revisions and cross-inventory references.
 
+### Object detail recovery
+
+For T01, T07 and T11 [upgrade to version nine](../../migrations/README.md#object-details).
+Give two coaches the same running number and distinct serial numbers.
+Change one running number and the other inventory number. Search the first
+inventory for the original running number. Only the second coach should
+match, with its new inventory number and original serial number. Exclude
+the superseded value and a matching wagon in the other inventory.
+Restore the full history and compare notes and timestamps. Check that the
+ownership description cannot change membership.
+
 ### Inventory recovery reports
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)
