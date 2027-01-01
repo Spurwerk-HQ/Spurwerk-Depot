@@ -66,6 +66,11 @@ their quantities. Stocktake checks the expected stock right separately.
 The caller supplies eligible places, the authenticated actor and the applicable
 inventory from one trusted snapshot.
 
+For a named preview check article availability and both places' exact
+location, expected stock and movement permissions before calculating either
+balance. A preview is read-only. Recheck the movement on the current
+snapshot when confirming. A movement grant alone discloses no preview.
+
 On reopening, supply the [decoded balances](../crates/inventory-policy/src/stock_lot.rs)
 for the same lot and revision. Require one positive amount per occupied place,
 in the lot's unit and precision. A partial distribution leaves the difference

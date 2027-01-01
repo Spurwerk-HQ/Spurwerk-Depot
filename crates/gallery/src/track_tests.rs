@@ -60,6 +60,9 @@ fn each_quantity_and_direction_has_a_closed_bilingual_route() {
                 Direction::ToA => (10 + count, 10 - count),
                 Direction::ToB => (10 - count, 10 + count),
             };
+            let preview = page(Language::English, TrackPage::Review(direction, count));
+            assert!(preview.contains(&format!("<dt>Box A</dt><dd>10 → {a}</dd>")));
+            assert!(preview.contains(&format!("<dt>Box B</dt><dd>10 → {b}</dd>")));
             assert!(html.contains(&format!("<dt>Box A</dt><dd>{a}</dd>")));
             assert!(html.contains(&format!("<dt>Box B</dt><dd>{b}</dd>")));
         }

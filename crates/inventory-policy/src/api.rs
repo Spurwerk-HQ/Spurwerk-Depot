@@ -25,7 +25,7 @@ pub use crate::grants::{
 };
 pub use crate::history::{Activity, FormerMember, HistoryActor, HistoryEntry};
 pub use crate::inventory::Inventory;
-pub use crate::lot_placements::{LotPlacements, PlacementError};
+pub use crate::lot_placements::{LotPlacements, PlacementError, PlacementPreview};
 pub use crate::lot_quantity::{LotQuantity, LotUnit, QuantityError};
 pub use crate::object_numbers::{
     IndividualisationError, InventoryNumber, NumberError, ObjectKey, ObjectNumbers,

@@ -114,6 +114,9 @@ Taking eight more from A must fail even though twenty remain in the lot.
 Verify [every split and return](../../crates/inventory-policy/tests/lot_placements.rs)
 for one to twenty tracks, exact measured lengths, per-place stocktake and
 refusal when either endpoint is outside the operator's assignment.
+Preview each amount in both directions and check that neither box changes.
+Withhold the preview if the article or either place is outside the approved
+scope. Recheck a revoked movement and an intervening withdrawal on confirmation.
 Reopen all 190 positive pairs totalling at most twenty in both row orders.
 Move all stock from B to A. Refuse to withdraw unassigned stock from A.
 Preserve 0.500 m and 0.250 m in their original precision. Keep stocktake and

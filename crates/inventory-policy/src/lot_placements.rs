@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use crate::inventory::Inventory;
 use crate::lot_quantity::{LotQuantity, QuantityError};
-use crate::scope::{AccountId, Action, Decision, InventoryId, SlotId};
+use crate::scope::{AccountId, Action, ArticleId, Decision, InventoryId, SlotId};
 
 /// A rejected placement snapshot or movement between two places.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -50,10 +50,28 @@ impl Error for PlacementError {
     }
 }
 
+/// Proposed balances for two named places, without authority to commit them.
+#[derive(Clone, Copy)]
+pub struct PlacementPreview {
+    /// Source stock after the proposed movement.
+    pub source_after: LotQuantity,
+    /// Destination stock after the proposed movement.
+    pub destination_after: LotQuantity,
+}
+
+impl fmt::Debug for PlacementPreview {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("PlacementPreview")
+            .finish_non_exhaustive()
+    }
+}
+
 /// A distribution borrowing one lot so its total stays fixed during redistribution.
 /// The caller resolves the lot, eligible places and current membership in one trusted snapshot.
 pub struct LotPlacements<'lot> {
     inventory_id: InventoryId,
+    article: ArticleId,
     total: &'lot LotQuantity,
     places: BTreeMap<SlotId, LotQuantity>,
 }
@@ -69,18 +87,25 @@ impl fmt::Debug for LotPlacements<'_> {
 impl<'lot> LotPlacements<'lot> {
     pub(crate) fn from_balances(
         inventory_id: InventoryId,
+        article: ArticleId,
         total: &'lot LotQuantity,
         places: BTreeMap<SlotId, LotQuantity>,
     ) -> Self {
         Self {
             inventory_id,
+            article,
             total,
             places,
         }
     }
 
-    pub(crate) fn new(inventory_id: InventoryId, total: &'lot LotQuantity, place: SlotId) -> Self {
-        let mut distribution = Self::from_balances(inventory_id, total, BTreeMap::new());
+    pub(crate) fn new(
+        inventory_id: InventoryId,
+        article: ArticleId,
+        total: &'lot LotQuantity,
+        place: SlotId,
+    ) -> Self {
+        let mut distribution = Self::from_balances(inventory_id, article, total, BTreeMap::new());
         distribution.set(place, *total);
         distribution
     }
@@ -97,6 +122,30 @@ impl<'lot> LotPlacements<'lot> {
         (decision == Decision::Allow).then(|| self.held(place))
     }
 
+    /// Previews a movement between named places without modifying either balance.
+    ///
+    /// # Errors
+    /// Requires article availability, exact locations, expected stock and movement rights.
+    /// Rejects identical places or an invalid amount after checking access.
+    pub fn preview_move(
+        &self,
+        inventory: &Inventory<'_>,
+        actor: AccountId,
+        from: SlotId,
+        to: SlotId,
+        amount: LotQuantity,
+    ) -> Result<PlacementPreview, PlacementError> {
+        let denied = |action| inventory.check(self.inventory_id, actor, action) == Decision::Deny;
+        if denied(Action::Availability(self.article))
+            || [from, to].into_iter().any(|slot| {
+                denied(Action::ExactLocation(slot)) || denied(Action::ExpectedStock(slot))
+            })
+        {
+            return Err(PlacementError::Unavailable);
+        }
+        self.checked_move(inventory, actor, from, to, amount)
+    }
+
     /// Moves a confirmed quantity within this lot, preserving its acquisition shares.
     ///
     /// # Errors
@@ -109,6 +158,20 @@ impl<'lot> LotPlacements<'lot> {
         to: SlotId,
         amount: LotQuantity,
     ) -> Result<(), PlacementError> {
+        let proposed = self.checked_move(inventory, actor, from, to, amount)?;
+        self.set(from, proposed.source_after);
+        self.set(to, proposed.destination_after);
+        Ok(())
+    }
+
+    fn checked_move(
+        &self,
+        inventory: &Inventory<'_>,
+        actor: AccountId,
+        from: SlotId,
+        to: SlotId,
+        amount: LotQuantity,
+    ) -> Result<PlacementPreview, PlacementError> {
         let action = Action::Move { from, to };
         if inventory.check(self.inventory_id, actor, action) == Decision::Deny {
             return Err(PlacementError::Unavailable);
@@ -124,9 +187,10 @@ impl<'lot> LotPlacements<'lot> {
             .held(to)
             .credit(amount)
             .map_err(PlacementError::Quantity)?;
-        self.set(from, remaining);
-        self.set(to, received);
-        Ok(())
+        Ok(PlacementPreview {
+            source_after: remaining,
+            destination_after: received,
+        })
     }
 
     fn held(&self, place: SlotId) -> LotQuantity {
