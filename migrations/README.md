@@ -149,8 +149,11 @@ versions two through five. Run the [object cases](../crates/postgres-check/sql/i
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql) and
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql).
-Compare history including exact timestamps after recovery. Verify the database name and distinct account
-markers for each profile. Compare rows, ownership and restricted access before
+Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
+before backup and after recovery. Compare the database name, schema version,
+account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
+Compare the [ordered timestamps](../crates/postgres-check/sql/inventory-times.sql)
+between the two runs, preserving their exact values. Compare rows, ownership and restricted access before
 and after restoring a fresh database. The provided profile limits the dump to
 the Depot schema and checks that unrelated markers survive unchanged. CI also runs
 the same command with `podman` on both native architectures.

@@ -1,0 +1,31 @@
+SELECT current_database();
+SELECT version FROM depot.schema_version;
+SELECT account_id FROM depot.local_account ORDER BY account_id;
+SELECT i.inventory_id, i.lead_id, m.account_id, m.member_role
+  FROM depot.inventory i JOIN depot.membership m USING (inventory_id)
+ ORDER BY i.inventory_id, m.account_id;
+SELECT inventory_id, article_id, designation, category, manufacturer_number, gtin
+  FROM depot.article ORDER BY inventory_id, article_id;
+SELECT inventory_id, object_id, revision, article_id, inventory_number
+  FROM depot.physical_object ORDER BY inventory_id, object_id;
+SELECT inventory_id, object_id, revision, article_id, inventory_number, actor_id,
+       changed_at IS NOT NULL, origin
+  FROM depot.object_change ORDER BY inventory_id, object_id, revision;
+SELECT inventory_id, lot_id, revision, article_id, unit, places, digits
+  FROM depot.stock_lot ORDER BY inventory_id, lot_id;
+SELECT inventory_id, lot_id, acquisition_id, digits FROM depot.lot_share
+ ORDER BY inventory_id, lot_id, acquisition_id;
+SELECT inventory_id, change_id, article_id, acquisition_id, lot_id, revision, unit, places,
+       digits, actor_id, source_id, source_revision, origin
+  FROM depot.lot_change ORDER BY inventory_id, change_id;
+SELECT inventory_id, purchase_id, revision, actor_id,
+       dealer, reference, receipt_ref, bought_year, bought_month, bought_day, currency,
+       shipping, discount, origin FROM depot.purchase_change
+ ORDER BY inventory_id, purchase_id, revision;
+SELECT inventory_id, place_id, short_number FROM depot.storage_place
+ ORDER BY inventory_id, place_id;
+SELECT inventory_id, lot_id, place_id, digits FROM depot.placement
+ ORDER BY inventory_id, lot_id, place_id;
+SELECT inventory_id, lot_id, revision, actor_id, source_id, destination_id,
+       digits, reason, origin
+  FROM depot.placement_change ORDER BY inventory_id, lot_id, revision;
