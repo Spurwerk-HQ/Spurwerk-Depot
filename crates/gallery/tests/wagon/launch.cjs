@@ -9,15 +9,6 @@ const { wagon } = require('./trial.cjs');
 
 const FORM_URL = 'https://depot.invalid/wagon.html';
 const STYLE_URL = new URL('theme.css', FORM_URL).href;
-const FONTS = new Map([
-    'NotoSans-Regular.ttf', 'NotoSans-SemiBold.ttf', 'NotoSansMono-Regular.ttf',
-].map(name => [new URL(name, FORM_URL).href, readFileSync(resolve(__dirname, '../../assets', name))]));
-const STYLE = Buffer.concat([
-    readFileSync(resolve(__dirname, '../../assets/tokens-radio.css')),
-    readFileSync(resolve(__dirname, '../../assets/flieder.css')),
-    readFileSync(resolve(__dirname, '../../src/theme.css')),
-    readFileSync(resolve(__dirname, '../../src/controls.css')),
-]);
 const SESSION_MS = 15 * 60 * 1000;
 const HEADERS = {
     'Cache-Control': 'no-store',
@@ -26,13 +17,21 @@ const HEADERS = {
     'Referrer-Policy': 'same-origin',
 };
 
-function reply(request, trial) {
+function galleryAssets(work) {
+    const read = name => readFileSync(join(work, 'gallery', name));
+    const fonts = new Map([
+        'NotoSans-Regular.ttf', 'NotoSans-SemiBold.ttf', 'NotoSansMono-Regular.ttf',
+    ].map(name => [new URL(name, FORM_URL).href, read(name)]));
+    return { fonts, style: read('theme.css') };
+}
+
+function reply(request, trial, { fonts, style }) {
     if (request.method() === 'GET' && request.url() === STYLE_URL
         && request.resourceType() === 'stylesheet') {
-        return { headers: HEADERS, contentType: 'text/css', body: STYLE };
+        return { headers: HEADERS, contentType: 'text/css', body: style };
     }
-    if (request.method() === 'GET' && request.resourceType() === 'font' && FONTS.has(request.url())) {
-        return { headers: HEADERS, contentType: 'font/ttf', body: FONTS.get(request.url()) };
+    if (request.method() === 'GET' && request.resourceType() === 'font' && fonts.has(request.url())) {
+        return { headers: HEADERS, contentType: 'font/ttf', body: fonts.get(request.url()) };
     }
     if (!request.isNavigationRequest()) return null;
     const target = new URL(trial.action, FORM_URL);
@@ -52,7 +51,9 @@ function reply(request, trial) {
     return { headers: HEADERS, contentType: 'text/html; charset=utf-8', body };
 }
 
-async function run(chromium, binary, mode, language, channel) {
+async function run(chromium, work, mode, language, channel) {
+    const assets = galleryAssets(work);
+    const binary = join(work, 'workspace', 'debug', 'spwk-depot-gallery.exe');
     const trial = wagon(binary, language);
     const browser = await chromium.launch({
         channel,
@@ -75,7 +76,7 @@ async function run(chromium, binary, mode, language, channel) {
             const request = route.request();
             try {
                 if (request.frame() === page.mainFrame()) {
-                    const response = reply(request, trial);
+                    const response = reply(request, trial, assets);
                     if (response) return await route.fulfill(response);
                 }
             } catch (error) {
@@ -88,8 +89,14 @@ async function run(chromium, binary, mode, language, channel) {
             await route.abort('blockedbyclient');
         });
         page.setDefaultTimeout(5000);
-        await page.goto(FORM_URL);
+        const [sheet] = await Promise.all([page.waitForResponse(STYLE_URL), page.goto(FORM_URL)]);
         if (mode === '--check') {
+            const css = await sheet.body();
+            for (const name of ['layout.css', 'publication.css']) {
+                if (!css.includes(readFileSync(resolve(__dirname, '../../assets', name)))) {
+                    throw new Error('Missing Flieder asset: ' + name);
+                }
+            }
             await require('./walkthrough.cjs')(page, language);
             await Promise.all([
                 page.waitForEvent('close', { timeout: SESSION_MS }),
@@ -124,8 +131,7 @@ async function main() {
     if (info.name !== 'playwright-core' || info.version !== '1.66.1') {
         throw new Error('Unexpected browser tools');
     }
-    const binary = join(work, 'workspace', 'debug', 'spwk-depot-gallery.exe');
-    await run(require(root).chromium, binary, mode, language, channel);
+    await run(require(root).chromium, work, mode, language, channel);
 }
 
 main().catch(error => {

@@ -1,6 +1,6 @@
 # Manual wagon test
 
-> **Doc type:** Living reference — I0 offline rehearsal. Last reviewed: 2026-12-29.
+> **Doc type:** Living reference — I0 offline rehearsal. Last reviewed: 2027-01-01.
 
 [Web design](i0-web-design.md#connected-wagon-rehearsal) · [Acceptance](plan/04-roadmap.md#9-verification-plan)
 
@@ -73,7 +73,7 @@ $env:TMP = $work
 $env:CARGO_TARGET_DIR = Join-Path $work 'workspace'
 tar -xzf $archive -C $work
 if ($LASTEXITCODE) { throw 'Playwright extraction failed' }
-cargo build --offline --locked -p spwk-depot-gallery
+cargo run --offline --locked -p spwk-depot-gallery -- (Join-Path $work 'gallery')
 if ($LASTEXITCODE) { throw 'Gallery build failed' }
 $fixture = 'crates/gallery/tests/wagon'
 & $node --test "$fixture/trial.test.cjs"
@@ -85,6 +85,23 @@ foreach ($browser in 'chrome', 'msedge') {
     }
 }
 ```
+
+## Gallery assets
+
+Corrected 2027-01-01. The test adapter assembled a partial stylesheet
+that omitted Flieder's layout and publication rules. Use the same
+Rust build for the static export and the form responses. Read only
+`theme.css` and the three expected fonts from the fresh export.
+The automatic walkthrough checks that the stylesheet the browser
+received contains both complete Flieder files before testing the form.
+The static pages are never served by this adapter.
+
+On 1 January 2027 the check rejected the partial stylesheet and
+each individual omission in a disposable copy. The fresh Flieder 0.11.3
+export matched the static comparison byte for byte for `theme.css`.
+All four form tests passed. Chrome 159.0.8154.113 and Edge 159.0.4402.78
+each completed the keyboard walkthrough in German and English on
+Windows x86-64. These were headless checks with no physical printer.
 
 ## Keyboard-only walkthrough
 
