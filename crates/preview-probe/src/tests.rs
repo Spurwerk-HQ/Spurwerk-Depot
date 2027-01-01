@@ -198,6 +198,22 @@ fn cpu_usage_and_elapsed_periods_never_replace_throttling() {
 }
 
 #[test]
+fn cpu_only_reports_exhaustion_but_never_copies_other_errors() {
+    let before = Sample::capture(EXPECTED, fixture).unwrap();
+    let failure = probe::observe(before, || Ok(before)).unwrap_err();
+    let expected = "incomplete CPU evidence after 8 windows: nr_throttled_delta=0 \
+        throttled_usec_delta=0 usage_usec_delta=0 nr_periods_delta=0\n";
+    assert_eq!(format!("{failure:?}\n"), expected);
+    let mut output = Vec::new();
+    assert!(probe::finish(&mut output, EXPECTED, Err(failure)).is_err());
+    assert_eq!(output, expected.as_bytes());
+
+    output.clear();
+    assert!(probe::finish(&mut output, EXPECTED, Err("private".into())).is_err());
+    assert_eq!(output, b"");
+}
+
+#[test]
 fn rejects_partial_or_reset_cpu_accounting() {
     let before = Sample::capture(EXPECTED, fixture).unwrap();
     for counters in [
