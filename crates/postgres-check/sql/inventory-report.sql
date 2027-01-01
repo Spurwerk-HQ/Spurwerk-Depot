@@ -29,3 +29,20 @@ SELECT inventory_id, lot_id, place_id, digits FROM depot.placement
 SELECT inventory_id, lot_id, revision, actor_id, source_id, destination_id,
        digits, reason, origin
   FROM depot.placement_change ORDER BY inventory_id, lot_id, revision;
+SELECT inventory_id, line_id, revision, actor_id, purchase_id, header_revision,
+       quantity, unit, price, origin
+  FROM depot.purchase_line_change ORDER BY inventory_id, line_id, revision;
+SELECT inventory_id, position_id, actor_id, line_id, object_id, acquisition_id, origin
+  FROM depot.purchase_position ORDER BY inventory_id, position_id;
+WITH latest AS (
+    SELECT DISTINCT ON (inventory_id, line_id)
+           inventory_id, purchase_id, header_revision, price
+      FROM depot.purchase_line_change
+     ORDER BY inventory_id, line_id, revision DESC
+)
+SELECT l.inventory_id, l.purchase_id, h.currency, sum(l.price), count(*) - count(l.price)
+  FROM latest l
+  JOIN depot.purchase_change h USING (inventory_id, purchase_id)
+ WHERE h.revision = l.header_revision
+ GROUP BY l.inventory_id, l.purchase_id, h.currency
+ ORDER BY l.inventory_id, l.purchase_id, h.currency;
