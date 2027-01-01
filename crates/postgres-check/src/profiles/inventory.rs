@@ -3,9 +3,9 @@
 
 //! I1 application schema in independent disposable databases.
 
+use super::competition;
 use crate::Trial;
 use crate::cluster::{Cluster, Profile};
-use crate::contention::{self, Finish};
 use crate::output::{self, Step};
 use crate::roles::{self, Database};
 use crate::session::{Login, Response};
@@ -109,6 +109,22 @@ const PURCHASE_SUBTOTALS: Upgrade = Upgrade {
         AND to_regproc('depot.purchase_subtotals') IS NULL
         FROM depot.schema_version;",
 };
+const INVENTORY_CHOICES: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/014-inventory-choices.sql"),
+    fixture: include_str!("../../sql/inventory-v14-check.sql"),
+    rollback_check: "SELECT version = 13 AND to_regproc('depot.inventory_choices') IS NULL
+        AND to_regproc('depot.create_private_inventory') IS NULL
+        AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'depot.inventory'::regclass
+                        AND attname = 'display_name') FROM depot.schema_version;",
+};
+
+const ACCOUNT_ACTIVATION: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/015-account-activation.sql"),
+    fixture: include_str!("../../sql/inventory-v15-check.sql"),
+    rollback_check: "SELECT version = 14 AND to_regclass('depot.active_membership') IS NULL
+        AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'depot.local_account'::regclass
+                        AND attname = 'active') FROM depot.schema_version;",
+};
 
 const REPORT: &str = include_str!("../../sql/inventory-report.sql");
 const EXPECTED_ROWS: &str = include_str!("../../sql/inventory-report.txt");
@@ -140,18 +156,19 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
     };
     let neighbour = prepare_neighbour(cluster, profile, source, 17)?;
     roles::require_closed(cluster, source)?;
-    execute(cluster, source, "SHOW server_encoding;", "UTF8")?;
+    super::execute(cluster, source, "SHOW server_encoding;", "UTF8")?;
     check_rollback(cluster, source).map_err(|error| format!("rollback check: {error}"))?;
-    execute(cluster, source, MIGRATION, "").map_err(|error| format!("installation: {error}"))?;
-    execute(cluster, source, CHECKS, "").map_err(|error| format!("fixture: {error}"))?;
-    execute(
+    super::execute(cluster, source, MIGRATION, "")
+        .map_err(|error| format!("installation: {error}"))?;
+    super::execute(cluster, source, CHECKS, "").map_err(|error| format!("fixture: {error}"))?;
+    super::execute(
         cluster,
         source,
         &format!("INSERT INTO depot.local_account (account_id) VALUES ({marker});"),
         "",
     )?;
     refuse_repeat(cluster, source, MIGRATION)?;
-    execute(
+    super::execute(
         cluster,
         source,
         "SELECT version FROM depot.schema_version;",
@@ -162,14 +179,14 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
         .map_err(|error| format!("objects: {error}"))?;
     LOTS.apply(cluster, source)
         .map_err(|error| format!("lots: {error}"))?;
-    competing_returns(cluster, source)?;
+    competition::returns(cluster, source)?;
     PURCHASES
         .apply(cluster, source)
         .map_err(|error| format!("purchases: {error}"))?;
     PLACEMENTS
         .apply(cluster, source)
         .map_err(|error| format!("placements: {error}"))?;
-    competing_placement(cluster, source)?;
+    competition::placement(cluster, source)?;
     LINES
         .apply(cluster, source)
         .map_err(|error| format!("purchase lines: {error}"))?;
@@ -191,12 +208,20 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
     ARTICLE_TAGS
         .apply(cluster, source)
         .map_err(|error| format!("article tags: {error}"))?;
-    execute(cluster, source, ARTICLE_SEARCH.fixture, "")?;
-    competing_tags(cluster, source)?;
+    super::execute(cluster, source, ARTICLE_SEARCH.fixture, "")?;
+    competition::tags(cluster, source)?;
     PURCHASE_SUBTOTALS
         .apply(cluster, source)
         .map_err(|error| format!("purchase subtotals: {error}"))?;
     super::financial_access::check(cluster, source)?;
+    INVENTORY_CHOICES
+        .apply(cluster, source)
+        .map_err(|error| format!("inventory selection: {error}"))?;
+    competition::starts(cluster, source)?;
+    ACCOUNT_ACTIVATION
+        .apply(cluster, source)
+        .map_err(|error| format!("account activation: {error}"))?;
+    competition::suspension(cluster, source)?;
     verify(cluster, source, marker)?;
     let history_times = change_times(cluster, source)?;
     verify_neighbour(cluster, source, neighbour)?;
@@ -205,84 +230,18 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
     let neighbour = prepare_neighbour(cluster, profile, target, 29)?;
     Step::Restore.verified(&cluster.restore(profile, archive)?)?;
     verify(cluster, target, marker)?;
-    execute(cluster, target, CHANGE_TIMES, &history_times)?;
+    super::execute(cluster, target, CHANGE_TIMES, &history_times)?;
     verify_neighbour(cluster, target, neighbour)
 }
 
 impl Upgrade {
     fn apply(&self, cluster: &Cluster, database: &str) -> Trial {
         check_failed_commit(cluster, database, self.migration)?;
-        execute(cluster, database, self.rollback_check, "t")?;
-        execute(cluster, database, self.migration, "")?;
+        super::execute(cluster, database, self.rollback_check, "t")?;
+        super::execute(cluster, database, self.migration, "")?;
         refuse_repeat(cluster, database, self.migration)?;
-        execute(cluster, database, self.fixture, "")
+        super::execute(cluster, database, self.fixture, "")
     }
-}
-
-fn competing_returns(cluster: &Cluster, database: &str) -> Trial {
-    let withdrawal = "BEGIN;
-         INSERT INTO depot.lot_change VALUES (1, 7, 1, 41, 7, 4, 'piece', 0, 2, 10, 8, 4);
-         SELECT digits FROM depot.stock_lot WHERE inventory_id = 1 AND lot_id = 8;";
-    let competing_split = "DO $check$
-        BEGIN
-            INSERT INTO depot.lot_change VALUES (1, 8, 1, 41, 11, 1, 'piece', 0, 2, 10, 8, 4);
-            RAISE EXCEPTION 'duplicate withdrawal';
-        EXCEPTION WHEN check_violation THEN NULL;
-        END;
-        $check$;";
-    check_competing_write(cluster, database, withdrawal, "2", competing_split)
-}
-
-fn competing_placement(cluster: &Cluster, database: &str) -> Trial {
-    let placement = "BEGIN;
-         INSERT INTO depot.placement_change VALUES (1, 9, 3, 10, NULL, 1, 250, 'measure');
-         SELECT digits FROM depot.placement WHERE inventory_id = 1 AND lot_id = 9;";
-    let split = "DO $check$
-        BEGIN
-            INSERT INTO depot.lot_change VALUES (1, 9, 2, 43, 12, 1, 'm', 3, 250, 10, 9, 3);
-            RAISE EXCEPTION 'split accepted stale lot revision';
-        EXCEPTION WHEN check_violation THEN NULL;
-        END;
-        $check$;";
-    check_competing_write(cluster, database, placement, "250", split)
-}
-
-fn competing_tags(cluster: &Cluster, database: &str) -> Trial {
-    execute(
-        cluster,
-        database,
-        "UPDATE depot.membership SET member_role = 'editor'
-          WHERE inventory_id = 1 AND account_id = 30;",
-        "",
-    )?;
-    let edit = "BEGIN;
-        INSERT INTO depot.article_tags VALUES (1, 3, 2, 30, ARRAY['Set A', 'Track', 'Yard'])
-        RETURNING revision;";
-    let competing_edit = "DO $check$
-        BEGIN
-            INSERT INTO depot.article_tags VALUES (1, 3, 2, 10, ARRAY['Other']);
-            RAISE EXCEPTION 'concurrent tag edit replaced the winner';
-        EXCEPTION WHEN unique_violation THEN NULL;
-        END;
-        $check$;
-        UPDATE depot.membership SET member_role = 'storekeeper'
-          WHERE inventory_id = 1 AND account_id = 30;";
-    check_competing_write(cluster, database, edit, "2", competing_edit)
-}
-
-fn check_competing_write(
-    cluster: &Cluster,
-    database: &str,
-    first: &str,
-    expected: &str,
-    competing: &str,
-) -> Trial {
-    let mut holder = cluster.login(database, Login::Migration)?;
-    holder.write(first)?;
-    output::require_rows(&holder.row()?, expected)?;
-    let competitor = cluster.login(database, Login::Migration)?;
-    let rows = contention::resolve(holder, competitor, competing, Finish::Commit)?;
-    output::require_rows(&rows, "")
 }
 
 fn prepare_neighbour(
@@ -309,12 +268,6 @@ fn verify_neighbour(cluster: &Cluster, database: &str, marker: Option<u32>) -> T
     Ok(())
 }
 
-fn execute(cluster: &Cluster, database: &str, sql: &str, expected: &str) -> Trial {
-    let mut migration = cluster.login(database, Login::Migration)?;
-    migration.write(sql)?;
-    output::require_rows(&migration.finish()?, expected)
-}
-
 fn change_times(cluster: &Cluster, database: &str) -> Trial<String> {
     let mut migration = cluster.login(database, Login::Migration)?;
     migration.write(CHANGE_TIMES)?;
@@ -326,9 +279,9 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
     let rows = EXPECTED_ROWS
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
-    let expected = format!("{database}\n13\n10\n20\n30\n{marker}\n{rows}");
-    execute(cluster, database, REPORT, &expected)?;
-    execute(
+    let expected = format!("{database}\n15\n10|t\n20|t\n30|t\n40|f\n{marker}|f\n{rows}");
+    super::execute(cluster, database, REPORT, &expected)?;
+    super::execute(
         cluster,
         database,
         "SELECT count(*), bool_and(relowner = current_user::regrole)
@@ -337,7 +290,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
          SELECT has_schema_privilege('depot_runtime', 'depot', 'USAGE');
          SELECT count(*), bool_or(has_function_privilege('depot_runtime', oid, 'EXECUTE'))
            FROM pg_catalog.pg_proc WHERE pronamespace = 'depot'::regnamespace;",
-        "20|t\nf\n16|f",
+        "20|t\nf\n18|f",
     )
 }
 
@@ -352,7 +305,7 @@ fn refuse_repeat(cluster: &Cluster, database: &str, script: &str) -> Trial {
 
 fn check_rollback(cluster: &Cluster, database: &str) -> Trial {
     check_failed_commit(cluster, database, MIGRATION)?;
-    execute(
+    super::execute(
         cluster,
         database,
         "SELECT count(*) FROM pg_catalog.pg_class WHERE relnamespace = 'depot'::regnamespace;

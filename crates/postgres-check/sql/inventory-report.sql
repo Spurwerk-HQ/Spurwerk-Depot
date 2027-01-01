@@ -4,7 +4,13 @@ SELECT current_database()
    AND current_setting('transaction_read_only') = 'on'
    AND NOT pg_has_role(current_user, 'pg_read_all_settings', 'USAGE');
 SELECT version FROM depot.schema_version;
-SELECT account_id FROM depot.local_account ORDER BY account_id;
+SELECT account_id, active FROM depot.local_account ORDER BY account_id;
+SELECT (SELECT count(*) FROM depot.search_articles(1, 40)),
+       (SELECT count(*) FROM depot.lot_overview(1, 40, 3)),
+       (SELECT count(*) FROM depot.purchase_subtotals(1, 40));
+SELECT a.account_id, c.inventory_id, c.display_name, c.member_role
+  FROM depot.local_account a CROSS JOIN LATERAL depot.inventory_choices(a.account_id) c
+ ORDER BY a.account_id, c.inventory_id;
 SELECT i.inventory_id, i.lead_id, m.account_id, m.member_role
   FROM depot.inventory i JOIN depot.membership m USING (inventory_id)
  ORDER BY i.inventory_id, m.account_id;
