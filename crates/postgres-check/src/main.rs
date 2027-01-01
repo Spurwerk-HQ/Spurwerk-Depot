@@ -46,11 +46,11 @@ const INVENTORY_SEED: &str = concat!(
 );
 
 const USAGE: &str = "usage: spwk-depot-postgres-check docker|podman \
-    [--inventory | --tls [<test>] | --driver <test>]";
+    [--inventory | --inventory-readback <test> | --tls [<test>] | --driver <test>]";
 
 enum Check {
     Profiles,
-    Inventory,
+    Inventory(Option<Driver>),
     Driver(Driver),
     Tls(Option<Driver>),
 }
@@ -59,7 +59,10 @@ impl Check {
     fn parse(mut args: impl Iterator<Item = OsString>) -> Trial<Self> {
         match (args.next(), args.next(), args.next()) {
             (None, None, None) => Ok(Self::Profiles),
-            (Some(mode), None, None) if mode == "--inventory" => Ok(Self::Inventory),
+            (Some(mode), None, None) if mode == "--inventory" => Ok(Self::Inventory(None)),
+            (Some(mode), Some(file), None) if mode == "--inventory-readback" => Harness::Inventory
+                .driver(Path::new(&file))
+                .map(|driver| Self::Inventory(Some(driver))),
             (Some(mode), file, None) if mode == "--tls" => file
                 .as_deref()
                 .map(|path| Harness::Tls.driver(Path::new(path)))
@@ -74,9 +77,9 @@ impl Check {
 
     fn mount(&self) -> Option<&Driver> {
         match self {
-            Self::Profiles | Self::Inventory => None,
+            Self::Profiles => None,
             Self::Driver(driver) => Some(driver),
-            Self::Tls(driver) => driver.as_ref(),
+            Self::Inventory(driver) | Self::Tls(driver) => driver.as_ref(),
         }
     }
 
@@ -108,9 +111,14 @@ impl Check {
                     Renewal contention and persistent revocation passed on both profiles. \
                     Lot creation rollback and replay passed on both profiles.")
             }
-            Self::Inventory => {
+            Self::Inventory(reader) => {
                 profiles::inventory::run(cluster)?;
-                Ok("Inventory migration, constraints and recovery passed for both profiles.")
+                if reader.is_some() {
+                    driver::Case::InventoryReadback.run(cluster)?;
+                    Ok("Inventory migration, recovery and Rust readback passed for both profiles.")
+                } else {
+                    Ok("Inventory migration, constraints and recovery passed for both profiles.")
+                }
             }
             Self::Driver(_) => {
                 driver::peer_transactions(cluster)?;
@@ -187,6 +195,9 @@ mod tests {
             "--driver missing",
             "--test file",
             "--driver missing extra",
+            "--inventory-readback",
+            "--inventory-readback missing extra",
+            "--inventory-readback --tls",
         ] {
             assert!(Check::parse(flags.split_whitespace().map(Into::into)).is_err());
         }

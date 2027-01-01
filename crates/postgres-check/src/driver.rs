@@ -24,6 +24,7 @@ pub(super) struct Driver(String);
 #[derive(Clone, Copy)]
 pub(super) enum Harness {
     Peer,
+    Inventory,
     Tls,
 }
 
@@ -31,7 +32,7 @@ impl Harness {
     fn validate_name(self, name: &str) -> Trial {
         const CARGO_HASH_LENGTH: usize = 16;
         let prefix = match self {
-            Self::Peer => "depot_i0_driver_review-",
+            Self::Peer | Self::Inventory => "depot_i0_driver_review-",
             Self::Tls => "depot_i0_tls_driver_review-",
         };
         if name.strip_prefix(prefix).is_some_and(|suffix| {
@@ -43,8 +44,8 @@ impl Harness {
     }
 
     pub(super) fn driver(self, file: &Path) -> Trial<Driver> {
-        if let Self::Tls = self {
-            require_tls_runner()?;
+        if let Self::Tls | Self::Inventory = self {
+            require_hosted_runner()?;
         }
         let path = file.to_str().ok_or("expected a UTF-8 test path")?;
         if !file.is_absolute() || path.contains([',', '"']) || path.chars().any(char::is_control) {
@@ -92,7 +93,7 @@ pub(super) fn check_committed_stock(cluster: &Cluster) -> Trial {
     )
 }
 
-fn require_tls_runner() -> Trial {
+fn require_hosted_runner() -> Trial {
     if cfg!(target_os = "linux")
         && approved_runner(
             env::consts::ARCH,
@@ -104,7 +105,7 @@ fn require_tls_runner() -> Trial {
     {
         return Ok(());
     }
-    Err("the TLS driver requires a native GitHub-hosted Linux runner".into())
+    Err("this driver requires a native GitHub-hosted Linux runner".into())
 }
 
 fn approved_runner(
@@ -127,6 +128,7 @@ fn approved_runner(
 pub(super) enum Case {
     PeerTransactions,
     LostReply,
+    InventoryReadback,
     Initial,
     TlsLostReply,
     Expired,
@@ -138,6 +140,7 @@ impl Case {
         match self {
             Self::PeerTransactions => "trial::peer_transactions",
             Self::LostReply => "trial::lost_reply",
+            Self::InventoryReadback => "trial::readback::owner_lots",
             Self::Initial => "trial::initial",
             Self::TlsLostReply => "trial::tls_lost_reply",
             Self::Expired => "trial::expired",

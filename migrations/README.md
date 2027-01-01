@@ -418,8 +418,9 @@ account IDs and profile marker, then every [expected row](../crates/postgres-che
 Compare the [ordered timestamps](../crates/postgres-check/sql/inventory-times.sql)
 between the two runs, preserving their exact values. Compare rows, ownership and restricted access before
 and after restoring a fresh database. The provided profile limits the dump to
-the Depot schema and checks that unrelated markers survive unchanged. CI also runs
-the same command with `podman` on both native architectures.
+the Depot schema and checks that unrelated markers survive unchanged. On both native Linux architectures CI runs the same SQL checks
+under Docker and rootless Podman with [Rust readback](../docs/i0-driver.md#inventory-readback)
+enabled through `--inventory-readback <test>`.
 
 These are unencrypted temporary database archives inside the disposable
 container. Scheduled encrypted backup, live service access, setup and

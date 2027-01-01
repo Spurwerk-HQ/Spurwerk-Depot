@@ -23,6 +23,8 @@ fn the_two_commands_require_their_own_cargo_test_binary() {
     let peer = "depot_i0_driver_review-0123456789abcdef";
     let tls = "depot_i0_tls_driver_review-0123456789abcdef";
     assert!(Harness::Peer.validate_name(peer).is_ok());
+    assert!(Harness::Inventory.validate_name(peer).is_ok());
+    assert!(Harness::Inventory.validate_name(tls).is_err());
     assert!(Harness::Tls.validate_name(tls).is_ok());
     assert!(Harness::Peer.validate_name(tls).is_err());
     assert!(Harness::Tls.validate_name(peer).is_err());
@@ -38,7 +40,7 @@ fn the_two_commands_require_their_own_cargo_test_binary() {
 }
 
 #[test]
-fn the_tls_driver_requires_a_matching_github_hosted_linux_runner() {
+fn tls_and_inventory_require_a_matching_github_hosted_linux_runner() {
     for (arch, runner) in [("x86_64", "X64"), ("aarch64", "ARM64")] {
         assert!(super::approved_runner(
             arch,
@@ -72,6 +74,7 @@ fn only_the_driver_file_is_exposed_and_only_for_reading() {
     let tls = "/test/depot_i0_tls_driver_review-0123456789abcdef";
     for (check, path) in [
         (Check::Driver(Driver(peer.to_owned())), peer),
+        (Check::Inventory(Some(Driver(peer.to_owned()))), peer),
         (Check::Tls(Some(Driver(tls.to_owned()))), tls),
     ] {
         for engine in [Engine::Docker, Engine::RootlessPodman] {
@@ -88,7 +91,7 @@ fn only_the_driver_file_is_exposed_and_only_for_reading() {
             assert!(args.contains(&std::ffi::OsStr::new("--read-only")));
         }
     }
-    for check in [Check::Profiles, Check::Tls(None)] {
+    for check in [Check::Profiles, Check::Inventory(None), Check::Tls(None)] {
         assert!(check.mount().is_none());
     }
 }
@@ -106,6 +109,7 @@ fn each_phase_requires_its_own_successful_test() {
     let phases = [
         (Case::PeerTransactions, "trial::peer_transactions"),
         (Case::LostReply, "trial::lost_reply"),
+        (Case::InventoryReadback, "trial::readback::owner_lots"),
         (Case::Initial, "trial::initial"),
         (Case::TlsLostReply, "trial::tls_lost_reply"),
         (Case::Expired, "trial::expired"),

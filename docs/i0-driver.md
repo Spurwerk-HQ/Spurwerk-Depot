@@ -1,6 +1,6 @@
 # I0 PostgreSQL driver trial
 
-> **Doc type:** Living reference — isolated socket trials. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — isolated socket trials. Last reviewed: 2027-01-01.
 
 [PostgreSQL test tools](i0.md#postgresql-test-tools) · [Database trials](i0-postgres.md) ·
 [BUILD-01–04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy)
@@ -179,6 +179,40 @@ locks against [RustSec c5d0516](https://github.com/RustSec/advisory-db/commit/c5
 The bans checks passed for each target pair. The existing TLS warning about
 two `getrandom` versions remains visible. Repeat both native builds and the
 isolated transaction and certificate tests with Tokio 1.55.0.
+
+## Inventory readback
+
+On 1 January 2027 @greluc extended the [socket trial exceptions](#approved-scope)
+under BUILD-01 and BUILD-02 to this I1 read check only. Keep the approved
+[lock](../crates/postgres-check/driver/Cargo.lock), target restrictions and
+version checks. Check new versions separately. No dependency or runtime grant
+is added. The [native jobs](../.github/workflows/check.yml) reuse the musl
+test executable on hosted Linux amd64 and arm64 with Docker and rootless Podman.
+The host checks the executable path, target and runner. The ignored test
+requires explicit container consent and checks network isolation.
+
+On 1 January 2027 the crates.io releases and checksums for
+[tokio-postgres 0.7.19](https://crates.io/crates/tokio-postgres/0.7.19)
+and [Tokio 1.55.1](https://crates.io/crates/tokio/1.55.1) matched the lock.
+Verified connection options, parameterised queries and row access against
+[the published sources](https://github.com/rust-postgres/rust-postgres/tree/187fa1a7ace846f87269fa1587cf96af88578e73/tokio-postgres/src)
+and the [PostgreSQL 19 read-only mode](https://www.postgresql.org/docs/19/sql-set-transaction.html).
+
+After SQL verification, open the two source databases and both restored
+copies with the restricted migration login. Require local peer authentication
+and read-only transactions. The [operator](../crates/postgres-check/src/instance.rs)
+checks the data directory during setup. The reader needs no access to
+restricted server settings. Verify the profile marker. Find the synthetic
+straight track by its exact model number, gauge and both current tags
+`Track` and `Yard`. Require no result when replacing either tag with
+`Historic`. Bind each tag as a text parameter. Pass the matching article ID
+to the lot overview. Check identity, unit, precision, revision, nulls and
+the order of the two box rows. Compare the total, A, B and remainder with
+the [same expected quantities](../crates/inventory-policy/tests/lot_placements/readback.txt)
+as the [Rust transfer model](../crates/inventory-policy/tests/lot_placements.rs).
+Require empty results for a viewer on both calls. The launcher captures the test output in memory and reports
+only the outcome. This does not select a production driver or grant access to
+the service.
 
 ## Repeatable driver check
 
