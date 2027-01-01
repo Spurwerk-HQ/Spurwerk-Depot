@@ -7,11 +7,13 @@ pub use crate::clearance::{ClearanceError, Margin};
 pub use crate::crane_map::{CraneBinding, CraneControl, CraneFunction, CraneMap, CraneMode};
 pub use crate::entry::{DecimalMark, EntryError};
 pub use crate::equipment_counts::{CountError, DecodedCounts, EquipmentCounts};
+pub use crate::gtin::{DecodedEan, Gtin, GtinError};
 pub use crate::lateral_profile::{Bend, LateralProfile, Track};
 pub use crate::length::{Length, LengthError, LengthUnit};
 pub use crate::opening_section::{
     AllowanceStatus, CurveAllowances, Offset, OpeningError, OpeningSection, check_opening,
 };
+pub use crate::packaging::{ArticleNumber, ConfirmedIdentifier, IdentifierSource};
 pub use crate::required_opening::{
     OpeningContext, OpeningHeight, OpeningMargins, OpeningOrigin, OpeningPosition, OpeningProfile,
     OpeningReport, RequiredOpening, ViewingDirection,

@@ -85,6 +85,25 @@ manufacturer's catalogue number. Validate the length and check digit of
 an EAN before accepting its GTIN. Do not infer the contents of a boxed set
 from its code or copy that code to each component.
 
+The [article trial](../crates/equipment/src/wagon_article.rs) can record one
+confirmed [GTIN](../crates/equipment/src/gtin.rs) and a separate
+[manufacturer number](../crates/equipment/src/packaging.rs). Each retains its
+own source. Keep a numeric catalogue number in its selected field even when
+the same spelling would also pass the GTIN check.
+The two decoded forms carry exactly eight or thirteen numeric values.
+Checking a candidate leaves the article unchanged. Only confirmation
+replaces the number and its source together. This does not verify that
+the number has been assigned to a real product.
+
+On 1 January 2027 the [GS1 Germany check digit guide](https://www.gs1-germany.de/fileadmin/gs1/basis_informationen/gs1-germany-pruefziffer-fuer-gtin-gln-sscc.pdf)
+and [supported lengths](https://www.gs1-germany.de/produkte-services/pruefziffernrechner/)
+were checked at source. The [synthetic cases](../crates/equipment/tests/packaging.rs)
+retain leading zeroes and a zero check digit. Change each of 21 positions
+to each other byte value. Reject 189 wrong digits and 5,166 non-digits.
+Run `cargo test --locked --offline -p spwk-depot-equipment --test packaging`.
+The trial takes no file, form or scanner input and performs no lookup or
+stock change. Raw decoding, storage and search have separate acceptance checks.
+
 Use separate attachment roles for packaging labels and object photographs.
 A label specific to one example stays with that example. The chosen cover
 is independent of the attachment role. Keep the role on each reference
