@@ -62,3 +62,16 @@ SELECT i.inventory_id, array_agg(d.article_id ORDER BY d.article_id)
     ON d.inventory_id = i.inventory_id
    AND d.scale_original = 87 * d.scale_model AND d.gauge_um = 16500
  GROUP BY i.inventory_id ORDER BY i.inventory_id;
+SELECT inventory_id, object_id, revision, actor_id, serial_number, running_number,
+       condition_note, ownership_note, notes, origin
+  FROM depot.object_detail ORDER BY inventory_id, object_id, revision;
+SELECT p.inventory_id, p.inventory_number, d.serial_number, d.running_number
+  FROM depot.physical_object p
+  JOIN depot.current_object_detail d USING (inventory_id, object_id)
+ WHERE p.inventory_id = 1 AND d.running_number = '001 234-5'
+ ORDER BY p.inventory_id, p.object_id;
+SELECT p.inventory_id, p.object_id, d.revision, d.serial_number, d.running_number,
+       d.condition_note, d.ownership_note, d.notes
+  FROM depot.physical_object p
+  LEFT JOIN depot.current_object_detail d USING (inventory_id, object_id)
+ ORDER BY p.inventory_id, p.object_id;
