@@ -545,8 +545,9 @@ Record each revision with its author, time and origin. The current revision
 points to one row of this history. Archiving hides the field while retaining
 the full history. A rename cannot change the target, type or measurement unit.
 Changing those requires a separate migration with a preview. [Record values](#record-values)
-covers the first article and object bindings. Choice lists, translations,
-further validation and visibility still need separate checks.
+covers the first article and object bindings. Choice lists, further
+validation and visibility still need separate checks.
+See [field translations](#field-translations) for localised labels.
 See [defaults at creation](#defaults-at-creation) for initial proposals
 and [measurement bounds](#measurement-bounds) for numeric validation.
 
@@ -573,8 +574,8 @@ A missing entry is distinct from an explicit answer. Withhold archived
 fields and cleared values from current results. Restrict reads and writes
 to active inventory owners in this trial. Definition rights convey no value
 access. See [measurement bounds](#measurement-bounds) for range checks.
-Other targets, member grants, choices, references, translations and search
-still require separate checks.
+Other targets, member grants, choices, references and search still require
+separate checks.
 
 ## Charge precision
 
@@ -621,6 +622,22 @@ Keep earlier measurements on their original revisions. Adjusting the limits
 neither converts nor clears them. The next measurement must satisfy the
 current definition. An explicit clear remains available.
 
+## Field translations
+
+[030-field-translations.sql](030-field-translations.sql) upgrades version
+twenty-nine to thirty for EXT-01. The inventory supplies optional translations
+of its own labels. Store the language and label together as a
+[PostgreSQL 19 composite](https://www.postgresql.org/docs/19/rowtypes.html)
+on each definition revision, checked on 1 January 2027. Accept at most one
+complete translation per language. The trial uses the two catalogue
+languages `en-GB` and `de-DE`.
+
+Resolve the active revision for the requested inventory. Use its primary
+label where that revision has no translation in the selected language.
+A language change leaves the field ID, value, unit and recorded revision
+intact. The read check requires an active inventory owner and excludes
+archived fields. Delegation can maintain labels without access to values.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -654,7 +671,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through twenty-nine. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through thirty. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -680,8 +697,9 @@ versions two through twenty-nine. Run the [object cases](../crates/postgres-chec
 [field definition cases](../crates/postgres-check/sql/inventory-v25-check.sql),
 [record value cases](../crates/postgres-check/sql/inventory-v26-check.sql),
 [charge precision cases](../crates/postgres-check/sql/inventory-v27-check.sql),
-[default proposal cases](../crates/postgres-check/sql/inventory-v28-check.sql) and
-[measurement bound cases](../crates/postgres-check/sql/inventory-v29-check.sql).
+[default proposal cases](../crates/postgres-check/sql/inventory-v28-check.sql),
+[measurement bound cases](../crates/postgres-check/sql/inventory-v29-check.sql) and
+[field translation cases](../crates/postgres-check/sql/inventory-v30-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

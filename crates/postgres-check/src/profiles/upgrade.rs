@@ -315,6 +315,21 @@ pub(super) const UPGRADES: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "field translations",
+        migration: include_str!("../../../../migrations/030-field-translations.sql"),
+        fixture: include_str!("../../sql/inventory-v30-check.sql"),
+        rollback_check: "SELECT version = 29
+            AND to_regtype('depot.field_language') IS NULL
+            AND to_regtype('depot.field_translation') IS NULL
+            AND to_regproc('depot.valid_translations') IS NULL
+            AND to_regproc('depot.field_labels') IS NULL
+            AND NOT EXISTS (SELECT FROM pg_catalog.pg_attribute
+                WHERE attrelid = 'depot.field_definition'::regclass
+                  AND attname = 'translations')
+            FROM depot.schema_version;",
+        after: None,
+    },
 ];
 
 fn check_tags(cluster: &Cluster, source: &str) -> Trial {

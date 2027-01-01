@@ -145,6 +145,12 @@ SELECT count(*) FROM depot.creation_defaults(1, 30, 'object', 100);
 SELECT inventory_id, field_id, revision, number_bounds
   FROM depot.field_definition WHERE number_bounds IS NOT NULL
  ORDER BY inventory_id, field_id, revision;
+SELECT d.inventory_id, d.field_id, d.revision, t.language, t.label
+  FROM depot.field_definition d CROSS JOIN LATERAL unnest(d.translations) t
+ ORDER BY d.inventory_id, d.field_id, d.revision, t.language::text COLLATE "C";
+SELECT field_id, revision, label FROM depot.field_labels(1, 10, 'de-DE') WHERE field_id = 2;
+SELECT field_id, revision, label FROM depot.field_labels(1, 10, 'en-GB') WHERE field_id = 2;
+SELECT count(*) FROM depot.field_labels(1, 30, 'de-DE');
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
