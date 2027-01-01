@@ -49,3 +49,16 @@ SELECT l.inventory_id, l.purchase_id, h.currency, sum(l.price), count(*) - count
 SELECT inventory_id, warranty_id, revision, actor_id, kind, provider, object_id,
        purchase_id, acquisition_id, extends_id, starts, ends, terms, evidence_ref, reminder, origin
   FROM depot.warranty_change ORDER BY inventory_id, warranty_id, revision;
+SELECT inventory_id, article_id, revision, actor_id, manufacturer, model_number,
+       nominal_size, scale_model, scale_original, gauge_um, source_ref, notes, origin
+  FROM depot.article_detail ORDER BY inventory_id, article_id, revision;
+SELECT a.inventory_id, a.article_id, a.designation, d.model_number, d.gauge_um
+  FROM depot.article a LEFT JOIN depot.current_article_detail d USING (inventory_id, article_id)
+ ORDER BY a.inventory_id, a.article_id;
+SELECT i.inventory_id, array_agg(d.article_id ORDER BY d.article_id)
+                         FILTER (WHERE d.article_id IS NOT NULL)
+  FROM depot.inventory i
+  LEFT JOIN depot.current_article_detail d
+    ON d.inventory_id = i.inventory_id
+   AND d.scale_original = 87 * d.scale_model AND d.gauge_um = 16500
+ GROUP BY i.inventory_id ORDER BY i.inventory_id;

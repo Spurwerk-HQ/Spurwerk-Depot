@@ -172,6 +172,29 @@ Store the evidence reference alone. The trial sends no reminders and grants
 no service access. Apply separate file permissions and [projection checks](../docs/i0-trust.md#warranty-projection)
 before any future exchange. An absent provider stays unknown locally.
 
+## Article details
+
+[008-article-details.sql](008-article-details.sql) upgrades version seven to
+eight for INV-01, INV-07 and INV-08. Keep the manufacturer, model number,
+nominal size, scale ratio, gauge, source reference and note in optional
+inventory-scoped revisions. The article remains valid without a detail row.
+Each row replaces the previous detail snapshot. A missing value stays unknown.
+The recorded actor must be an editor or owner when the row is inserted.
+
+Store the two positive [numeric](https://www.postgresql.org/docs/19/datatype-numeric.html)
+terms together, preserving fractional ratios. Store the physical gauge
+as whole micrometres within the [length range](../docs/i0-data.md#model-length-range).
+A gauge of 16.5 mm is 16,500 µm. Check the
+[minimum scale](https://www.postgresql.org/docs/19/functions-math.html)
+of the exact input before any integer conversion. Reject fractional micrometres.
+Never derive a gauge from a scale or nominal size.
+The model number is text independent of the packaging identifiers.
+The [invoker view](https://www.postgresql.org/docs/19/sql-createview.html)
+selects the latest revision per inventory and article before filtering.
+The caller still needs an authorised inventory scope. Keep earlier snapshots
+for history. The source reference is opaque.
+This trial covers one recorded gauge per variant and single-line notes.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -194,12 +217,13 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through seven. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through eight. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
-[line cases](../crates/postgres-check/sql/inventory-v6-check.sql) and
-[warranty cases](../crates/postgres-check/sql/inventory-v7-check.sql).
+[line cases](../crates/postgres-check/sql/inventory-v6-check.sql),
+[warranty cases](../crates/postgres-check/sql/inventory-v7-check.sql) and
+[article cases](../crates/postgres-check/sql/inventory-v8-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

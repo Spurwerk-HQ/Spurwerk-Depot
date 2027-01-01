@@ -61,6 +61,14 @@ const WARRANTIES: Upgrade = Upgrade {
         FROM depot.schema_version;",
 };
 
+const ARTICLE_DETAILS: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/008-article-details.sql"),
+    fixture: include_str!("../../sql/inventory-v8-check.sql"),
+    rollback_check: "SELECT version = 7 AND to_regclass('depot.article_detail') IS NULL
+        AND to_regclass('depot.current_article_detail') IS NULL
+        FROM depot.schema_version;",
+};
+
 const REPORT: &str = include_str!("../../sql/inventory-report.sql");
 const EXPECTED_ROWS: &str = include_str!("../../sql/inventory-report.txt");
 const CHANGE_TIMES: &str = include_str!("../../sql/inventory-times.sql");
@@ -127,6 +135,9 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
     WARRANTIES
         .apply(cluster, source)
         .map_err(|error| format!("warranties: {error}"))?;
+    ARTICLE_DETAILS
+        .apply(cluster, source)
+        .map_err(|error| format!("article details: {error}"))?;
     verify(cluster, source, marker)?;
     let history_times = change_times(cluster, source)?;
     verify_neighbour(cluster, source, neighbour)?;
@@ -233,7 +244,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
     let rows = EXPECTED_ROWS
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
-    let expected = format!("{database}\n7\n10\n20\n30\n{marker}\n{rows}");
+    let expected = format!("{database}\n8\n10\n20\n30\n{marker}\n{rows}");
     execute(cluster, database, REPORT, &expected)?;
     execute(
         cluster,
@@ -244,7 +255,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
          SELECT has_schema_privilege('depot_runtime', 'depot', 'USAGE');
          SELECT count(*), bool_or(has_function_privilege('depot_runtime', oid, 'EXECUTE'))
            FROM pg_catalog.pg_proc WHERE pronamespace = 'depot'::regnamespace;",
-        "17|t\nf\n11|f",
+        "18|t\nf\n11|f",
     )
 }
 
