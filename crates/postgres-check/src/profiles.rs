@@ -3,13 +3,14 @@
 
 //! Migration and recovery of bundled and pre-provisioned disposable databases.
 
+mod competition;
 mod financial_access;
 pub(super) mod inventory;
 mod migration;
 
 use super::claims::recovery::{self, Recovery};
 use super::cluster::{Cluster, Profile};
-use super::output::Step;
+use super::output::{self, Step};
 use super::roles::Database;
 use super::session::{Login, Response, Session};
 use super::{Trial, grants, roles, snapshot};
@@ -34,6 +35,12 @@ pub(super) fn run(cluster: &Cluster) -> Trial<Recovery> {
     provision(cluster, Profile::Bundled)?;
     migrate(cluster, Profile::Bundled)?;
     Ok(provided)
+}
+
+fn execute(cluster: &Cluster, database: &str, sql: &str, expected: &str) -> Trial {
+    let mut migration = cluster.login(database, Login::Migration)?;
+    migration.write(sql)?;
+    output::require_rows(&migration.finish()?, expected)
 }
 
 fn provision(cluster: &Cluster, profile: Profile) -> Trial {

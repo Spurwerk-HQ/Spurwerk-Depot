@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Concurrent writes in the disposable inventory profiles.
+
+use crate::Trial;
+use crate::cluster::Cluster;
+use crate::contention::{self, Finish};
+use crate::output;
+use crate::session::Login;
+
+/// Checks a race between two withdrawals from the same lot.
+pub(super) fn returns(cluster: &Cluster, database: &str) -> Trial {
+    let withdrawal = "BEGIN;
+         INSERT INTO depot.lot_change VALUES (1, 7, 1, 41, 7, 4, 'piece', 0, 2, 10, 8, 4);
+         SELECT digits FROM depot.stock_lot WHERE inventory_id = 1 AND lot_id = 8;";
+    let competing_split = "DO $check$
+        BEGIN
+            INSERT INTO depot.lot_change VALUES (1, 8, 1, 41, 11, 1, 'piece', 0, 2, 10, 8, 4);
+            RAISE EXCEPTION 'duplicate withdrawal';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, withdrawal, "2", competing_split)
+}
+
+/// Checks a lot split against a simultaneous placement.
+pub(super) fn placement(cluster: &Cluster, database: &str) -> Trial {
+    let placement = "BEGIN;
+         INSERT INTO depot.placement_change VALUES (1, 9, 3, 10, NULL, 1, 250, 'measure');
+         SELECT digits FROM depot.placement WHERE inventory_id = 1 AND lot_id = 9;";
+    let split = "DO $check$
+        BEGIN
+            INSERT INTO depot.lot_change VALUES (1, 9, 2, 43, 12, 1, 'm', 3, 250, 10, 9, 3);
+            RAISE EXCEPTION 'split accepted stale lot revision';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, placement, "250", split)
+}
+
+/// Checks a single winning tag revision.
+pub(super) fn tags(cluster: &Cluster, database: &str) -> Trial {
+    super::execute(
+        cluster,
+        database,
+        "UPDATE depot.membership SET member_role = 'editor'
+          WHERE inventory_id = 1 AND account_id = 30;",
+        "",
+    )?;
+    let edit = "BEGIN;
+        INSERT INTO depot.article_tags VALUES (1, 3, 2, 30, ARRAY['Set A', 'Track', 'Yard'])
+        RETURNING revision;";
+    let competing_edit = "DO $check$
+        BEGIN
+            INSERT INTO depot.article_tags VALUES (1, 3, 2, 10, ARRAY['Other']);
+            RAISE EXCEPTION 'concurrent tag edit replaced the winner';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;
+        UPDATE depot.membership SET member_role = 'storekeeper'
+          WHERE inventory_id = 1 AND account_id = 30;";
+    check_competing_write(cluster, database, edit, "2", competing_edit)
+}
+
+/// Checks competing claims to one private inventory ID.
+pub(super) fn starts(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        DO $$ BEGIN PERFORM depot.create_private_inventory(3, 10, 'West'); END $$;
+        SELECT member_role FROM depot.inventory_choices(10) WHERE inventory_id = 3;";
+    let rival = "DO $$ BEGIN
+        PERFORM depot.create_private_inventory(3, 20, 'East');
+        RAISE EXCEPTION 'duplicate private inventory';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END $$;";
+    check_competing_write(cluster, database, claim, "owner", rival)
+}
+
+/// Checks that a waiting owner write sees the suspension once it commits.
+pub(super) fn suspension(cluster: &Cluster, database: &str) -> Trial {
+    super::execute(
+        cluster,
+        database,
+        "UPDATE depot.local_account SET active = true WHERE account_id = 40;",
+        "",
+    )?;
+    let suspend = "BEGIN;
+        UPDATE depot.local_account SET active = false WHERE account_id = 40 RETURNING active;";
+    let purchase = "DO $check$
+        BEGIN
+            INSERT INTO depot.purchase_change
+                (inventory_id, purchase_id, revision, actor_id, currency)
+                VALUES (1, 50, 1, 40, 'EUR');
+            RAISE EXCEPTION 'purchase after suspension';
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, suspend, "f", purchase)
+}
+
+fn check_competing_write(
+    cluster: &Cluster,
+    database: &str,
+    first: &str,
+    expected: &str,
+    competing: &str,
+) -> Trial {
+    let mut holder = cluster.login(database, Login::Migration)?;
+    holder.write(first)?;
+    output::require_rows(&holder.row()?, expected)?;
+    let competitor = cluster.login(database, Login::Migration)?;
+    let rows = contention::resolve(holder, competitor, competing, Finish::Commit)?;
+    output::require_rows(&rows, "")
+}

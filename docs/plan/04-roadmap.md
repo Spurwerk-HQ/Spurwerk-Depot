@@ -306,6 +306,18 @@ name. Check separate IDs and roles, page boundaries and loss of access
 after removal. Race two private starts for one ID. Only the winning
 account may see that inventory before and after restoring both profiles.
 
+### Suspension and role retention
+
+For SEC-01, SEC-02, T01, T07 and T11 [upgrade to version fifteen](../../migrations/README.md#account-activation).
+Reject an inactive owner at creation and handover. Transfer the active
+lead before suspension. Preserve memberships while blocking the inventory
+list, articles, stock, financial totals, tags and purchases. Hold a
+purchase behind suspension and require refusal after commit. Reactivate
+with unchanged rights and require both writes to succeed. Suspend again,
+remove one assignment and downgrade another. Verify that both writes
+fail after the next activation. Repeat read
+denials and verify the retained assignment after restore.
+
 ### Inventory recovery reports
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)

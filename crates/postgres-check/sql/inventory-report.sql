@@ -1,6 +1,9 @@
 SELECT current_database();
 SELECT version FROM depot.schema_version;
-SELECT account_id FROM depot.local_account ORDER BY account_id;
+SELECT account_id, active FROM depot.local_account ORDER BY account_id;
+SELECT (SELECT count(*) FROM depot.search_articles(1, 40)),
+       (SELECT count(*) FROM depot.lot_overview(1, 40, 3)),
+       (SELECT count(*) FROM depot.purchase_subtotals(1, 40));
 SELECT a.account_id, c.inventory_id, c.display_name, c.member_role
   FROM depot.local_account a CROSS JOIN LATERAL depot.inventory_choices(a.account_id) c
  ORDER BY a.account_id, c.inventory_id;
