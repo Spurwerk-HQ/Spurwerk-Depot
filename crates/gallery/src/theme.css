@@ -41,6 +41,9 @@
 
 :root {
     --hover-edge: var(--flieder-text);
+    --field-emphasis: 1px;
+    --field-hover: none;
+    --pressed-line: solid;
     --mono: "Noto Sans Mono", ui-monospace, monospace;
     --type-title: var(--flieder-type-semibold) clamp(1.8125rem, 2vw, var(--flieder-type-ui-title))/1.12 var(--flieder-type-family);
     --type-subtitle: var(--flieder-type-semibold) 1.25rem/1.3 var(--flieder-type-family);
@@ -94,7 +97,16 @@ body.flieder[data-input="touch"] {
     --size-required: inline;
 }
 
+@media screen and (forced-colors: active) {
+    :root { --pressed-line: double; }
+}
+
+@media screen and (prefers-contrast: more) {
+    :root:has(#scheme [value="system"]:checked) { --field-hover: ""; }
+}
+
 @media screen {
+    :root:has(#scheme [value^="contrast-"]:checked) { --field-hover: ""; }
     .flieder :is(button, summary, select, label, legend, nav a, .actions a) {
         font-size: var(--control-label);
     }

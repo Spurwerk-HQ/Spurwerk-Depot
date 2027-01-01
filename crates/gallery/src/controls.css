@@ -170,6 +170,16 @@ dd, td { text-align: end; }
 .results tr:has(:checked) td:first-child { border-inline-start: var(--selection-mark); }
 
 @media screen {
+    .flieder:has(#scheme [value="dimmed"]:checked) button.primary:enabled:active {
+        text-decoration: underline var(--pressed-line);
+    }
+    .field-frame:has(input:enabled:hover)::after {
+        content: var(--field-hover);
+        margin: var(--flieder-edge-width);
+        border: var(--field-emphasis) solid var(--hover-edge);
+        pointer-events: none;
+    }
+    .field-frame:has([aria-invalid="true"]) { --hover-edge: var(--flieder-error); }
     .flieder .results :is(th, td) { padding-inline: calc(var(--gap) / 2); }
     .results tr:has(:checked) { background: var(--flieder-selection); }
 }
@@ -190,8 +200,14 @@ dd, td { text-align: end; }
 .vehicles a[aria-current] strong { text-decoration-thickness: var(--flieder-shape-focus); }
 
 .lookup { max-inline-size: calc(2 * var(--panel-min)); }
-.flieder .lookup input {
+.field-frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     flex: 1 1 var(--panel-min);
+    min-inline-size: 0;
+}
+.field-frame > input, .field-frame::after { grid-area: 1 / 1; }
+.flieder .lookup input {
     margin: 0;
     font: var(--type-number);
 }

@@ -141,7 +141,7 @@ pub(super) fn controls(
         r#"<label id="length-label" for="length">{}</label>
 <p class="hint" id="hint">{}</p>
 <div class="tools">
-<input id="length" name="length" type="text" value="{field}" {attributes}{behaviour} spellcheck="false">
+<span class="field-frame"><input id="length" name="length" type="text" value="{field}" {attributes}{behaviour} spellcheck="false"></span>
 </div>
 <div class="tools">"#,
         text(Message::LENGTH_LABEL)?,

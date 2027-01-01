@@ -134,7 +134,7 @@ fn field(
         page,
         r#"<label id="box-label" for="box">{}</label>
 <div class="tools">
-<input id="box" {attributes} type="text" value="{value}" {feedback}{focus} required spellcheck="false">
+<span class="field-frame"><input id="box" {attributes} type="text" value="{value}" {feedback}{focus} required spellcheck="false"></span>
 <button type="submit"{action} class="primary">{submit}</button>
 </div>"#,
         catalogue.text(Message::BOX_FIELD)?,

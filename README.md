@@ -50,6 +50,8 @@ follows your device in **System** and uses Dark when no preference is available.
 Open [Appearance and print](docs/i0-web-design.md#colour-scheme) to choose Dark,
 Light, Dimmed or either high-contrast mode for the current page.
 Buttons and fields switch text, background and border colours together.
+In Dimmed, pressing the main button underlines its label. In high contrast,
+pointing at a text field adds a line inside the border.
 **Control size** shows the size in use. Automatic uses Comfortable
 until touch is confirmed. With a mouse and touchscreen you can choose
 a desktop size. The static gallery works offline without device detection.

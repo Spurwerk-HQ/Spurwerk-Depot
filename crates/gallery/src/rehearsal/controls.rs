@@ -95,7 +95,7 @@ impl Trial {
         };
         write!(
             html,
-            r#"<div class="lookup"><label for="designation">{}</label><div class="tools"><input type="text" name="designation" id="designation" dir="auto" value="{}"{error} required></div></div>
+            r#"<div class="lookup"><label for="designation">{}</label><div class="tools"><span class="field-frame"><input type="text" name="designation" id="designation" dir="auto" value="{}"{error} required></span></div></div>
 <fieldset><legend>{}</legend>"#,
             c.text(Message::TRIAL_NAME)?,
             escape_html(&self.name),

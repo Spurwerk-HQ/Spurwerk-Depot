@@ -563,6 +563,40 @@ uses primary text and an accent indicator. Users can recognise the current
 item when colours disappear. Check [input capabilities](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/any-pointer)
 and forced colours together. Sources checked 29 December 2026.
 
+### Pointer cues without a colour change
+
+The owner approved these UI-01 cues on 1 January 2027. Underline the
+pressed primary action in Dimmed. Use a double underline if forced colours
+already underline the hovered action. In either high-contrast palette,
+including System with increased contrast, strengthen the hovered text
+field border towards the inside. Preserve text position, the outer box
+and the independent keyboard focus outline. Keep the error colour.
+
+Corrected 2027-01-01. In the [offline setup](i0-wagon-test.md#local-preparation)
+Chrome 159.0.8154.113 and Edge 159.0.4402.78 on Windows x86-64 each
+lacked the extra cues in all 60 observations. The field and a decorative,
+pointer-transparent inner line share a grid cell. Only the screen scheme
+controls that line. Changing border and padding instead shifted the text
+in eight of twelve CSS zoom checks.
+
+- Open the H0-004 box form in each language. Test widths of 320, 840 and
+  1,280 CSS px with root text at 100%, 150% and 200% respectively. Repeat
+  with forced colours. Press and release on the primary button in Dimmed.
+  Focus the field by keyboard and point at it in both high-contrast choices
+  and in System with increased contrast on light and dark devices.
+  All 12 presses and 48 hovers per browser showed the extra cue without
+  moving the controls, their text or the field focus outline.
+- In the English form use High contrast dark at 80%, 90%, 100%, 110%,
+  125%, 133%, 150%, 175%, 200%, 250%, 300% and 400% CSS zoom.
+  The field size and inner offsets stayed fixed on hover at each scale.
+  Across 32 separate checks per browser, none of the four print palettes
+  activated the line in a regular screen scheme.
+- Compare both box lookup pages in each language against `afadc2b`
+  with H0-017 entered. At 320, 600 and 1,280 CSS px with forced colours
+  on and off, all 24 full-page images, field rectangles and accessibility
+  snapshots per browser matched before hovering. The four wagon
+  walkthroughs also passed. Speech and physical device checks remain open.
+
 ### Immediate control colours
 
 Corrected 2027-01-01. In the English H0-004 placement form, open the
@@ -586,8 +620,8 @@ the following results with Flieder 0.11.3.
   at rest, on hover and while pressed. Release on the button. In both
   languages across six choices, active transitions fell from 52 of 60
   observations to zero. The lowest text contrast was 5.96:1.
-  In Dimmed the primary fill and edge match on hover and press. In both
-  high-contrast choices the field edge stays the same on hover.
+  Dimmed reused a fill on press and high contrast reused an edge on hover.
+  See the [additional cues](#pointer-cues-without-a-colour-change).
 - Check all 16 settings labels on the index, results, H0-004 placement,
   short slot and layout conflict pages in both languages. At widths of
   320, 390, 600, 840, 1,200 and 1,600 CSS px with root text at 100%, 150%
