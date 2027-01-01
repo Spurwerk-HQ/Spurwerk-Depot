@@ -151,6 +151,27 @@ positions without changing historical assignments. Delegated permissions,
 corrections to set contents and user-requested cost allocation remain separate
 service checks.
 
+## Warranties
+
+[007-warranties.sql](007-warranties.sql) upgrades version six to seven for
+INV-05 and INV-08. A warranty covers a purchase, one physical object or a
+stock acquisition. Its target stays fixed across revisions. An extension
+has its own identity and references an existing warranty for the same target.
+The trial checks the original before insertion so two new entries cannot
+extend one another. Keep the parent fixed across corrections.
+
+The date domain follows the [recorded calendar](../docs/i0-data.md#purchase-date-precision).
+Start, end and reminder are independent optional days. Never infer them from
+the purchase date. The owner check runs before the relationship check.
+Verified PostgreSQL 19 [date bounds](https://www.postgresql.org/docs/19/datatype-datetime.html)
+and [trigger order](https://www.postgresql.org/docs/19/trigger-definition.html)
+on 1 January 2027.
+
+Only the trusted migration role exercises synthetic owner changes.
+Store the evidence reference alone. The trial sends no reminders and grants
+no service access. Apply separate file permissions and [projection checks](../docs/i0-trust.md#warranty-projection)
+before any future exchange. An absent provider stays unknown locally.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -173,11 +194,12 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through six. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through seven. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
-[placement cases](../crates/postgres-check/sql/inventory-v5-check.sql) and
-[line cases](../crates/postgres-check/sql/inventory-v6-check.sql).
+[placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
+[line cases](../crates/postgres-check/sql/inventory-v6-check.sql) and
+[warranty cases](../crates/postgres-check/sql/inventory-v7-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

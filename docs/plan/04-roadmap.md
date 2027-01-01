@@ -159,6 +159,16 @@ purchased origin across two lots. Recover the superseded EUR 12.00 but exclude i
 from the subtotal. Require EUR 20.000 and JPY 123 separately for the same purchase.
 Keep the unpriced line separate from a free one.
 
+### Warranty recovery
+
+For T01, T07 and T11 [upgrade to version seven](../../migrations/README.md#warranties).
+Keep manufacturer and dealer cover separate. Record the original period, a
+correction and a distinct extension. Recover unknown bounds, a leap day,
+same-day cover, terms, reminders and opaque references. Deny foreign targets,
+circular extensions, changed targets, unauthorised actors and reversed dates.
+Check that a non-owner receives the same denial for a missing parent and a
+duplicate revision.
+
 ### Inventory recovery reports
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)

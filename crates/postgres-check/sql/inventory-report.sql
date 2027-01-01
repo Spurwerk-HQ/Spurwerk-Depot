@@ -46,3 +46,6 @@ SELECT l.inventory_id, l.purchase_id, h.currency, sum(l.price), count(*) - count
  WHERE h.revision = l.header_revision
  GROUP BY l.inventory_id, l.purchase_id, h.currency
  ORDER BY l.inventory_id, l.purchase_id, h.currency;
+SELECT inventory_id, warranty_id, revision, actor_id, kind, provider, object_id,
+       purchase_id, acquisition_id, extends_id, starts, ends, terms, evidence_ref, reminder, origin
+  FROM depot.warranty_change ORDER BY inventory_id, warranty_id, revision;
