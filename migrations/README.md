@@ -100,6 +100,29 @@ to reject excess precision before rounding. Keep an unknown discount or
 shipping charge distinct from zero. Any amount requires a currency.
 PostgreSQL 19 references checked on 1 January 2027.
 
+## Stock by place
+
+[005-placements.sql](005-placements.sql) upgrades version four to five.
+This isolated LOC-02 and LOC-03 check uses fictional places and the owner's
+existing rights. Short numbers are unique within each inventory.
+One lot can occupy several places. A place can hold
+different lots. Each positive balance uses the parent lot's fixed unit and
+scale. The unassigned remainder equals the total less all placements.
+
+Append one change with the next lot revision, acting member, positive amount
+and reason. A missing source assigns available stock. A missing destination
+returns stock to the unassigned remainder. For a transfer both places must
+belong to the lot's inventory. The transaction advances the shared revision,
+debits the source, credits the destination and stores the history together.
+Empty placements disappear. Reducing the overall lot balance also checks
+the remaining placements. Release the affected stock before splitting off
+a new lot. For cancellation roll back the entire transaction.
+
+Only the trusted migration role exercises this flow. The eventual service
+must also check place eligibility, assignments, capacity, confirmation
+and idempotency before booking. The hierarchy, storage profiles and the
+return location of a particular vehicle have separate acceptance cases.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -122,9 +145,10 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through four. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
-[lot cases](../crates/postgres-check/sql/inventory-v3-check.sql) and
-[purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql).
+versions two through five. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+[lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
+[purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql) and
+[placement cases](../crates/postgres-check/sql/inventory-v5-check.sql).
 Compare history including exact timestamps after recovery. Verify the database name and distinct account
 markers for each profile. Compare rows, ownership and restricted access before
 and after restoring a fresh database. The provided profile limits the dump to
