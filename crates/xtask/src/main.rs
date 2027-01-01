@@ -123,7 +123,12 @@ fn check(root: &Path) -> CheckResult {
         verify_isolated_dependencies(manifest, config)?;
     }
     for package in graph.portable_packages() {
-        run(cargo().args(["build", "--locked", "--target", WASM_TARGET, "-p", package]))?;
+        let target = ["--locked", "--target", WASM_TARGET, "-p", package];
+        run(cargo()
+            .arg("clippy")
+            .args(target)
+            .args(["--", "-D", "warnings"]))?;
+        run(cargo().arg("build").args(target))?;
     }
     run(cargo().args(["deny", "--locked", "check"]))
 }

@@ -81,6 +81,27 @@ label. [rustup](https://rust-lang.github.io/rustup/overrides.html) installs the
 `wasm32-unknown-unknown` before running the [locked alias](../.cargo/config.toml).
 The [Rust 1.101.0 pin](i0-updates.md#local-evidence) matches the minimum in all ten workspaces.
 
+## Portable warning check
+
+Corrected 2027-01-01. Host Clippy did not cover code compiled exclusively
+for WebAssembly. For each portable package, `cargo xtask check` runs Clippy
+with `-D warnings` for `wasm32-unknown-unknown` before building that package
+for the same target. Keep the two locked commands separate for each package.
+
+To repeat the negative control, use a temporary dependency-free Rust 2024
+library with a lockfile. Add the following unused private function.
+
+```rust
+#[cfg(target_arch = "wasm32")]
+fn target_only_warning() {}
+```
+
+With the pinned toolchain, host `cargo clippy --locked --all-targets -- -D warnings`
+must pass. The plain target build reports dead code but succeeds.
+Require `cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings`
+to fail specifically on that function. Remove the function and require both
+target checks to pass. The separate browser modules retain their own profiles.
+
 ## Release asset retries
 
 On 23 December 2026 the [amd64 check](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/51217711886/job/158199734271)

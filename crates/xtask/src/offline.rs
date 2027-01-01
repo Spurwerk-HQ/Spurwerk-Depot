@@ -22,7 +22,8 @@ use std::process::Command;
 
 use container::compose;
 pub(crate) use container::compose::inspect_pair as inspect_compose;
-use images::{Case, Role, deployment::Inventory};
+use images::deployment::Inventory;
+use images::{Case, Role};
 use tool::{Tool, isolated};
 
 use crate::CheckResult;
