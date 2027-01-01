@@ -388,9 +388,9 @@ Save private criteria for members with limited access. Withdraw field,
 object and article permissions separately. Exclude hidden values, older
 revisions and results from incomplete filters. Check all four roles, loss
 of a tag permission between pages and readmission without fresh grants.
-Suspend an editor, race
-a save with a field withdrawal, restore the permission and verify the
-current private searches after recovery.
+Suspend an editor. Race a save against withdrawal of a required permission
+and against immediate replacement of the permission. Refuse both pending
+writes and check the current private searches after recovery.
 
 ### Inventory recovery reports
 

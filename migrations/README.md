@@ -516,8 +516,11 @@ members to keep private searches in their current article scope. Require
 each requested field for both the new search and the preceding revision.
 Check the predecessor [before each insert](https://www.postgresql.org/docs/19/trigger-datachanges.html)
 and [lock current permissions](https://www.postgresql.org/docs/19/explicit-locking.html)
-while saving. A concurrent withdrawal must take effect before a waiting
-writer checks access. PostgreSQL 19 references checked on 1 January 2027.
+while saving. Compare the permissions visible to the statement with the
+[revisions actually locked](https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED)
+in that statement. Refuse a pending save if a permission was withdrawn,
+even when replaced in the same transaction. The member can make a fresh
+request. PostgreSQL 19 references checked on 1 January 2027.
 
 Select the latest revision before checking field access or excluding
 archived searches. Hide the entire search when any filter is unavailable.

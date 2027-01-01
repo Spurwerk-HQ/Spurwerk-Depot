@@ -183,7 +183,7 @@ pub(super) fn search_grant(cluster: &Cluster, database: &str) -> Trial {
     check_competing_write(cluster, database, grant, "4", rival)
 }
 
-/// Checks an attempted save during withdrawal of the required field.
+/// Checks attempted saves during withdrawal and replacement of a required permission.
 ///
 /// # Errors
 /// Returns an error if the save succeeds or the sessions fail to contend.
@@ -206,7 +206,12 @@ pub(super) fn member_search(cluster: &Cluster, database: &str) -> Trial {
         database,
         "INSERT INTO depot.search_grant_change VALUES (1, 30, 6, 10, true, NULL, NULL, 'tags');",
         "",
-    )
+    )?;
+    let replace = "BEGIN;
+        INSERT INTO depot.search_grant_change VALUES (1, 30, 7, 10, false, NULL, NULL, 'tags');
+        INSERT INTO depot.search_grant_change VALUES (1, 30, 8, 10, true, NULL, NULL, 'tags')
+        RETURNING revision;";
+    check_competing_write(cluster, database, replace, "8", save)
 }
 
 fn check_competing_write(

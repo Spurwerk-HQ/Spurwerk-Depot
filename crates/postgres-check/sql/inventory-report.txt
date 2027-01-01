@@ -174,6 +174,8 @@
 1|30|4|10|t|||tags|local
 1|30|5|10|f|||tags|local
 1|30|6|10|t|||tags|local
+1|30|7|10|f|||tags|local
+1|30|8|10|t|||tags|local
 2|30|1|20|t|1|||local
 2|30|2|20|f|1|||local
 1|20|1|1||
@@ -181,7 +183,7 @@
 1|20|3|||serial
 1|20|4|||description
 1|30|1|3||
-1|30|6|||tags
+1|30|8|||tags
 1|Coach|||||
 0
 3|

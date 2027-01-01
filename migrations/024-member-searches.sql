@@ -34,10 +34,18 @@ BEGIN
     IF NOT FOUND THEN
         RAISE EXCEPTION 'member unavailable' USING ERRCODE = '42501';
     END IF;
-    PERFORM FROM depot.search_grant
-     WHERE inventory_id = NEW.inventory_id AND member_id = NEW.actor_id FOR SHARE;
+    -- An entry removed during the wait disappears from the locked set.
+    WITH locked AS MATERIALIZED (
+        SELECT revision FROM depot.search_grant
+         WHERE inventory_id = NEW.inventory_id AND member_id = NEW.actor_id FOR SHARE
+    )
     SELECT fields INTO permitted FROM depot.search_scope
-     WHERE inventory_id = NEW.inventory_id AND account_id = NEW.actor_id;
+     WHERE inventory_id = NEW.inventory_id AND account_id = NEW.actor_id
+       AND NOT EXISTS (
+           SELECT revision FROM depot.search_grant
+            WHERE inventory_id = NEW.inventory_id AND member_id = NEW.actor_id
+           EXCEPT SELECT revision FROM locked
+       );
     IF NOT FOUND OR NOT (permitted @> depot.saved_filter_fields(NEW)) THEN
         RAISE EXCEPTION 'search unavailable' USING ERRCODE = '42501';
     END IF;
