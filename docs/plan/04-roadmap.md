@@ -268,6 +268,16 @@ denied read after restore.
 Member-specific grants, saved searches, tags, custom fields, location filters
 and the search interface require separate checks.
 
+### Lot totals by storage place
+
+For INV-03, LOC-02, LOC-03, T02, T07 and T11 [upgrade to version eleven](../../migrations/README.md#lot-overview).
+Open the straight track from search. Count twenty once, with seven in A and
+thirteen in B. Check two equal shares, then ten in A, seven in B and three
+unassigned. Empty B and keep only the occupied place. Check unplaced lots,
+metres and millimetres, repeated identifiers across inventories and denied
+reads. Compare the search and lot results before and after restoring both
+profiles. Service authorisation and delegated views remain separate checks.
+
 ### Inventory recovery reports
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)

@@ -243,6 +243,29 @@ the last ID with the same inventory and filters for subsequent pages. Restart
 when filters change. Each call reads a fresh statement snapshot at read
 committed isolation. No search terms or results are persisted.
 
+## Lot overview
+
+[011-lot-overview.sql](011-lot-overview.sql) upgrades version ten to eleven
+for INV-03, LOC-02, LOC-03 and SEC-02. Given a trusted account ID and
+the inventory and article from [search](#article-search), read every lot
+in one statement. Recheck owner membership even after a successful search.
+There is no runtime grant. Delegated views must separately apply place and
+quantity permissions. Never derive the remainder from a filtered list.
+
+Each lot starts with a summary containing its total and unassigned amount.
+Each occupied place follows with its ID, short number and quantity. The
+[summary and detail groups](https://www.postgresql.org/docs/19/queries-table-expressions.html#QUERIES-GROUPING-SETS)
+share the same snapshot and revision. The total appears once, including
+when two boxes hold equal shares. Keep the lot ID and revision for the
+next confirmation check. The query grants no authority to move stock.
+
+Read each coefficient with the lot's unit and number of decimal places.
+Do not add counts to lengths or treat the lot total as a count of
+individually numbered objects. One lot may have no placements and another
+may use a different unit. Check the [grouping indicator](https://www.postgresql.org/docs/19/functions-aggregate.html)
+to distinguish the summary from the empty side of an outer join.
+PostgreSQL 19 references checked on 1 January 2027.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -265,15 +288,16 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through ten. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through eleven. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
 [line cases](../crates/postgres-check/sql/inventory-v6-check.sql),
 [warranty cases](../crates/postgres-check/sql/inventory-v7-check.sql),
 [article cases](../crates/postgres-check/sql/inventory-v8-check.sql),
-[object detail cases](../crates/postgres-check/sql/inventory-v9-check.sql) and
-[search cases](../crates/postgres-check/sql/inventory-v10-check.sql).
+[object detail cases](../crates/postgres-check/sql/inventory-v9-check.sql),
+[search cases](../crates/postgres-check/sql/inventory-v10-check.sql) and
+[lot overview cases](../crates/postgres-check/sql/inventory-v11-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
