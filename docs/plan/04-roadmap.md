@@ -288,6 +288,16 @@ revisions. Race two editors for the same revision and verify that only the
 winning set survives. Repeat the previous search cases. Restore every revision and
 timestamp in both profiles and repeat allowed and denied searches.
 
+### Inventory subtotals by currency
+
+For INV-05, SEC-02, T01, T07 and T11 [upgrade to version thirteen](../../migrations/README.md#purchase-subtotals).
+Count the set once and preserve EUR 20.000 across two equal charges.
+Keep the JPY and KWD amounts separate even if an invoice changed currency.
+Add another EUR 10.00 purchase and check EUR 30.000. Replace a known price
+with an unknown amount and keep the free JPY item's three decimal places.
+Test 121 pairs in CHF in both orders against exact thousandths. Deny a second read after another session withdraws ownership.
+Repeat the grouped results and denial after recovery in both profiles.
+
 ### Inventory recovery reports
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)

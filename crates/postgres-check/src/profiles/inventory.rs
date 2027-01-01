@@ -102,6 +102,14 @@ const ARTICLE_TAGS: Upgrade = Upgrade {
         FROM depot.schema_version;",
 };
 
+const PURCHASE_SUBTOTALS: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/013-purchase-subtotals.sql"),
+    fixture: include_str!("../../sql/inventory-v13-check.sql"),
+    rollback_check: "SELECT version = 12 AND to_regclass('depot.current_line_price') IS NULL
+        AND to_regproc('depot.purchase_subtotals') IS NULL
+        FROM depot.schema_version;",
+};
+
 const REPORT: &str = include_str!("../../sql/inventory-report.sql");
 const EXPECTED_ROWS: &str = include_str!("../../sql/inventory-report.txt");
 const CHANGE_TIMES: &str = include_str!("../../sql/inventory-times.sql");
@@ -185,6 +193,10 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
         .map_err(|error| format!("article tags: {error}"))?;
     execute(cluster, source, ARTICLE_SEARCH.fixture, "")?;
     competing_tags(cluster, source)?;
+    PURCHASE_SUBTOTALS
+        .apply(cluster, source)
+        .map_err(|error| format!("purchase subtotals: {error}"))?;
+    super::financial_access::check(cluster, source)?;
     verify(cluster, source, marker)?;
     let history_times = change_times(cluster, source)?;
     verify_neighbour(cluster, source, neighbour)?;
@@ -314,7 +326,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
     let rows = EXPECTED_ROWS
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
-    let expected = format!("{database}\n12\n10\n20\n30\n{marker}\n{rows}");
+    let expected = format!("{database}\n13\n10\n20\n30\n{marker}\n{rows}");
     execute(cluster, database, REPORT, &expected)?;
     execute(
         cluster,
@@ -325,7 +337,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
          SELECT has_schema_privilege('depot_runtime', 'depot', 'USAGE');
          SELECT count(*), bool_or(has_function_privilege('depot_runtime', oid, 'EXECUTE'))
            FROM pg_catalog.pg_proc WHERE pronamespace = 'depot'::regnamespace;",
-        "20|t\nf\n15|f",
+        "20|t\nf\n16|f",
     )
 }
 
