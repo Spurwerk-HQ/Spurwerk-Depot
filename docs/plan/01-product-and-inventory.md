@@ -166,6 +166,15 @@ of its target, including in search filters and results. A right to define a
 field confers no right to its values. Exclude new fields from exchange by
 default. Confirmed on 1 January 2027.
 
+A category supplies a field template to matching articles. Each article
+holds its own value. A change of category preserves earlier values in the
+history and never transfers them to another category.
+
+Renaming a choice preserves its ID. Archive a retired option so earlier
+selections remain readable and marked as archived. Exclude it from both
+new selections and proposed defaults, including a proposal prepared before
+the option was archived. Confirmed on 1 January 2027.
+
 **Storage limits.** Use adjustable quotas without a fixed photo or document count. Start
 with configurable limits of 256 MiB and 250 megapixels per photo and 100 MiB per document.
 Limit memory per job. Measure peak usage and publish the effective limits, including frame

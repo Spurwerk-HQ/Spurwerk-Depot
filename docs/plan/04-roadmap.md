@@ -101,6 +101,15 @@ Exercise the last piece, occupied numbers and IDs, lengths, absent shares
 and references across inventories, instances and restore generations.
 After refusal reuse the same number and ID with valid stock.
 
+### Custom field choices
+
+For EXT-01, T01 and T07 run the [choice checks](../../crates/inventory-policy/tests/field_choices.rs)
+on an authorised snapshot. Rename a finish, archive it and still resolve
+its saved ID with the archived state. Recheck a proposed default against
+the active choices before use. Reject duplicate IDs, foreign references and
+a multiple selection containing a retired finish. Verify persistent choice
+history and category-specific values separately.
+
 ### Physical object numbers
 
 For T01 check [editable inventory numbers](../i0-data.md#editable-inventory-numbers)
