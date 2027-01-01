@@ -326,6 +326,15 @@ two claims to the released position and retain only the winning change.
 Compare the original and corrected records, actors, times, current positions
 and unchanged financial totals before backup and after recovery.
 
+For INV-06, INV-08, T01, T07 and T11 [upgrade to version seventeen](../../migrations/README.md#train-order).
+Use the same number for a train and a set. Swap the two coaches without
+changing their original set positions. Reject an incomplete swap and a member
+from another inventory. Verify that an active editor can change either grouping.
+Refuse both edits for a viewer, a removed editor and a suspended owner without
+changing history. Transfer one coach to another train and remove the other.
+Compare both histories, positions and times before backup and after recovery
+in both installation profiles.
+
 ### Inventory recovery reports
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)
