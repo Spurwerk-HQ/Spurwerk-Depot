@@ -2285,6 +2285,17 @@ Competing confirmations run in sequence in memory. Issuer configuration, protoco
 freshness, invitations, database uniqueness, durable revocation and role enforcement still
 need their own checks. No external provider, real address or credential is used.
 
+### Suspension safeguards
+
+The synthetic [suspension trial](../crates/xtask/src/account_closure/suspension.rs)
+checks the same administrator and inventory rosters as permanent closure.
+Require a different active administrator and a uniquely assigned active owner
+other than the target for each inventory. Refuse repeated inventory IDs.
+A refusal preserves the browser session, membership and attribution. Success
+ends the sessions and keeps membership. Use the complete trusted rosters at
+each decision and authenticate the caller independently. Durable coordination
+with the service and device grants remains a separate check.
+
 ### Account reactivation
 
 In the synthetic T07 trial only an independently authorised decision can restore a

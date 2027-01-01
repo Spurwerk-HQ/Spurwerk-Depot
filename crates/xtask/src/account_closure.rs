@@ -4,6 +4,7 @@
 //! T07 account closure with synthetic, independently confirmed identities and memberships.
 
 mod devices;
+mod suspension;
 
 use core::time::Duration;
 
@@ -60,6 +61,12 @@ fn member(account: LocalAccount, role: Role) -> Member<'static> {
     }
 }
 
+fn is_active(policy: &IdentityPolicy, id: inventory::AccountId) -> bool {
+    policy
+        .existing_account(ExistingMethod::Local(AccountId(id.0)))
+        .is_ok()
+}
+
 fn close(
     policy: &mut IdentityPolicy,
     target: AccountId,
@@ -91,11 +98,7 @@ fn close_with_devices(
             inventories,
             pool,
             grants,
-            |id| {
-                current
-                    .existing_account(ExistingMethod::Local(AccountId(id.0)))
-                    .is_ok()
-            },
+            |id| is_active(current, id),
         );
         match outcome {
             inventory::Decision::Allow => Ok(()),
@@ -162,7 +165,8 @@ fn check_refusal(reason: Block, order: [usize; 2]) {
         Block::SoleOwner => other.push(member(ADMIN, Role::Editor)),
         Block::SuspendedOwner => {
             other.push(member(ADMIN, Role::Owner));
-            policy.suspend(ADMIN.id);
+            suspension::suspend(&mut policy, ADMIN.id, &[ORIGINAL.id], &[])
+                .expect("active administrator");
         }
         Block::UnconfirmedOwner => other.push(member(REPLACEMENT, Role::Owner)),
         Block::AmbiguousOwner => {
@@ -171,7 +175,8 @@ fn check_refusal(reason: Block, order: [usize; 2]) {
         }
         Block::SuspendedAdministrator => {
             other.push(member(SUCCESSOR, Role::Owner));
-            policy.suspend(ADMIN.id);
+            suspension::suspend(&mut policy, ADMIN.id, &[ORIGINAL.id], &[])
+                .expect("active administrator");
         }
         Block::LastAdministrator | Block::DuplicateInventory => {
             other.push(member(ADMIN, Role::Owner));
@@ -196,6 +201,12 @@ fn check_refusal(reason: Block, order: [usize; 2]) {
     let members = [owners.as_slice(), other.as_slice()];
     let mut inventories =
         order.map(|index| Inventory::from_history(ids[index], members[index], entries));
+    assert_eq!(
+        suspension::suspend(&mut policy, ORIGINAL.id, admins, &inventories),
+        Err(Refused),
+        "{reason:?} with order {order:?}"
+    );
+    assert_eq!(policy.session_account(&session, NOW), Ok(ORIGINAL.id));
     assert_eq!(
         close(&mut policy, ORIGINAL.id, admins, &mut inventories),
         Err(Refused),
@@ -225,7 +236,8 @@ fn retirement_after_suspension_also_covers_prior_memberships() {
             (Activity::Movement(Revision(22)), principal(ORIGINAL)),
         ],
     )];
-    policy.suspend(ORIGINAL.id);
+    suspension::suspend(&mut policy, ORIGINAL.id, &[ADMIN.id], &inventories)
+        .expect("former member");
     assert!(policy.register_account(REPLACEMENT).is_err());
     close(&mut policy, ORIGINAL.id, &[ADMIN.id], &mut inventories).expect("former member");
     let first = inventories[0].owner_history(CLUB, owner).expect("owner")[0].actor;

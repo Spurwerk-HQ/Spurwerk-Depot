@@ -250,12 +250,7 @@ impl IdentityPolicy {
         close_access: impl FnOnce(&Self, AccountId) -> Result<(), Refused>,
     ) -> Result<(), Refused> {
         let address = self.accounts.reserved_address(account)?;
-        if !administrators
-            .iter()
-            .any(|&id| id != account && self.accounts.is_active(id))
-        {
-            return Err(Refused);
-        }
+        self.require_other_administrator(account, administrators)?;
         close_access(self, account)?;
         self.accounts.retire(account, address);
         self.sessions.retain(|id, _| id != account);
@@ -267,10 +262,39 @@ impl IdentityPolicy {
         Ok(())
     }
 
-    /// Blocks sign-in and ends sessions while retaining the address until closure.
-    pub fn suspend(&mut self, account: AccountId) {
+    fn require_other_administrator(
+        &self,
+        account: AccountId,
+        administrators: &[AccountId],
+    ) -> Result<(), Refused> {
+        administrators
+            .iter()
+            .any(|&id| id != account && self.accounts.is_active(id))
+            .then_some(())
+            .ok_or(Refused)
+    }
+
+    /// Blocks sign-in and ends sessions while retaining the verified address.
+    /// Independently authorise suspension of the active account.
+    /// Supply all administrators and check every retained inventory for another active owner.
+    ///
+    /// # Errors
+    ///
+    /// Refuses inactive accounts, loss of the last administrator and any ownership refusal.
+    pub fn suspend(
+        &mut self,
+        account: AccountId,
+        administrators: &[AccountId],
+        check_owners: impl FnOnce(&Self, AccountId) -> Result<(), Refused>,
+    ) -> Result<(), Refused> {
+        if !self.accounts.is_active(account) {
+            return Err(Refused);
+        }
+        self.require_other_administrator(account, administrators)?;
+        check_owners(self, account)?;
         self.accounts.suspend(account);
         self.sessions.retain(|id, _| id != account);
+        Ok(())
     }
 
     /// Restores sign-in after independent authorisation without restoring sessions.
