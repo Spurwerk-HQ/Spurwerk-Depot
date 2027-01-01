@@ -152,6 +152,7 @@ impl StockLot {
             self.key.inventory,
             self.key.article,
             &self.balance,
+            remaining,
             places,
         ))
     }

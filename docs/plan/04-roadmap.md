@@ -119,6 +119,11 @@ Withhold the preview if the article or either place is outside the approved
 scope. Recheck a revoked movement and an intervening withdrawal on confirmation.
 Reopen all 190 positive pairs totalling at most twenty in both row orders.
 Move all stock from B to A. Refuse to withdraw unassigned stock from A.
+Check the owner remainder across all 231 distributions of up to twenty
+tracks between two boxes, including empty places. Test both directions.
+Compare 420 valid transfers with the corresponding previews and refuse all
+42 attempts from an empty source. Withhold the owner result when a member
+can see only one box.
 Preserve 0.500 m and 0.250 m in their original precision. Keep stocktake and
 movement rights scoped to the inventory. Reject duplicated places, mixed
 identities, changed units and mismatched scales.

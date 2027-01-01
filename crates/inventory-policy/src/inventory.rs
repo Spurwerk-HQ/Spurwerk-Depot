@@ -69,8 +69,14 @@ impl<'a> Inventory<'a> {
         inventory: InventoryId,
         account: AccountId,
     ) -> Option<&[HistoryEntry]> {
-        let member = self.member(inventory, account)?;
-        (member.role == Role::Owner).then_some(self.history.entries())
+        self.is_owner(inventory, account)
+            .then_some(self.history.entries())
+    }
+
+    /// Requires a unique current owner membership in the requested inventory.
+    pub(crate) fn is_owner(&self, inventory: InventoryId, account: AccountId) -> bool {
+        self.member(inventory, account)
+            .is_some_and(|member| member.role == Role::Owner)
     }
 
     /// Applies a confirmed account closure to the complete set of retained inventories.
@@ -179,8 +185,7 @@ impl<'a> Inventory<'a> {
         issuer: AccountId,
         recipient: AccountId,
     ) -> bool {
-        self.member(inventory, issuer).map(|member| member.role) == Some(Role::Owner)
-            && self.member(inventory, recipient).is_some()
+        self.is_owner(inventory, issuer) && self.member(inventory, recipient).is_some()
     }
 
     fn member(&self, inventory: InventoryId, account: AccountId) -> Option<&Member<'a>> {

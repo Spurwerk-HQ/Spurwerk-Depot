@@ -7,6 +7,8 @@
 
 #[path = "lot_placements/preview.rs"]
 mod preview;
+#[path = "lot_placements/unassigned.rs"]
+mod unassigned;
 
 use spwk_depot_inventory_policy::api::{
     AccountId, ArticleId, Generation, InstanceId, Inventory, InventoryId, LotKey, LotQuantity,
