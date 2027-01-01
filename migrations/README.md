@@ -653,7 +653,11 @@ values per article require their own checks.
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
 each numbered migration with its cases, rollback proof and any extra
 checks needed before the next step. A Rust test compares the embedded
-scripts with the numbered files. Keep the installation order contiguous.
+scripts with the numbered files and checks the positions of supplemental
+cases. The [stock](../crates/postgres-check/src/profiles/upgrade/stock.rs),
+[membership](../crates/postgres-check/src/profiles/upgrade/members.rs)
+and [custom field](../crates/postgres-check/src/profiles/upgrade/fields.rs)
+groups form one contiguous sequence.
 The [installer](../crates/postgres-check/src/profiles/installer.rs) runs
 the ordered list. The profile runner handles database setup, isolation
 and recovery.
