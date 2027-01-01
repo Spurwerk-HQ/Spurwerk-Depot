@@ -36,6 +36,14 @@ own verified tools and isolation settings.
 | Synthetic deployment inventory | [Check platform images, libraries, base images and a font](docs/i0-deployment-sbom.md) |
 | ML-DSA verification | [Offline synthetic signing trial](docs/i0-signatures.md#synthetic-format-trial) |
 
+### Article search trial
+
+Run the [offline article search](docs/i0-web-design.md#searching-the-selected-inventory)
+tests in both languages with `cargo test --locked -p spwk-depot-gallery --test article_search`.
+The gallery renders one response per submission. It includes a private and
+a club example, exact packaging numbers, combined tags and links to details.
+The command uses synthetic data and starts no web service.
+
 ### Offline track transfers
 
 Generate the [two-box example](docs/i0-web-design.md#track-quantities-by-box)

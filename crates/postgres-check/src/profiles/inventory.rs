@@ -92,6 +92,24 @@ const LOT_OVERVIEW: Upgrade = Upgrade {
         FROM depot.schema_version;",
 };
 
+const ARTICLE_TAGS: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/012-article-tags.sql"),
+    fixture: include_str!("../../sql/inventory-v12-check.sql"),
+    rollback_check: "SELECT version = 11 AND to_regclass('depot.article_tags') IS NULL
+        AND to_regclass('depot.current_article_tags') IS NULL
+        AND to_regproc('depot.valid_article_tags') IS NULL
+        AND to_regproc('depot.search_articles') IS NOT NULL
+        FROM depot.schema_version;",
+};
+
+const PURCHASE_SUBTOTALS: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/013-purchase-subtotals.sql"),
+    fixture: include_str!("../../sql/inventory-v13-check.sql"),
+    rollback_check: "SELECT version = 12 AND to_regclass('depot.current_line_price') IS NULL
+        AND to_regproc('depot.purchase_subtotals') IS NULL
+        FROM depot.schema_version;",
+};
+
 const REPORT: &str = include_str!("../../sql/inventory-report.sql");
 const EXPECTED_ROWS: &str = include_str!("../../sql/inventory-report.txt");
 const CHANGE_TIMES: &str = include_str!("../../sql/inventory-times.sql");
@@ -170,6 +188,15 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
     LOT_OVERVIEW
         .apply(cluster, source)
         .map_err(|error| format!("lot overview: {error}"))?;
+    ARTICLE_TAGS
+        .apply(cluster, source)
+        .map_err(|error| format!("article tags: {error}"))?;
+    execute(cluster, source, ARTICLE_SEARCH.fixture, "")?;
+    competing_tags(cluster, source)?;
+    PURCHASE_SUBTOTALS
+        .apply(cluster, source)
+        .map_err(|error| format!("purchase subtotals: {error}"))?;
+    super::financial_access::check(cluster, source)?;
     verify(cluster, source, marker)?;
     let history_times = change_times(cluster, source)?;
     verify_neighbour(cluster, source, neighbour)?;
@@ -203,7 +230,7 @@ fn competing_returns(cluster: &Cluster, database: &str) -> Trial {
         EXCEPTION WHEN check_violation THEN NULL;
         END;
         $check$;";
-    race_split(cluster, database, withdrawal, "2", competing_split)
+    check_competing_write(cluster, database, withdrawal, "2", competing_split)
 }
 
 fn competing_placement(cluster: &Cluster, database: &str) -> Trial {
@@ -217,21 +244,44 @@ fn competing_placement(cluster: &Cluster, database: &str) -> Trial {
         EXCEPTION WHEN check_violation THEN NULL;
         END;
         $check$;";
-    race_split(cluster, database, placement, "250", split)
+    check_competing_write(cluster, database, placement, "250", split)
 }
 
-fn race_split(
+fn competing_tags(cluster: &Cluster, database: &str) -> Trial {
+    execute(
+        cluster,
+        database,
+        "UPDATE depot.membership SET member_role = 'editor'
+          WHERE inventory_id = 1 AND account_id = 30;",
+        "",
+    )?;
+    let edit = "BEGIN;
+        INSERT INTO depot.article_tags VALUES (1, 3, 2, 30, ARRAY['Set A', 'Track', 'Yard'])
+        RETURNING revision;";
+    let competing_edit = "DO $check$
+        BEGIN
+            INSERT INTO depot.article_tags VALUES (1, 3, 2, 10, ARRAY['Other']);
+            RAISE EXCEPTION 'concurrent tag edit replaced the winner';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;
+        UPDATE depot.membership SET member_role = 'storekeeper'
+          WHERE inventory_id = 1 AND account_id = 30;";
+    check_competing_write(cluster, database, edit, "2", competing_edit)
+}
+
+fn check_competing_write(
     cluster: &Cluster,
     database: &str,
     first: &str,
     expected: &str,
-    split: &str,
+    competing: &str,
 ) -> Trial {
     let mut holder = cluster.login(database, Login::Migration)?;
     holder.write(first)?;
     output::require_rows(&holder.row()?, expected)?;
     let competitor = cluster.login(database, Login::Migration)?;
-    let rows = contention::resolve(holder, competitor, split, Finish::Commit)?;
+    let rows = contention::resolve(holder, competitor, competing, Finish::Commit)?;
     output::require_rows(&rows, "")
 }
 
@@ -276,7 +326,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
     let rows = EXPECTED_ROWS
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
-    let expected = format!("{database}\n11\n10\n20\n30\n{marker}\n{rows}");
+    let expected = format!("{database}\n13\n10\n20\n30\n{marker}\n{rows}");
     execute(cluster, database, REPORT, &expected)?;
     execute(
         cluster,
@@ -287,7 +337,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
          SELECT has_schema_privilege('depot_runtime', 'depot', 'USAGE');
          SELECT count(*), bool_or(has_function_privilege('depot_runtime', oid, 'EXECUTE'))
            FROM pg_catalog.pg_proc WHERE pronamespace = 'depot'::regnamespace;",
-        "19|t\nf\n14|f",
+        "20|t\nf\n16|f",
     )
 }
 

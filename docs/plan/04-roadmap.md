@@ -137,6 +137,15 @@ proposal and require seven and thirteen. Check both directions, every positive
 source quantity and language changes through confirmation. Keep the real stock
 unchanged.
 
+### Search in the offline gallery
+
+For INV-07, UI-01, UI-02, UI-04 and T01 [search in both languages](../i0-web-design.md#searching-the-selected-inventory).
+Use the private collection and search for `00120340`. Keep both coaches
+separate. Open the second one and return to the same list. Require Set A and
+H0 together and expect only the first coach. Change to the club collection,
+check the empty state and clear the filters. Only the club coach appears.
+Do not start a service or use real inventory data in this trial.
+
 ### Packaging at entry
 
 - T01 in I2. Create an entry from a synthetic EAN-8, an EAN-13 starting
@@ -265,7 +274,7 @@ and literal punctuation. Revoke ownership between pages and exclude all
 remaining articles. Test unequal ratios and equivalent scales whose reduced
 terms exceed the integer range of numeric. Repeat selected queries and a
 denied read after restore.
-Member-specific grants, saved searches, tags, custom fields, location filters
+Member-specific grants, saved searches, custom fields, location filters
 and the search interface require separate checks.
 
 ### Lot totals by storage place
@@ -277,6 +286,26 @@ unassigned. Empty B and keep only the occupied place. Check unplaced lots,
 metres and millimetres, repeated identifiers across inventories and denied
 reads. Compare the search and lot results before and after restoring both
 profiles. Service authorisation and delegated views remain separate checks.
+
+### Article tags
+
+For INV-01, INV-07, INV-08, SEC-02, T01, T07 and T11 [upgrade to version twelve](../../migrations/README.md#article-tags).
+Combine current labels with article and object filters before paging.
+Check replacements, removal of all labels, exact case and overlapping IDs
+in different inventories. Reject invalid sets, unauthorised edits and stale
+revisions. Race two editors for the same revision and verify that only the
+winning set survives. Repeat the previous search cases. Restore every revision and
+timestamp in both profiles and repeat allowed and denied searches.
+
+### Inventory subtotals by currency
+
+For INV-05, SEC-02, T01, T07 and T11 [upgrade to version thirteen](../../migrations/README.md#purchase-subtotals).
+Count the set once and preserve EUR 20.000 across two equal charges.
+Keep the JPY and KWD amounts separate even if an invoice changed currency.
+Add another EUR 10.00 purchase and check EUR 30.000. Replace a known price
+with an unknown amount and keep the free JPY item's three decimal places.
+Test 121 pairs in CHF in both orders against exact thousandths. Deny a second read after another session withdraws ownership.
+Repeat the grouped results and denial after recovery in both profiles.
 
 ### Inventory recovery reports
 
@@ -344,6 +373,14 @@ Parallel work on the two products uses a released contract and isolated test dat
 | JPEG storage | Run the [reversible JPEG study](#reversible-jpeg-storage-study) for MED-01–04, T06 and T11. Report net savings, failures, resource use and recovery evidence. | [Closed on 17 December 2026](../i0-jxl.md#storage-decision). Keep unchanged originals. The [I0 decoder comparison](../i0-jxl-alternatives.md#decision-boundary) is also complete. Verify product coverage and rights in I3 alongside interface development. |
 | Development | Record the [best-practice review](../development.md#reviewing-best-practices) and owner decisions. Apply the [standing permission for test and prototype crate downloads](../development.md#dependencies-and-trust) separately from the native-code review. Run the [local checks](../i0.md#local-checks) for workspace lints, [Rust headers and line length](../../crates/xtask/src/rust_source.rs), layer boundaries and dependency policy. Verify the native-code register, [exact label licence exception](../i0-label-input.md#native-review-and-exceptions), [Rust minimum for every workspace member](../i0-ci.md#rust-minimum-across-workspaces), [separate locked builds and tests for each role](../i0-ci.md#separate-application-checks), [CI isolation, contribution and minimum-version checks](../i0-ci.md#hosted-evidence), [repository scanning](../i0-ci.md#repository-scanning) and [bounded release asset retries](../i0-ci.md#release-asset-retries) with failure handling. | Establish in I0. Recheck affected tools on change. |
 | Build and release | Enforce the [portable warning check](../i0-ci.md#portable-warning-check). Verify the stable Rust floor, direct and transitive dependencies in [every tracked lockfile](../i0-updates.md#tracked-lockfiles), [shared trial digests before merge](../i0-updates.md#trial-lock-checks-before-merge), [Rust 1.101.0 trial dependencies](../i0-updates.md#dependency-review-on-1-january-2027), [CI tools and Action commit IDs](../i0-updates.md), [Compose runner assignments](../i0-updates.md#compose-runner-assignments), [thiserror and pxfm checks](../i0-updates.md#compiler-and-maths-package-review), [JPEG decoder checks](../i0-updates.md#jpeg-decoder-review), [driver lock updates](../i0-updates.md#refresh-on-20-december-2026), [Tokio verification](../i0-updates.md#tokio-update-on-20-december-2026), [scanner compiler inventory](../i0-ci.md#scanner-compiler-inventory), [PostgreSQL index and platform digests](../i0-updates.md#postgresql-platform-manifests), SHA-256 support, [Cargo and probe inventories](../i0-sbom.md#build-inventories-for-each-application), [deployment SBOM structure](../i0-native-install.md#deployment-inventory-structure), [inventory file replacement and cleanup](../i0-native-install.md#deployment-inventory-file-checks), [isolation before signing tool use](../i0-native-install.md#signing-tool-isolation), [native image identity at both signing tool inspections](../i0-native-install.md#signing-tool-image-identity), [rejection of all five digest swaps](../i0-native-install.md#material-substitutions), release signing and [independent offline ML-DSA verification](../i0-independent-signature.md). Check the [offline Cosign trial](../i0-signatures.md#offline-cosign-verification) against a public release bundle. Exercise the [joint proof decision](../i0-signatures.md#joint-proof-decision) for both signed checksum files and [all eight generated package SBOMs](../i0-deployment-sbom.md#package-inventories) with synthetic results. Check each graph against its platform and include the PostgreSQL image only in the bundled archive. Record key authority, rotation, tooling exceptions, [local release profile checks](../i0-reproducibility.md#release-profile-trial) and [independent probe builds](../i0-reproducibility.md#cross-host-comparison) on each pair of builders. For [each Cargo profile](../i0-reproducibility.md#independent-release-profile-checks) compare both [native filesystem archives](../i0-reproducibility.md#native-filesystem-archives) on like hosts, check the [four required cross-architecture matches](../i0-reproducibility.md#host-architecture) and report the two gallery comparisons separately. | Prove feasibility in I0. Require owner approval of exceptions and external publication. |
+
+### Installed CPU evidence
+
+T06 and T11 cover the [installed CPU probe](../i0-native-install.md#cpu-only-worker).
+Test that an exhausted observation reports only the four validated counters
+on failure. Reject malformed or repeated diagnostics, late results and
+inconsistent success. The [CPU requirements](../i0-containers.md#cpu-observation)
+and observation budget apply independently to every run.
 
 ### Reversible JPEG storage study
 

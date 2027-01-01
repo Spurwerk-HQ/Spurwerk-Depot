@@ -3,6 +3,7 @@
 
 //! Bounded kernel reads and an isolated CPU sample.
 
+use std::fmt;
 use std::fs::File;
 use std::hint;
 use std::io::{self, Read, Write};
@@ -15,7 +16,7 @@ use spwk_depot_preview_policy::api::{Bytes, CpuQuota, Processes};
 use crate::ProbeResult;
 use crate::admission;
 use crate::caps::Caps;
-use crate::sample::Sample;
+use crate::sample::{Sample, ThrottlingDelta};
 
 const MAX_CONTROL_BYTES: u64 = 4_096;
 const SAMPLE_WINDOW: Duration = Duration::from_millis(250);
@@ -35,9 +36,50 @@ pub(super) fn run(expected: Caps) -> ProbeResult<()> {
     if !cfg!(target_os = "linux") {
         return Err("this probe requires Linux cgroup v2".into());
     }
-    let trial = sample_cpu(expected)?;
-    report(io::stdout().lock(), expected, trial.before, trial.after)
+    let trial = sample_cpu(expected);
+    finish(io::stdout().lock(), expected, trial)
 }
+
+pub(super) fn finish(
+    mut output: impl Write,
+    expected: Caps,
+    trial: ProbeResult<CpuSample>,
+) -> ProbeResult<()> {
+    match trial {
+        Ok(sample) => report(output, expected, sample.before, sample.after),
+        Err(error) => {
+            if let Some(exhausted) = error.downcast_ref::<Exhausted>() {
+                writeln!(output, "{exhausted}")?;
+                output.flush()?;
+            }
+            Err(error)
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Exhausted(ThrottlingDelta);
+
+impl fmt::Debug for Exhausted {
+    fn fmt(&self, output: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(self, output)
+    }
+}
+
+impl fmt::Display for Exhausted {
+    fn fmt(&self, output: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let delta = self.0;
+        write!(
+            output,
+            "incomplete CPU evidence after {MAX_WINDOWS} windows: {delta} \
+             usage_usec_delta={} nr_periods_delta={}",
+            delta.usage.as_micros(),
+            delta.elapsed_periods
+        )
+    }
+}
+
+impl std::error::Error for Exhausted {}
 
 pub(super) struct CpuSample {
     before: Sample,
@@ -71,14 +113,7 @@ pub(super) fn observe(
         }
         previous = current;
     }
-    let delta = previous.delta(before)?;
-    Err(format!(
-        "incomplete CPU evidence after {MAX_WINDOWS} windows: {delta} \
-         usage_usec_delta={} nr_periods_delta={}",
-        delta.usage.as_micros(),
-        delta.elapsed_periods
-    )
-    .into())
+    Err(Exhausted(previous.delta(before)?).into())
 }
 
 pub(super) fn read_control(path: &str) -> ProbeResult<String> {

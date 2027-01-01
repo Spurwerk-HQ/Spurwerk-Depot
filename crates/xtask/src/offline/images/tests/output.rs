@@ -14,6 +14,57 @@ const CPU: &str = "cpu.max=10000 100000 memory.max=67108864 pids.max=16\n\
     memory.current_before=32768 memory.current_after=65536\n\
     previews disabled: unverified preview control Memory\n";
 
+const EXHAUSTED: &str = "incomplete CPU evidence after 8 windows: nr_throttled_delta=0 \
+    throttled_usec_delta=0 usage_usec_delta=2000000 nr_periods_delta=20\n";
+
+#[must_use]
+fn cpu_error(output: &str, outcome: Outcome) -> String {
+    run::check_output(Case::Cpu, |mut pipe, _| {
+        pipe.write_all(output.as_bytes())?;
+        Ok(outcome)
+    })
+    .unwrap_err()
+    .to_string()
+}
+
+#[test]
+fn failed_cpu_probe_preserves_only_the_bounded_counter_diagnostic() {
+    for line in [
+        EXHAUSTED.to_owned(),
+        EXHAUSTED.replace("nr_throttled_delta=0", "nr_throttled_delta=1"),
+        EXHAUSTED.replace(
+            "throttled_usec_delta=0",
+            "throttled_usec_delta=18446744073709551615",
+        ),
+    ] {
+        let error = cpu_error(&line, Outcome::Failed);
+        assert!(error.contains(line.trim_end()), "{error}");
+        assert!(run::verify(Case::Cpu, line.as_bytes()).is_err());
+    }
+    for outcome in [Outcome::Complete, Outcome::Stalled, Outcome::Late] {
+        assert!(!cpu_error(EXHAUSTED, outcome).contains("usage_usec_delta"));
+    }
+}
+
+#[test]
+fn malformed_cpu_diagnostics_are_never_echoed() {
+    for invalid in [
+        EXHAUSTED.repeat(2),
+        format!("{EXHAUSTED}private"),
+        EXHAUSTED.trim_end().to_owned(),
+        EXHAUSTED.replace("8 windows", "9 windows"),
+        EXHAUSTED.replace("=0 ", "=1 "),
+        EXHAUSTED.replace("=0 ", "=+0 "),
+        EXHAUSTED.replace("2000000", "02000000"),
+        EXHAUSTED.replace("2000000", "18446744073709551616"),
+        EXHAUSTED.replace("2000000", "private"),
+        EXHAUSTED.replace("nr_periods_delta", "usage_usec_delta"),
+    ] {
+        let error = cpu_error(&invalid, Outcome::Failed);
+        assert!(!error.contains("private") && !error.contains("usage_usec_delta"));
+    }
+}
+
 const OUTPUTS: [(Case, &str); 3] = [
     (Case::Gallery, run::PAGE),
     (Case::Cpu, CPU),

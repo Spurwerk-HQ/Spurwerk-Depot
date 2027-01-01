@@ -266,6 +266,52 @@ may use a different unit. Check the [grouping indicator](https://www.postgresql.
 to distinguish the summary from the empty side of an outer join.
 PostgreSQL 19 references checked on 1 January 2027.
 
+## Article tags
+
+[012-article-tags.sql](012-article-tags.sql) upgrades version eleven to twelve
+for INV-01, INV-07, INV-08 and SEC-02. An editor or owner saves the complete set of
+labels for one article as the next revision. Keep article details and stock
+independent. An empty set clears all labels while retaining earlier snapshots.
+The revision key prevents two editors from occupying the same revision.
+A predecessor must belong to the same article and inventory.
+
+Store a one-dimensional [array](https://www.postgresql.org/docs/19/arrays.html)
+starting at one or the empty array. Reject nulls, duplicate labels, control
+characters and blank labels. Compare exact text, including case. The order
+does not affect matching. To keep an unfiltered search, omit `required_tags`
+or supply an empty array. Otherwise the latest set must
+[contain](https://www.postgresql.org/docs/19/functions-array.html) every
+requested label before pagination. A null filter or null element returns
+no matches.
+
+Changing the input signature requires [replacing the function](https://www.postgresql.org/docs/19/sql-createfunction.html)
+inside the migration transaction. Keep existing calls through a trailing
+default and repeat the version ten cases. Check owner membership on every
+search. No runtime grant, saved search or shared interface change.
+PostgreSQL 19 references checked on 1 January 2027.
+
+## Purchase subtotals
+
+[013-purchase-subtotals.sql](013-purchase-subtotals.sql) upgrades version
+twelve to thirteen for INV-05 and SEC-02. Use the same current line prices
+for the purchase report and the selected inventory. The latest revision of
+a line names the exact header revision that supplies its currency. Include
+each line once regardless of positions, quantity or allocation. Exclude
+shipping and discounts.
+
+The owner query returns one row per currency with the [exact sum](https://www.postgresql.org/docs/19/functions-aggregate.html)
+of the known prices and a count of the unknown ones. Retain the finest
+recorded precision of the known amounts. A group with no known price has
+a null subtotal. A line with no recorded currency contributes only to the
+unpriced count of a separate group. Keep zero prices in their own currency.
+
+Only the migration role exercises this query with trusted account IDs.
+The underlying view carries no membership filter and receives no runtime
+grant. Check a fresh statement snapshot at [read committed](https://www.postgresql.org/docs/19/transaction-iso.html)
+after another session removes owner rights. Delegated finance permissions
+remain a separate service check. PostgreSQL 19 references checked on
+1 January 2027.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -288,7 +334,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through eleven. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through thirteen. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -296,8 +342,10 @@ versions two through eleven. Run the [object cases](../crates/postgres-check/sql
 [warranty cases](../crates/postgres-check/sql/inventory-v7-check.sql),
 [article cases](../crates/postgres-check/sql/inventory-v8-check.sql),
 [object detail cases](../crates/postgres-check/sql/inventory-v9-check.sql),
-[search cases](../crates/postgres-check/sql/inventory-v10-check.sql) and
-[lot overview cases](../crates/postgres-check/sql/inventory-v11-check.sql).
+[search cases](../crates/postgres-check/sql/inventory-v10-check.sql),
+[lot overview cases](../crates/postgres-check/sql/inventory-v11-check.sql),
+[tag cases](../crates/postgres-check/sql/inventory-v12-check.sql) and
+[subtotal cases](../crates/postgres-check/sql/inventory-v13-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

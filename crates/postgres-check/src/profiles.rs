@@ -3,6 +3,7 @@
 
 //! Migration and recovery of bundled and pre-provisioned disposable databases.
 
+mod financial_access;
 pub(super) mod inventory;
 mod migration;
 

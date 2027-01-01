@@ -38,18 +38,16 @@ SELECT inventory_id, line_id, revision, actor_id, purchase_id, header_revision,
   FROM depot.purchase_line_change ORDER BY inventory_id, line_id, revision;
 SELECT inventory_id, position_id, actor_id, line_id, object_id, acquisition_id, origin
   FROM depot.purchase_position ORDER BY inventory_id, position_id;
-WITH latest AS (
-    SELECT DISTINCT ON (inventory_id, line_id)
-           inventory_id, purchase_id, header_revision, price
-      FROM depot.purchase_line_change
-     ORDER BY inventory_id, line_id, revision DESC
-)
-SELECT l.inventory_id, l.purchase_id, h.currency, sum(l.price), count(*) - count(l.price)
-  FROM latest l
-  JOIN depot.purchase_change h USING (inventory_id, purchase_id)
- WHERE h.revision = l.header_revision
- GROUP BY l.inventory_id, l.purchase_id, h.currency
- ORDER BY l.inventory_id, l.purchase_id, h.currency;
+SELECT inventory_id, purchase_id, currency, sum(price), count(*) - count(price)
+  FROM depot.current_line_price
+ GROUP BY inventory_id, purchase_id, currency
+ ORDER BY inventory_id, purchase_id, currency;
+SELECT i.inventory_id, t.currency, t.known_total, t.unpriced
+  FROM depot.inventory i
+ CROSS JOIN LATERAL depot.purchase_subtotals(i.inventory_id, i.lead_id) t
+ ORDER BY i.inventory_id, t.currency;
+SELECT count(*) FROM depot.purchase_subtotals(1, 20);
+SELECT count(*) FROM depot.purchase_subtotals(1, 30);
 SELECT inventory_id, warranty_id, revision, actor_id, kind, provider, object_id,
        purchase_id, acquisition_id, extends_id, starts, ends, terms, evidence_ref, reminder, origin
   FROM depot.warranty_change ORDER BY inventory_id, warranty_id, revision;
@@ -79,6 +77,11 @@ SELECT p.inventory_id, p.object_id, d.revision, d.serial_number, d.running_numbe
   FROM depot.physical_object p
   LEFT JOIN depot.current_object_detail d USING (inventory_id, object_id)
  ORDER BY p.inventory_id, p.object_id;
+SELECT inventory_id, article_id, revision, actor_id, tags, origin
+  FROM depot.article_tags ORDER BY inventory_id, article_id, revision;
+SELECT inventory_id, article_id FROM depot.search_articles(1, 10, required_tags => ARRAY['Set A'])
+ ORDER BY article_id;
+SELECT count(*) FROM depot.search_articles(1, 20, required_tags => ARRAY['Set A']);
 SELECT inventory_id, article_id, designation, manufacturer_number, gtin, manufacturer, model_number
   FROM depot.search_articles(1, 10, product_number => '000-A', barcode => '00120340')
  ORDER BY article_id;
