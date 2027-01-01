@@ -132,6 +132,7 @@
 1|11|1|8|1
 1|{7,8,9,10}
 2|{7}
+{5,4,3,2,1}
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local

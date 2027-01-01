@@ -176,6 +176,14 @@ const UPGRADES: &[Upgrade] = &[
                             AND attname = 'fitment_revision') FROM depot.schema_version;",
         after: Some(competition::fitment),
     },
+    Upgrade {
+        name: "search order",
+        migration: include_str!("../../../../migrations/019-search-order.sql"),
+        fixture: include_str!("../../sql/inventory-v19-check.sql"),
+        rollback_check: "SELECT version = 18 AND to_regtype('depot.article_order') IS NULL
+            AND to_regproc('depot.search_articles') IS NOT NULL FROM depot.schema_version;",
+        after: None,
+    },
 ];
 
 /// Installs the initial schema and checks each successive migration in order.
