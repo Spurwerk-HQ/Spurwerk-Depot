@@ -329,6 +329,14 @@ remove one assignment and downgrade another. Verify that both writes
 fail after the next activation. Repeat read
 denials and verify the retained assignment after restore.
 
+For INV-06, INV-08, T01, T07 and T11 [upgrade to version sixteen](../../migrations/README.md#original-set-membership).
+Place two identical coaches in separate set positions. Reuse a set and object
+number in a second inventory. Reject foreign objects, inactive or unauthorised
+actors, invalid corrections and occupied positions. Clear an assignment, race
+two claims to the released position and retain only the winning change.
+Compare the original and corrected records, actors, times, current positions
+and unchanged financial totals before backup and after recovery.
+
 ### Inventory recovery reports
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)

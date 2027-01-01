@@ -126,6 +126,14 @@ const ACCOUNT_ACTIVATION: Upgrade = Upgrade {
                         AND attname = 'active') FROM depot.schema_version;",
 };
 
+const ORIGINAL_SET: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/016-original-set.sql"),
+    fixture: include_str!("../../sql/inventory-v16-check.sql"),
+    rollback_check: "SELECT version = 15 AND to_regclass('depot.group_change') IS NULL
+        AND to_regclass('depot.object_group') IS NULL AND to_regtype('depot.group_kind') IS NULL
+        AND to_regproc('depot.apply_group_change') IS NULL FROM depot.schema_version;",
+};
+
 const REPORT: &str = include_str!("../../sql/inventory-report.sql");
 const EXPECTED_ROWS: &str = include_str!("../../sql/inventory-report.txt");
 const CHANGE_TIMES: &str = include_str!("../../sql/inventory-times.sql");
@@ -222,6 +230,10 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
         .apply(cluster, source)
         .map_err(|error| format!("account activation: {error}"))?;
     competition::suspension(cluster, source)?;
+    ORIGINAL_SET
+        .apply(cluster, source)
+        .map_err(|error| format!("original set: {error}"))?;
+    competition::set_position(cluster, source)?;
     verify(cluster, source, marker)?;
     let history_times = change_times(cluster, source)?;
     verify_neighbour(cluster, source, neighbour)?;
@@ -279,7 +291,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
     let rows = EXPECTED_ROWS
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
-    let expected = format!("{database}\n15\n10|t\n20|t\n30|t\n40|f\n{marker}|f\n{rows}");
+    let expected = format!("{database}\n16\n10|t\n20|t\n30|t\n40|f\n{marker}|f\n{rows}");
     super::execute(cluster, database, REPORT, &expected)?;
     super::execute(
         cluster,
@@ -290,7 +302,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
          SELECT has_schema_privilege('depot_runtime', 'depot', 'USAGE');
          SELECT count(*), bool_or(has_function_privilege('depot_runtime', oid, 'EXECUTE'))
            FROM pg_catalog.pg_proc WHERE pronamespace = 'depot'::regnamespace;",
-        "20|t\nf\n18|f",
+        "22|t\nf\n19|f",
     )
 }
 

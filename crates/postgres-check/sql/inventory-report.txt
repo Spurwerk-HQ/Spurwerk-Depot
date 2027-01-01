@@ -112,6 +112,14 @@
 1|8|1|007|001 234-5|||
 1|9||||||
 2|7|1|0007|001 234-5|Worn|Private|
+1|original_set|7|1|10|5|1|local
+1|original_set|8|1|10|5|2|local
+1|original_set|8|2|30|||local
+1|original_set|8|3|10|5|2|local
+2|original_set|7|1|20|5|1|local
+1|original_set|5|1|7|1
+1|original_set|5|2|8|3
+2|original_set|5|1|7|1
 1|1|1|10|{Historic,"Set A"}|local
 1|1|2|10|{"Set A",模型}|local
 1|2|1|10|{"Set B"}|local

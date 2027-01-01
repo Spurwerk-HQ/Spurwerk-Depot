@@ -98,6 +98,21 @@ pub(super) fn suspension(cluster: &Cluster, database: &str) -> Trial {
     check_competing_write(cluster, database, suspend, "f", purchase)
 }
 
+/// Checks competing claims to a corrected set position.
+pub(super) fn set_position(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        INSERT INTO depot.group_change VALUES (1, 'original_set', 8, 3, 10, 5, 2)
+        RETURNING slot;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.group_change VALUES (1, 'original_set', 9, 1, 10, 5, 2);
+            RAISE EXCEPTION 'set position claimed twice';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, claim, "2", rival)
+}
+
 fn check_competing_write(
     cluster: &Cluster,
     database: &str,

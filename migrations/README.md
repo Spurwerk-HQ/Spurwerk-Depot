@@ -355,6 +355,26 @@ or direct table grants. Session revocation, invitations, final account
 closure and the separate server administrator guard remain outside the
 inventory schema trial.
 
+## Original set membership
+
+[016-original-set.sql](016-original-set.sql) upgrades version fifteen to sixteen
+for INV-06 and INV-08. A set number identifies a group in one inventory.
+It creates no stock, receipt or physical container. Membership identifies
+the physical object, so identical coaches can occupy separate positions.
+An empty box can keep its own object number. A set position records origin.
+It conveys no ownership or current location.
+
+Record each correction as a new revision for that inventory, kind and
+object. A positive set number and position assign the member. Clearing
+both corrects a mistaken assignment while retaining its history. Reject
+gaps, unchanged assignments and conflicting claims. The current row
+points at the latest revision, even after clearing. The owner or editor
+must be active at the time of writing. Direct runtime access stays closed.
+
+Checked [trigger timing](https://www.postgresql.org/docs/19/sql-createtrigger.html)
+and [unique constraints](https://www.postgresql.org/docs/19/sql-createtable.html)
+on 1 January 2027.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -377,7 +397,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through fifteen. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through sixteen. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -389,8 +409,9 @@ versions two through fifteen. Run the [object cases](../crates/postgres-check/sq
 [lot overview cases](../crates/postgres-check/sql/inventory-v11-check.sql),
 [tag cases](../crates/postgres-check/sql/inventory-v12-check.sql),
 [subtotal cases](../crates/postgres-check/sql/inventory-v13-check.sql),
-[selection cases](../crates/postgres-check/sql/inventory-v14-check.sql) and
-[activation cases](../crates/postgres-check/sql/inventory-v15-check.sql).
+[selection cases](../crates/postgres-check/sql/inventory-v14-check.sql),
+[activation cases](../crates/postgres-check/sql/inventory-v15-check.sql) and
+[set cases](../crates/postgres-check/sql/inventory-v16-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
