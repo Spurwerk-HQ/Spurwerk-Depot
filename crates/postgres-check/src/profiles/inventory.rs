@@ -142,6 +142,18 @@ const TRAIN_ORDER: Upgrade = Upgrade {
               AND enumlabel = 'train') FROM depot.schema_version;",
 };
 
+const COMPONENT_FITMENT: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/018-component-fitment.sql"),
+    fixture: include_str!("../../sql/inventory-v18-check.sql"),
+    rollback_check: "SELECT version = 17 AND to_regclass('depot.fitment_change') IS NULL
+        AND to_regclass('depot.fitment_state') IS NULL
+        AND to_regclass('depot.current_fitment') IS NULL
+        AND to_regclass('depot.unfitted_object') IS NULL
+        AND to_regproc('depot.apply_fitment_change') IS NULL
+        AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'depot.inventory'::regclass
+                        AND attname = 'fitment_revision') FROM depot.schema_version;",
+};
+
 const REPORT: &str = include_str!("../../sql/inventory-report.sql");
 const EXPECTED_ROWS: &str = include_str!("../../sql/inventory-report.txt");
 const CHANGE_TIMES: &str = include_str!("../../sql/inventory-times.sql");
@@ -245,6 +257,10 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
     TRAIN_ORDER
         .apply(cluster, source)
         .map_err(|error| format!("train order: {error}"))?;
+    COMPONENT_FITMENT
+        .apply(cluster, source)
+        .map_err(|error| format!("component fitment: {error}"))?;
+    competition::fitment(cluster, source)?;
     verify(cluster, source, marker)?;
     let history_times = change_times(cluster, source)?;
     verify_neighbour(cluster, source, neighbour)?;
@@ -302,7 +318,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
     let rows = EXPECTED_ROWS
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
-    let expected = format!("{database}\n17\n10|t\n20|t\n30|t\n40|f\n{marker}|f\n{rows}");
+    let expected = format!("{database}\n18\n10|t\n20|t\n30|t\n40|f\n{marker}|f\n{rows}");
     super::execute(cluster, database, REPORT, &expected)?;
     super::execute(
         cluster,
@@ -313,7 +329,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
          SELECT has_schema_privilege('depot_runtime', 'depot', 'USAGE');
          SELECT count(*), bool_or(has_function_privilege('depot_runtime', oid, 'EXECUTE'))
            FROM pg_catalog.pg_proc WHERE pronamespace = 'depot'::regnamespace;",
-        "22|t\nf\n19|f",
+        "24|t\nf\n20|f",
     )
 }
 

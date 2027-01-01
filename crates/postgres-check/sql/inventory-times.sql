@@ -19,3 +19,5 @@ SELECT extract(epoch FROM changed_at) FROM depot.article_tags
  ORDER BY inventory_id, article_id, revision;
 SELECT extract(epoch FROM changed_at) FROM depot.group_change
  ORDER BY inventory_id, kind, object_id, revision;
+SELECT extract(epoch FROM changed_at) FROM depot.fitment_change
+ ORDER BY inventory_id, component_id, revision;

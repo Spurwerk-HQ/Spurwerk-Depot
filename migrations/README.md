@@ -392,6 +392,30 @@ must leave the whole formation unchanged. References checked on 1 January 2027.
 This records inventory groupings only. It grants no railway control,
 defines no operational consist and transfers no data to Spurwerk.
 
+## Component fitment
+
+[018-component-fitment.sql](018-component-fitment.sql) upgrades version
+seventeen to eighteen. A fitment connects two physical objects in one
+inventory at a positive host position. A component has at most one host.
+Remove it before installing it elsewhere. Preserve the last revision after
+removal and require the next revision for reinstallation. The event records
+both position and host on installation. Removal clears both and retains
+the preceding installation in history.
+
+Count each physical object once. Use `current_fitment` to identify installed
+components and `unfitted_object` to exclude them from loose stock. Unfitted
+objects may still be reserved, lent out or otherwise unavailable. Neither
+view grants access to the runtime. Neither installation nor removal changes
+ownership, set membership, train order or receipt totals.
+
+Each write increments the inventory's fitment revision before checking the
+[host chain](https://www.postgresql.org/docs/19/queries-with.html).
+This serialises changes even when they involve different components. Under
+read committed the [trigger sees a fresh snapshot](https://www.postgresql.org/docs/19/xfunc-volatility.html)
+after waiting. With [snapshot isolation](https://www.postgresql.org/docs/19/transaction-iso.html)
+a concurrent change to that inventory row can require a transaction retry.
+References checked on 1 January 2027. The race trial uses read committed.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -414,7 +438,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through seventeen. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through eighteen. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -428,8 +452,9 @@ versions two through seventeen. Run the [object cases](../crates/postgres-check/
 [subtotal cases](../crates/postgres-check/sql/inventory-v13-check.sql),
 [selection cases](../crates/postgres-check/sql/inventory-v14-check.sql),
 [activation cases](../crates/postgres-check/sql/inventory-v15-check.sql),
-[set cases](../crates/postgres-check/sql/inventory-v16-check.sql) and
-[train cases](../crates/postgres-check/sql/inventory-v17-check.sql).
+[set cases](../crates/postgres-check/sql/inventory-v16-check.sql),
+[train cases](../crates/postgres-check/sql/inventory-v17-check.sql) and
+[fitment cases](../crates/postgres-check/sql/inventory-v18-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

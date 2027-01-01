@@ -335,6 +335,14 @@ changing history. Transfer one coach to another train and remove the other.
 Compare both histories, positions and times before backup and after recovery
 in both installation profiles.
 
+For INV-06, INV-08, T01, T07 and T11 [upgrade to version eighteen](../../migrations/README.md#component-fitment).
+Fit and remove a decoder. Keep its object and count it as loose only after
+removal. Check a nested assembly, occupied positions, invalid transitions,
+role changes and inventory isolation. Reverse the same pair of object IDs in
+a second inventory and verify both loose counts. Try closing cycles of two to five
+objects. Race inverse installations in two sessions. Compare positions,
+history, actors, timestamps and separate stock counts before and after restore.
+
 ### Inventory recovery reports
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)
