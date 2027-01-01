@@ -208,11 +208,14 @@
 1|8|2|10|article|date|Review||1|f|t|f|local
 1|9|1|30|category|text|Rail profile||1|f|f|f|local
 1|9|2|10|category|text|Rail section||1|f|f|f|local
+1|10|1|30|article|choice|Finish||1|f|f|f|local
+1|10|2|10|article|choice|Finish||1|f|f|f|local
 2|1|1|20|purchase|money|Extra charge||1|f|f|f|local
 2|2|1|20|article|text|Club label||1|f|f|f|local
 2|2|2|20|article|text|Club label||1|f|t|f|local
 2|9|1|20|category|text|Club note||1|f|f|f|local
 2|9|2|20|category|text|Club note||1|f|f|f|local
+2|10|1|20|article|choices|Fittings||1|f|f|f|local
 1|1|6
 1|2|5
 1|3|1
@@ -220,17 +223,21 @@
 1|5|1
 1|8|2
 1|9|2
+1|10|2
 2|1|1
 2|2|2
 2|9|2
+2|10|1
 1|1|6|Rotor diameter
 1|2|5|Lettering
 1|3|1|Lighting
 1|4|1|Issued
 1|5|1|List price
 1|9|2|Rail section
+1|10|2|Finish
 2|1|1|Extra charge
 2|9|2|Club note
+2|10|1|Fittings
 1|1|7|1|2|10||7||0|||||f|local
 1|1|7|2|3|10||7|||||||t|local
 1|1|8|1|2|10||8||12.750|||||f|local
@@ -282,6 +289,16 @@
 0
 1|9|3|1|0
 2|9|1|1|0
+1|10|1|7|Matt|f
+1|10|1|4|Gloss|f
+1|10|2|7|Flat|f
+1|10|2|4|Gloss|t
+2|10|1|4|Rails|f
+2|10|1|7|Ladder|f
+2|7|Flat|f
+2|4|Gloss|t
+1|4|Rails|f
+1|7|Ladder|f
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local

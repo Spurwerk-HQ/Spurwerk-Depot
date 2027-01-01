@@ -164,6 +164,13 @@ SELECT count(*) FROM depot.article_templates(1, 30, 3, 'de-DE');
 SELECT inventory_id, field_id, article_id, revision, category_revision
   FROM depot.record_value WHERE category_revision IS NOT NULL
  ORDER BY inventory_id, field_id, article_id, revision;
+SELECT d.inventory_id, d.field_id, d.revision, o.option_id, o.label, o.archived
+  FROM depot.field_definition d CROSS JOIN LATERAL unnest(d.options) WITH ORDINALITY o
+ ORDER BY d.inventory_id, d.field_id, d.revision, o.ordinality;
+SELECT revision, option_id, label, archived
+  FROM depot.field_options(1, 10, 10) WITH ORDINALITY ORDER BY ordinality;
+SELECT revision, option_id, label, archived
+  FROM depot.field_options(2, 20, 10) WITH ORDINALITY ORDER BY ordinality;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision

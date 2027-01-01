@@ -542,8 +542,8 @@ Record each revision with its author, time and origin. The current revision
 points to one row of this history. Archiving hides the field while retaining
 the full history. A rename cannot change the target, type or measurement unit.
 Changing those requires a separate migration with a preview. [Record values](#record-values)
-covers the first article and object bindings. Choice lists, further
-validation and visibility still need separate checks.
+covers the first article and object bindings. [Field options](#field-options)
+covers choice lists. Further validation and visibility need separate checks.
 See [field translations](#field-translations) for localised labels.
 See [defaults at creation](#defaults-at-creation) for initial proposals
 and [measurement bounds](#measurement-bounds) for numeric validation.
@@ -673,6 +673,23 @@ Returning to a category requires a fresh value for that revision.
 An ordinary article field is independent of category changes. The trial
 keeps reading and writing values restricted to active owners.
 
+## Field options
+
+[034-field-options.sql](034-field-options.sql) upgrades version thirty-three
+to thirty-four for EXT-01. A single or multiple choice field keeps an ordered
+list of option IDs, labels and archive states with each definition revision.
+The same number may appear in different fields and inventories. Each ID
+fits the Rust `ChoiceId` range from zero to the maximum `u32` value.
+Earlier IDs must remain present, including when retiring an option. A new
+option starts active. Once archived it cannot become active again.
+
+An active owner can resolve the current label and archive state while
+the field is current. The trial keeps definition rights separate from
+value access. Record selections and proposed defaults remain separate.
+Checked the PostgreSQL 19 [array functions](https://www.postgresql.org/docs/19/functions-array.html)
+and [ordinal positions](https://www.postgresql.org/docs/19/queries-table-expressions.html)
+on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -707,7 +724,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through thirty-three. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through thirty-four. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -737,8 +754,9 @@ versions two through thirty-three. Run the [object cases](../crates/postgres-che
 [measurement bound cases](../crates/postgres-check/sql/inventory-v29-check.sql),
 [field translation cases](../crates/postgres-check/sql/inventory-v30-check.sql),
 [category history cases](../crates/postgres-check/sql/inventory-v31-check.sql),
-[category template cases](../crates/postgres-check/sql/inventory-v32-check.sql) and
-[template value cases](../crates/postgres-check/sql/inventory-v33-check.sql).
+[category template cases](../crates/postgres-check/sql/inventory-v32-check.sql),
+[template value cases](../crates/postgres-check/sql/inventory-v33-check.sql) and
+[field option cases](../crates/postgres-check/sql/inventory-v34-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
