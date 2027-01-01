@@ -118,6 +118,12 @@ SELECT article_id, designation FROM depot.search_articles(1, 30, required_tags =
 SELECT search_id, revision, display_name FROM depot.private_searches(1, 20);
 SELECT article_id, designation FROM depot.run_saved_search(1, 20, 1, 2);
 SELECT article_id, designation FROM depot.run_saved_search(1, 30, 1, 1);
+SELECT inventory_id, field_id, revision, actor_id, target, kind, label, unit,
+       position, searchable, archived, exchange_enabled, origin
+  FROM depot.field_definition ORDER BY inventory_id, field_id, revision;
+SELECT inventory_id, field_id, revision FROM depot.field_head ORDER BY inventory_id, field_id;
+SELECT inventory_id, field_id, revision, label FROM depot.current_field
+ ORDER BY inventory_id, field_id;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision

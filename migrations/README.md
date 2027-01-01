@@ -529,6 +529,25 @@ A restored permission enables the current search again. Each page uses
 current article and object permissions. The migration role exercises
 these queries with synthetic account IDs. No service access is granted.
 
+## Field definitions
+
+[025-field-definitions.sql](025-field-definitions.sql) upgrades version
+twenty-four to twenty-five for EXT-01 and SEC-02. An active inventory
+owner or current delegate defines a field for one kind of record. Lock
+membership and any required delegation during the write. Use the result of
+the [locking query](https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED)
+directly. A replacement delegation cannot authorise an edit that waited for
+the previous grant. PostgreSQL 19 checked on 1 January 2027. A definition
+grants no access to values. Exchange stays disabled.
+
+Keep the same field ID through label, position and searchability changes.
+Record each revision with its author, time and origin. The current revision
+points to one row of this history. Archiving hides the field while retaining
+the full history. A rename cannot change the target, type or measurement unit.
+Changing those requires a separate migration with a preview. Record binding,
+choice lists, translations, defaults, validation, visibility and typed
+values still need separate implementation and checks.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -557,7 +576,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through twenty-four. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through twenty-five. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -578,8 +597,9 @@ versions two through twenty-four. Run the [object cases](../crates/postgres-chec
 [private search cases](../crates/postgres-check/sql/inventory-v20-check.sql),
 [delegation cases](../crates/postgres-check/sql/inventory-v21-check.sql),
 [search grant cases](../crates/postgres-check/sql/inventory-v22-check.sql),
-[scoped search cases](../crates/postgres-check/sql/inventory-v23-check.sql) and
-[member search cases](../crates/postgres-check/sql/inventory-v24-check.sql).
+[scoped search cases](../crates/postgres-check/sql/inventory-v23-check.sql),
+[member search cases](../crates/postgres-check/sql/inventory-v24-check.sql) and
+[field definition cases](../crates/postgres-check/sql/inventory-v25-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

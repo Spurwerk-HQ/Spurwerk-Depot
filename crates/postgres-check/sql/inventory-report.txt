@@ -157,7 +157,9 @@
 1|30|1|10|t|local
 1|30|2|10|f|local
 1|30|3|10|t|local
-1|30|3
+1|30|4|10|f|local
+1|30|5|10|t|local
+1|30|5
 1|10
 1|30
 2|20
@@ -190,6 +192,20 @@
 1|2|My coach
 1|Coach
 3|
+1|1|1|30|object|number|Diameter|mm|2|t|f|f|local
+1|1|2|10|object|number|Fan diameter|mm|1|t|f|f|local
+1|2|1|10|article|text|Inscription||2|f|f|f|local
+1|2|2|30|article|text|Coach inscription||1|f|f|f|local
+1|8|1|10|article|date|Review||1|f|f|f|local
+1|8|2|10|article|date|Review||1|f|t|f|local
+2|1|1|20|purchase|money|Extra charge||1|f|f|f|local
+1|1|2
+1|2|2
+1|8|2
+2|1|1
+1|1|2|Fan diameter
+1|2|2|Coach inscription
+2|1|1|Extra charge
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local
