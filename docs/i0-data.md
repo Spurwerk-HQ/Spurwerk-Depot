@@ -52,6 +52,26 @@ The decimal separator belongs to the selected locale. Showing 208.125 mm in en-G
 and 208,125 mm in de-DE keeps the same model value. The number of stored digits
 alone says nothing about measurement accuracy.
 
+### Lot transfers by acquisition
+
+For INV-03 and T02 each [lot](../crates/inventory-policy/src/stock_lot.rs)
+keeps the positive shares of each acquisition in its own unit and precision.
+Choose the origin explicitly. A transfer to an empty lot splits the stock.
+Moving the full share into another lot combines stock without losing the
+original link to cost evidence. An exhausted share contributes zero.
+The movement never redistributes the purchase price.
+
+The caller supplies distinct lots of interchangeable stock from one authorised
+snapshot and checks condition and ownership. The calculation checks the Depot
+instance, inventory, restore generation, article and lot identities and all four
+resulting balances before changing either lot. A quantity from a different acquisition cannot cover a shortfall.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --test stock_lots`.
+Check [splits and returns](../crates/inventory-policy/tests/stock_lots.rs)
+for one to twelve pieces, mixed length units, exhausted origins, range limits
+and incompatible lots. Concurrent writes, authorisation and durable history
+remain separate database checks.
+
 ### Exact lot remainders
 
 The [I0 calculation](../crates/inventory-policy/src/lot_quantity.rs) takes
