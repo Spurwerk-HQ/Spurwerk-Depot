@@ -131,11 +131,14 @@ jobs:
             return ,$locks
           }
 
-          function Test-LockedPackages($Path, $TrialName, $Digest, $TrialExceptions) {
+          function Test-LockedPackages($Path, $TrialName, $TrialExceptions) {
             if (!$remainingLocks.Remove($Path)) { throw "Repeated or untracked Cargo lock at $Path." }
             $main = $Path -ceq 'Cargo.lock'
-            if (!$main -and (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -cne $Digest) {
-              throw "$Path has changed. Review the graph and exceptions."
+            if (!$main) {
+              $digest = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+              if ($trialPins -cnotcontains "$digest  $Path") {
+                throw "$Path has changed. Review the graph and exceptions."
+              }
             }
             $lock = Get-Content -LiteralPath $Path -Raw
             $packages = $lock -csplit '(?m)^\[\[package\]\]\r?\n'
@@ -187,19 +190,16 @@ jobs:
 
           function Test-PreviewRegistry {
             $heifLock = 'crates/preview-probe/heif/Cargo.lock'
-            $heifDigest = '70D81C1443164536EBBFA669DEF61DF0D85DA0382409AB82D37B4054C342E1FB'
-            Test-LockedPackages $heifLock 'spwk-depot-heif-check' $heifDigest @{}
+            Test-LockedPackages $heifLock 'spwk-depot-heif-check' @{}
 
             $jxlLock = 'crates/preview-probe/jxl/Cargo.lock'
-            $jxlDigest = '17AF170A3719D4875C74F0AD85E69D52FAC67CE1D6B818E13E290310F28E9818'
-            Test-LockedPackages $jxlLock 'spwk-depot-jxl-preview' $jxlDigest @{
+            Test-LockedPackages $jxlLock 'spwk-depot-jxl-preview' @{
               'num-derive@0.4.2' = '0.5.1'
               'syn@2.0.119' = '3.0.12'
             }
 
             $rasterLock = 'crates/preview-probe/raster/Cargo.lock'
-            $rasterDigest = 'F5B5257942C96E959B0E5744C2215992FDE3171532127CF7C9D163F67C6F4F23'
-            Test-LockedPackages $rasterLock 'spwk-depot-raster' $rasterDigest @{
+            Test-LockedPackages $rasterLock 'spwk-depot-raster' @{
               'color_quant@1.1.0' = '2.0.0'
               'fax@0.2.7' = '0.3.0'
               'miniz_oxide@0.8.9' = '0.9.1'
@@ -211,7 +211,6 @@ jobs:
 
           function Test-DriverRegistry {
             $driverLock = 'crates/postgres-check/driver/Cargo.lock'
-            $driverDigest = '02940483CBB3CEAFD9999154F32F6B139004E66AD4D02706685C4453ED7DA906'
             $driverExceptions = @{
               'smallvec@1.16.7' = '2.0.0'
               'fallible-iterator@0.2.0' = '0.3.0'
@@ -228,10 +227,9 @@ jobs:
               'windows-sys@0.61.2' = '0.101.0'
               'wit-bindgen@0.57.1' = '0.64.1'
             }
-            Test-LockedPackages $driverLock 'depot-i0-driver-review' $driverDigest $driverExceptions
+            Test-LockedPackages $driverLock 'depot-i0-driver-review' $driverExceptions
 
             $tlsLock = 'crates/postgres-check/tls-driver/Cargo.lock'
-            $tlsDigest = '5CD78821CF8D1414E966724A60B1EB7EC44A2C5AB5241E50E6A5B6FA93CD1D2E'
             $tlsExceptions = $driverExceptions + @{
               'getrandom@0.2.17' = '0.4.4'
               'windows-sys@0.52.0' = '0.101.0'
@@ -244,7 +242,7 @@ jobs:
             foreach ($target in $windowsTargets) {
               $tlsExceptions.Add("windows_$target@0.52.6", '0.53.1')
             }
-            Test-LockedPackages $tlsLock 'depot-i0-tls-driver-review' $tlsDigest $tlsExceptions
+            Test-LockedPackages $tlsLock 'depot-i0-tls-driver-review' $tlsExceptions
           }
 
           function Test-ScannerArchive([string]$Workflow) {
@@ -261,24 +259,22 @@ jobs:
 
           function Test-Registry {
             $remainingLocks = Get-TrackedLocks
+            $trialPins = @(Get-Content -LiteralPath 'crates/xtask/trial-locks.sha256')
+            if ($trialPins.Count -ne $remainingLocks.Count - 1) { throw 'Unexpected trial lock inventory.' }
             Test-LockedPackages 'Cargo.lock'
             $cameraLock = 'crates/label-check/browser/Cargo.lock'
-            $cameraDigest = 'E8BD4CA2571C554376157852CD463F9F34A14E984B07B09DB01B8CA4F74358DC'
             $cameraPackages = @('spwk-depot-camera-check', 'spwk-depot-label-check')
-            Test-LockedPackages $cameraLock $cameraPackages $cameraDigest @{}
+            Test-LockedPackages $cameraLock $cameraPackages @{}
             $keyboardLock = 'crates/gallery/keyboard/Cargo.lock'
-            $keyboardDigest = 'EFD5A4805B10FA99970EF02DDDDD8D03E41391D1B423427D115FE2E113FC788D'
             $keyboardPackages = @('spwk-depot-keyboard-check', 'spwk-depot-equipment')
-            Test-LockedPackages $keyboardLock $keyboardPackages $keyboardDigest @{}
+            Test-LockedPackages $keyboardLock $keyboardPackages @{}
             $fuzzLock = 'fuzz/Cargo.lock'
-            $fuzzDigest = 'AB6A7062A92685658D7EEEA1293E77B7534A1F3C15FA98273E795F68F0543BD4'
             $fuzzPackages = @('spwk-depot-fuzz', 'spwk-depot-label-check', 'spwk-depot-equipment', 'spwk-depot-fuzz-entry', 'spwk-depot-fuzz-fields')
-            Test-LockedPackages $fuzzLock $fuzzPackages $fuzzDigest @{}
+            Test-LockedPackages $fuzzLock $fuzzPackages @{}
             Test-ScannerArchive (Get-Content -LiteralPath .github/workflows/label-inputs.yml -Raw)
             Test-DriverRegistry
             $jpegLock = 'crates/jxl-check/independent/Cargo.lock'
-            $jpegDigest = '1058201C73F49C7932F00D967DB021073411EA9A3B76C86626F986429FBE6F2F'
-            Test-LockedPackages $jpegLock 'spwk-depot-independent-jxl' $jpegDigest @{
+            Test-LockedPackages $jpegLock 'spwk-depot-independent-jxl' @{
               'compcol@0.6.11' = '0.8.3'
             }
             Test-PreviewRegistry
@@ -428,12 +424,12 @@ jobs:
             $workflow = Get-Content .github/workflows/check.yml -Raw
             $lines = ($workflow -split '\r?\n').Trim()
             $url = '$uri = "https://github.com/docker/compose/releases/download/{0}/docker-compose-linux-$machine"' -f $release.tag_name
-            $lookup = '$machine, $digest = $files[$env:RUNNER_ARCH]'
+            $lookup = '$machine, $digest = $composeAssets[$env:RUNNER_ARCH]'
             $platforms = @{ X64 = 'x86_64'; ARM64 = 'aarch64' }
-            $start = [array]::IndexOf($lines, '$files = @{')
+            $start = [array]::IndexOf($lines, '$composeAssets = @{')
             $end = $start + $platforms.Count + 1
             if ($start -lt 0 -or $end -ge $lines.Count -or $lines[$end] -cne '}' -or
-                @($lines -match '\$files\b').Count -ne 2 -or $lines -cnotcontains $lookup -or
+                @($lines -match '\$composeAssets\b').Count -ne 2 -or $lines -cnotcontains $lookup -or
                 @($lines -match '^\$uri\s*=').Count -ne 1 -or $lines -cnotcontains $url) {
               $review.Add("Review Compose runner selection and download URL for $($release.tag_name).")
               return

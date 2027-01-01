@@ -8,6 +8,13 @@ history and removes its credentials before any project code runs. No step reques
 restores shared build output or publishes artefacts. See the [CI rules](development.md#development-environments-and-ci)
 and [GitHub security guidance](https://docs.github.com/en/actions/reference/security/secure-use).
 
+## Trial locks
+
+Before building, the primary job compares the indexed trial lock paths
+and their on-disk digests with the [daily review list](i0-updates.md#trial-lock-checks-before-merge).
+This step needs no registry access. A changed trial graph requires review
+in the same PR, including any affected native-code approvals.
+
 ## Static gallery snapshot
 
 UI-01, BUILD-03 and T12. On each primary Linux builder use the same
@@ -43,7 +50,14 @@ dynamic responses and browser rendering have separate checks.
 
 ## Verified inputs
 
-On 17 December 2026 the following pins matched the latest stable upstream releases.
+On 17 December 2026 the original pins matched the latest stable upstream releases.
+On 1 January 2027 the owner approved the MIT-licensed
+[Zizmor 1.34.0 source](https://github.com/zizmorcore/zizmor/tree/f5ced1a65273421fd535a4d5ff03e963f16b0747)
+for the isolated offline workflow check. The release archive for Linux x86-64
+matched SHA-256 `00033f081cb32597a3b65c1eb127d463fa2ea3a568ff3f0c0a0b7eeb4c0fed50`
+and contained the single executable. Retain strict collection and recheck
+on version or scope changes. The new key generation audit runs with the other
+offline rules.
 The workflow records the full Action commit and the SHA-256 digest of each Linux x86-64
 archive from the [release asset metadata](https://docs.github.com/en/rest/releases/assets).
 For an update, resolve the release and commit or asset again, check the packaging and
@@ -55,7 +69,7 @@ before extraction. A digest alone does not establish who built the binary.
 | [actions/checkout v7.0.1](https://github.com/actions/checkout/releases/tag/v7.0.1) | [Pinned source](https://github.com/actions/checkout/blob/3d3c42e5aac5ba805825da76410c181273ba90b1/src/git-source-provider.ts) detects the repository object format. Fail if Git reports anything other than `sha256`. |
 | [gitleaks v8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) | Scan [Git history](https://github.com/gitleaks/gitleaks/blob/v8.30.1/sources/git.go) with redaction. |
 | [actionlint v1.7.12](https://github.com/rhysd/actionlint/releases/tag/v1.7.12) | Check workflow syntax. Its [runner list](https://github.com/rhysd/actionlint/blob/v1.7.12/rule_runner_label.go) recognises `ubuntu-24.04` and omits `ubuntu-26.04`. |
-| [zizmor v1.33.1](https://github.com/zizmorcore/zizmor/releases/tag/v1.33.1) | Audit workflows [offline](https://github.com/zizmorcore/zizmor/blob/v1.33.1/docs/usage.md). Online rules remain untested. |
+| [zizmor v1.34.0](https://github.com/zizmorcore/zizmor/releases/tag/v1.34.0) | Audit workflows [offline](https://github.com/zizmorcore/zizmor/blob/v1.34.0/docs/usage.md). Online rules remain untested. |
 | [cargo-deny 0.22.3](https://github.com/EmbarkStudios/cargo-deny/releases/tag/0.22.3) | Use the [packaged executable](https://github.com/EmbarkStudios/cargo-deny/blob/0.22.3/.github/workflows/ci.yaml) through `cargo xtask check`. |
 
 The fixed [hosted runner label](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)

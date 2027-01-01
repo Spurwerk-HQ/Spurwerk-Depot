@@ -38,6 +38,25 @@ jobs:
             throw 'Depot requires a SHA-256 checkout.'
           }
 
+      - name: Check the daily review pins for isolated Cargo projects
+        run: |
+          $entries = @(git ls-files --stage -- ':(top,glob)**/Cargo.lock')
+          if ($LASTEXITCODE -ne 0 -or !$entries.Count) { throw 'Cannot list tracked Cargo locks.' }
+          $pins = @(Get-Content -LiteralPath 'crates/xtask/trial-locks.sha256')
+          $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+          foreach ($entry in $entries) {
+            if ($entry -cnotmatch '\A100(?:644|755) [0-9a-f]{64} 0\t(.+)\z' -or !$seen.Add($Matches[1])) {
+              throw 'Expected unique regular Cargo locks in the index.'
+            }
+            $path = $Matches[1]
+            if ($path -ceq 'Cargo.lock') { continue }
+            $digest = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($pins -cnotcontains "$digest  $path") { throw "Review the daily version pin for $path." }
+          }
+          if (!$seen.Contains('Cargo.lock') -or $pins.Count -ne $seen.Count - 1) {
+            throw 'Unexpected trial lock inventory.'
+          }
+
       - name: Check DCO and organisation CLA
         if: github.event_name == 'pull_request'
         env:
@@ -103,8 +122,8 @@ jobs:
             '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8' `
             'actionlint'
           Install-DepotCheck `
-            'zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz' `
-            '3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43' `
+            'zizmorcore/zizmor/releases/download/v1.34.0/zizmor-x86_64-unknown-linux-gnu.tar.gz' `
+            '00033f081cb32597a3b65c1eb127d463fa2ea3a568ff3f0c0a0b7eeb4c0fed50' `
             'zizmor'
           $bundle = 'cargo-deny-0.22.3-x86_64-unknown-linux-musl'
           Install-DepotCheck `
@@ -565,13 +584,13 @@ jobs:
             $seed = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
             if (!$seed -or $seed -cne $expected[$part]) { throw "Changed $part seed archive." }
           }
-          $files = @{
+          $composeAssets = @{
             X64 = @('x86_64', 'cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359')
             ARM64 = @('aarch64', 'e169103deb35aa6633a78eca0a2a0658275d573dd689a33c839c71badfa00cce')
           }
           if ($env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or $env:RUNNER_OS -cne 'Linux' -or
               $env:RUNNER_ARCH -cnotin 'X64', 'ARM64') { throw 'Unexpected Compose host.' }
-          $machine, $digest = $files[$env:RUNNER_ARCH]
+          $machine, $digest = $composeAssets[$env:RUNNER_ARCH]
           $directory = Join-Path $env:RUNNER_TEMP 'depot-compose'
           $client = Join-Path $directory 'docker-compose'
           $config = Join-Path $directory 'compose.i0.json'

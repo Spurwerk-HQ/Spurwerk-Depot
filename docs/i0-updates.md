@@ -1,6 +1,6 @@
 # I0 daily version review
 
-> **Doc type:** Living reference — local trial complete. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — local trial with open updates. Last reviewed: 2027-01-01.
 
 [BUILD-01 and BUILD-04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [CI](i0-ci.md) · [Dependency review](i0.md#dependency-review)
@@ -28,6 +28,46 @@ for discrepancies. A change, unavailable source, [API rate limit](https://docs.g
 or incomplete check fails the job. Inspect the upstream release notes, provenance, licences,
 native code, advisories and compatibility before updating a pin. Repeat the affected checks
 and document any owner-approved exception with its expiry and retest.
+
+## Trial lock checks before merge
+
+Corrected 2027-01-01. The daily job stopped at the keyboard lock after
+the gallery adopted [Flieder 0.11.3](i0-bindings.md#flieder-0113).
+Compared with `7ad3ce1`, the lock adds the registered `flieder-web` and
+`flieder-design` packages and the keyboard dependency on the web adapter.
+Both checksums match the recorded archives. The other eight isolated
+lockfiles retain their reviewed digests.
+
+The [PR check](../.github/workflows/check.yml) and the daily job share
+[one list](../crates/xtask/trial-locks.sha256) for all tracked trial
+locks. Record the lower-case SHA-256, two spaces and the exact Git path.
+Review the packages and exceptions before changing a row. The PR step
+compares the files offline. The daily step additionally checks the
+registered paths, local package names, registry checksums and versions.
+The root workspace still follows the separate gallery exception rules.
+
+For an offline repeat, run the PR step and the digest portion of
+`Test-Registry` with a temporary list. Retain the real Git index and
+files. Both accepted the reviewed list and rejected 38 changes each.
+For each row omit it, duplicate it, zero its digest or change case.
+Also replace one row with a duplicate of another and restore the stale
+keyboard digest. The two remaining cases keep the original line count.
+
+The [Compose check](#compose-runner-assignments) counted references to
+`$files` in the unrelated static gallery step. Use `$composeAssets` for
+the runner table and selection. Eight offline cases accepted the current
+workflow and a renamed gallery variable. They rejected a fixed runner,
+either changed digest, an old URL, a shared variable and a repeated
+runner name.
+
+The local metadata step reached all 330 registry entries across ten
+locks on 1 January. It still failed with 53 package findings across
+nine locks, including repeated dependencies and exception reviews,
+and one [Zizmor 1.34.0](https://github.com/zizmorcore/zizmor/releases/tag/v1.34.0)
+update. The two Compose assets matched. The [CI tool review](i0-ci.md)
+records the Zizmor update. Keep the release check open
+until the updates and exceptions have been reviewed. The offline PR
+check does not query upstream versions.
 
 ## Local evidence
 
