@@ -51,6 +51,34 @@ the number, actor, origin and time for each revision. The migration role is
 trusted. No runtime role may write the projection or supply arbitrary actors.
 Authentication, account closure and external origins need separate checks.
 
+## Stock lots
+
+[003-lots.sql](003-lots.sql) upgrades version two to three for INV-03
+and INV-08. A lot has one article, unit and number of decimal places.
+The integer coefficient is non-negative with at most nine integral digits.
+Pieces use no decimal places. Millimetres and metres allow zero to three.
+The acquisition ID identifies one quantity allocation in an inventory.
+An allocation enters once. Separate allocations can later reference the
+same purchase line. The migration stores no prices, names or contact details.
+
+Insert a positive change in the destination's representation. A new lot
+starts at revision one. For a transfer, name the source lot and the next
+revision of both lots. The actor must hold editor or owner membership.
+The trigger locks existing lots in ID order, checks the article and revisions,
+then debits only the specified acquisition. It rejects a remainder in the
+[integer conversion](https://www.postgresql.org/docs/19/functions-math.html).
+No fractional piece, rounding or substitution of another acquisition is allowed.
+A failed credit rolls back the debit and the history row. A full transfer
+removes the empty share and retains the source lot and its history.
+
+On 1 January 2027 the trial checked PostgreSQL 19
+[row locking](https://www.postgresql.org/docs/19/explicit-locking.html)
+and [conflict handling](https://www.postgresql.org/docs/19/sql-insert.html).
+Only the trusted migration role supplies fixtures. The future service must
+authorise every change and check condition and ownership before combining
+stock. Individualisation, purchase links and movement between locations
+have separate acceptance cases.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -73,8 +101,9 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-version two. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql)
-and compare history including exact timestamps after recovery. Verify the database name and distinct account
+versions two and three. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql)
+and [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql).
+Compare history including exact timestamps after recovery. Verify the database name and distinct account
 markers for each profile. Compare rows, ownership and restricted access before
 and after restoring a fresh database. The provided profile limits the dump to
 the Depot schema and checks that unrelated markers survive unchanged. CI also runs

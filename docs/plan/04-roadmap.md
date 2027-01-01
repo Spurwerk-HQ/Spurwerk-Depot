@@ -115,6 +115,15 @@ skipped revisions and unauthorised edits atomically. Restore both the current
 numbers and the complete change history. Retain the editor's attribution
 after a change to storekeeper and reject subsequent renumbering by that member.
 
+### Stock lot migration
+
+For T02, T07 and T11 [upgrade to version three](../../migrations/README.md#stock-lots)
+in both profiles. Divide 1.250 m into 0.750 m and 500.000 mm. Combine pieces
+from two acquisitions, return one part and race two withdrawals for the same
+remainder. Verify the waiting session, one committed return and one refusal.
+Reject cross-inventory transfers, rounding, overflow, exhausted shares, role
+violations and revision gaps. Compare every lot, share and change after recovery.
+
 ### Phone photography
 
 For T06, take photos directly from an open article in Android Chrome and iOS Safari.
