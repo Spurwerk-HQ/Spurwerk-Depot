@@ -514,3 +514,41 @@ trial-edit = Edit wagon
 trial-skip = Leave the field empty if the length is unknown.
 # Language change on the name page with an unresolved length draft.
 trial-draft = Complete the wagon details and correct or clear the length before changing language.
+
+# Title of the inventory search workspace.
+find-title = Find articles
+# Marks the gallery as a read-only demonstration.
+find-sample = Sample data · Read only
+# Selects the inventory to search.
+find-inventory = Inventory
+# Name of the private sample inventory.
+find-private = Private collection
+# Name of the second sample inventory.
+find-club = Club collection
+# Visible label for the query field.
+find-query = Name, article number or GTIN
+# Runs a search in the selected inventory.
+find-submit = Search
+# Clears all filters in the selected inventory.
+find-clear = Clear filters
+# Table caption or empty status. $value counts matching article variants.
+find-count =
+    { $value ->
+        [one] { $value } result
+       *[other] { $value } results
+    }
+# Table heading for links to article details.
+find-item = Article
+# Table heading for the catalogue number of the manufacturer.
+find-number = Article number
+# Trade item number label.
+find-barcode = GTIN
+# Recovery hint when the search returns no articles.
+find-empty = Change your search or clear the filters.
+# Returns from the opened article to its result list.
+find-back = Back to results
+
+# Group of optional tags that must all match.
+find-tags = All selected tags
+# Visible and spoken cue on the result link targeted on return from details.
+find-selected = Selected

@@ -182,6 +182,45 @@ dd, td { text-align: end; }
     .field-frame:has([aria-invalid="true"]) { --hover-edge: var(--flieder-error); }
     .flieder .results :is(th, td) { padding-inline: calc(var(--gap) / 2); }
     .results tr:has(:checked) { background: var(--flieder-selection); }
+    .flieder .results a:target { background: var(--flieder-selection); }
+}
+
+.finder {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: var(--gutter);
+    background: var(--flieder-panel);
+    padding: var(--flieder-space-16);
+    margin-block-end: var(--gutter);
+}
+.finder label:not(.option) {
+    display: grid;
+    flex: 1 1 var(--panel-min);
+    min-inline-size: 0;
+    gap: var(--flieder-space-8);
+}
+.flieder .finder :is(input[type="search"], select) {
+    inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+}
+.results a:not(:target) .selection, .article-detail:not(:target) { display: none; }
+.flieder .results a:target {
+    flex-direction: column;
+    gap: var(--gap);
+    border-inline-start: var(--selection-mark);
+}
+.results a:target .selection {
+    font-weight: var(--flieder-type-semibold);
+}
+.article-detail:focus-visible { outline: var(--flieder-shape-focus) solid var(--focus); }
+.article-detail .tag {
+    display: inline-block;
+    margin-block: var(--gap);
+    margin-inline-end: var(--gap);
+    border: var(--edge);
+    padding-inline: var(--flieder-space-8);
 }
 
 .vehicles ul { list-style: none; margin: var(--gutter) 0 0; padding: 0; }

@@ -82,7 +82,8 @@ body.flieder:not([data-input="touch"]):has(input[name="density"][value="compact"
     --size-touch: none;
 }
 body.flieder[data-input="touch"],
-body.flieder[data-input="hybrid"]:has(input[name="density"]:is([value="automatic"],[value="touch"]):checked) {
+body.flieder:not([data-input="touch"]):has(input[name="density"][value="touch"]:checked),
+body.flieder[data-input="hybrid"]:has(input[name="density"][value="automatic"]:checked) {
     --target: var(--flieder-target-touch);
     --gap: var(--flieder-gap-touch);
     --control-label: var(--flieder-controls-touch-label);

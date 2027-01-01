@@ -209,3 +209,25 @@ trial-create = Musterwagen anlegen
 trial-edit = Wagen bearbeiten
 trial-skip = Lass das Feld leer, wenn die Länge unbekannt ist.
 trial-draft = Vervollständige die Wagendaten und korrigiere oder lösche die Länge vor dem Sprachwechsel.
+
+find-title = Artikel suchen
+find-sample = Beispieldaten · Nur lesen
+find-inventory = Inventar
+find-private = Privatsammlung
+find-club = Vereinsbestand
+find-query = Name, Artikelnummer oder GTIN
+find-submit = Suchen
+find-clear = Filter zurücksetzen
+find-count =
+    { $value ->
+        [one] { $value } Treffer
+       *[other] { $value } Treffer
+    }
+find-item = Artikel
+find-number = Artikelnummer
+find-barcode = GTIN
+find-empty = Ändere die Suche oder setze die Filter zurück.
+find-back = Zurück zur Trefferliste
+
+find-tags = Alle gewählten Schlagwörter
+find-selected = Ausgewählt

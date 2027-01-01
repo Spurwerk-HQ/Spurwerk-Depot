@@ -137,6 +137,15 @@ proposal and require seven and thirteen. Check both directions, every positive
 source quantity and language changes through confirmation. Keep the real stock
 unchanged.
 
+### Search in the offline gallery
+
+For INV-07, UI-01, UI-02, UI-04 and T01 [search in both languages](../i0-web-design.md#searching-the-selected-inventory).
+Use the private collection and search for `00120340`. Keep both coaches
+separate. Open the second one and return to the same list. Require Set A and
+H0 together and expect only the first coach. Change to the club collection,
+check the empty state and clear the filters. Only the club coach appears.
+Do not start a service or use real inventory data in this trial.
+
 ### Packaging at entry
 
 - T01 in I2. Create an entry from a synthetic EAN-8, an EAN-13 starting
