@@ -27,7 +27,7 @@ pub struct LotKey {
 }
 
 /// Inventory-local acquisition link retained across splits and merges.
-#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct OriginId(pub u64);
 
 /// A movement that could not be applied to both balances.
