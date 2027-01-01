@@ -134,6 +134,18 @@ and zero discounts, three recorded decimal places, currency precision and the
 owner's history. Refuse a foreign predecessor, repeated revision and financial
 changes by a viewer, storekeeper or editor without explicit permission.
 
+### Recovery of stock by place
+
+For T02, T07 and T11 [upgrade to version five](../../migrations/README.md#stock-by-place).
+Assign ten of twenty identical tracks to each of two boxes. Move three from
+A to B. Refuse an attempt to move eight more, assigning the same stock twice,
+foreign destinations and reducing the lot below its placed quantity. Repeat
+with 0.750 m split into 0.500 m and 0.250 m. Cancel a release and subsequent lot split together. Recover 7 in A and 13 in B,
+one acquisition of 20 and the original movement history in each profile.
+Check every transfer and return of one to ten tracks. Deny a viewer and
+unassigned storekeeper and editor. Race a 0.250 m placement against a split
+with the same expected revision and require the waiting split to fail.
+
 ### Phone photography
 
 For T06, take photos directly from an open article in Android Chrome and iOS Safari.
