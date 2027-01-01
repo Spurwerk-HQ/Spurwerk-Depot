@@ -1,0 +1,78 @@
+{
+  "services": {
+    "gallery": {
+      "image": "${SPWK_I0_GALLERY:?Verified local image required}",
+      "command": [
+        "--render",
+        "de-DE-fitted.html"
+      ],
+      "environment": {
+        "HTTP_PROXY": "",
+        "http_proxy": "",
+        "HTTPS_PROXY": "",
+        "https_proxy": "",
+        "FTP_PROXY": "",
+        "ftp_proxy": "",
+        "ALL_PROXY": "",
+        "all_proxy": "",
+        "NO_PROXY": "",
+        "no_proxy": ""
+      },
+      "pull_policy": "never",
+      "restart": "no",
+      "network_mode": "none",
+      "ipc": "none",
+      "user": "65532:65532",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "cgroup": "private",
+      "cpus": 0.1,
+      "mem_limit": "64m",
+      "memswap_limit": "64m",
+      "pids_limit": 16
+    },
+    "worker": {
+      "image": "${SPWK_I0_WORKER:?Verified local image required}",
+      "command": [
+        "10000",
+        "100000",
+        "67108864",
+        "16"
+      ],
+      "environment": {
+        "HTTP_PROXY": "",
+        "http_proxy": "",
+        "HTTPS_PROXY": "",
+        "https_proxy": "",
+        "FTP_PROXY": "",
+        "ftp_proxy": "",
+        "ALL_PROXY": "",
+        "all_proxy": "",
+        "NO_PROXY": "",
+        "no_proxy": ""
+      },
+      "pull_policy": "never",
+      "restart": "no",
+      "network_mode": "none",
+      "ipc": "none",
+      "user": "65532:65532",
+      "read_only": true,
+      "cap_drop": [
+        "ALL"
+      ],
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "cgroup": "private",
+      "cpus": 0.1,
+      "mem_limit": "64m",
+      "memswap_limit": "64m",
+      "pids_limit": 16
+    }
+  }
+}

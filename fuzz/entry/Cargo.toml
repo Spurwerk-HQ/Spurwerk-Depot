@@ -1,0 +1,29 @@
+[package]
+name = "spwk-depot-fuzz-entry"
+description = "Synthetic exact length checks"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+license = "GPL-3.0-or-later"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[package.metadata.spwk]
+layer = 4
+kind = "support"
+
+[dependencies]
+libfuzzer-sys.workspace = true
+spwk-depot-equipment = { version = "=0.1.0", path = "../../crates/equipment" }
+
+[[bin]]
+name = "length_entry"
+path = "../fuzz_targets/length_entry.rs"
+test = false
+doc = false
+bench = false
+
+[lints]
+workspace = true

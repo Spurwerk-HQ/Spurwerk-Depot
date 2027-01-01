@@ -1,0 +1,15 @@
+[package]
+name = "spwk-depot-container-check"
+description = "Shared local container checks for the isolated I0 tools"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[package.metadata.spwk]
+layer = 3
+kind = "adapter"
+
+[lints]
+workspace = true

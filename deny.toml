@@ -1,0 +1,14 @@
+[advisories]
+yanked = "deny"
+
+[bans]
+multiple-versions-include-dev = true
+wildcards = "deny"
+
+[licenses]
+include-dev = true
+allow = ["MIT", "Apache-2.0", "Unicode-3.0", "GPL-3.0-or-later"]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

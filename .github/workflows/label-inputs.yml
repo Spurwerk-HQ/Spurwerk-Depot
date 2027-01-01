@@ -1,0 +1,360 @@
+name: Check synthetic inputs
+
+on:
+  pull_request:
+  schedule:
+    - cron: '19 2 * * *'
+
+permissions:
+  contents: read # Checkout and public metadata only.
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  inputs:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [label_frame, length_entry, gallery_fields]
+    if: >-
+      github.repository == 'Spurwerk-HQ/Spurwerk-Depot' &&
+      (github.event_name == 'pull_request' ||
+      (github.event_name == 'schedule' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ github.event_name == 'schedule' && 100 || 15 }}
+    env:
+      INPUT_TARGET: ${{ matrix.target }}
+      PRIMARY_FINGERPRINT: '5F5DE6E3507B01CD0DE11F39DC14DEA2E8F63D7B'
+      RECIPIENT_FINGERPRINT: '1DB3E19039AF649533F1177C505B6F85F9905FD7'
+    steps:
+      - name: Fetch the public recipient before checkout
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN" }
+          $key = Join-Path $env:RUNNER_TEMP 'input-recipient.gpg'
+          $keys = Invoke-RestMethod 'https://api.github.com/users/greluc/gpg_keys' -Headers $headers -MaximumRedirection 0 -TimeoutSec 30
+          $entry = @($keys | Where-Object key_id -CEQ $env:PRIMARY_FINGERPRINT.Substring(24))
+          if ($entry.Count -ne 1 -or $entry[0].revoked -or ($entry[0].subkeys.key_id -cnotcontains $env:RECIPIENT_FINGERPRINT.Substring(24)) -or $entry[0].raw_key.Length -gt 8192) {
+            throw 'Expected one active public key.'
+          }
+          $armour = $entry[0].raw_key.Replace([string][char]13, '').Trim()
+          if ($armour -cnotmatch '(?s)\A-----BEGIN PGP PUBLIC KEY BLOCK-----\n.*?\n\n+([A-Za-z0-9+/\n=]+)\n=[A-Za-z0-9+/]{4}\n-----END PGP PUBLIC KEY BLOCK-----\z') {
+            throw 'Expected a single public key block.'
+          }
+          [IO.File]::WriteAllBytes($key, [Convert]::FromBase64String($Matches[1]))
+
+      - name: Check out the input targets
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Verify the checkout and install the project toolchain
+        shell: pwsh
+        run: |
+          $format = git rev-parse --show-object-format=storage
+          if ($LASTEXITCODE -or $format -cne 'sha256') { throw 'Expected a SHA-256 checkout.' }
+          rustup toolchain install --no-self-update
+          if ($LASTEXITCODE) { throw 'Project toolchain unavailable.' }
+
+      - name: Read the last successful synthetic corpus
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/input-corpus
+          key: depot-${{ matrix.target }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: depot-${{ matrix.target }}-v1-
+
+      - name: Check synthetic inputs with stable Rust
+        id: inputs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expected = @{
+            'gpg' = '2.4.4-2ubuntu17.6'
+            'libgcrypt20' = '1.10.3-2ubuntu0.2'
+            'gcc-13-x86-64-linux-gnu' = '13.3.0-6ubuntu2~24.04.1'
+            'g++-13-x86-64-linux-gnu' = '13.3.0-6ubuntu2~24.04.1'
+            'libstdc++-13-dev' = '13.3.0-6ubuntu2~24.04.1'
+            'libstdc++6' = '14.2.0-4ubuntu2~24.04.1'
+            'libgcc-s1' = '14.2.0-4ubuntu2~24.04.1'
+            'binutils-x86-64-linux-gnu' = '2.42-4ubuntu2.11'
+            'libc6' = '2.39-0ubuntu8.12'
+            'libc6-dev' = '2.39-0ubuntu8.12'
+          }
+          foreach ($package in $expected.Keys) {
+            $actual = dpkg-query --show '--showformat=${Package} ${Version} ${Architecture} ${Status}' $package
+            if ($LASTEXITCODE -or $actual -cne "$package $($expected[$package]) amd64 install ok installed") {
+              throw "Review the installed input test package $package."
+            }
+          }
+          $gpg = '/usr/bin/gpg'
+          $target = $env:INPUT_TARGET
+          switch -CaseSensitive ($target) {
+            'label_frame' {
+              $dir = 'fuzz'
+              $maxLength = 81
+              $seeds = @{ qr = 1; code128 = 1; 'qr-patch' = 6; 'qr-centre' = 6; 'code128-patch' = 6; 'qr-full' = $maxLength }
+            }
+            'length_entry' {
+              $dir = 'fuzz/entry'
+              $maxLength = 65
+              $seeds = @{ decimal = 10; fraction = 6; inexact = 6; overflow = 20; overlong = $maxLength }
+            }
+            'gallery_fields' {
+              $dir = 'fuzz/fields'
+              $maxLength = 291
+              $seeds = @{ single = 6; pair = 14; tail = 8; incomplete = 5; boundary = $maxLength }
+            }
+            default { throw 'Unexpected input target.' }
+          }
+          $manifest = "$dir/Cargo.toml"
+          $scratch = Join-Path $env:RUNNER_TEMP 'input-check'
+          $null = New-Item -ItemType Directory -Path $scratch
+          $env:CARGO_TARGET_DIR = Join-Path $scratch 'target'
+          if ($env:RUSTC_BOOTSTRAP -or $env:CUSTOM_LIBFUZZER_PATH -or $env:RUSTFLAGS -or $env:CARGO_ENCODED_RUSTFLAGS) {
+            throw 'Unexpected compiler or runtime override.'
+          }
+          $env:CXX_x86_64_unknown_linux_gnu = '/usr/bin/x86_64-linux-gnu-g++-13'
+          $env:CC_x86_64_unknown_linux_gnu = '/usr/bin/x86_64-linux-gnu-gcc-13'
+          $env:AR_x86_64_unknown_linux_gnu = '/usr/bin/x86_64-linux-gnu-ar'
+          $env:CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER = $env:CC_x86_64_unknown_linux_gnu
+          function Assert-InputLock {
+            $digest = (Get-FileHash -LiteralPath 'fuzz/Cargo.lock' -Algorithm SHA256).Hash
+            if ($digest -cne 'AB6A7062A92685658D7EEEA1293E77B7534A1F3C15FA98273E795F68F0543BD4') {
+              throw 'Review the input dependencies.'
+            }
+          }
+          Assert-InputLock
+          cargo fetch --locked --manifest-path $manifest
+          if ($LASTEXITCODE) { throw 'Input dependencies unavailable.' }
+          Assert-InputLock
+          $archive = Join-Path $scratch 'cargo-fuzz.crate'
+          Invoke-WebRequest 'https://static.crates.io/crates/cargo-fuzz/cargo-fuzz-0.13.2.crate' -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne '5acfd01930e49823e58c30dd8012d3338a620377d7c7d4cc140ca4b2169400e2') {
+            throw 'Unexpected tool archive.'
+          }
+          tar -xzf $archive -C $scratch
+          if ($LASTEXITCODE) { throw 'Cannot unpack the checked tool.' }
+          $source = Join-Path $scratch 'cargo-fuzz-0.13.2'
+          if ((Get-FileHash -LiteralPath "$source/Cargo.lock").Hash -ne 'f64e1eceaceb7be6365539911f45d73bfe7b3afc8370281cca943a8a28b395b3') {
+            throw 'Unexpected installation lock.'
+          }
+          cargo install --locked --debug --path $source --root $scratch
+          if ($LASTEXITCODE) { throw 'Cannot build the pinned debug tool.' }
+          $env:PATH = "$scratch/bin" + [IO.Path]::PathSeparator + $env:PATH
+          if ((Get-Command cargo-fuzz -CommandType Application | Select-Object -First 1).Source -cne "$scratch/bin/cargo-fuzz") {
+            throw 'Unexpected input tool path.'
+          }
+          $env:CARGO_NET_OFFLINE = 'true'
+          cargo clippy --locked --offline --manifest-path $manifest --bin $target -- -D warnings
+          if ($LASTEXITCODE) { throw 'Input target lint failed.' }
+
+          $primary = $env:PRIMARY_FINGERPRINT
+          $recipient = $env:RECIPIENT_FINGERPRINT
+          $ring = Join-Path $scratch 'public'
+          $null = [IO.Directory]::CreateDirectory($ring, [IO.UnixFileMode]::UserRead -bor [IO.UnixFileMode]::UserWrite -bor [IO.UnixFileMode]::UserExecute)
+          $key = Join-Path $env:RUNNER_TEMP 'input-recipient.gpg'
+          if ((Get-FileHash -LiteralPath $key).Hash -cne '73B71F943F4077B995CFA5F3DCD6302000DC7EDDCF79139F0C5B82179C039D4F') {
+            throw 'Review the public key before use.'
+          }
+          $isolated = @('--no-options', '--homedir', $ring, '--no-keyring', '--batch', '--no-tty',
+            '--no-autostart', '--disable-dirmngr', '--no-auto-key-locate', '--no-auto-key-retrieve', '--no-encrypt-to')
+          $records = & $gpg @isolated --with-colons --with-fingerprint --with-subkey-fingerprint --show-keys $key 2> "$ring/check.log"
+          if ($LASTEXITCODE) { throw 'Public key inspection failed.' }
+
+          function Test-Recipient([string]$owner, [string]$subkey) {
+            $identity = @($records | Where-Object { $_ -cmatch '^(pub|sub|fpr|sec|ssb):' })
+            if ($identity.Count -ne 4) { return $false }
+            $main = $identity[0].Split(':')
+            $encryption = $identity[2].Split(':')
+            return $main[0] -ceq 'pub' -and $main[1] -cnotmatch '[redi]' -and
+              $main[11] -cnotmatch '[erD]' -and $identity[1] -ceq ("fpr:::::::::$owner" + ':') -and
+              $encryption[0] -ceq 'sub' -and $encryption[1] -cnotmatch '[redi]' -and
+              $encryption[11] -ceq 'e' -and $identity[3] -ceq ("fpr:::::::::$subkey" + ':')
+          }
+          function Protect-Report([string]$source, [string]$destination) {
+            if (!(Test-Recipient $primary $recipient)) { throw 'Refusing an unexpected recipient.' }
+            $archivePath = "$destination.zip"
+            [IO.Compression.ZipFile]::CreateFromDirectory($source, $archivePath)
+            $status = "$destination.status"
+            & $gpg @isolated --status-file $status --recipient-file $key --output $destination --encrypt $archivePath 2> "$ring/encrypt.log"
+            if ($LASTEXITCODE) { throw 'Report encryption failed.' }
+            $messages = Get-Content -LiteralPath $status
+            $sealed = Get-Item -LiteralPath $destination
+            if ($sealed.LinkType -or !$sealed.Length -or
+                !($messages -cmatch "^\[GNUPG:\] KEY_CONSIDERED $primary ") -or
+                $messages -cnotcontains '[GNUPG:] END_ENCRYPTION' -or
+                ($messages -cmatch ' (FAILURE|INV_RECP|ERROR) ')) {
+              throw 'Missing confirmation of encryption.'
+            }
+          }
+          if ((Test-Recipient $primary $primary) -or (Test-Recipient $recipient $recipient)) {
+            throw 'Incorrect fingerprint accepted.'
+          }
+          $trial = New-Item -ItemType Directory -Path "$scratch/fixture"
+          [IO.File]::WriteAllText("$trial/report.log", "Synthetic $target check")
+          Protect-Report $trial.FullName "$scratch/trial.gpg"
+          Write-Output 'Synthetic report sealed. Both fingerprint substitutions refused.'
+
+          $daily = $env:GITHUB_EVENT_NAME -ceq 'schedule'
+          $report = Join-Path $scratch 'report'
+          $cache = Join-Path $env:RUNNER_TEMP 'input-corpus'
+          $artifacts = Join-Path $env:GITHUB_WORKSPACE "$dir/artifacts/$target"
+          $corpus = Join-Path $scratch 'corpus'
+          $null = New-Item -ItemType Directory -Path $report, $corpus
+          $options = @('--fuzz-dir', $dir, '--dev', '--sanitizer', 'none', '--target-dir', $env:CARGO_TARGET_DIR)
+          $limits = @("-max_len=$maxLength", '-timeout=5', '-rss_limit_mb=512')
+          $run = @('run') + $options + $target
+
+          function Assert-Corpus([string]$path, [hashtable]$seeds) {
+            $folder = Get-Item -LiteralPath $path -Force
+            if (!$folder.PSIsContainer -or $folder.LinkType) { throw 'Expected a corpus directory.' }
+            $entries = @(Get-ChildItem -LiteralPath $path -Force | Select-Object -First 4097)
+            if (!$entries.Count -or $entries.Count -gt 4096) { throw 'Review corpus size.' }
+            if ($seeds -and $entries.Count -ne $seeds.Count) { throw 'Unexpected input seed count.' }
+            foreach ($file in $entries) {
+              if ($file.PSIsContainer -or $file.LinkType -or $file.UnixStat.ItemType -cne 'File' -or
+                  !$file.Length -or $file.Length -gt $maxLength) {
+                throw 'Unexpected synthetic corpus entry.'
+              }
+              if ($seeds) {
+                if ($seeds.Keys -cnotcontains $file.Name -or $file.Length -ne $seeds[$file.Name]) {
+                  throw 'Review the synthetic seed inventory.'
+                }
+              } elseif ($file.Name -cnotmatch '\A[0-9a-f]{40}\z') {
+                throw 'Unexpected cache entry name.'
+              }
+            }
+          }
+
+          function Invoke-InputTool([string]$step, [string[]]$arguments) {
+            Assert-InputLock
+            try {
+              & cargo fuzz @arguments *> "$report/$step.log"
+              return $LASTEXITCODE
+            } finally {
+              Assert-InputLock
+            }
+          }
+
+          function Invoke-Reduction {
+            $arguments = @('fuzz', 'tmin') + $options + @($target, "$report/input-0", '--') +
+              $limits + @('-max_total_time=60', "-exact_artifact_path=$report/minimised")
+            if ($arguments -match '\s') { throw 'Expected whitespace-free runner paths.' }
+            $process = Start-Process -FilePath 'cargo' -ArgumentList $arguments -PassThru -NoNewWindow `
+              -RedirectStandardOutput "$report/minimise.out" -RedirectStandardError "$report/minimise.err"
+            try {
+              if (!$process.WaitForExit(90000)) {
+                $process.Kill($true)
+                $process.WaitForExit()
+                return 'Reduction timed out.'
+              }
+              $process.WaitForExit()
+              if ($process.ExitCode) { return 'Reduction failed.' }
+              return 'Reduction completed.'
+            } finally {
+              $process.Dispose()
+            }
+          }
+
+          function Stop-InputCheck([array]$findings) {
+            $kind = 'tool failure'
+            if ($findings.Count) {
+              $file = $findings[0]
+              if ($file.Name -cmatch '^(crash|timeout|oom|leak|slow-unit)-') { $kind = $Matches[1] }
+              if ($daily) {
+                $number = 0
+                foreach ($item in $findings) {
+                  if (!$item.LinkType -and $item.UnixStat.ItemType -ceq 'File' -and $item.Length -le $maxLength) {
+                    Copy-Item -LiteralPath $item.FullName -Destination "$report/input-$number"
+                    $number++
+                  }
+                }
+                if ($number) {
+                  Assert-InputLock
+                  try {
+                    $outcome = Invoke-Reduction
+                  } catch {
+                    $outcome = 'Reduction unavailable.'
+                  } finally {
+                    Assert-InputLock
+                  }
+                  [IO.File]::WriteAllText("$report/minimisation.txt", $outcome)
+                }
+              }
+            }
+            Write-Output "$target ($kind)"
+            if ($daily) {
+              $name = "$target-failure-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT.gpg"
+              Protect-Report $report "$scratch/$name"
+              'sealed=true' >> $env:GITHUB_OUTPUT
+            }
+            throw 'Input check failed.'
+          }
+
+          function Invoke-InputCheck([string]$step, [string[]]$arguments) {
+            $code = Invoke-InputTool $step $arguments
+            $findings = @(Get-ChildItem -LiteralPath $artifacts -Force -File)
+            if ($code -or $findings.Count) { Stop-InputCheck $findings }
+          }
+
+          if (Test-Path -LiteralPath $cache) {
+            Assert-Corpus $cache
+            [IO.Directory]::Move($cache, "$scratch/restored")
+            Get-ChildItem -LiteralPath "$scratch/restored" | Copy-Item -Destination $corpus
+          }
+          $tracked = "fuzz/corpus/$target"
+          Assert-Corpus $tracked $seeds
+          Get-ChildItem -LiteralPath $tracked | Copy-Item -Destination $corpus
+          if (Invoke-InputTool 'build' (@('build') + $options)) { throw 'Input build failed.' }
+          $seconds = if ($daily) { 3600 } else { 60 }
+          Invoke-InputCheck 'trial' ($run + @($corpus, '--') + $limits + "-max_total_time=$seconds")
+          $summary = Select-String -LiteralPath "$report/trial.log" -Pattern '^Done (\d+) runs in (\d+) second\(s\)$'
+          if (!$summary -or $summary.Count -ne 1) { Stop-InputCheck @() }
+          $metrics = $summary.Matches[0].Groups
+          Write-Output "$target passed $($metrics[1].Value) executions in $($metrics[2].Value) seconds, including startup."
+          if ($daily) {
+            $null = New-Item -ItemType Directory -Path $cache
+            Invoke-InputCheck 'reduce' ($run + @($cache, $corpus, '--', '-merge=1') + $limits)
+            $complete = Select-String -LiteralPath "$report/reduce.log" -CaseSensitive -Quiet -Pattern '^MERGE-OUTER: successful in 1 attempt\(s\)$'
+            if (!$complete) { Stop-InputCheck @() }
+            Assert-Corpus $cache
+            Invoke-InputCheck 'replay' ($run + @($cache, '--', '-runs=0') + $limits)
+            Assert-Corpus $cache
+          }
+
+      - name: Upload only the encrypted daily report
+        if: failure() && github.event_name == 'schedule' && steps.inputs.outputs.sealed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: ${{ runner.temp }}/input-check/${{ matrix.target }}-failure-${{ github.run_id }}-${{ github.run_attempt }}.gpg
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Save only the replayed daily corpus
+        if: success() && github.event_name == 'schedule'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/input-corpus
+          key: depot-${{ matrix.target }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Look up this exact cache entry
+        id: lookup
+        if: success() && github.event_name == 'schedule'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/input-corpus
+          key: depot-${{ matrix.target }}-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          lookup-only: true
+          fail-on-cache-miss: true
+
+      - name: Require this run's cache key
+        if: success() && github.event_name == 'schedule' && steps.lookup.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: throw 'Successful daily corpus missing.'

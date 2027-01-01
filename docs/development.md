@@ -1,11 +1,11 @@
 # Development rules for Spurwerk Depot
 
-> **Doc type:** Living reference — binding. Last reviewed: 2026-12-17.
+> **Doc type:** Living reference — binding. Last reviewed: 2026-12-25.
 
 [Planning index](README.md) · [Agent instructions](../AGENTS.md) · [Decision register](adr/README.md)
 
 Apply the current [Spurwerk development rules](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/AGENTS.md)
-to Depot. This mapping was checked against [Spurwerk main at e5f1f40](https://github.com/Spurwerk-HQ/Spurwerk/tree/e5f1f40b063afca4fe4a91a87b8b74dd54a0ec7c2fec19898af3c87009d8de65)
+to Depot. This mapping was checked against [Spurwerk main at d3ca615](https://github.com/Spurwerk-HQ/Spurwerk/tree/d3ca61534b654fcbe91587314f0633654b4917519ab991ca396d1d51c5bc8c18)
 on 17 December 2026. Recheck the relevant rules when the baseline changes. Keep shared rules
 in Spurwerk and record how Depot meets them here. The approved Depot architecture and the
 [release conditions](plan/04-roadmap.md) govern Depot's implementation.
@@ -35,6 +35,16 @@ guidance or workflows change.
    the agreed scope and update the applicable documentation and checks together. Preserve
    separate approvals for implementation, dependencies, data flows and publication.
 
+### I0 offline wagon adapter
+
+Approved by @greluc on 21 December 2026 for I0 only. The Node scripts in
+[`crates/gallery/tests/wagon`](../crates/gallery/tests/wagon/launch.cjs) are a
+[Windows-only Playwright test fixture](i0-wagon-test.md#test-boundary).
+Use only the approved versions in the [native register](i0.md#native-code-register).
+No script runs in the page. No installation, application dependency, listener,
+CI execution or distribution is allowed by this exception. Application and
+build code remain Rust. Review the exception before any change of scope.
+
 ## Rust and architecture
 
 Read the [Google Rust Style Guide](https://google.github.io/styleguide/rustguide.html) at source
@@ -44,10 +54,10 @@ about 400 lines. Split by responsibility earlier where appropriate.
 
 ### Toolchain and lints
 
-- Use edition 2024 and stable features only. At I0 verify the [stable release](https://blog.rust-lang.org/releases/)
-  meets the 1.101 minimum (Spurwerk O-76). Set the workspace `rust-version` to that floor and
-  pin the latest verified stable compiler in `rust-toolchain.toml`. No nightly or bootstrap
-  override. Resolve versions under [BUILD-01 to BUILD-04](plan/03-security-and-deployment.md).
+- Use edition 2024 and stable features only. The minimum is Rust 1.101 (Spurwerk O-76).
+  Recheck [stable releases](https://blog.rust-lang.org/releases/)
+  before each toolchain change. Keep the floor consistent across all workspaces.
+  Test it separately when the stable pin is newer. No nightly or bootstrap override. Resolve versions under [BUILD-01 to BUILD-04](plan/03-security-and-deployment.md).
 - Adopt the full rustc, rustdoc and Clippy list from
   [Spurwerk architecture §12](https://github.com/Spurwerk-HQ/Spurwerk/blob/main/docs/plan/04-architecture.md#12-build-and-ci-from-m0).
   Declare it once in `[workspace.lints]`. Every member opts in with `workspace = true`
@@ -120,6 +130,11 @@ TODO or FIXME markers. Preserve licence headers, directives, template markers an
 Apply [§§6–8](plan/03-security-and-deployment.md) at selection, update and release.
 The dated feasibility table lists candidates. It grants no dependency approval.
 
+- On 20 December 2026 @greluc authorised crate downloads for tests and prototypes
+  without individual approval. Fetch direct and transitive crate archives from crates.io
+  and inspect their sources without asking. This includes `cargo fetch --locked` for
+  an existing lock file. Fetching a crate does not run its build script or approve
+  native execution, a version exception or inclusion in a release.
 - Use stable crates.io releases and committed lock files. No Git sources, alternative
   registries, yanked versions or wildcards. Use `--locked` for builds and tests. Verify
   direct and transitive versions against the registry and upstream repositories. Record
@@ -150,8 +165,8 @@ The dated feasibility table lists candidates. It grants no dependency approval.
 
 ## Tests and delivery
 
-The following checks are requirements for I0 and later implementation. No Cargo commands
-or workflows exist in the planning repository. Establish them before relying on them.
+The following checks are requirements for I0 and later implementation. See the
+[I0 evidence register](i0.md) for what has actually been exercised.
 
 ### Per change
 
@@ -223,7 +238,7 @@ checked on that date. Introduce the CI checks at I0.
 
 ### Build and release checks
 
-- Use Cargo and the planned `cargo xtask check` entry point for local and CI checks. Include
+- Use Cargo and the `cargo xtask check` entry point for local and CI checks. Include
   formatting, workspace Clippy, rustdoc, tests, architecture, dependency policy, SPDX headers,
   localisation, design tokens and changelog fragments. Build browser modules separately.
   Exercise Docker and rootless Podman on Linux amd64 and arm64 for both database profiles,

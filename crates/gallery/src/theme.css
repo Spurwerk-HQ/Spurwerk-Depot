@@ -1,0 +1,140 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* SPDX-FileCopyrightText: The Spurwerk contributors */
+
+@font-face {
+    font-family: "Noto Sans Mono";
+    src: url("NotoSansMono-Regular.ttf") format("truetype");
+    font-weight: 400;
+    font-display: swap;
+}
+
+@media screen {
+    :root:where(:has(.scheme [value="dimmed"]:checked)) {
+        color-scheme: dark;
+        --flieder-edge-width: 1px;
+        --flieder-canvas: #0D0E0F;
+        --flieder-panel: #121314;
+        --flieder-control: #0A0B0C;
+        --flieder-selection: var(--flieder-field);
+        --flieder-text: #B9BCC1;
+        --flieder-secondary: #8A8E94;
+        --flieder-border: var(--flieder-secondary);
+        --flieder-accent: var(--flieder-text);
+        --flieder-accent-fill: #58279C;
+        --flieder-on-accent: #C9CCD0;
+        --flieder-warning: #CFAA45;
+        --flieder-error: #E07D7A;
+        --flieder-success: #66B878;
+        --flieder-header: var(--flieder-panel);
+        --flieder-frame: var(--flieder-border);
+        --flieder-divider: var(--flieder-border);
+        --flieder-marker: var(--flieder-accent);
+        --flieder-nav-marker: var(--flieder-marker);
+        --flieder-primary-edge: var(--flieder-border);
+        --flieder-primary-hover: var(--flieder-accent-fill);
+        --flieder-primary-hover-edge: var(--flieder-accent);
+        --flieder-primary-pressed: var(--flieder-accent-fill);
+        --flieder-plot: var(--flieder-canvas);
+        --flieder-grid: var(--flieder-border);
+    }
+}
+
+:root {
+    --hover-edge: var(--flieder-text);
+    --field-emphasis: 1px;
+    --field-hover: none;
+    --pressed-line: solid;
+    --mono: "Noto Sans Mono", ui-monospace, monospace;
+    --type-title: var(--flieder-type-semibold) clamp(1.8125rem, 2vw, var(--flieder-type-ui-title))/1.12 var(--flieder-type-family);
+    --type-subtitle: var(--flieder-type-semibold) 1.25rem/1.3 var(--flieder-type-family);
+    --type-caption: var(--flieder-type-regular) var(--flieder-type-ui-body)/1.5 var(--flieder-type-family);
+    --type-number: var(--flieder-type-regular) var(--flieder-type-body)/1.5 var(--mono);
+    --page-width: var(--flieder-workspace-limit);
+    --panel-min: var(--flieder-workspace-min);
+    --divider: var(--flieder-edge-width) solid var(--flieder-border);
+    --selection-mark: var(--flieder-shape-row-marker) solid var(--flieder-marker);
+    --icon: var(--flieder-space-24);
+    --outer: min(var(--flieder-space-16), 5vi);
+    --notice: var(--flieder-space-12);
+    --gutter: var(--flieder-space-16);
+    scroll-padding-block: var(--outer);
+}
+
+body.flieder,
+body.flieder[data-input="hybrid"]:has(input[name="density"][value="comfortable"]:checked) {
+    --target: var(--flieder-target-comfortable);
+    --gap: var(--flieder-gap-comfortable);
+    --control-label: var(--flieder-controls-comfortable-label);
+    --action: var(--flieder-controls-comfortable-action-target);
+    --search: var(--flieder-controls-comfortable-search-target);
+    --size-comfortable: inline;
+    --size-compact: none;
+    --size-touch: none;
+}
+body.flieder:not([data-input="touch"]):has(input[name="density"][value="compact"]:checked) {
+    --target: var(--flieder-target-compact);
+    --gap: var(--flieder-gap-compact);
+    --control-label: var(--flieder-controls-compact-label);
+    --action: var(--flieder-controls-compact-action-target);
+    --search: var(--flieder-controls-compact-search-target);
+    --size-comfortable: none;
+    --size-compact: inline;
+    --size-touch: none;
+}
+body.flieder[data-input="touch"],
+body.flieder[data-input="hybrid"]:has(input[name="density"]:is([value="automatic"],[value="touch"]):checked) {
+    --target: var(--flieder-target-touch);
+    --gap: var(--flieder-gap-touch);
+    --control-label: var(--flieder-controls-touch-label);
+    --action: var(--flieder-controls-touch-action-target);
+    --search: var(--flieder-controls-touch-search-target);
+    --size-comfortable: none;
+    --size-compact: none;
+    --size-touch: inline;
+}
+body.flieder[data-input="touch"] {
+    --size-touch: none;
+    --size-required: inline;
+}
+
+@media screen and (forced-colors: active) {
+    :root { --pressed-line: double; }
+}
+
+@media screen and (prefers-contrast: more) {
+    :root:has(#scheme [value="system"]:checked) { --field-hover: ""; }
+}
+
+@media screen {
+    :root:has(#scheme [value^="contrast-"]:checked) { --field-hover: ""; }
+    .flieder :is(button, summary, select, label, legend, nav a, .actions a) {
+        font-size: var(--control-label);
+    }
+    .flieder :is(button, .actions a) {
+        min-block-size: var(--action);
+        min-inline-size: var(--action);
+    }
+    .flieder .lookup input {
+        min-block-size: var(--search);
+        min-inline-size: var(--search);
+    }
+    .using-compact { display: var(--size-compact); }
+    .using-comfortable { display: var(--size-comfortable); }
+    .using-touch { display: var(--size-touch); }
+    .require-touch { display: var(--size-required, none); }
+}
+
+@media (min-width: 52.5rem) {
+    :root {
+        --outer: var(--flieder-space-32);
+        --gutter: var(--flieder-space-24);
+    }
+}
+
+@media print {
+    :root {
+        --flieder-type-body: 12pt;
+        --flieder-type-ui-body: 12pt;
+        --outer: 0;
+    }
+}

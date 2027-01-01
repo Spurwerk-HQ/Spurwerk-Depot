@@ -1,0 +1,19 @@
+[advisories]
+yanked = "deny"
+
+[bans]
+multiple-versions-include-dev = true
+wildcards = "deny"
+
+[licenses]
+include-dev = true
+allow = ["MIT", "Apache-2.0", "GPL-3.0-or-later"]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+
+[[licenses.exceptions]]
+name = "libfuzzer-sys"
+version = "=0.4.13"
+allow = ["NCSA"]
