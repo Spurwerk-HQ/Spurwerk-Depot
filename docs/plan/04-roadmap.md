@@ -375,6 +375,12 @@ reactivation. Require withdrawal before departure and verify that readmission
 restores no grant after recovery. Race changes to the same
 revision and compare active rights and history after recovery.
 
+For INV-07, SEC-02, T01, T07 and T11 [upgrade to version twenty-three](../../migrations/README.md#scoped-article-search).
+Allow one coach while withholding the serial number match for the other.
+Grant both coaches and refuse matches assembled across different objects.
+Apply permissions before the page limit. Check each hidden field and filter,
+then allow the complete request. Verify the restricted rows after restore.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
