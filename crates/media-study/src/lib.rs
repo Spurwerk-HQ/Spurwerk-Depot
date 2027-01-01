@@ -14,4 +14,4 @@ mod resources;
 mod shared_original;
 mod study;
 mod study_error;
-mod upload;
+mod uploads;

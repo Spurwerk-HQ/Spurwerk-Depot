@@ -3,22 +3,17 @@
 
 //! One in-memory upload resource in the offline trial.
 
-pub(crate) mod interim;
-pub(crate) mod replay;
-pub(crate) mod upload_max_age;
-
 use core::fmt;
 use core::time::Duration;
 
-use interim::{UploadInterim, UploadVersion};
-
+use super::interim::{UploadInterim, UploadVersion};
+use super::upload_max_age::{LIFETIME, UploadMaxAge};
+use super::upload_replay::{UploadId, UploadReplay};
 use crate::attempt::Bytes;
 use crate::file_transfer::{
     ClassifiedFile, Direction, FileFormat, FileGrants, FileTransfer, MEBIBYTE,
     RepresentationDigest, TransferDecision, UploadMedia,
 };
-
-const LIFETIME: Duration = Duration::from_hours(24);
 
 /// Opaque binding to one instance, generation, member and pairing.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -230,7 +225,7 @@ impl UploadDeclaration {
         self.receive_with_progress(access, bytes, end, |_| {}, inspect)
     }
 
-    fn receive_with_progress(
+    pub(super) fn receive_with_progress(
         self,
         access: UploadAccess<'_>,
         bytes: &[u8],
@@ -263,6 +258,19 @@ impl fmt::Debug for Upload {
 }
 
 impl Upload {
+    pub(super) fn replay(&self, id: UploadId, age: Duration) -> UploadReplay {
+        if age < self.age {
+            return UploadReplay::Denied;
+        }
+        if self.staged.is_none() && self.age < LIFETIME {
+            return UploadReplay::Reconcile;
+        }
+        match UploadMaxAge::remaining(age) {
+            Some(limit) => UploadReplay::Pending(id, limit),
+            None => UploadReplay::Expired,
+        }
+    }
+
     /// Rechecks access before revealing progress or accepting a piece.
     ///
     /// The inspector receives only complete representations of the declared length.

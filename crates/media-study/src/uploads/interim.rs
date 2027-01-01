@@ -3,7 +3,7 @@
 
 //! Informational upload responses for draft 16, sections 6, 8 and Appendix B.
 
-use super::replay::UploadId;
+use super::upload_replay::UploadId;
 use crate::attempt::Bytes;
 use crate::file_transfer::FileCategory;
 
