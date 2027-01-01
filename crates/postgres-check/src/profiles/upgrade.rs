@@ -193,6 +193,18 @@ const UPGRADES: &[Upgrade] = &[
             AND to_regproc('depot.run_saved_search') IS NULL FROM depot.schema_version;",
         after: Some(competition::saved_search),
     },
+    Upgrade {
+        name: "field delegation",
+        migration: include_str!("../../../../migrations/021-field-delegation.sql"),
+        fixture: include_str!("../../sql/inventory-v21-check.sql"),
+        rollback_check: "SELECT version = 20
+            AND to_regclass('depot.definition_grant_change') IS NULL
+            AND to_regclass('depot.definition_grant') IS NULL
+            AND to_regclass('depot.field_designer') IS NULL
+            AND to_regproc('depot.apply_definition_grant') IS NULL
+            FROM depot.schema_version;",
+        after: Some(competition::delegation),
+    },
 ];
 
 /// Installs the initial schema and checks each successive migration in order.

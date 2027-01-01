@@ -103,6 +103,10 @@ SELECT count(*) FROM depot.run_saved_search(1, 10, 1, 1);
 SELECT count(*) FROM depot.private_searches(1, 40);
 SELECT count(*) FROM depot.run_saved_search(1, 40, 1, 1);
 SELECT article_id FROM depot.run_saved_search(2, 20, 1, 2);
+SELECT inventory_id, member_id, revision, actor_id, granted, origin
+  FROM depot.definition_grant_change ORDER BY inventory_id, member_id, revision;
+SELECT inventory_id, member_id, revision FROM depot.definition_grant ORDER BY inventory_id, member_id;
+SELECT inventory_id, account_id FROM depot.field_designer ORDER BY inventory_id, account_id;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision

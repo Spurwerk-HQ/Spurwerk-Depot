@@ -32,6 +32,8 @@ Depot owns its local users and inventory permissions. A server may also accept s
 
 Only the inventory owner can delegate custom field definition rights under EXT-01.
 A delegate cannot pass them on. Field values retain their own restrictions.
+Leaving an inventory ends the delegation. Rejoining requires a new owner
+decision. Suspension preserves membership and blocks access while inactive.
 [In-memory decisions](../i0-trust.md#inventory-role-trial) use current membership
 within one inventory. A stocktake assignment grants no general location
 or movement history access.
