@@ -3,7 +3,7 @@
 
 //! Final account closure across one trusted inventory and pairing snapshot.
 
-use crate::device_grant::DeviceGrant;
+use crate::grants::DeviceGrant;
 use crate::inventory::Inventory;
 use crate::pairing_pool::PairingPool;
 use crate::scope::{AccountId, Decision};

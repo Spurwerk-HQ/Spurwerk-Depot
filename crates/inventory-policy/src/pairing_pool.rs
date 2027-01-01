@@ -11,7 +11,7 @@ use std::sync::Arc;
 use crate::authority::{Authority, Binding, DeviceClient, Generation, InstallationId, InstanceId};
 use crate::code_attempts::CodeAttempts;
 use crate::device_attempt::{DeviceAttempt, LIFETIME, PairingPoll};
-use crate::device_grant::DeviceGrant;
+use crate::grants::DeviceGrant;
 use crate::proof_history::{ProofHistory, ProofRefusal, VerifiedProof};
 use crate::proof_window::NonceRole;
 use crate::retry_after;
