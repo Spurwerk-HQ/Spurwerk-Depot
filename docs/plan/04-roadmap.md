@@ -92,15 +92,22 @@ Also generate property tests for quantity conservation, unique placement, no con
 
 - T01 in I2. Create an entry from a synthetic EAN-8, an EAN-13 starting
   with zero and a Code 128 article number containing letters. Use both
-  camera and keyboard input. Save, reopen and search by the exact value.
-  Confirm the manufacturer number and GTIN can coexist. An invalid check
-  digit, cancellation or two visible codes must leave the draft editable.
+  camera and keyboard input. Follow the [approved review sequence](../i0-web-design.md#packaging-at-entry).
+  Verify no lookup before confirmation and no automatic use of a sole
+  match. Save, reopen and search by the exact value.
+  Confirm the manufacturer number and GTIN can coexist. Prepopulate the
+  destination and one unrelated field. After an invalid check digit,
+  cancellation or two visible codes, both values must remain unchanged
+  and the draft must still be editable.
   Refuse an invalid GTIN. With camera permission denied, finish manually.
 - Repeat with two identical vehicles. Reuse the article only after
   confirmation and keep each physical object separate. A match in a
   different inventory must stay hidden. A packaging scan never moves stock.
 - T06 in I3. Repeat the [reference and cover checks](../../crates/media-study/tests/record_photos.rs) after reopening. Photograph the label and the vehicle independently during
-  creation. Confirm each upload to the chosen record. Reopen it, verify both
+  creation. Verify no upload before both saving the target and confirming
+  the individual image. Change the role or target and check that confirmation
+  must be repeated. Cancel and check that pending images are discarded.
+  Confirm each upload to the chosen record. Reopen it, verify both
   roles and the selected cover, then replace or detach only the label photo.
   Repeat with file selection and without a scan. Check cancellation, loss of
   access and recovery. No scan frame may appear among the attachments.
