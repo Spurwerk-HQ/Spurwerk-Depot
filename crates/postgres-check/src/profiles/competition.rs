@@ -244,6 +244,27 @@ pub(super) fn field_definition(cluster: &Cluster, database: &str) -> Trial {
     check_competing_write(cluster, database, rename, "2", rival)
 }
 
+/// Checks that a queued value cannot outlive its selected definition.
+///
+/// # Errors
+/// Returns an error if the stale write succeeds or the sessions fail to contend.
+pub(super) fn record_value(cluster: &Cluster, database: &str) -> Trial {
+    let rename = "BEGIN;
+        INSERT INTO depot.field_definition
+            VALUES (1, 2, 3, 10, 'article', 'text', 'Lettering') RETURNING revision;";
+    let stale = "DO $check$
+        BEGIN
+            INSERT INTO depot.record_value
+                (inventory_id, field_id, definition_revision, revision, actor_id,
+                 article_id, text_value)
+            VALUES (1, 2, 2, 2, 10, 1, 'Stale');
+            RAISE EXCEPTION 'a pending value used an outdated field definition';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, rename, "3", stale)
+}
+
 fn check_competing_write(
     cluster: &Cluster,
     database: &str,

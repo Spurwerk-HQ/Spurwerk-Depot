@@ -544,9 +544,34 @@ Keep the same field ID through label, position and searchability changes.
 Record each revision with its author, time and origin. The current revision
 points to one row of this history. Archiving hides the field while retaining
 the full history. A rename cannot change the target, type or measurement unit.
-Changing those requires a separate migration with a preview. Record binding,
-choice lists, translations, defaults, validation, visibility and typed
-values still need separate implementation and checks.
+Changing those requires a separate migration with a preview. [Record values](#record-values)
+covers the first article and object bindings. Choice lists, translations,
+defaults, further validation and visibility still need separate checks.
+
+## Record values
+
+[026-record-values.sql](026-record-values.sql) upgrades version
+twenty-five to twenty-six for EXT-01 and INV-08. Store one value for an
+article or an individual object in the same inventory as its field.
+Keep the exact definition revision that accepted it. A label change can
+show the new label without rewriting existing values. Check the current
+definition under a row lock when writing. Keep the latest value revision
+per field and record, including an explicit clear in the history.
+The active owner check runs first. Require the previous revision to be
+present when processing each row. A later row in a batch cannot supply
+it. See [row visibility](https://www.postgresql.org/docs/19/trigger-datachanges.html)
+and [trigger order](https://www.postgresql.org/docs/19/sql-createtrigger.html),
+checked for PostgreSQL 19 on 1 January 2027.
+
+Use text, finite decimal numbers with the defined unit, exact amounts in
+the purchase trial currencies, calendar days and yes, no or unknown.
+Check the precision of known amounts through `depot.valid_charge`.
+A currency with no defined precision cannot accept even a zero amount.
+A missing entry is distinct from an explicit answer. Withhold archived
+fields and cleared values from current results. Restrict reads and writes
+to active inventory owners in this trial. Definition rights convey no value
+access. Other targets, member grants, choices, references, range rules,
+translations, defaults and search still require separate checks.
 
 ## Disposable verification
 
@@ -578,7 +603,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through twenty-five. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through twenty-six. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -600,8 +625,9 @@ versions two through twenty-five. Run the [object cases](../crates/postgres-chec
 [delegation cases](../crates/postgres-check/sql/inventory-v21-check.sql),
 [search grant cases](../crates/postgres-check/sql/inventory-v22-check.sql),
 [scoped search cases](../crates/postgres-check/sql/inventory-v23-check.sql),
-[member search cases](../crates/postgres-check/sql/inventory-v24-check.sql) and
-[field definition cases](../crates/postgres-check/sql/inventory-v25-check.sql).
+[member search cases](../crates/postgres-check/sql/inventory-v24-check.sql),
+[field definition cases](../crates/postgres-check/sql/inventory-v25-check.sql) and
+[record value cases](../crates/postgres-check/sql/inventory-v26-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

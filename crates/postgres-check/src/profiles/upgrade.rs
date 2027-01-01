@@ -264,6 +264,19 @@ pub(super) const UPGRADES: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::field_definition),
     },
+    Upgrade {
+        name: "record values",
+        migration: include_str!("../../../../migrations/026-record-values.sql"),
+        fixture: include_str!("../../sql/inventory-v26-check.sql"),
+        rollback_check: "SELECT version = 25
+            AND to_regclass('depot.record_value') IS NULL
+            AND to_regtype('depot.field_truth') IS NULL
+            AND to_regproc('depot.valid_charge') IS NULL
+            AND to_regproc('depot.check_record_value') IS NULL
+            AND to_regproc('depot.record_values') IS NULL
+            FROM depot.schema_version;",
+        after: Some(competition::record_value),
+    },
 ];
 
 fn check_tags(cluster: &Cluster, source: &str) -> Trial {

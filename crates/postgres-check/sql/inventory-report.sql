@@ -124,6 +124,15 @@ SELECT inventory_id, field_id, revision, actor_id, target, kind, label, unit,
 SELECT inventory_id, field_id, revision FROM depot.field_head ORDER BY inventory_id, field_id;
 SELECT inventory_id, field_id, revision, label FROM depot.current_field
  ORDER BY inventory_id, field_id;
+SELECT inventory_id, field_id, record_id, revision, definition_revision, actor_id,
+       article_id, object_id, text_value, number_value, truth_value, date_value,
+       cost, currency, cleared, origin
+  FROM depot.record_value ORDER BY inventory_id, field_id, record_id, revision;
+SELECT field_id, label, definition_revision, current_revision, article_id, object_id,
+       text_value, number_value, unit, truth_value, date_value, cost, currency
+  FROM depot.record_values(1, 10) ORDER BY field_id, article_id, object_id;
+SELECT count(*) FROM depot.record_values(1, 30);
+SELECT count(*) FROM depot.record_values(2, 20);
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
