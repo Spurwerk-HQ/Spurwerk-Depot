@@ -379,6 +379,15 @@ right and race two such grants. Deny delegation by the recipient and
 changes outside the inventory. Check the history, timestamps and current
 rights before and after recovery in both profiles.
 
+For INV-07, INV-08, SEC-02, T01, T07 and T11 [upgrade to version twenty-two](../../migrations/README.md#search-grants).
+Verify independent read rights for an article, an individual coach and a
+field. Deny delegated administration, foreign records, inactive recipients
+and ambiguous targets. Reject reversed revisions in a single batch.
+Withdraw one field while suspended and check the remaining access after
+reactivation. Require withdrawal before departure and verify that readmission
+restores no grant after recovery. Race changes to the same
+revision and compare active rights and history after recovery.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
