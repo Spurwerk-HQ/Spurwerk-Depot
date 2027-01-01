@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Closed bilingual routes for the synthetic owner's two boxes.
+
+use spwk_depot_inventory_policy::api::{
+    AccountId, ArticleId, Generation, InstanceId, Inventory, InventoryId, LotKey, LotQuantity,
+    LotUnit, OriginId, RecordId, SlotId, StockLot,
+};
+
+use crate::GalleryResult;
+use crate::catalogue::Language;
+
+pub(super) const PER_BOX: u32 = 10;
+const TOTAL: u32 = PER_BOX * 2;
+const BOX_A: SlotId = SlotId(5);
+const BOX_B: SlotId = SlotId(6);
+const OWNER: AccountId = AccountId(11);
+const TRACKS: LotKey = LotKey {
+    instance: InstanceId(5),
+    generation: Generation(8),
+    inventory: InventoryId(1),
+    article: ArticleId(23),
+    lot: RecordId(67),
+};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Direction {
+    ToA,
+    ToB,
+}
+
+impl Direction {
+    pub(super) const ALL: [Self; 2] = [Self::ToB, Self::ToA];
+
+    fn slug(self) -> &'static str {
+        match self {
+            Self::ToA => "ba",
+            Self::ToB => "ab",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum TrackPage {
+    Overview,
+    Choose(Direction),
+    Review(Direction, u32),
+    Result(Direction, u32),
+}
+
+pub(super) struct Counts {
+    pub(super) total: u32,
+    pub(super) a: u32,
+    pub(super) b: u32,
+    pub(super) unassigned: u32,
+}
+
+fn pieces(count: u32) -> GalleryResult<LotQuantity> {
+    Ok(LotQuantity::new(LotUnit::Piece, count.into(), 0)?)
+}
+
+impl TrackPage {
+    pub(super) fn all() -> impl Iterator<Item = Self> {
+        std::iter::once(Self::Overview).chain(Direction::ALL.into_iter().flat_map(|way| {
+            let transfers =
+                (1..=PER_BOX).flat_map(move |n| [Self::Review(way, n), Self::Result(way, n)]);
+            std::iter::once(Self::Choose(way)).chain(transfers)
+        }))
+    }
+
+    pub(super) fn name(self, language: Language) -> String {
+        let tag = language.tag();
+        match self {
+            Self::Overview => format!("{tag}-tracks.html"),
+            Self::Choose(way) => format!("{tag}-tracks-{}.html", way.slug()),
+            Self::Review(way, count) => format!("{tag}-tracks-{}-{count}.html", way.slug()),
+            Self::Result(way, count) => format!("{tag}-tracks-{}-{count}-done.html", way.slug()),
+        }
+    }
+
+    pub(super) fn counts(self) -> GalleryResult<Counts> {
+        let lot = StockLot::new(TRACKS, OriginId(17), pieces(TOTAL)?);
+        let inventory = Inventory::new_with_private_owner(TRACKS.inventory, OWNER);
+        let mut places = lot.placed_at(BOX_A);
+        places.move_quantity(&inventory, OWNER, BOX_A, BOX_B, pieces(PER_BOX)?)?;
+        match self {
+            Self::Overview | Self::Choose(_) => {}
+            Self::Review(way, count) | Self::Result(way, count) => {
+                let (from, to) = match way {
+                    Direction::ToA => (BOX_B, BOX_A),
+                    Direction::ToB => (BOX_A, BOX_B),
+                };
+                places.move_quantity(&inventory, OWNER, from, to, pieces(count)?)?;
+            }
+        }
+        let held = |slot| -> GalleryResult<u32> {
+            let value = places
+                .stocktake(&inventory, OWNER, slot)
+                .ok_or("place unavailable")?;
+            Ok(value.digits().try_into()?)
+        };
+        let total = u32::try_from(lot.balance().digits())?;
+        let a = held(BOX_A)?;
+        let b = held(BOX_B)?;
+        let unassigned = total
+            .checked_sub(a)
+            .and_then(|n| n.checked_sub(b))
+            .ok_or("invalid distribution")?;
+        Ok(Counts {
+            total,
+            a,
+            b,
+            unassigned,
+        })
+    }
+}

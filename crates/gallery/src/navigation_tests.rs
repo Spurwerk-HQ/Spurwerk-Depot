@@ -79,23 +79,27 @@ fn standalone_forms_keep_their_field_labels_as_region_names() {
 fn labels_and_descriptions_resolve_once_on_the_same_page() {
     for page in Page::all() {
         let html = view::render(page).expect("render gallery page");
-        let mut ids = BTreeSet::new();
-        for id in attributes(&html, r#" id=""#) {
-            assert!(
-                !id.is_empty() && ids.insert(id),
-                "invalid id {id:?} on {page:?}"
-            );
-        }
-        for attribute in [
-            r#" for=""#,
-            r#" aria-labelledby=""#,
-            r#" aria-describedby=""#,
-        ] {
-            for value in attributes(&html, attribute) {
-                assert!(!value.trim().is_empty(), "empty {attribute} on {page:?}");
-                for id in value.split_ascii_whitespace() {
-                    assert!(ids.contains(id), "missing {id} for {attribute} on {page:?}");
-                }
+        check_ids(&html, &page.name());
+    }
+}
+
+fn check_ids(html: &str, page: &str) {
+    let mut ids = BTreeSet::new();
+    for id in attributes(html, r#" id=""#) {
+        assert!(
+            !id.is_empty() && ids.insert(id),
+            "invalid id {id:?} on {page:?}"
+        );
+    }
+    for attribute in [
+        r#" for=""#,
+        r#" aria-labelledby=""#,
+        r#" aria-describedby=""#,
+    ] {
+        for value in attributes(html, attribute) {
+            assert!(!value.trim().is_empty(), "empty {attribute} on {page:?}");
+            for id in value.split_ascii_whitespace() {
+                assert!(ids.contains(id), "missing {id} for {attribute} on {page:?}");
             }
         }
     }
@@ -111,9 +115,28 @@ fn each_index_reaches_its_whole_language_without_switching() {
             )
         })
         .collect();
+    check_navigation(&pages, "");
+}
+
+#[test]
+fn track_indexes_reach_every_transfer_and_resolve_all_labels() {
+    let mut pages = BTreeMap::new();
+    for state in crate::track_page::TrackPage::all() {
+        for language in Language::ALL {
+            let name = state.name(language);
+            let html = crate::track_view::render(language, state).expect("render track page");
+            check_ids(&html, &name);
+            assert!(pages.insert(name, html).is_none());
+        }
+    }
+    assert_eq!(pages.len(), 86);
+    check_navigation(&pages, "-tracks");
+}
+
+fn check_navigation(pages: &BTreeMap<String, String>, suffix: &str) {
     for language in Language::ALL {
         let tag = language.tag();
-        let index = format!("{tag}.html");
+        let index = format!("{tag}{suffix}.html");
         let mut pending = vec![index.as_str()];
         let mut visited = BTreeSet::new();
         while let Some(name) = pending.pop() {

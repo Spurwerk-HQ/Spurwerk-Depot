@@ -17,5 +17,6 @@ workspace = true
 [dependencies]
 fluent-bundle = "0.16.0"
 unic-langid = "0.9.6"
+spwk-depot-inventory-policy = { path = "../inventory-policy", version = "0.1.0" }
 spwk-depot-label-check = { path = "../label-check", version = "0.1.0" }
 spwk-depot-equipment = { path = "../equipment", version = "0.1.0" }

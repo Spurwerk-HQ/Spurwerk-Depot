@@ -115,6 +115,15 @@ Verify [every split and return](../../crates/inventory-policy/tests/lot_placemen
 for one to twenty tracks, exact measured lengths, per-place stocktake and
 refusal when either endpoint is outside the operator's assignment.
 
+### Review a transfer between boxes
+
+For T02 and T12 open the [track gallery](../i0-web-design.md#track-quantities-by-box).
+Check the total, both places and the unassigned balance. Preview three tracks
+from A to B. Cancel and check that each box still holds ten. Confirm a fresh
+proposal and require seven and thirteen. Check both directions, every positive
+source quantity and language changes through confirmation. Keep the real stock
+unchanged.
+
 ### Packaging at entry
 
 - T01 in I2. Create an entry from a synthetic EAN-8, an EAN-13 starting

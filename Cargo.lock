@@ -198,6 +198,7 @@ version = "0.1.0"
 dependencies = [
  "fluent-bundle",
  "spwk-depot-equipment",
+ "spwk-depot-inventory-policy",
  "spwk-depot-label-check",
  "unic-langid",
 ]

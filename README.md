@@ -36,6 +36,19 @@ own verified tools and isolation settings.
 | Synthetic deployment inventory | [Check platform images, libraries, base images and a font](docs/i0-deployment-sbom.md) |
 | ML-DSA verification | [Offline synthetic signing trial](docs/i0-signatures.md#synthetic-format-trial) |
 
+### Offline track transfers
+
+Generate the [two-box example](docs/i0-web-design.md#track-quantities-by-box)
+in a fresh directory.
+
+```powershell
+cargo run --locked -p spwk-depot-gallery -- --track-pages tracks
+```
+
+Open `tracks/en-GB-tracks.html` or `tracks/de-DE-tracks.html`. Move three
+tracks from A to B. The review shows seven and thirteen before confirmation.
+Cancel to retain ten in each box. The example runs offline and saves no data.
+
 ### Offline vehicle gallery
 
 Generate [the sample inspector](docs/i0.md#offline-control-gallery) in a new directory.

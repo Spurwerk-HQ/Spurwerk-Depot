@@ -767,6 +767,32 @@ text field and chapter 03 light and dark tokens against the unchanged 1c baselin
 on 17 December 2026. A full-page lookup targets the result fragment. Keep a missed
 entry editable and link its visible correction to the field.
 
+## Track quantities by box
+
+On 1 January 2027 the owner approved the following UI-01 flow for LOC-02
+and LOC-03. Rechecked Flieder 0.11.3 as the latest 0.11.x tag and verified
+its signature at `0418f01c`. Reuse the [shared assets](../crates/gallery/assets/README.md)
+and movement layout. Show the total first, the permitted locations and their
+balances next and unassigned stock separately. Withhold restricted places
+and derived information from the response. Authorise both ends of a transfer.
+
+Run `cargo run --locked -p spwk-depot-gallery -- --track-pages tracks`
+with a new destination. Open `tracks/en-GB-tracks.html` or
+`tracks/de-DE-tracks.html` and keep the exported assets in that directory.
+
+In the offline owner example start with twenty straight tracks in one lot,
+ten in each box. Choose the source and destination together by direction.
+Choose a positive count available at the source. Before confirmation compare
+the previous and proposed counts for both boxes. A link cancels the proposal.
+Only the explicit confirmation button opens the simulated result. The total
+stays fixed. A restart returns to the original example. Keep the current
+step, direction and quantity when changing language.
+
+The sample uses only pre-rendered states. Opening a file never changes the
+inventory. A service must resolve visibility, permissions, current revisions
+and capacity before rendering or committing. Keep this trial separate from
+actual inventory data and the camera pages.
+
 ## Packaging at entry
 
 On 1 January 2027 the owner approved the following UI-01 flow for INV-11
