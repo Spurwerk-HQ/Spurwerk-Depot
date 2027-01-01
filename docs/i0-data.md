@@ -120,6 +120,21 @@ and cover remain. They also exercise the same attachment ID in another
 inventory. Run `cargo test --locked --offline -p spwk-depot-media-study --test record_photos`.
 Atomic persistence of the metadata and file references belongs to I3.
 
+### Editable inventory numbers
+
+For INV-02 and T01 the [object index](../crates/inventory-policy/src/object_numbers.rs)
+keeps each physical example separate from its article. Changing the number leaves
+both identities in place. Compare numbers as exact text in this trial. A number
+cannot be blank or contain control characters. Keep leading zeroes.
+A repeated assignment of the same number leaves the index unchanged.
+
+The caller supplies one complete trusted inventory snapshot, resolves local
+articles and checks permission before disclosing results or conflicts.
+The [identity checks](../crates/inventory-policy/tests/object_numbers.rs)
+use synthetic values only. Run
+`cargo test --locked --offline -p spwk-depot-inventory-policy --test object_numbers`.
+Database uniqueness, edit history and concurrent renumbering need separate tests.
+
 ### Unidentified wagon
 
 The [article trial](../crates/equipment/src/wagon_article.rs) accepts a

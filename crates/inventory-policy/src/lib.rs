@@ -22,6 +22,7 @@ mod grants;
 mod history;
 mod inventory;
 mod lot_quantity;
+mod object_numbers;
 mod pairing_activity;
 mod pairing_pool;
 mod pairing_review;

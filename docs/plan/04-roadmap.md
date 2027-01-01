@@ -83,6 +83,13 @@ detected revocation. Reconcile a lost acknowledgement with no duplicate movement
 
 Also generate property tests for quantity conservation, unique placement, no containment cycles, money allocation and idempotent retry. Fuzz untrusted parsers with size, count, nesting and time limits. Verify accessibility-tree semantics, keyboard focus, translated layouts, print scale on real paper and scan quality under normal room lighting. Use a fresh independent security review context. Document every skipped platform, physical device or assistive technology test.
 
+### Physical object numbers
+
+For T01 check [editable inventory numbers](../i0-data.md#editable-inventory-numbers)
+on two coaches of one article. Reject an occupied number without losing either
+lookup. Repeat with matching numbers in another inventory, instance and restore
+generation. A foreign object must be indistinguishable from an absent one.
+
 ### Packaging at entry
 
 - T01 in I2. Create an entry from a synthetic EAN-8, an EAN-13 starting
