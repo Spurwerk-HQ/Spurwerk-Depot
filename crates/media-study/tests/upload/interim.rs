@@ -6,8 +6,8 @@
 use core::cell::Cell;
 
 use spwk_depot_media_study::api::{
-    FileCategory, UploadDecision, UploadId, UploadInterim, UploadOperation, UploadPost,
-    UploadReplay, UploadSubmission, UploadVersion,
+    FileCategory, UploadDecision, UploadId, UploadInterim, UploadMaxAge, UploadOperation,
+    UploadPost, UploadReplay, UploadSubmission, UploadVersion,
 };
 
 use super::{
@@ -61,7 +61,7 @@ fn announcement_and_append_progress_precede_the_final_inspection() {
             .unwrap();
         assert_eq!(
             repeated,
-            UploadSubmission::Replay(UploadReplay::Pending(RESOURCE))
+            UploadSubmission::Replay(UploadReplay::Pending(RESOURCE, UploadMaxAge::INITIAL))
         );
         assert_eq!(
             announcement,

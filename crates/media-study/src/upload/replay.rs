@@ -6,6 +6,7 @@
 use core::fmt;
 
 use super::interim::{UploadInterim, UploadVersion};
+use super::upload_max_age::UploadMaxAge;
 use super::{
     Inspection, LIFETIME, PieceEnd, Upload, UploadAccess, UploadAction, UploadDecision,
     UploadDeclaration, UploadOwner, UploadRefusal,
@@ -57,8 +58,8 @@ impl fmt::Debug for UploadPost<'_> {
 #[non_exhaustive]
 #[must_use]
 pub enum UploadReplay {
-    /// Query the existing resource for its current offset.
-    Pending(UploadId),
+    /// Query the existing resource within the remaining lifetime of its original grant.
+    Pending(UploadId, UploadMaxAge),
     /// The original complete request was accepted once in the trial.
     Stored(Reference),
     /// The caller or lookup was outside the authorised scope.
@@ -218,8 +219,10 @@ impl UploadRecord<'_> {
             Receipt::Resource(_, upload) if upload.staged.is_none() && upload.age < LIFETIME => {
                 UploadReplay::Reconcile
             }
-            Receipt::Resource(_, _) if access.age >= LIFETIME => UploadReplay::Expired,
-            Receipt::Resource(id, _) => UploadReplay::Pending(*id),
+            Receipt::Resource(id, _) => match UploadMaxAge::remaining(access.age) {
+                Some(limit) => UploadReplay::Pending(*id, limit),
+                None => UploadReplay::Expired,
+            },
         }
     }
 

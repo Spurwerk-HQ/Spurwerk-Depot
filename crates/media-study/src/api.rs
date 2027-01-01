@@ -23,6 +23,7 @@ pub use crate::upload::interim::{UploadInterim, UploadVersion};
 pub use crate::upload::replay::{
     UploadId, UploadKey, UploadOperation, UploadPost, UploadRecord, UploadReplay, UploadSubmission,
 };
+pub use crate::upload::upload_max_age::UploadMaxAge;
 pub use crate::upload::{
     Inspection, PieceEnd, Upload, UploadAccess, UploadAction, UploadDecision, UploadDeclaration,
     UploadOwner, UploadRefusal,
