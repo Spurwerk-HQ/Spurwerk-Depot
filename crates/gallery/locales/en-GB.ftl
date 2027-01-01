@@ -1,3 +1,43 @@
+# Title of the sample track article.
+track-article = Straight track · H0
+# Scope of this offline trial.
+track-sample = Practice inventory · Changes last only for this example.
+# Whole pieces across all places.
+track-total = Total stock
+# First fictional storage place.
+track-a = Box A
+# Second fictional storage place.
+track-b = Box B
+# Stock outside the listed places.
+track-rest = Unassigned
+# Start the transfer by choosing its direction.
+track-move = Move tracks
+# Move from the first place to the second.
+track-ab = From box A to box B
+# Move from the second place to the first.
+track-ba = From box B to box A
+# Heading for the list of available quantities.
+track-amount = How many tracks?
+# Quantity link or review summary. $value is the number of pieces.
+track-pieces = { $value ->
+    [one] One track
+   *[other] { $value } tracks
+}
+# Heading before applying a simulated movement.
+track-review = Review transfer
+# Describes the two columns of each place balance.
+track-before = Current → proposed
+# Return to unchanged stock.
+track-cancel = Cancel
+# Only button that opens the simulated result.
+track-confirm = Confirm transfer
+# Heading of the simulated result.
+track-done = Transfer confirmed
+# Reset the example to ten tracks in each box.
+track-restart = Restart example
+# Section above the total and the location balances.
+track-places = Stock by location
+
 # First keyboard link on every page, past the language and appearance controls.
 skip-content = Skip to content
 

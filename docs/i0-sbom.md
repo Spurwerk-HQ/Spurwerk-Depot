@@ -318,6 +318,16 @@ add eight files and six stylesheet sources to the native deployment inventory.
 They are part of the executable. Count the executable once when measuring
 archive size.
 
+## Track gallery on 1 January 2027
+
+The owner example adds the workspace inventory policy to both Linux gallery
+builds. Each target has 27 gallery packages and three preview packages.
+The four Cargo trees matched the component names and versions. The cold
+build and repeat produced identical inventory bytes per role and target.
+All four documents passed the [schema check](#repeat-the-schema-check).
+Only the two gallery digests changed in the
+[probe references](../crates/xtask/probe-inventories.sha256).
+
 ## Remaining release evidence
 
 A workspace resolution can include dependencies omitted from a particular build.

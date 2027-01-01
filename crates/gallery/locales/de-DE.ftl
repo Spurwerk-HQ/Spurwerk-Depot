@@ -1,3 +1,25 @@
+track-article = Gerades Gleis · H0
+track-sample = Übungsinventar · Änderungen gelten nur für dieses Beispiel.
+track-total = Gesamtbestand
+track-a = Kiste A
+track-b = Kiste B
+track-rest = Noch nicht zugeordnet
+track-move = Umbuchen
+track-ab = Von Kiste A nach Kiste B
+track-ba = Von Kiste B nach Kiste A
+track-amount = Wie viele Gleise?
+track-pieces = { $value ->
+    [one] Ein Gleis
+   *[other] { $value } Gleise
+}
+track-review = Umbuchung prüfen
+track-before = Aktuell → nach Umbuchung
+track-cancel = Abbrechen
+track-confirm = Umbuchung bestätigen
+track-done = Umbuchung bestätigt
+track-restart = Beispiel neu starten
+track-places = Bestand je Lagerort
+
 skip-content = Zum Inhalt
 vehicle-brand = Spurwerk Depot
 vehicle-languages = Sprache

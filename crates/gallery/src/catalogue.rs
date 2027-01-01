@@ -230,6 +230,24 @@ impl Message {
     pub(super) const WAGON_EXTENDED: Self = Self("wagon-extended");
     pub(super) const UNKNOWN: Self = Self("vehicle-unknown");
     pub(super) const INAPPLICABLE: Self = Self("vehicle-inapplicable");
+    pub(super) const TRACK_ARTICLE: Self = Self("track-article");
+    pub(super) const TRACK_SAMPLE: Self = Self("track-sample");
+    pub(super) const TRACK_TOTAL: Self = Self("track-total");
+    pub(super) const TRACK_A: Self = Self("track-a");
+    pub(super) const TRACK_B: Self = Self("track-b");
+    pub(super) const TRACK_REST: Self = Self("track-rest");
+    pub(super) const TRACK_MOVE: Self = Self("track-move");
+    pub(super) const TRACK_AB: Self = Self("track-ab");
+    pub(super) const TRACK_BA: Self = Self("track-ba");
+    pub(super) const TRACK_AMOUNT: Self = Self("track-amount");
+    pub(super) const TRACK_PIECES: Self = Self("track-pieces");
+    pub(super) const TRACK_REVIEW: Self = Self("track-review");
+    pub(super) const TRACK_BEFORE: Self = Self("track-before");
+    pub(super) const TRACK_CANCEL: Self = Self("track-cancel");
+    pub(super) const TRACK_CONFIRM: Self = Self("track-confirm");
+    pub(super) const TRACK_DONE: Self = Self("track-done");
+    pub(super) const TRACK_RESTART: Self = Self("track-restart");
+    pub(super) const TRACK_PLACES: Self = Self("track-places");
     pub(super) const FOOTER: Self = Self("vehicle-footer");
     pub(super) const MILLIMETRES: Self = Self("vehicle-millimetres");
 }

@@ -29,6 +29,10 @@ mod rehearsal;
 mod rehearsal_tests;
 mod results;
 mod sample;
+mod track_page;
+#[cfg(test)]
+mod track_tests;
+mod track_view;
 mod view;
 
 use std::env;
@@ -44,6 +48,9 @@ type GalleryResult<T> = Result<T, Box<dyn Error>>;
 fn main() -> GalleryResult<()> {
     let mut args = env::args_os().skip(1);
     let destination = match (args.next(), args.next(), args.next()) {
+        (Some(mode), Some(path), None) if mode == "--track-pages" => {
+            return track_view::export(std::path::Path::new(&path));
+        }
         (Some(mode), Some(path), None) if mode == "--phone-pages" => {
             return boxes::export(std::path::Path::new(&path), boxes::Sheets::Phone);
         }
@@ -90,7 +97,7 @@ fn main() -> GalleryResult<()> {
             return Err(concat!(
                 "usage: spwk-depot-gallery <new directory> | --render <page> | ",
                 "--box-form <language> | --check-box <language> | --phone-pages <new directory> | ",
-                "--keyboard-pages <new directory> | ",
+                "--keyboard-pages <new directory> | --track-pages <new directory> | ",
                 "--length-{form,check,less,more,down,up} <language> | --wagon-trial <language>"
             )
             .into());
