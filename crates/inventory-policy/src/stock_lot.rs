@@ -8,8 +8,9 @@ use core::fmt;
 use std::collections::BTreeMap;
 
 use crate::authority::{Generation, InstanceId};
+use crate::lot_placements::LotPlacements;
 use crate::lot_quantity::{LotQuantity, QuantityError};
-use crate::scope::{ArticleId, InventoryId, RecordId};
+use crate::scope::{ArticleId, InventoryId, RecordId, SlotId};
 
 /// A lot in one trusted inventory snapshot.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -85,6 +86,12 @@ impl StockLot {
             balance,
             origins,
         }
+    }
+
+    /// Distributes the lot starting with all stock at one confirmed place.
+    #[must_use]
+    pub fn placed_at(&self, place: SlotId) -> LotPlacements<'_> {
+        LotPlacements::new(self.key.inventory, &self.balance, place)
     }
 
     /// Returns the total stock from all acquisitions.

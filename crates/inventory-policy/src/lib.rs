@@ -21,6 +21,7 @@ mod field_policy;
 mod grants;
 mod history;
 mod inventory;
+mod lot_placements;
 mod lot_quantity;
 mod object_numbers;
 mod pairing_activity;

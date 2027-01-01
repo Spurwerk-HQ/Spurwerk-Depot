@@ -54,7 +54,7 @@ pub struct RecordRef {
 pub struct ArticleId(pub u32);
 
 /// A storage slot within the requested inventory.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub struct SlotId(pub u32);
 
 /// An inventory preset independent of instance administration.
