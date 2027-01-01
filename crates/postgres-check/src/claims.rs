@@ -3,6 +3,7 @@
 
 //! Two-session stock claims in the isolated database.
 
+pub(super) mod empty;
 /// Checks stock authority after restoring each database profile.
 pub(super) mod recovery;
 
