@@ -278,8 +278,10 @@ and literal punctuation. Revoke ownership between pages and exclude all
 remaining articles. Test unequal ratios and equivalent scales whose reduced
 terms exceed the integer range of numeric. Repeat selected queries and a
 denied read after restore.
-Member-specific grants, saved searches, custom fields, location filters
-and the search interface require separate checks.
+[Scoped article search](../../migrations/README.md#scoped-article-search) and
+[member searches](../../migrations/README.md#member-searches) cover grants and
+private filters. Custom fields, location filters and the search interface
+require separate checks.
 
 ### Lot totals by storage place
 
@@ -393,6 +395,15 @@ Allow one coach while withholding the serial number match for the other.
 Grant both coaches and refuse matches assembled across different objects.
 Apply permissions before the page limit. Check each hidden field and filter,
 then allow the complete request. Verify the restricted rows after restore.
+
+For INV-07, INV-08, SEC-02, T01, T07 and T11 [upgrade to version twenty-four](../../migrations/README.md#member-searches).
+Save private criteria for members with limited access. Withdraw field,
+object and article permissions separately. Exclude hidden values, older
+revisions and results from incomplete filters. Check all four roles, loss
+of a tag permission between pages and readmission without fresh grants.
+Suspend an editor. Race a save against withdrawal of a required permission
+and against immediate replacement of the permission. Refuse both pending
+writes and check the current private searches after recovery.
 
 ### Inventory recovery reports
 

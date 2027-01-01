@@ -231,6 +231,16 @@ const UPGRADES: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "member searches",
+        migration: include_str!("../../../../migrations/024-member-searches.sql"),
+        fixture: include_str!("../../sql/inventory-v24-check.sql"),
+        rollback_check: "SELECT version = 23
+            AND to_regproc('depot.saved_filter_fields') IS NULL
+            AND to_regproc('depot.require_search_access') IS NULL
+            FROM depot.schema_version;",
+        after: Some(competition::member_search),
+    },
 ];
 
 /// Installs the initial schema and checks each successive migration in order.
