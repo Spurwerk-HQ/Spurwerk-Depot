@@ -123,6 +123,34 @@ must also check place eligibility, assignments, capacity, confirmation
 and idempotency before booking. The hierarchy, storage profiles and the
 return location of a particular vehicle have separate acceptance cases.
 
+## Purchase lines
+
+[006-purchase-lines.sql](006-purchase-lines.sql) upgrades version five to six
+for INV-05 and INV-08. A line belongs to one purchase. Record the full price of
+the line once, separately from its quantity. A missing price is unknown.
+The linked header revision supplies the currency for that revision of the line.
+Check the recorded precision without rounding. A later correction uses the next
+line revision and the same or a newer header of the same purchase.
+For totals select the latest revision of each line in the authorised inventory
+and group by currency as required by [INV-05](../docs/plan/01-product-and-inventory.md). Exclude positions
+and any calculated cost shares from that sum.
+
+Each position references the stable line through its first revision. A position
+covers either one physical object or one original lot acquisition. A set can
+cover several positions. Follow the acquisition across splits and placements.
+The [generated admission ID](https://www.postgresql.org/docs/19/ddl-generated-columns.html)
+appears only on incoming acquisitions. A [unique constraint](https://www.postgresql.org/docs/19/ddl-constraints.html)
+replaces the partial index so a foreign key can refer directly to the admission.
+The report [orders each line by descending revision](https://www.postgresql.org/docs/19/sql-select.html)
+before choosing the current price. [Sum known prices](https://www.postgresql.org/docs/19/functions-aggregate.html)
+and count unpriced lines separately. Checked these PostgreSQL 19 references on
+1 January 2027.
+
+The trusted migration role exercises owner entries only. These fixtures add
+positions without changing historical assignments. Delegated permissions,
+corrections to set contents and user-requested cost allocation remain separate
+service checks.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -145,10 +173,11 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through five. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through six. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
-[purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql) and
-[placement cases](../crates/postgres-check/sql/inventory-v5-check.sql).
+[purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
+[placement cases](../crates/postgres-check/sql/inventory-v5-check.sql) and
+[line cases](../crates/postgres-check/sql/inventory-v6-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

@@ -5,3 +5,7 @@ SELECT extract(epoch FROM changed_at) FROM depot.purchase_change
  ORDER BY inventory_id, purchase_id, revision;
 SELECT extract(epoch FROM changed_at) FROM depot.placement_change
  ORDER BY inventory_id, lot_id, revision;
+SELECT extract(epoch FROM changed_at) FROM depot.purchase_line_change
+ ORDER BY inventory_id, line_id, revision;
+SELECT extract(epoch FROM changed_at) FROM depot.purchase_position
+ ORDER BY inventory_id, position_id;

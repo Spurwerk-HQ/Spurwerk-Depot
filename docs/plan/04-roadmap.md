@@ -146,6 +146,19 @@ Check every transfer and return of one to ten tracks. Deny a viewer and
 unassigned storekeeper and editor. Race a 0.250 m placement against a split
 with the same expected revision and require the waiting split to fail.
 
+### Original charges and set contents
+
+For T01, T07 and T11 [upgrade to version six](../../migrations/README.md#purchase-lines).
+Cover two physical objects and one acquisition with a single set line. Count the
+set once and another equally priced line separately. Recover all twenty tracks
+through the same acquisition after redistribution between boxes. Keep the link
+to the original 1.250 m across two lots in different units. Refuse an object or
+acquisition assigned twice, a foreign purchase, unauthorised actors and invalid
+quantities and prices. After the upgrade refuse duplicate admission and split one
+purchased origin across two lots. Recover the superseded EUR 12.00 but exclude it
+from the subtotal. Require EUR 20.000 and JPY 123 separately for the same purchase.
+Keep the unpriced line separate from a free one.
+
 ### Inventory recovery reports
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)
