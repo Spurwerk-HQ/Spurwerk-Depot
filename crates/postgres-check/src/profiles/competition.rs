@@ -183,6 +183,32 @@ pub(super) fn search_grant(cluster: &Cluster, database: &str) -> Trial {
     check_competing_write(cluster, database, grant, "4", rival)
 }
 
+/// Checks an attempted save during withdrawal of the required field.
+///
+/// # Errors
+/// Returns an error if the save succeeds or the sessions fail to contend.
+pub(super) fn member_search(cluster: &Cluster, database: &str) -> Trial {
+    let withdraw = "BEGIN;
+        INSERT INTO depot.search_grant_change VALUES (1, 30, 5, 10, false, NULL, NULL, 'tags')
+        RETURNING revision;";
+    let save = "DO $check$
+        BEGIN
+            INSERT INTO depot.saved_search
+                (inventory_id, actor_id, search_id, revision, display_name, required_tags)
+                VALUES (1, 30, 2, 1, 'Concurrent', ARRAY['Track']);
+            RAISE EXCEPTION 'saved a restricted filter';
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, withdraw, "5", save)?;
+    super::execute(
+        cluster,
+        database,
+        "INSERT INTO depot.search_grant_change VALUES (1, 30, 6, 10, true, NULL, NULL, 'tags');",
+        "",
+    )
+}
+
 fn check_competing_write(
     cluster: &Cluster,
     database: &str,

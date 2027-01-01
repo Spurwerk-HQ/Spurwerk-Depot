@@ -138,6 +138,9 @@
 1|10|1|1|Coach details|f|ascending|oac|Example|000-A|00120340|0007b|H0e|2|174|9000|007b|007|001 234-5|{"Set A",模型}|local
 1|10|2|1|Model set|f|ascending|||||||||||||{"Set A"}|local
 1|10|2|2|Set A|f|descending|||||||||||||{"Set A"}|local
+1|20|1|1|All coaches|f|ascending|Coach||||||||||||{}|local
+1|20|1|2|My coach|f|ascending|Coach||||||||||007||{}|local
+1|30|1|1|My tracks|f|ascending|||||||||||||{Track}|local
 1|40|1|1|Track|f|ascending|Straight||||||||||||{}|local
 2|20|1|1|Club|f|ascending|||||||||||||{Historic}|local
 2|20|1|2|Wagon|f|ascending|Wag||||||||||||{}|local
@@ -169,6 +172,8 @@
 1|30|2|10|t|||maker|local
 1|30|3|10|f|||maker|local
 1|30|4|10|t|||tags|local
+1|30|5|10|f|||tags|local
+1|30|6|10|t|||tags|local
 2|30|1|20|t|1|||local
 2|30|2|20|f|1|||local
 1|20|1|1||
@@ -176,9 +181,12 @@
 1|20|3|||serial
 1|20|4|||description
 1|30|1|3||
-1|30|4|||tags
+1|30|6|||tags
 1|Coach|||||
 0
+3|
+1|2|My coach
+1|Coach
 3|
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local

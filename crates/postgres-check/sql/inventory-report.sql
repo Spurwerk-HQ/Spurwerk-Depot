@@ -111,6 +111,9 @@ SELECT article_id, designation, category, manufacturer_number, gtin, manufacture
   FROM depot.search_articles(1, 20, serial => '007');
 SELECT count(*) FROM depot.search_articles(1, 20, serial => '0007');
 SELECT article_id, designation FROM depot.search_articles(1, 30, required_tags => ARRAY['Track']);
+SELECT search_id, revision, display_name FROM depot.private_searches(1, 20);
+SELECT article_id, designation FROM depot.run_saved_search(1, 20, 1, 2);
+SELECT article_id, designation FROM depot.run_saved_search(1, 30, 1, 1);
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
