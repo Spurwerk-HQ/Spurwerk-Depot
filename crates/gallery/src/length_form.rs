@@ -138,12 +138,14 @@ pub(super) fn controls(
     };
     writeln!(
         html,
-        r#"<label id="length-label" for="length">{}</label>
-<p class="hint" id="hint">{}</p>
-<div class="tools">
-<span class="field-frame"><input id="length" name="length" type="text" value="{field}" {attributes}{behaviour} spellcheck="false"></span>
-</div>
-<div class="tools">"#,
+        "<label id=\"length-label\" for=\"length\">{}</label>\n\
+         <p class=\"hint\" id=\"hint\">{}</p>\n\
+         <div class=\"tools\">\n\
+         <span class=\"field-frame\"><input id=\"length\" \
+         name=\"length\" type=\"text\" value=\"{field}\" \
+         {attributes}{behaviour} spellcheck=\"false\"></span>\n\
+         </div>\n\
+         <div class=\"tools\">",
         text(Message::LENGTH_LABEL)?,
         text(Message::LENGTH_HINT)?,
     )?;

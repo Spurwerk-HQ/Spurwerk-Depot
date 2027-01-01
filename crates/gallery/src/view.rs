@@ -253,7 +253,8 @@ fn allowance_form(page: &mut String, catalogue: &Catalogue) -> GalleryResult<()>
         };
         writeln!(
             page,
-            r#"<label class="option"><input type="radio" name="margin" value="{value}"{checked}>{}</label>"#,
+            "<label class=\"option\"><input type=\"radio\" \
+             name=\"margin\" value=\"{value}\"{checked}>{}</label>",
             catalogue.with_value(Message::MILLIMETRES, value)?
         )?;
     }

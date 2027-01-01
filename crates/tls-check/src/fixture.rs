@@ -46,7 +46,10 @@ pub(crate) struct Fixture {
 
 fn check_directory(path: &Path) -> Trial {
     if path.is_absolute()
-        && matches!(path.components().next(), Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_)))
+        && matches!(
+            path.components().next(),
+            Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_))
+        )
         && path.is_dir()
     {
         Ok(())

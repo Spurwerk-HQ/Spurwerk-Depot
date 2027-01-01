@@ -41,7 +41,10 @@ fn verify_fixture(input: &[u8], first: &RgbaImage, second: &RgbaImage) -> TrialR
             decoder.next_image()?;
         }
         if decoder.dimensions()? != expected.dimensions()
-            || !matches!(decoder.read_image()?, DecodingResult::U8(data) if &data == expected.as_raw())
+            || !matches!(
+                decoder.read_image()?,
+                DecodingResult::U8(data) if &data == expected.as_raw()
+            )
         {
             return Err("unexpected synthetic TIFF page".into());
         }
