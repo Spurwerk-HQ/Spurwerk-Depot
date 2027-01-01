@@ -8,8 +8,8 @@ use core::time::Duration;
 use spwk_depot_media_study::api::{
     AttachmentId, Bytes, FileGrants, FileTransfer, InventoryId, PieceEnd, RepresentationDigest,
     UploadAccess, UploadAction, UploadDecision, UploadDeclaration, UploadId, UploadKey,
-    UploadMedia, UploadOperation, UploadOwner, UploadPost, UploadRecord, UploadReplay,
-    UploadSubmission,
+    UploadMaxAge, UploadMedia, UploadOperation, UploadOwner, UploadPost, UploadRecord,
+    UploadReplay, UploadSubmission,
 };
 
 use super::{DOCUMENT, INSPECTED, access, denied_access, piece, size};
@@ -45,6 +45,58 @@ fn retry(post: UploadPost<'_>, entry: &UploadRecord<'_>) -> UploadReplay {
 }
 
 #[test]
+fn creation_lifetime_is_measured_after_lookup() -> std::io::Result<()> {
+    use std::fmt::Write as _;
+    use std::io::{self, Write as _};
+
+    let request = UploadPost {
+        end: PieceEnd::More,
+        ..post()
+    };
+    let (_, mut entry) = first(request);
+    let deadline = Duration::from_hours(24);
+    let mut trace = String::new();
+    let mut before = access();
+    for (age, seconds) in [
+        (Duration::ZERO, 86_400),
+        (Duration::from_nanos(1), 86_399),
+        (Duration::from_hours(1), 82_800),
+        (deadline.checked_sub(Duration::from_secs(1)).unwrap(), 1),
+        (deadline.checked_sub(Duration::from_nanos(1)).unwrap(), 0),
+    ] {
+        let after = UploadAccess { age, ..access() };
+        let mut observations = [before, after].into_iter();
+        before = after;
+        let reply = request.replay(|| observations.next().unwrap(), |_| Some(&entry));
+        let UploadReplay::Pending(id, limit) = reply else {
+            panic!("expected the original upload")
+        };
+        assert_eq!(id, RESOURCE);
+        assert_eq!(limit.seconds(), seconds);
+        let position = entry.apply(after, UploadAction::Offset, |_| panic!("read"));
+        assert_eq!(position, UploadDecision::Pending(size(COMPLETE.len())));
+        assert_eq!(UploadMaxAge::remaining(age), Some(limit));
+        write!(trace, "{},", limit.seconds()).unwrap();
+    }
+    let at = UploadAccess {
+        age: deadline,
+        ..access()
+    };
+    let mut crossing = [before, at].into_iter();
+    assert_eq!(
+        request.replay(|| crossing.next().unwrap(), |_| Some(&entry)),
+        UploadReplay::Expired
+    );
+    assert_eq!(
+        request.replay(|| at, |_| Some(&entry)),
+        UploadReplay::Expired
+    );
+    assert_eq!(UploadMaxAge::remaining(deadline), None);
+    assert_eq!(UploadMaxAge::remaining(Duration::MAX), None);
+    writeln!(io::stdout().lock(), "upload-lifetime-v1 {trace}expired")
+}
+
+#[test]
 fn repeating_the_first_request_preserves_every_advanced_prefix() {
     for initial in 0..=COMPLETE.len() {
         let request = UploadPost {
@@ -55,13 +107,19 @@ fn repeating_the_first_request_preserves_every_advanced_prefix() {
         for offset in initial..=COMPLETE.len() {
             let (decision, mut entry) = first(request);
             assert_eq!(decision, UploadDecision::Pending(size(initial)));
-            assert_eq!(retry(request, &entry), UploadReplay::Pending(RESOURCE));
+            assert_eq!(
+                retry(request, &entry),
+                UploadReplay::Pending(RESOURCE, UploadMaxAge::INITIAL)
+            );
             let suffix = piece(initial, &COMPLETE[initial..offset], PieceEnd::More);
             assert_eq!(
                 entry.apply(access(), suffix, |_| panic!("incomplete")),
                 UploadDecision::Pending(size(offset))
             );
-            assert_eq!(retry(request, &entry), UploadReplay::Pending(RESOURCE));
+            assert_eq!(
+                retry(request, &entry),
+                UploadReplay::Pending(RESOURCE, UploadMaxAge::INITIAL)
+            );
             assert_eq!(
                 entry.apply(access(), UploadAction::Offset, |_| panic!("read")),
                 UploadDecision::Pending(size(offset))
@@ -268,7 +326,7 @@ fn retrying_creation_at_the_same_slot_never_processes_a_second_body() {
         };
         assert_eq!(result, UploadSubmission::First(original));
         let confirmed = if end == PieceEnd::More {
-            UploadReplay::Pending(RESOURCE)
+            UploadReplay::Pending(RESOURCE, UploadMaxAge::INITIAL)
         } else {
             UploadReplay::Stored(DOCUMENT.reference)
         };
@@ -352,7 +410,7 @@ fn a_retry_cannot_renew_or_revive_an_upload() {
     };
     assert_eq!(
         request.replay(before, |_| Some(&entry)),
-        UploadReplay::Pending(RESOURCE)
+        UploadReplay::Pending(RESOURCE, UploadMaxAge::remaining(before().age).unwrap())
     );
     assert_eq!(request.replay(at, |_| Some(&entry)), UploadReplay::Expired);
     assert_eq!(

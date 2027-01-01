@@ -2108,6 +2108,24 @@ an interrupted body. Recover the latter by checking the accepted offset.
 Verify durable key reservation, concurrent requests, storage, crash
 recovery and actual HTTP responses separately.
 
+### Remaining upload lifetime
+
+Corrected 2027-01-01. The [replay check](../crates/media-study/src/upload/replay.rs)
+returned the unfinished resource without the time left. Use the second
+authorised observation after looking up the original operation.
+[Compute the remaining seconds](../crates/media-study/src/upload/upload_max_age.rs)
+when generating each limit for that resource, including creation, progress
+and position replies. Never restart the 24-hour clock. A positive remainder
+below one second gives zero whole seconds. At expiry withhold the resource.
+
+The [synthetic test](../crates/media-study/tests/upload/replay.rs) compares
+the same resource and offset at creation, one nanosecond later, after one
+hour, one second before expiry and one nanosecond before expiry. Require
+86,400, 86,399, 82,800, 1 and 0 seconds respectively, then expiry.
+The [pinned HTTP draft 16 §5.1.5](https://www.ietf.org/archive/id/draft-ietf-httpbis-resumable-upload-16.html#section-5.1.5)
+defines the time origin. Checked 1 January 2027. These are decoded decisions.
+No HTTP service, external input or change to D7 is involved.
+
 ### Recovery decisions for both clients
 
 Run `cargo test --locked --offline -p spwk-depot-media-study --test upload upload_recovery_matrix -- --exact --nocapture`.
