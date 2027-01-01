@@ -89,6 +89,16 @@ pub(super) fn check_output(
             .join()
             .map_err(|_payload| "image output reader failed")?;
         let observed = outcome?;
+        if let Err(error) = &result
+            && let Some(evidence) = error
+                .get_ref()
+                .and_then(|e| e.downcast_ref::<cpu::Exhausted>())
+        {
+            if observed == Outcome::Failed {
+                return Err(format!("CPU trial failed: {evidence}").into());
+            }
+            return Err(format!("inconsistent CPU report and outcome {observed:?}").into());
+        }
         if observed != Outcome::Complete {
             return Err(format!("unexpected {case:?} trial outcome {observed:?}").into());
         }

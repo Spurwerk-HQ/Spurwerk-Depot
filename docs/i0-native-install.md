@@ -524,6 +524,19 @@ in the trial code. The [output tests](../crates/xtask/src/offline/images/tests/o
 cover the widest valid fields, changed limits, zero deltas, repeated or
 missing lines, invalid text, overflow, trailing data and a false admission.
 
+Corrected 2027-01-01. The [failed amd64 installation](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/53177610778/job/164673738436)
+reported a failed CPU trial without establishing the cause. The launcher
+discarded the worker's diagnostic along with standard error.
+
+After eight incomplete windows the worker also writes one LF-terminated
+line to standard output and exits with an error. On a failed exit within
+the deadline the launcher reports only a complete, bounded diagnostic
+with the fixed window count and four canonical unsigned 64-bit deltas
+for throttled periods, throttled microseconds, CPU usage in microseconds
+and elapsed quota periods. At least one throttling delta must be zero.
+Keep standard error private. Reject all inconsistent output and exit
+combinations. The failure stops installation and cannot admit previews.
+
 ### Host deadlines for installed probes
 
 Corrected 2026-12-22. The signed installation trial read the attached
