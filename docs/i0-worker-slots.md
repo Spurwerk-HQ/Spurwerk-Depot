@@ -15,8 +15,12 @@ cannot advance the sequence. Reject duplicates, older values and wraparound. Con
 new observation from the correct source even when a control fails. The [worker policy](../crates/preview-policy/src/worker.rs) checks
 the evidence before dispatch, on request during the job and at completion.
 
-1. Reserve the slot before dispatch. A competing claim returns `Busy`. A failed
-   initial check frees the slot immediately.
+1. Reserve the slot before dispatch. A competing claim returns `Busy` and consumes
+   any fresh observation from this deployment. Older or foreign observations leave
+   the sequence unchanged. A failed initial check leaves the slot free.
+   A fresh observation that shows a lost control also invalidates the active job.
+   Its next surface request, recheck or finish reports the first protection failure
+   even if the worker has recovered. Release clears that failure for the next job.
 2. Recheck the active reservation on changes. Retire a replaced deployment's slot
    only after the active job stops. Never let the replacement validate the old job.
    Treat outstanding checks as unverified. On failure, stop the job and hold its
@@ -67,6 +71,11 @@ loss of protection during and after decoding, contention after refusal
 and reuse with a fresh observation. These are in-memory policy checks.
 The [host deadline check](i0-ci.md#host-deadline-check) exercises
 termination separately.
+
+Corrected 2027-01-01. The [contention test](../crates/preview-policy/tests/worker.rs)
+covers cancellation without a final check. With observation 1 active, a competing
+claim presents observation 2. After cancellation the next job must supply at least
+observation 3, even if an older or foreign claim intervened.
 
 ## Limits of this evidence
 

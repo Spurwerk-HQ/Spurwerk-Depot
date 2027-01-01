@@ -76,6 +76,7 @@ impl<'worker> PreviewJob<'worker> {
     ///
     /// Returns any prior refusal or a new time, size or surface violation.
     pub fn reserve(&mut self, surface: Surface, elapsed: Duration) -> Result<(), JobRefusal> {
+        self.worker.protection().map_err(JobRefusal::Worker)?;
         self.status?;
         self.status = self
             .budget
