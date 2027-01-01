@@ -368,6 +368,24 @@ separate a product definition, what is owned, how it was acquired and where it i
 | Maintenance and custody | Object, work date and detail, parts fitted or removed, cost, interval and due date. Loan, return and sale events identify the object, date and change of custody or ownership. | A loan suspends availability. A return ends the loan and records placement. Sale removes the item from owned and available stock while retaining service and sale history. |
 | Custom definition and value | Stable field and choice IDs, definition version, category or record applicability, type, unit, validation, translated labels, visibility, order, searchability and optional default | Support text, number, money, date, yes/no/unknown, single and multiple choices and references. Bind each value to a definition version. Preview type migrations, preserve earlier values and archive used definitions. No custom field bypasses access checks. |
 
+### Purchase line subtotals
+
+For INV-05 and T01 use the [original charges](../crates/purchase/src/line_totals.rs)
+visible in one authorised inventory snapshot. A set linked to several vehicles
+has one line identity. Distinct purchases at the same price count separately.
+Reject conflicting copies of a line before calculating any subtotal.
+
+Keep one known subtotal per currency at the finest recorded scale for that
+currency. Report the number of unknown lines separately. A known zero still
+contributes a currency and precision. Refuse an unrepresentable result without
+rounding. The trial excludes allocation shares and invoice adjustments such
+as shipping and discounts. It does not read invoices or disclose hidden lines.
+
+Run `cargo test --locked --offline -p spwk-depot-purchase --test line_totals`.
+Check [121 price pairs](../crates/purchase/tests/line_totals.rs) with both
+assignments of line IDs and both input orders alongside a separate yen
+charge. Exercise the arithmetic boundaries.
+
 ### Purchase allocation
 
 On 17 December 2026 @greluc confirmed the following rule for INV-05 and T01.

@@ -6,5 +6,6 @@
 pub mod api;
 
 mod exchange_price;
+mod line_totals;
 mod purchase_date;
 mod warranty_period;

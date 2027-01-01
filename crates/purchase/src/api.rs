@@ -9,11 +9,12 @@ use core::fmt;
 use std::collections::BTreeMap;
 
 pub use crate::exchange_price::{ExchangePrice, PriceError};
+pub use crate::line_totals::{LineTotals, PurchaseLine, PurchaseLineId, TotalError};
 pub use crate::purchase_date::{CalendarDay, CalendarMonth, CalendarYear, DateError, PurchaseDate};
 pub use crate::warranty_period::WarrantyPeriod;
 
 /// Currency of a synthetic purchase line.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 #[non_exhaustive]
 pub enum Currency {
     /// EUR.
