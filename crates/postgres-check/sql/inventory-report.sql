@@ -133,6 +133,15 @@ SELECT field_id, label, definition_revision, current_revision, article_id, objec
   FROM depot.record_values(1, 10) ORDER BY field_id, article_id, object_id;
 SELECT count(*) FROM depot.record_values(1, 30);
 SELECT count(*) FROM depot.record_values(2, 20);
+SELECT inventory_id, field_id, revision, proposed_number, proposed_text, proposed_truth,
+       proposed_date, proposed_cost, proposed_currency FROM depot.field_definition
+ WHERE num_nonnulls(proposed_number, proposed_text, proposed_truth, proposed_date,
+                    proposed_cost, proposed_currency) > 0
+ ORDER BY inventory_id, field_id, revision;
+SELECT field_id, revision, unit, proposed_number
+  FROM depot.creation_defaults(1, 10, 'object', 100) ORDER BY field_id;
+SELECT count(*) FROM depot.creation_defaults(1, 10, 'object', 9);
+SELECT count(*) FROM depot.creation_defaults(1, 30, 'object', 100);
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision

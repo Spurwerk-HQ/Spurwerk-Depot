@@ -546,7 +546,8 @@ points to one row of this history. Archiving hides the field while retaining
 the full history. A rename cannot change the target, type or measurement unit.
 Changing those requires a separate migration with a preview. [Record values](#record-values)
 covers the first article and object bindings. Choice lists, translations,
-defaults, further validation and visibility still need separate checks.
+further validation and visibility still need separate checks.
+See [defaults at creation](#defaults-at-creation) for initial proposals.
 
 ## Record values
 
@@ -571,7 +572,7 @@ A missing entry is distinct from an explicit answer. Withhold archived
 fields and cleared values from current results. Restrict reads and writes
 to active inventory owners in this trial. Definition rights convey no value
 access. Other targets, member grants, choices, references, range rules,
-translations, defaults and search still require separate checks.
+translations and search still require separate checks.
 
 ## Charge precision
 
@@ -586,6 +587,23 @@ discount. Retain the purchase line identity and header revision checks.
 See the PostgreSQL 19 [constraint catalogue](https://www.postgresql.org/docs/19/catalog-pg-constraint.html)
 and [function replacement rules](https://www.postgresql.org/docs/19/sql-createfunction.html),
 checked on 1 January 2027.
+
+## Defaults at creation
+
+[028-creation-defaults.sql](028-creation-defaults.sql) upgrades version
+twenty-seven to twenty-eight for EXT-01. The proposed value belongs to one
+definition revision. A new revision without a proposal withdraws it.
+The active owner can request the current suggestions for a new article or
+physical object. A member permitted to maintain a definition does not gain
+permission to read the values on records.
+
+Check text, finite numbers with their unit, yes/no/unknown, dates and
+amounts with currency. A proposed amount follows purchase precision.
+Changing the proposal never writes a value. In particular, keep the same
+behaviour for a blank field, a deliberately cleared field and a previously
+recorded measurement. The caller must confirm a value and use the normal
+revision checks to save it. A bulk change requires separate preview and
+confirmation.
 
 ## Disposable verification
 
@@ -620,7 +638,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through twenty-seven. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through twenty-eight. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -644,8 +662,9 @@ versions two through twenty-seven. Run the [object cases](../crates/postgres-che
 [scoped search cases](../crates/postgres-check/sql/inventory-v23-check.sql),
 [member search cases](../crates/postgres-check/sql/inventory-v24-check.sql),
 [field definition cases](../crates/postgres-check/sql/inventory-v25-check.sql),
-[record value cases](../crates/postgres-check/sql/inventory-v26-check.sql) and
-[charge precision cases](../crates/postgres-check/sql/inventory-v27-check.sql).
+[record value cases](../crates/postgres-check/sql/inventory-v26-check.sql),
+[charge precision cases](../crates/postgres-check/sql/inventory-v27-check.sql) and
+[default proposal cases](../crates/postgres-check/sql/inventory-v28-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
