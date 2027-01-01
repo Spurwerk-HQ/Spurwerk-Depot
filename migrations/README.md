@@ -470,6 +470,26 @@ history. Check active membership
 under a [row lock](https://www.postgresql.org/docs/19/explicit-locking.html)
 while granting. PostgreSQL 19 references checked on 1 January 2027.
 
+## Search grants
+
+[022-search-grants.sql](022-search-grants.sql) upgrades version
+twenty-one to twenty-two for INV-07, INV-08 and SEC-02. An active owner
+assigns or withdraws one article, one physical object or one search field
+at a time. Keep a revision sequence per member and inventory. Enforce
+[unique active permissions](https://www.postgresql.org/docs/19/ddl-constraints.html)
+even with empty columns for other targets. Require the previous revision
+to be visible [before inserting each row](https://www.postgresql.org/docs/19/trigger-datachanges.html).
+Reject the entire write if the order is invalid. The foreign key alone
+would also see later rows in that statement. Checked on 1 January 2027.
+
+Only current assignments of active members count. A change to a record
+grant leaves other records and fields alone. Check object and article
+membership together when filtering on object data. Withdraw remaining
+permissions in the transaction that removes a member. Rejoining grants
+no access. The history remains available to the isolated recovery test.
+This step records permissions. The query still requires active ownership
+until it can apply all checks before matching, paging and projection.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -498,7 +518,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through twenty-one. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through twenty-two. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -516,8 +536,9 @@ versions two through twenty-one. Run the [object cases](../crates/postgres-check
 [train cases](../crates/postgres-check/sql/inventory-v17-check.sql),
 [fitment cases](../crates/postgres-check/sql/inventory-v18-check.sql),
 [search order cases](../crates/postgres-check/sql/inventory-v19-check.sql),
-[private search cases](../crates/postgres-check/sql/inventory-v20-check.sql) and
-[delegation cases](../crates/postgres-check/sql/inventory-v21-check.sql).
+[private search cases](../crates/postgres-check/sql/inventory-v20-check.sql),
+[delegation cases](../crates/postgres-check/sql/inventory-v21-check.sql) and
+[search grant cases](../crates/postgres-check/sql/inventory-v22-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

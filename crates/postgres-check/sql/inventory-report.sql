@@ -103,6 +103,10 @@ SELECT inventory_id, member_id, revision, actor_id, granted, origin
   FROM depot.definition_grant_change ORDER BY inventory_id, member_id, revision;
 SELECT inventory_id, member_id, revision FROM depot.definition_grant ORDER BY inventory_id, member_id;
 SELECT inventory_id, account_id FROM depot.field_designer ORDER BY inventory_id, account_id;
+SELECT inventory_id, member_id, revision, actor_id, granted, article_id, object_id, field, origin
+  FROM depot.search_grant_change ORDER BY inventory_id, member_id, revision;
+SELECT inventory_id, member_id, revision, article_id, object_id, field
+  FROM depot.active_search_grant ORDER BY inventory_id, member_id, revision;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision

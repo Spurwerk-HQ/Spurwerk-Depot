@@ -205,6 +205,20 @@ const UPGRADES: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::delegation),
     },
+    Upgrade {
+        name: "search grants",
+        migration: include_str!("../../../../migrations/022-search-grants.sql"),
+        fixture: include_str!("../../sql/inventory-v22-check.sql"),
+        rollback_check: "SELECT version = 21
+            AND to_regclass('depot.search_grant_change') IS NULL
+            AND to_regclass('depot.search_grant') IS NULL
+            AND to_regclass('depot.active_search_grant') IS NULL
+            AND to_regtype('depot.search_field') IS NULL
+            AND to_regproc('depot.apply_search_grant') IS NULL
+            AND to_regproc('depot.require_search_predecessor') IS NULL
+            FROM depot.schema_version;",
+        after: Some(competition::search_grant),
+    },
 ];
 
 /// Installs the initial schema and checks each successive migration in order.

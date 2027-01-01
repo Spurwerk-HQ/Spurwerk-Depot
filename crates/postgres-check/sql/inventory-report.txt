@@ -4,11 +4,13 @@
 20|1|Privat 駅|viewer
 20|2|Club|owner
 30|1|Privat 駅|storekeeper
+30|2|Club|viewer
 1|10|10|owner
 1|10|20|viewer
 1|10|30|storekeeper
 1|10|40|owner
 2|20|20|owner
+2|20|30|viewer
 3|10|10|owner
 1|1|Coach|coach|000-A|00120340
 1|2|Gebäude 駅|building||
@@ -157,6 +159,24 @@
 1|30
 2|20
 3|10
+1|20|1|10|t|1|||local
+1|20|2|10|t||8||local
+1|20|3|10|t|||serial|local
+1|20|4|10|t|||description|local
+1|20|5|10|t|||maker|local
+1|20|6|10|f|||maker|local
+1|30|1|10|t|3|||local
+1|30|2|10|t|||maker|local
+1|30|3|10|f|||maker|local
+1|30|4|10|t|||tags|local
+2|30|1|20|t|1|||local
+2|30|2|20|f|1|||local
+1|20|1|1||
+1|20|2||8|
+1|20|3|||serial
+1|20|4|||description
+1|30|1|3||
+1|30|4|||tags
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local

@@ -165,6 +165,24 @@ pub(super) fn delegation(cluster: &Cluster, database: &str) -> Trial {
     check_competing_write(cluster, database, grant, "3", rival)
 }
 
+/// Checks competing changes to one member's read permissions.
+///
+/// # Errors
+/// Returns an error if both writes succeed or the sessions fail to contend.
+pub(super) fn search_grant(cluster: &Cluster, database: &str) -> Trial {
+    let grant = "BEGIN;
+        INSERT INTO depot.search_grant_change VALUES (1, 30, 4, 10, true, NULL, NULL, 'tags')
+        RETURNING revision;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.search_grant_change VALUES (1, 30, 4, 10, true, 1);
+            RAISE EXCEPTION 'concurrent search grants used one revision';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, grant, "4", rival)
+}
+
 fn check_competing_write(
     cluster: &Cluster,
     database: &str,
