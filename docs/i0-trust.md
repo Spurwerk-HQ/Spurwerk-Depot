@@ -2533,6 +2533,7 @@ storage positions and originals. Treat authentication and recovery material as s
 | Isolated Rust client to PostgreSQL 19.0 | Fixed `127.0.0.1:5432` inside the same disposable networkless cluster. Both profiles, ephemeral authorities, synthetic role certificates, login and session metadata, rotation and refusals. The bundled profile also permits one synthetic reservation, observation of the committed stock and replay after a lost reply using the runtime role. No DNS, external connections, host ports or private key export. | Approved 2026-12-17 by @greluc only for the [isolated Rust TLS trial](i0-driver-tls.md) on both hosted Linux architectures and both reviewed CI engines until the end of I0. @greluc approved the T09 reservation on 21 December 2026 within the same boundary. |
 | Isolated I1 inventory selection | Inventory display names and local account activation flags alongside approved account and membership IDs. | Approved 1 January 2027 for synthetic private setup, membership, selection, active leadership and restore checks in both disposable PostgreSQL socket profiles. No credentials, real accounts, service grants or external access. |
 | Isolated stock placements | Inventory, place and lot IDs, synthetic labels and balances, source, destination, amount, actor, time, reason, local origin and revision. | Approved 1 January 2027 for synthetic placement and restore checks in both disposable socket profiles. No real locations, devices, service access or persistent volume. |
+| Isolated I1 field definition grants | Inventory, member, responsible owner, grant or withdrawal, time, local origin and revision. | Approved 1 January 2027 for synthetic records in both disposable socket profiles. End grants on membership removal. No restoration on rejoining, access to field values or external transfer. |
 | Isolated I1 private searches | Inventory, account, search ID, display name, search term, selected filters, sort direction and local revision history. | Approved 1 January 2027 for synthetic records in both disposable socket profiles. Check current access on every read. No saved hits, real queries, service grants or exchange. |
 | Isolated I1 object relationships | Inventory, object and group identifiers, position, actor, time and revision for original sets, train order and installed components. | Approved 1 January 2027 for separate synthetic checks in both disposable PostgreSQL socket profiles. No real objects, device control, runtime access or external transfer. |
 | Isolated I1 object details | Inventory and object IDs, serial and running numbers, condition and ownership descriptions, notes, actor, local origin, revision and time. | Approved 1 January 2027 for synthetic records in the two disposable PostgreSQL socket profiles. No personal details, real inventory, service access or exchange. |
@@ -2616,7 +2617,8 @@ On 1 January 2027 the owner confirmed that temporary suspension retains
 membership but blocks access. Explicit reactivation uses only roles still
 assigned at that time. A removed assignment must not return. Transfer
 active leadership before suspension. Check the [synthetic migration](../migrations/README.md#account-activation)
-in both profiles. The active flag does not restore any session or grant.
+in both profiles. Reactivation makes continuing inventory assignments
+usable again. It cannot restore revoked rights, device grants or sessions.
 
 #### Device access after account closure
 

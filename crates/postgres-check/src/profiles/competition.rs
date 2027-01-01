@@ -147,6 +147,24 @@ pub(super) fn saved_search(cluster: &Cluster, database: &str) -> Trial {
     check_competing_write(cluster, database, save, "2", rival)
 }
 
+/// Checks two fresh delegations after a member rejoins.
+///
+/// # Errors
+/// Returns an error if both writes succeed or the sessions fail to contend.
+pub(super) fn delegation(cluster: &Cluster, database: &str) -> Trial {
+    let grant = "BEGIN;
+        INSERT INTO depot.definition_grant_change VALUES (1, 30, 3, 10, true)
+        RETURNING revision;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.definition_grant_change VALUES (1, 30, 3, 10, true);
+            RAISE EXCEPTION 'duplicate delegation';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, grant, "3", rival)
+}
+
 fn check_competing_write(
     cluster: &Cluster,
     database: &str,

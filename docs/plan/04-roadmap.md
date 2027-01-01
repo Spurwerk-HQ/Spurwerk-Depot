@@ -358,6 +358,14 @@ fixture and deny both listing and running the search after restore. Compare
 saved criteria, revision times and live queries across backup and recovery
 in both profiles.
 
+For EXT-01, INV-08, SEC-02, T01, T07 and T11 [upgrade to version twenty-one](../../migrations/README.md#field-delegation).
+Check individual grants, withdrawal, suspension and reactivation. Refuse
+a removal that omits the withdrawal. Record both changes together and
+readmit the member. Verify that only an explicit grant restores the
+right and race two such grants. Deny delegation by the recipient and
+changes outside the inventory. Check the history, timestamps and current
+rights before and after recovery in both profiles.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
