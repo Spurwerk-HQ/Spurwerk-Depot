@@ -147,6 +147,10 @@ SELECT d.inventory_id, d.field_id, d.revision, t.language, t.label
 SELECT field_id, revision, label FROM depot.field_labels(1, 10, 'de-DE') WHERE field_id = 2;
 SELECT field_id, revision, label FROM depot.field_labels(1, 10, 'en-GB') WHERE field_id = 2;
 SELECT count(*) FROM depot.field_labels(1, 30, 'de-DE');
+SELECT inventory_id, article_id, revision, actor_id, previous_category, category, origin
+  FROM depot.category_change ORDER BY inventory_id, article_id, revision;
+SELECT inventory_id, article_id, category_revision, category
+  FROM depot.article WHERE category_revision IS NOT NULL ORDER BY inventory_id, article_id;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
