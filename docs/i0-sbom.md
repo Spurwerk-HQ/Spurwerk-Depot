@@ -274,6 +274,15 @@ All five passed schema verification and rejected an invalid component type.
 Restoring only the two package versions and hashes in memory reproduced all
 five earlier digests. Both preview inventories remained unchanged.
 
+### Gallery inventories on 1 January 2027
+
+The [updated graphs](i0-updates.md#dependency-review-on-1-january-2027)
+include smallvec 1.16.8, syn 3.0.15 and both thiserror packages at 2.0.30
+in each gallery inventory. The Windows host rebuilt the four inventories
+offline with temporary Rust 1.101.0 musl targets and rust-lld. Both preview
+hashes matched the previous [inventory list](../crates/xtask/probe-inventories.sha256).
+Verify the updated gallery hashes on both native runners before signing.
+
 ### Gallery inventories on 28 December 2026
 
 The [dependency refresh](i0-updates.md#dependency-review-on-28-december-2026)

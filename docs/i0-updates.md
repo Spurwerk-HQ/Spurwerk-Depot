@@ -1,6 +1,6 @@
 # I0 daily version review
 
-> **Doc type:** Living reference — local trial with open updates. Last reviewed: 2027-01-01.
+> **Doc type:** Living reference — local metadata check passed. Last reviewed: 2027-01-01.
 
 [BUILD-01 and BUILD-04](plan/03-security-and-deployment.md#8-version-and-supply-chain-policy) ·
 [CI](i0-ci.md) · [Dependency review](i0.md#dependency-review)
@@ -68,6 +68,48 @@ update. The two Compose assets matched. The [CI tool review](i0-ci.md)
 records the Zizmor update. Keep the release check open
 until the updates and exceptions have been reviewed. The offline PR
 check does not query upstream versions.
+
+## Dependency review on 1 January 2027
+
+The review of 330 entries passed after updating 20 distinct packages
+in eight locks, the [offline workflow tool](i0-ci.md) and the exception
+baselines. The independent JPEG XL and fuzz locks are unchanged. The
+scheduled run on the default branch remains unverified.
+
+For each changed package, the downloaded archive matched its non-yanked
+crates.io index checksum. The original manifest matched the upstream
+Git revision from the archive. Check the licence files and inspect build
+scripts, assembly, unsafe code and process and network references before
+building. All twenty archives include the MIT or Apache-2.0 option.
+Use Apache-2.0 for pxfm. No new package, feature or registry is required.
+
+- [serde_json 1.0.158](https://github.com/serde-rs/json/tree/82d8261fa536e6a7866d4dd524dd1b92545f4495)
+  keeps the same build script. [syn 3.0.15](https://github.com/dtolnay/syn/tree/0b8f36e14fad6126c9ae96b24eb3bcc5eb9f3609)
+  updates the macro input parser. The owner approved the
+  [thiserror 2.0.30 compiler probe](https://github.com/dtolnay/thiserror/blob/1698c8cd0b4bc6e0fecc97b12470dac3711f72a0/build.rs)
+  and its matching derive crate in the workspace and JPEG XL trial only.
+  The script drops the old compiler version check and retains the Rust
+  feature probe. No native library is linked by the probe.
+- [smallvec 1.16.8](https://github.com/smallvec/smallvec/tree/59ce58f0ef559380fdb4c46c8a24fde027c9988f)
+  replaces 1.16.7 in Fluent and both PostgreSQL trials. Their dependencies
+  still require 1.x. Both drivers also use [async-trait 0.1.96](https://github.com/dtolnay/async-trait/tree/0a876de6c5c2fb81d86e7a26090142ab4fbeeb5e)
+  and [bitflags 2.13.4](https://github.com/bitflags/bitflags/tree/cc850291129479ae0b53dd33a28a46e5b0131f2b).
+  Neither driver's selected Linux graphs include the six updated
+  [browser packages](i0-bindings.md#scanner-bindings-on-1-january-2027).
+- The raster lock also updates bitflags and
+  [adler32furious 0.1.3](https://github.com/srijs/adler32furious/tree/327d8edec0a2df77c6ddedd3e13c6e5572d68fa6).
+  The latter and sirocco stay outside both Linux musl builds.
+  The [pxfm 0.2.5 barrier](https://github.com/awxkee/pxfm/blob/c1f6a06fcba8923294ca35a3a4760a2d24cfc1e8/src/common.rs)
+  passes the pointer through the empty assembly block. The owner approved
+  it for the isolated six-format trial only. Keep the
+  [HEIF trial](i0-heif.md#heifer-1121-review) separate.
+- On both architectures the JPEG XL and raster trials still select
+  syn 2.0.119. The independent JPEG XL decoder retains compcol 0.6.11.
+  The owner renewed the BUILD-01 exceptions for these packages and
+  smallvec until the next compatible update or the end of I0. Recheck
+  the exceptions against upstream 3.0.15, 0.8.4 and 2.0.0 respectively.
+  The keyboard trial has its own narrower exception. Recheck BUILD-02
+  on any version or scope change. No production approval follows.
 
 ## Local evidence
 

@@ -17,7 +17,7 @@ workspace = true
 [dependencies]
 spwk-depot-container-check = { path = "../container-check", version = "0.1.0" }
 serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.157"
+serde_json = "1.0.158"
 
 [dev-dependencies]
 spwk-depot-identity-policy = { path = "../identity-policy", version = "0.1.0" }

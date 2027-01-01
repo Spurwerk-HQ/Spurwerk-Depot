@@ -111,9 +111,9 @@ jobs:
           $env:CARGO_ENCODED_RUSTFLAGS = @('-D', 'warnings', "--remap-path-prefix=$env:GITHUB_WORKSPACE=/depot",
             "--remap-path-prefix=$HOME/.cargo=/cargo") -join [char]31
           $locks = @{
-            raster = 'F5B5257942C96E959B0E5744C2215992FDE3171532127CF7C9D163F67C6F4F23'
-            jxl = '17AF170A3719D4875C74F0AD85E69D52FAC67CE1D6B818E13E290310F28E9818'
-            heif = '70D81C1443164536EBBFA669DEF61DF0D85DA0382409AB82D37B4054C342E1FB'
+            raster = '7C7DEC76A861210155C066FC2750721D94F1EF4A0071B6B65514F2915456E701'
+            jxl = '5BF0A7DB47B036A288E8FC0F6B10CB2AB8CDE8D0E582F443DBF9D2D487A44995'
+            heif = '329A8C7DE23FD1AAF016478712D3066E2AE67B796E795F0F74FCC732A2867015'
           }
           foreach ($trial in $locks.Keys) {
             $directory = "crates/preview-probe/$trial"

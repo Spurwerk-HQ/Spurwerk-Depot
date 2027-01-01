@@ -112,7 +112,7 @@ jobs:
               $approved = @{ 'fluent-langneg@0.13.1' = '0.14.2' }
               $buffers = @($Packages -cmatch '(?m)^ "smallvec[ "]')
               if ($buffers.Count -eq 1 -and $buffers[0] -ceq $consumer[0]) {
-                $approved.Add('smallvec@1.16.7', '2.0.0')
+                $approved.Add('smallvec@1.16.8', '2.0.0')
               }
               return $approved
             }
@@ -173,7 +173,10 @@ jobs:
               $latest = ($versions | Sort-Object { [semver]$_.vers } -Descending -Top 1).vers
               $key = "$name@$locked"
               if ($exceptions.ContainsKey($key)) {
-                if ($latest -cne $exceptions[$key] -or (Test-CompatibleUpdate $locked $versions)) {
+                $adapterPin = $Path -ceq 'crates/gallery/keyboard/Cargo.lock' -and
+                  $packages -cmatch '^name = "flieder-web"\r?\nversion = "0\.11\.3"' -and
+                  $packages -cmatch '^name = "flieder-design"\r?\nversion = "0\.11\.3"'
+                if ($latest -cne $exceptions[$key] -or (!$adapterPin -and (Test-CompatibleUpdate $locked $versions))) {
                   $review.Add("$Path - review the exception for $key, upstream $latest.")
                 } else {
                   Write-Output "$Path - I0 exception for $key applies."
@@ -195,7 +198,7 @@ jobs:
             $jxlLock = 'crates/preview-probe/jxl/Cargo.lock'
             Test-LockedPackages $jxlLock 'spwk-depot-jxl-preview' @{
               'num-derive@0.4.2' = '0.5.1'
-              'syn@2.0.119' = '3.0.12'
+              'syn@2.0.119' = '3.0.15'
             }
 
             $rasterLock = 'crates/preview-probe/raster/Cargo.lock'
@@ -204,7 +207,7 @@ jobs:
               'fax@0.2.7' = '0.3.0'
               'miniz_oxide@0.8.9' = '0.9.1'
               'moxcms@0.8.2' = '0.9.3'
-              'syn@2.0.119' = '3.0.12'
+              'syn@2.0.119' = '3.0.15'
               'weezl@0.1.12' = '0.2.1'
             }
           }
@@ -212,7 +215,7 @@ jobs:
           function Test-DriverRegistry {
             $driverLock = 'crates/postgres-check/driver/Cargo.lock'
             $driverExceptions = @{
-              'smallvec@1.16.7' = '2.0.0'
+              'smallvec@1.16.8' = '2.0.0'
               'fallible-iterator@0.2.0' = '0.3.0'
               'lock_api@0.4.14' = '0.5.0'
               'parking_lot@0.12.5' = '0.13.0'
@@ -267,7 +270,14 @@ jobs:
             Test-LockedPackages $cameraLock $cameraPackages @{}
             $keyboardLock = 'crates/gallery/keyboard/Cargo.lock'
             $keyboardPackages = @('spwk-depot-keyboard-check', 'spwk-depot-equipment')
-            Test-LockedPackages $keyboardLock $keyboardPackages @{}
+            Test-LockedPackages $keyboardLock $keyboardPackages @{
+              'wasm-bindgen@0.2.131' = '0.2.132'
+              'wasm-bindgen-macro@0.2.131' = '0.2.132'
+              'wasm-bindgen-macro-support@0.2.131' = '0.2.132'
+              'wasm-bindgen-shared@0.2.131' = '0.2.132'
+              'js-sys@0.3.108' = '0.3.109'
+              'web-sys@0.3.108' = '0.3.109'
+            }
             $fuzzLock = 'fuzz/Cargo.lock'
             $fuzzPackages = @('spwk-depot-fuzz', 'spwk-depot-label-check', 'spwk-depot-equipment', 'spwk-depot-fuzz-entry', 'spwk-depot-fuzz-fields')
             Test-LockedPackages $fuzzLock $fuzzPackages @{}
@@ -275,7 +285,7 @@ jobs:
             Test-DriverRegistry
             $jpegLock = 'crates/jxl-check/independent/Cargo.lock'
             Test-LockedPackages $jpegLock 'spwk-depot-independent-jxl' @{
-              'compcol@0.6.11' = '0.8.3'
+              'compcol@0.6.11' = '0.8.4'
             }
             Test-PreviewRegistry
             if ($remainingLocks.Count) { throw 'Not all tracked Cargo locks were reviewed.' }

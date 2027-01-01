@@ -1,6 +1,6 @@
 # I0 generated browser bindings
 
-> **Doc type:** Living reference — isolated trial. Last reviewed: 2026-12-31.
+> **Doc type:** Living reference — isolated trial. Last reviewed: 2027-01-01.
 
 [Label readback](i0-labels.md) · [I0 evidence](i0.md) ·
 [Browser requirements](plan/01-product-and-inventory.md) · [T05](plan/04-roadmap.md)
@@ -8,6 +8,44 @@
 The [28 December review](i0-updates.md#dependency-review-on-28-december-2026)
 covers proc-macro2 1.0.113, syn 3.0.12 and the inactive Tokio 1.55.1.
 Earlier binding measurements below refer to the recorded graphs.
+
+## Scanner bindings on 1 January 2027
+
+The owner approved [wasm-bindgen 0.2.132](https://github.com/wasm-bindgen/wasm-bindgen/releases/tag/0.2.132)
+and its matching Windows CLI for the isolated scanner trials only. The six
+[package sources](https://github.com/wasm-bindgen/wasm-bindgen/tree/2157197e5625766b25d28e4344bc136410773849)
+include js-sys and web-sys 0.3.109 under MIT OR Apache-2.0. Both build
+scripts matched 0.2.131. The Windows x86-64 MSVC archive matched
+SHA-256 `f3d052c0278859568b04c5e7a23594b8eae7a2f009c7ac5a33299e447ac938b5`.
+Only the two matching licences and the CLI were extracted. The executable
+reported 0.2.132 and had SHA-256
+`13a7c45ab14f6abab8ca878ead8fd972c0e50f0879eefcc65891744df7c85cdf`.
+
+Review the generated Deno wrappers without TypeScript. Both load only
+the adjacent WebAssembly module. The phone wrapper also starts the local
+worker. Inspect the media, DOM, timing and worker imports before loading.
+The isolated Windows run used Node.js 26.15.1 and Playwright Core 1.66.1
+with Chrome 159.0.8154.113 and Edge 159.0.4402.78. Intercept fixed local
+files in memory. For each browser, language and scanner profile, test
+a synthetic 720 × 288 feed and a blocked module separately. All 16
+contexts passed. Both printed symbols produced H0-017. Both hits and
+manual stop ended the tracks. Refusal and blocked loading preserved manual
+confirmation. No real camera, network listener or physical test.
+
+### Flieder keyboard exception
+
+Cargo rejected 0.2.132 together with
+[flieder-web 0.11.3](https://github.com/greluc/flieder/tree/v0.11.3).
+It requires wasm-bindgen 0.2.131 and web-sys 0.3.108 exactly. Keep the
+four wasm-bindgen packages and keyboard CLI at 0.2.131 and js-sys and
+web-sys at 0.3.108 in this trial alone. The owner approved this until
+the next compatible Flieder version or I0 completion. Recheck each
+upstream change. The daily job checks both adapter versions, the trial
+path, the reviewed lock digest and the latest registry versions. Six
+offline cases accepted the current combination and rejected a different
+upstream release, either missing adapter package, changed adapter versions
+or the scanner path. Keyboard interaction results below refer to their
+respective builds.
 
 ## Model length keyboard build
 

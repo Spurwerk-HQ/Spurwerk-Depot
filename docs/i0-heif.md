@@ -1,6 +1,6 @@
 # I0 HEIC and AVIF preview trial
 
-> **Doc type:** Living reference — isolated synthetic evidence. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — isolated synthetic evidence. Last reviewed: 2027-01-01.
 
 [MED-02 and MED-03](plan/01-product-and-inventory.md#34-media-documents-and-extensibility)
 require bounded processing and previews subject to [ADR-0005](adr/0005-heic-without-a-decoder.md). In this part of [T06](plan/04-roadmap.md), an
@@ -152,6 +152,15 @@ The unused Unicode allowance warning remained visible.
 | `--grid-200` | grid-200 | 1 | 0 |
 | `--grid-250` | grid-250 | 1 | 0 |
 | `--over-limit` | over-limit | 0 | 1 |
+
+### Heifer 1.12.1 review
+
+On 1 January 2027 the [facade](https://github.com/HarpeLm/Heifer/tree/1a0025a1fcc8e58a7356c60dfb249ad670cd7f8b)
+selected the [AV1 decoder 1.11.0, encoder 1.11.1 and HEVC pair 1.12.0](https://github.com/HarpeLm/Heifer/tree/6759ede43c40de45bf6bdc70a24c91f1eacb232d).
+The original manifests matched those commits. The five packages retain
+MIT OR Apache-2.0. The source check found no unsafe blocks, assembly or
+build scripts. Core and ISOBMFF remain unchanged. Preserve all synthetic
+input, pixel, refusal, resource and isolation checks on both runners.
 
 ### Heifer 1.11.0 review
 
