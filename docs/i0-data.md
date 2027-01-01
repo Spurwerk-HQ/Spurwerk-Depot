@@ -72,6 +72,17 @@ for one to twelve pieces, mixed length units, exhausted origins, range limits
 and incompatible lots. Concurrent writes, authorisation and durable history
 remain separate database checks.
 
+### Individual pieces
+
+For INV-02 and INV-03 a caller can [register one numbered piece](../crates/inventory-policy/src/object_numbers.rs)
+from a chosen acquisition. The source lot determines the article. Its
+balance and the selected share decrease by exactly one piece. The origin
+survives renumbering. The caller supplies one authorised snapshot. The
+calculation checks instance, inventory and restore generation. A mismatch,
+occupied identity or number, missing share or measured length leaves both
+structures unchanged. Durable conversion needs
+a single transaction across the lot and object history.
+
 ### Exact lot remainders
 
 The [I0 calculation](../crates/inventory-policy/src/lot_quantity.rs) takes

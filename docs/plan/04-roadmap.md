@@ -88,6 +88,15 @@ detected revocation. Reconcile a lost acknowledgement with no duplicate movement
 
 Also generate property tests for quantity conservation, unique placement, no containment cycles, money allocation and idempotent retry. Fuzz untrusted parsers with size, count, nesting and time limits. Verify accessibility-tree semantics, keyboard focus, translated layouts, print scale on real paper and scan quality under normal room lighting. Use a fresh independent security review context. Document every skipped platform, physical device or assistive technology test.
 
+### Individual pieces from stock
+
+For T01 and T02 [individualise one unit](../i0-data.md#individual-pieces)
+from a mixed lot. Reconcile both acquisition shares after each withdrawal
+for every combination of one to four pieces per origin. Renumber the object and check its article and acquisition.
+Exercise the last piece, occupied numbers and IDs, lengths, absent shares
+and references across inventories, instances and restore generations.
+After refusal reuse the same number and ID with valid stock.
+
 ### Physical object numbers
 
 For T01 check [editable inventory numbers](../i0-data.md#editable-inventory-numbers)

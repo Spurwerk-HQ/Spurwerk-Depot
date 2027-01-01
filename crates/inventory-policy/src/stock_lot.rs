@@ -123,10 +123,25 @@ impl StockLot {
             return Err(TransferError::IncompatibleLots);
         }
 
-        let remaining = self.origin_balance(origin).debit(movement)?;
-        let outgoing = self.balance.debit(movement)?;
         let incoming = target.balance.credit(movement)?;
         let received = target.origin_balance(origin).credit(movement)?;
+        self.withdraw(origin, movement)?;
+        target.origins.insert(origin, received);
+        target.balance = incoming;
+        Ok(())
+    }
+
+    pub(crate) const fn key(&self) -> LotKey {
+        self.key
+    }
+
+    pub(crate) fn withdraw(
+        &mut self,
+        origin: OriginId,
+        movement: LotQuantity,
+    ) -> Result<(), QuantityError> {
+        let remaining = self.origin_balance(origin).debit(movement)?;
+        let outgoing = self.balance.debit(movement)?;
 
         if remaining.digits() == 0 {
             self.origins.remove(&origin);
@@ -134,8 +149,6 @@ impl StockLot {
             self.origins.insert(origin, remaining);
         }
         self.balance = outgoing;
-        target.origins.insert(origin, received);
-        target.balance = incoming;
         Ok(())
     }
 }

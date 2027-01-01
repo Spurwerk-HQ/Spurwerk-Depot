@@ -8,7 +8,9 @@ use core::fmt;
 use std::collections::BTreeMap;
 
 use crate::authority::{Generation, InstanceId};
+use crate::lot_quantity::{LotQuantity, LotUnit, QuantityError};
 use crate::scope::{ArticleId, InventoryId, RecordId};
+use crate::stock_lot::{OriginId, StockLot};
 
 /// A physical object resolved in a specific restore generation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -66,10 +68,39 @@ impl fmt::Display for NumberError {
 
 impl Error for NumberError {}
 
+/// Why a piece could not become a numbered physical object.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum IndividualisationError {
+    /// The new object cannot be registered in the selected inventory.
+    Registration(NumberError),
+    /// The chosen acquisition cannot supply one whole piece.
+    Quantity(QuantityError),
+}
+
+impl fmt::Display for IndividualisationError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Registration(error) => error.fmt(formatter),
+            Self::Quantity(error) => error.fmt(formatter),
+        }
+    }
+}
+
+impl Error for IndividualisationError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Registration(error) => Some(error),
+            Self::Quantity(error) => Some(error),
+        }
+    }
+}
+
 #[derive(Debug)]
 struct PhysicalObject<'text> {
     article: ArticleId,
     number: InventoryNumber<'text>,
+    origin: Option<OriginId>,
 }
 
 /// Exact lookups for the complete object set of one trusted inventory snapshot.
@@ -111,6 +142,41 @@ impl<'text> ObjectNumbers<'text> {
         article: ArticleId,
         number: InventoryNumber<'text>,
     ) -> Result<(), NumberError> {
+        self.check_new(key, number)?;
+        self.insert(key, article, number, None);
+        Ok(())
+    }
+
+    /// Converts one piece from the selected acquisition into a distinct object.
+    /// The caller supplies an authorised snapshot and a fresh object identity.
+    ///
+    /// # Errors
+    /// Leaves the stock and index unchanged on an invalid registration or withdrawal.
+    pub fn individualise(
+        &mut self,
+        lot: &mut StockLot,
+        origin: OriginId,
+        object: RecordId,
+        number: InventoryNumber<'text>,
+    ) -> Result<ObjectKey, IndividualisationError> {
+        let source = lot.key();
+        let key = ObjectKey {
+            instance: source.instance,
+            inventory: source.inventory,
+            generation: source.generation,
+            object,
+        };
+        self.check_new(key, number)
+            .map_err(IndividualisationError::Registration)?;
+        let piece =
+            LotQuantity::new(LotUnit::Piece, 1, 0).map_err(IndividualisationError::Quantity)?;
+        lot.withdraw(origin, piece)
+            .map_err(IndividualisationError::Quantity)?;
+        self.insert(key, source.article, number, Some(origin));
+        Ok(key)
+    }
+
+    fn check_new(&self, key: ObjectKey, number: InventoryNumber<'text>) -> Result<(), NumberError> {
         if !self.contains_scope(key) {
             return Err(NumberError::Unavailable);
         }
@@ -120,10 +186,31 @@ impl<'text> ObjectNumbers<'text> {
         if self.by_number.contains_key(&number) {
             return Err(NumberError::Occupied);
         }
-        self.objects
-            .insert(key.object, PhysicalObject { article, number });
-        self.by_number.insert(number, key.object);
         Ok(())
+    }
+
+    fn insert(
+        &mut self,
+        key: ObjectKey,
+        article: ArticleId,
+        number: InventoryNumber<'text>,
+        origin: Option<OriginId>,
+    ) {
+        self.objects.insert(
+            key.object,
+            PhysicalObject {
+                article,
+                number,
+                origin,
+            },
+        );
+        self.by_number.insert(number, key.object);
+    }
+
+    /// Returns the acquisition retained from a lot in this snapshot, if any.
+    #[must_use]
+    pub fn origin(&self, key: ObjectKey) -> Option<OriginId> {
+        self.get(key).and_then(|object| object.origin)
     }
 
     /// Changes the label without changing identity or article.

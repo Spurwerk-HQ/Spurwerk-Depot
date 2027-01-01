@@ -7,8 +7,9 @@
 
 use spwk_depot_inventory_policy::api::LotUnit::{Metre, Millimetre, Piece};
 use spwk_depot_inventory_policy::api::{
-    ArticleId, Generation, InstanceId, InventoryId, LotKey, LotQuantity, LotUnit, OriginId,
-    QuantityError, RecordId, StockLot, TransferError,
+    ArticleId, Generation, IndividualisationError, InstanceId, InventoryId, InventoryNumber,
+    LotKey, LotQuantity, LotUnit, NumberError, ObjectNumbers, OriginId, QuantityError, RecordId,
+    StockLot, TransferError,
 };
 
 const FIRST: OriginId = OriginId(17);
@@ -30,6 +31,143 @@ fn amount(unit: LotUnit, digits: u64, scale: u8) -> LotQuantity {
 
 fn pieces(count: u64) -> LotQuantity {
     amount(Piece, count, 0)
+}
+
+fn number(value: &str) -> InventoryNumber<'_> {
+    InventoryNumber::new(value).expect("valid number")
+}
+
+#[test]
+fn an_individual_piece_keeps_its_article_and_acquisition_across_renumbering() {
+    let source = key(1);
+    let mut objects = ObjectNumbers::new(source.instance, source.inventory, source.generation);
+    let mut stock = StockLot::new(source, FIRST, pieces(1));
+    let mut incoming = StockLot::new(key(2), SECOND, pieces(2));
+    incoming
+        .transfer_to(&mut stock, SECOND, pieces(2))
+        .expect("mix");
+
+    let object = objects
+        .individualise(&mut stock, SECOND, RecordId(3), number("007"))
+        .expect("one physical object");
+    assert_eq!(stock.balance(), pieces(2));
+    assert_eq!(stock.origin_balance(SECOND), pieces(1));
+    assert_eq!(stock.origin_balance(FIRST), pieces(1));
+    assert_eq!(objects.number(object), Some(number("007")));
+    objects.renumber(object, number("7")).expect("new number");
+    assert_eq!(objects.article(object), Some(source.article));
+    assert_eq!(objects.origin(object), Some(SECOND));
+    assert_eq!(objects.number(object), Some(number("7")));
+}
+
+#[test]
+fn every_issued_piece_reconciles_with_its_own_acquisition() {
+    let source = key(1);
+    let labels = ["A", "B", "C", "D", "E", "F", "G", "H"];
+    let limit = u32::try_from(labels.len() / 2).expect("small fixture");
+    for first in 1..=limit {
+        for second in 1..=limit {
+            let mut objects =
+                ObjectNumbers::new(source.instance, source.inventory, source.generation);
+            let mut stock = StockLot::new(source, FIRST, pieces(u64::from(first)));
+            let received = pieces(u64::from(second));
+            StockLot::new(key(2), SECOND, received)
+                .transfer_to(&mut stock, SECOND, received)
+                .expect("combined lot");
+            for (id, label) in (1..=first + second).zip(labels) {
+                let origin = if id <= second { SECOND } else { FIRST };
+                let issued = objects
+                    .individualise(&mut stock, origin, RecordId(id), number(label))
+                    .expect("one available piece");
+                assert_eq!(objects.origin(issued), Some(origin));
+                assert_eq!(objects.article(issued), Some(source.article));
+                let remaining_first = first - id.saturating_sub(second);
+                let remaining_second = second.saturating_sub(id);
+                assert_eq!(
+                    stock.origin_balance(FIRST),
+                    pieces(u64::from(remaining_first))
+                );
+                assert_eq!(
+                    stock.origin_balance(SECOND),
+                    pieces(u64::from(remaining_second))
+                );
+                assert_eq!(stock.balance(), pieces(u64::from(first + second - id)));
+            }
+        }
+    }
+}
+
+#[test]
+fn unsuccessful_registration_never_consumes_the_last_piece() {
+    let source = key(1);
+    let mut objects = ObjectNumbers::new(source.instance, source.inventory, source.generation);
+    let mut stock = StockLot::new(source, FIRST, pieces(2));
+    let previous = objects
+        .individualise(&mut stock, FIRST, RecordId(2), number("7"))
+        .expect("first object");
+    for (id, label, error) in [
+        (2, "007", NumberError::DuplicateId),
+        (3, "7", NumberError::Occupied),
+    ] {
+        assert_eq!(
+            objects.individualise(&mut stock, FIRST, RecordId(id), number(label)),
+            Err(IndividualisationError::Registration(error)),
+        );
+        assert_eq!(stock.balance(), pieces(1));
+        assert_eq!(stock.origin_balance(FIRST), pieces(1));
+        assert_eq!(objects.number(previous), Some(number("7")));
+    }
+    objects
+        .individualise(&mut stock, FIRST, RecordId(3), number("007"))
+        .expect("last piece");
+    assert_eq!(stock.balance(), pieces(0));
+    assert_eq!(stock.origin_balance(FIRST), pieces(0));
+}
+
+#[test]
+fn rejected_withdrawals_leave_the_identity_and_number_free() {
+    let source = key(1);
+    let mut objects = ObjectNumbers::new(source.instance, source.inventory, source.generation);
+    for (balance, origin, error) in [
+        (pieces(0), FIRST, QuantityError::Insufficient),
+        (pieces(2), SECOND, QuantityError::Insufficient),
+        (amount(Metre, 1, 0), FIRST, QuantityError::Unit),
+    ] {
+        let mut stock = StockLot::new(source, FIRST, balance);
+        assert_eq!(
+            objects.individualise(&mut stock, origin, RecordId(5), number("7")),
+            Err(IndividualisationError::Quantity(error)),
+        );
+        assert_eq!(stock.balance(), balance);
+        assert_eq!(stock.origin_balance(FIRST), balance);
+    }
+    for foreign in [
+        LotKey {
+            instance: InstanceId(5),
+            ..source
+        },
+        LotKey {
+            generation: Generation(12),
+            ..source
+        },
+        LotKey {
+            inventory: InventoryId(9),
+            ..source
+        },
+    ] {
+        let mut stock = StockLot::new(foreign, FIRST, pieces(1));
+        assert_eq!(
+            objects.individualise(&mut stock, FIRST, RecordId(5), number("7")),
+            Err(IndividualisationError::Registration(
+                NumberError::Unavailable
+            )),
+        );
+        assert_eq!(stock.balance(), pieces(1));
+    }
+    let mut stock = StockLot::new(source, FIRST, pieces(1));
+    objects
+        .individualise(&mut stock, FIRST, RecordId(5), number("7"))
+        .expect("still available");
 }
 
 #[test]
