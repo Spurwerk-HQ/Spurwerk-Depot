@@ -392,6 +392,15 @@ Suspend an editor, race
 a save with a field withdrawal, restore the permission and verify the
 current private searches after recovery.
 
+For EXT-01, SEC-02, T01, T07 and T11 [upgrade to version twenty-five](../../migrations/README.md#field-definitions).
+Exercise all six target kinds and eight value types. Check a delegated
+definition and an owner rename. Replace a delegation during a waiting
+edit and require a fresh request. Race two renames. Refuse changes by a
+suspended owner, a member without a current delegation or a delegate in
+another inventory. Verify archive visibility and refuse changes to the type,
+unit or target. Compare the archived field, all revision pointers, the
+history and the active labels after recovery.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

@@ -241,6 +241,21 @@ const UPGRADES: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::member_search),
     },
+    Upgrade {
+        name: "field definitions",
+        migration: include_str!("../../../../migrations/025-field-definitions.sql"),
+        fixture: include_str!("../../sql/inventory-v25-check.sql"),
+        rollback_check: "SELECT version = 24
+            AND to_regclass('depot.field_definition') IS NULL
+            AND to_regclass('depot.field_head') IS NULL
+            AND to_regclass('depot.current_field') IS NULL
+            AND to_regtype('depot.field_target') IS NULL
+            AND to_regtype('depot.field_kind') IS NULL
+            AND to_regproc('depot.require_field_designer') IS NULL
+            AND to_regproc('depot.apply_field_definition') IS NULL
+            FROM depot.schema_version;",
+        after: Some(competition::field_definition),
+    },
 ];
 
 /// Installs the initial schema and checks each successive migration in order.

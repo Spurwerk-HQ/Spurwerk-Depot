@@ -158,6 +158,14 @@ format decision.
 | EXT-02 | M · I3 | Version definitions and category templates. Preview migration errors before changing type, retain previous values, archive used fields and export definitions with data. Example — add a fan diameter in mm to one locomotive series and find all fitted examples over a chosen value. A field never grants permission to private information. |
 | EXT-03 | M · I3 | Add a capability group, label renderer, codec, importer or synchronisation adapter through a narrow interface with common tests. Keep rules and templates declarative. Reserve arbitrary scripts and uploaded plug-ins for a separate decision. |
 
+**Custom fields (EXT-01).** A default is a proposal when creating a record.
+Changing the default leaves every earlier value and every empty field on
+existing records unchanged. Applying it to several existing records requires
+a separate preview and confirmation. A field inherits the access restrictions
+of its target, including in search filters and results. A right to define a
+field confers no right to its values. Exclude new fields from exchange by
+default. Confirmed on 1 January 2027.
+
 **Storage limits.** Use adjustable quotas without a fixed photo or document count. Start
 with configurable limits of 256 MiB and 250 megapixels per photo and 100 MiB per document.
 Limit memory per job. Measure peak usage and publish the effective limits, including frame

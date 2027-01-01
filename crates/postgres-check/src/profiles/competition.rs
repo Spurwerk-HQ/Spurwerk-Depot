@@ -209,6 +209,36 @@ pub(super) fn member_search(cluster: &Cluster, database: &str) -> Trial {
     )
 }
 
+/// Checks replacement of a delegation and competing renames.
+///
+/// # Errors
+/// Returns an error if a stale edit commits or sessions fail to contend.
+pub(super) fn field_definition(cluster: &Cluster, database: &str) -> Trial {
+    let replace = "BEGIN;
+        INSERT INTO depot.definition_grant_change VALUES (1, 30, 4, 10, false);
+        INSERT INTO depot.definition_grant_change VALUES (1, 30, 5, 10, true) RETURNING revision;";
+    let stale = "DO $check$
+        BEGIN
+            INSERT INTO depot.field_definition VALUES (1, 2, 2, 30, 'article', 'text', 'Stale');
+            RAISE EXCEPTION 'a pending edit used a replacement delegation';
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, replace, "5", stale)?;
+
+    let rename = "BEGIN;
+        INSERT INTO depot.field_definition
+            VALUES (1, 2, 2, 30, 'article', 'text', 'Coach inscription') RETURNING revision;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.field_definition VALUES (1, 2, 2, 10, 'article', 'text', 'Other');
+            RAISE EXCEPTION 'concurrent rename replaced the field';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, rename, "2", rival)
+}
+
 fn check_competing_write(
     cluster: &Cluster,
     database: &str,
