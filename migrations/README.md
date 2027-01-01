@@ -79,6 +79,27 @@ authorise every change and check condition and ownership before combining
 stock. Individualisation, purchase links and movement between locations
 have separate acceptance cases.
 
+## Purchases
+
+[004-purchases.sql](004-purchases.sql) upgrades version three to four for
+INV-05 and INV-08. Each local revision holds the header of one purchase in
+an inventory. The first revision has no predecessor. Later revisions require
+the preceding revision of the same purchase in that inventory. The highest
+revision supplies the current header. The trusted migration role exercises
+owner changes only. Editing with delegated financial rights and access to
+receipt contents require separate checks before any service access.
+
+Keep dealer, purchase reference and receipt reference distinct. An unknown
+date has no parts. A year can stand alone and a month needs a year. Validate
+a complete day with [make_date](https://www.postgresql.org/docs/19/functions-datetime.html).
+The four trial currencies and the precision limits follow the
+[Rust exchange checks](../crates/purchase/src/exchange_price.rs).
+Use [numeric without a fixed scale](https://www.postgresql.org/docs/19/datatype-numeric.html)
+to retain trailing zeroes. Test [scale and min_scale](https://www.postgresql.org/docs/19/functions-math.html)
+to reject excess precision before rounding. Keep an unknown discount or
+shipping charge distinct from zero. Any amount requires a currency.
+PostgreSQL 19 references checked on 1 January 2027.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -101,8 +122,9 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two and three. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql)
-and [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql).
+versions two through four. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+[lot cases](../crates/postgres-check/sql/inventory-v3-check.sql) and
+[purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql).
 Compare history including exact timestamps after recovery. Verify the database name and distinct account
 markers for each profile. Compare rows, ownership and restricted access before
 and after restoring a fresh database. The provided profile limits the dump to

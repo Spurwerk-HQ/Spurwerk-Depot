@@ -33,6 +33,22 @@ const LOTS: Upgrade = Upgrade {
         FROM depot.schema_version;",
 };
 
+const PURCHASES: Upgrade = Upgrade {
+    migration: include_str!("../../../../migrations/004-purchases.sql"),
+    fixture: include_str!("../../sql/inventory-v4-check.sql"),
+    rollback_check: "SELECT version = 3 AND to_regclass('depot.purchase_change') IS NULL
+        FROM depot.schema_version;",
+};
+const PURCHASE_REPORT: &str = "SELECT inventory_id, purchase_id, revision, actor_id,
+    dealer, reference, receipt_ref, bought_year, bought_month, bought_day, currency,
+    shipping, discount, origin FROM depot.purchase_change
+    ORDER BY inventory_id, purchase_id, revision;";
+const EXPECTED_PURCHASES: &str = "1|1|1|10|Model Shop|0007|001|2024|5||EUR|4.500||local
+1|1|2|10|Model Shop|0007|001|2024|5||EUR|4.500|0.00|local
+1|2|1|10||||2000|2|29|KWD||0.001|local
+1|3|1|10||||1999|||JPY|500||local
+2|1|1|20||0007||||||||local";
+
 const LOT_REPORT: &str = "SELECT inventory_id, lot_id, revision, article_id, unit, places, digits
       FROM depot.stock_lot ORDER BY inventory_id, lot_id;
     SELECT inventory_id, lot_id, acquisition_id, digits FROM depot.lot_share
@@ -137,6 +153,9 @@ fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
     LOTS.apply(cluster, source)
         .map_err(|error| format!("lots: {error}"))?;
     competing_returns(cluster, source)?;
+    PURCHASES
+        .apply(cluster, source)
+        .map_err(|error| format!("purchases: {error}"))?;
     verify(cluster, source, marker)?;
     let history_times = change_times(cluster, source)?;
     verify_neighbour(cluster, source, neighbour)?;
@@ -211,7 +230,9 @@ fn execute(cluster: &Cluster, database: &str, sql: &str, expected: &str) -> Tria
 
 const CHANGE_TIMES: &str = "SELECT extract(epoch FROM changed_at)
     FROM depot.object_change ORDER BY inventory_id, object_id, revision;
-    SELECT extract(epoch FROM changed_at) FROM depot.lot_change ORDER BY inventory_id, change_id;";
+    SELECT extract(epoch FROM changed_at) FROM depot.lot_change ORDER BY inventory_id, change_id;
+    SELECT extract(epoch FROM changed_at) FROM depot.purchase_change
+     ORDER BY inventory_id, purchase_id, revision;";
 
 fn change_times(cluster: &Cluster, database: &str) -> Trial<String> {
     let mut migration = cluster.login(database, Login::Migration)?;
@@ -221,10 +242,11 @@ fn change_times(cluster: &Cluster, database: &str) -> Trial<String> {
 
 fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
     roles::require_closed(cluster, database)?;
-    let expected = format!("{database}\n3\n10\n20\n30\n{marker}\n{EXPECTED_MEMBERS_AND_ARTICLES}");
+    let expected = format!("{database}\n4\n10\n20\n30\n{marker}\n{EXPECTED_MEMBERS_AND_ARTICLES}");
     execute(cluster, database, REPORT, &expected)?;
     execute(cluster, database, OBJECT_REPORT, EXPECTED_OBJECTS)?;
     execute(cluster, database, LOT_REPORT, EXPECTED_LOTS)?;
+    execute(cluster, database, PURCHASE_REPORT, EXPECTED_PURCHASES)?;
     execute(
         cluster,
         database,
@@ -240,8 +262,10 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
                 has_function_privilege(
                     'depot_runtime', 'depot.debit_share(depot.lot_change)', 'EXECUTE'),
                 has_function_privilege('depot_runtime',
-                    'depot.lot_step(depot.lot_unit,depot.lot_places)', 'EXECUTE');",
-        "10|t\nf|f|f|f|f|f|f",
+                    'depot.lot_step(depot.lot_unit,depot.lot_places)', 'EXECUTE'),
+                has_function_privilege(
+                    'depot_runtime', 'depot.require_inventory_owner()', 'EXECUTE');",
+        "11|t\nf|f|f|f|f|f|f|f",
     )
 }
 

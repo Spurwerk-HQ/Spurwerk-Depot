@@ -163,6 +163,16 @@ remainder. Verify the waiting session, one committed return and one refusal.
 Reject cross-inventory transfers, rounding, overflow, exhausted shares, role
 violations and revision gaps. Compare every lot, share and change after recovery.
 
+### Purchase header migration
+
+For T01, T07 and T11 [upgrade to version four](../../migrations/README.md#purchases)
+and restore both profiles. Preserve an unknown date, a year, May 2024 without
+a day and a leap day. For each of EUR, CHF, JPY and KWD try every thousandth from
+zero through one and require exact minor units. Check receipt references with leading zeroes, unknown
+and zero discounts, three recorded decimal places, currency precision and the
+owner's history. Refuse a foreign predecessor, repeated revision and financial
+changes by a viewer, storekeeper or editor without explicit permission.
+
 ### Phone photography
 
 For T06, take photos directly from an open article in Android Chrome and iOS Safari.
