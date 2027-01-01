@@ -431,6 +431,12 @@ Check the same excluded lower limit for both proposals and measurements.
 Test an upper limit alone and remove it before entering a larger value.
 Restore the definition, limits and measurement revisions in both profiles.
 
+For EXT-01, SEC-02, T01, T07 and T11 [upgrade to version thirty](../../migrations/README.md#field-translations).
+Compare the current English and German field labels and the original text
+value after renaming. Withdraw a translation and check the fallback.
+Reject duplicate and incomplete translations. Restore all label revisions
+and verify the same results for each profile.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
