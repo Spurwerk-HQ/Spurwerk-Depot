@@ -17,12 +17,12 @@ pub use crate::description_edit::{
     Description, DescriptionEdit, DescriptionFields, DescriptionHead, DescriptionReview,
 };
 pub use crate::device_attempt::{DeviceAttempt, PairingPoll};
-pub use crate::device_grant::{
+pub use crate::field::{Dimension, Field, FieldWrite, Intent, Technical};
+pub use crate::field_policy::{Disclosure, FieldGrant, FieldPolicy, RecordRead};
+pub use crate::grants::{
     AccessLifetime, DeviceGrant, GrantIssue, GrantRequest, RenewalRequest, RevocationReply,
     Rotation,
 };
-pub use crate::field::{Dimension, Field, FieldWrite, Intent, Technical};
-pub use crate::field_policy::{Disclosure, FieldGrant, FieldPolicy, RecordRead};
 pub use crate::history::{Activity, FormerMember, HistoryActor, HistoryEntry};
 pub use crate::inventory::Inventory;
 pub use crate::lot_quantity::{LotQuantity, LotUnit, QuantityError};

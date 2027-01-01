@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Serial read-only grant traces using synthetic issue numbers, never credentials.
-
-mod request;
-
-pub use self::request::{GrantRequest, RenewalRequest};
+//! Grant lifetime and single-use requests at their reservation time.
 
 use core::num::NonZeroU64;
 use core::time::Duration;
 
+use super::access_lifetime::AccessLifetime;
+use super::grant_issue::{GrantIssue, RevocationReply, Rotation};
 use crate::authority::{Authority, Binding, DeviceClient, Generation, InstanceId};
 use crate::field::Intent;
 use crate::field_policy::FieldPolicy;
@@ -17,73 +15,6 @@ use crate::pairing_activity::{PairingActivity, PairingError};
 use crate::proof_history::{ProofHistory, ProofRefusal, Sender, SignerId, VerifiedProof};
 use crate::proof_window::NonceRole;
 use crate::scope::{AccountId, Decision, RecordId, RecordRef};
-
-/// Positive whole-second validity for one access issue.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct AccessLifetime(Duration);
-
-impl AccessLifetime {
-    /// Longest permitted access period.
-    pub const MAX: Self = Self(Duration::from_mins(5));
-
-    /// Returns the positive integer for `expires_in` at issue or renewal.
-    #[must_use]
-    pub const fn as_seconds(self) -> u64 {
-        self.0.as_secs()
-    }
-
-    /// Rejects zero or excessive durations without clamping them.
-    #[must_use]
-    pub const fn from_seconds(seconds: u64) -> Option<Self> {
-        if seconds == 0 || seconds > Self::MAX.as_seconds() {
-            return None;
-        }
-        Some(Self(Duration::from_secs(seconds)))
-    }
-}
-
-/// One opaque marker for a matched synthetic access and renewal pair.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct GrantIssue {
-    client: DeviceClient,
-    signer: Option<SignerId>,
-    binding: Binding,
-    generation: Generation,
-    number: NonZeroU64,
-}
-
-impl GrantIssue {
-    fn belongs_to(self, latest: Self) -> bool {
-        self.number <= latest.number
-            && self.client == latest.client
-            && self.signer == latest.signer
-            && self.binding == latest.binding
-            && self.generation == latest.generation
-    }
-}
-
-/// Internal outcome of one serialised renewal attempt.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[must_use]
-#[non_exhaustive]
-pub enum Rotation {
-    /// Only this issue is current.
-    Issued(GrantIssue),
-    /// Reject without consuming the current issue.
-    Denied,
-    /// Fresh pairing is required.
-    Revoked,
-}
-
-/// Synthetic reply for a revocation request after nonce handling.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-pub enum RevocationReply {
-    /// HTTP 200 without a body, independent of the issue match.
-    Empty,
-    /// HTTP 400 without a retry instruction.
-    InvalidProof,
-}
 
 /// Read-only approval for one synthetic binding with a unique grant ID.
 #[derive(Debug)]
@@ -345,5 +276,99 @@ impl DeviceGrant {
         self.unbound(elapsed)
             .ok_or(PairingError::Denied)?
             .inventory(issue, current, intent, read)
+    }
+}
+
+/// One inventory read tied to the selected grant and reservation time.
+#[derive(Debug)]
+#[must_use]
+pub struct GrantRequest<'a> {
+    grant: &'a mut DeviceGrant,
+    elapsed: Duration,
+}
+
+/// One renewal tied to the selected grant and reservation time.
+#[derive(Debug)]
+#[must_use]
+pub struct RenewalRequest<'a>(GrantRequest<'a>);
+
+impl RenewalRequest<'_> {
+    /// Consumes a renewal at most once without recording inventory activity.
+    pub fn renew(
+        self,
+        issue: GrantIssue,
+        current: Authority,
+        lifetime: AccessLifetime,
+    ) -> Rotation {
+        let GrantRequest { grant, elapsed } = self.0;
+        if !issue.belongs_to(grant.latest)
+            || current.binding != issue.binding
+            || current.generation != issue.generation
+        {
+            return Rotation::Denied;
+        }
+        // A matched reuse invalidates the pairing even while its rights are suspended.
+        if issue != grant.latest {
+            return grant.retire();
+        }
+        let Some(start) = grant.active_since(elapsed) else {
+            return Rotation::Revoked;
+        };
+        if elapsed < start || grant.activity.check(current, elapsed) != Decision::Allow {
+            return Rotation::Denied;
+        }
+        let Some(number) = issue.number.checked_add(1) else {
+            return grant.retire();
+        };
+        grant.latest.number = number;
+        grant.issued_at = Some(elapsed);
+        grant.lifetime = lifetime;
+        Rotation::Issued(grant.latest)
+    }
+}
+
+impl GrantRequest<'_> {
+    /// Reads the entire measurement group of an article or individual vehicle.
+    /// The caller identifies the record kind from the same trusted snapshot as the grants.
+    ///
+    /// # Errors
+    ///
+    /// Denies incomplete or expired access before lookup. Preserves lookup failures.
+    pub fn read_dimensions<T, E>(
+        self,
+        issue: GrantIssue,
+        policy: &FieldPolicy<'_>,
+        record: RecordRef,
+        lookup: impl FnOnce(RecordId) -> Result<T, E>,
+    ) -> Result<T, PairingError<E>> {
+        let current = policy
+            .dimension_reader(issue.binding, issue.generation, record)
+            .ok_or(PairingError::Denied)?;
+        self.inventory(issue, current, Intent::Read(record.id), || {
+            lookup(record.id)
+        })
+    }
+
+    /// Runs an authorised read at the synthetic transaction time since pairing.
+    ///
+    /// # Errors
+    ///
+    /// Refuses writes and stale access before lookup. Preserves lookup failures.
+    pub fn inventory<T, E>(
+        self,
+        issue: GrantIssue,
+        current: Authority,
+        intent: Intent,
+        read: impl FnOnce() -> Result<T, E>,
+    ) -> Result<T, PairingError<E>> {
+        if issue != self.grant.latest || !matches!(intent, Intent::Read(_)) {
+            return Err(PairingError::Denied);
+        }
+        let elapsed = self.elapsed;
+        let issued = self.grant.active_since(elapsed);
+        if issued.is_none_or(|start| !self.grant.lifetime.includes(start, elapsed)) {
+            return Err(PairingError::Denied);
+        }
+        self.grant.activity.inventory(current, elapsed, read)
     }
 }

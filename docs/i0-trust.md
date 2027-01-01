@@ -213,7 +213,7 @@ or repeated parts fail. The scalar reader cannot return one part. Check
 the member and installation independently for the requested operation.
 Equipment grants confer no financial access.
 
-The [paired reader](../crates/inventory-policy/src/device_grant.rs) takes
+The [paired reader](../crates/inventory-policy/src/grants/device_grant.rs) takes
 current authority and field rights from the same snapshot. Refuse an
 incomplete direct read before lookup. For a wider projection, withhold
 the group when access is incomplete. Never translate a refusal into an
@@ -513,7 +513,7 @@ independently of the grant on the value's own definition.
 
 Resolve the kind before the specialised lookups too. Check the
 [warranty provider](../crates/inventory-policy/src/warranty.rs) through
-the same read policy. The [vehicle measurement trial](../crates/inventory-policy/src/device_grant.rs)
+the same read policy. The [vehicle measurement trial](../crates/inventory-policy/src/grants/device_grant.rs)
 takes only articles and individual objects. The [description review](../crates/inventory-policy/src/description_edit.rs)
 refuses generic edits of locations and definitions before reading either
 field. The turnout trial supplies the kind of its physical drive.
@@ -1018,11 +1018,23 @@ retirement (**R**). Check 42 decisions for desktop then 42 for headless.
 The service treats both kinds of read alike. Scheduling, persistence and
 signature verification remain separate.
 
+## Access window at the clock limit
+
+The [access lifetime](../crates/inventory-policy/src/grants/access_lifetime.rs)
+compares elapsed time with the duration of the current
+[issue](../crates/inventory-policy/src/grants/grant_issue.rs). Test the
+instant before issue, the issue instant, the final nanosecond and the
+exclusive deadline. At the maximum representable time a new issue is
+still valid at that instant. Never construct an absolute expiry that
+could overflow. The grant retains its own activity and reservation times.
+
+Run `cargo test --locked --offline -p spwk-depot-inventory-policy --lib the_exclusive_access_window_handles_the_end_of_the_clock`.
+
 ## Renewal and revocation trial
 
 Run `cargo test --locked -p spwk-depot-inventory-policy --test grant` for the
 [serial grant cases](../crates/inventory-policy/tests/grant.rs). The
-[Rust model](../crates/inventory-policy/src/device_grant.rs) starts after
+[Rust model](../crates/inventory-policy/src/grants/device_grant.rs) starts after
 approval. It uses opaque issue numbers in place of secrets. Each pairing
 has a unique binding and restore generation. The fixture supplies the
 authenticated match, current rights and monotonic elapsed time since pairing.
@@ -1138,7 +1150,7 @@ called the grant directly. Both unbound entry points and the separate
 refuse bound grants. A spent issue on that route cannot retire a replacement.
 Presenting a proof to an unbound grant cannot convert it.
 
-The [grant](../crates/inventory-policy/src/device_grant.rs) takes the expected
+The [grant](../crates/inventory-policy/src/grants/device_grant.rs) takes the expected
 client and signer from its own binding. A successful reservation admits one
 operation. Reading or rotating consumes that admission, including on refusal.
 Reserve against the same history used for polling and revocation. A failed
@@ -1167,7 +1179,7 @@ checking replay or capacity. Never derive that requirement from the proof.
 
 Device starts, polls, renewals and device revocations use authorisation
 nonces. Inventory operations use inventory nonces. The two
-[admissions](../crates/inventory-policy/src/device_grant/request.rs)
+[admissions](../crates/inventory-policy/src/grants/device_grant.rs)
 expose different actions and each consumes its reservation once. A wrong
 role cannot reserve a number, consume approval or look up a revocation
 target. After admission the signer and proof number remain reserved
@@ -1366,7 +1378,7 @@ The [DPoP verification rules](https://www.rfc-editor.org/rfc/rfc9449.html#sectio
 apply before this isolated trial. Both references were checked on 22 December 2026.
 
 Run the sender tests above and `cargo test --locked -p spwk-depot-inventory-policy --test grant`.
-The [grant](../crates/inventory-policy/src/device_grant.rs) retains the
+The [grant](../crates/inventory-policy/src/grants/device_grant.rs) retains the
 confirmed signer across rotation. The device path reserves the proof in
 the shared history before looking up the issue. The owner selected the
 following [reply decisions](../crates/inventory-policy/tests/sender/revocation.rs)

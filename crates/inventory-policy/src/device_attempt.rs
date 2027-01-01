@@ -6,7 +6,7 @@
 use core::time::Duration;
 
 use crate::authority::{Authority, Binding, DeviceClient, Generation, InstallationId, InstanceId};
-use crate::device_grant::{AccessLifetime, DeviceGrant, GrantIssue};
+use crate::grants::{AccessLifetime, DeviceGrant, GrantIssue};
 use crate::proof_history::{ProofHistory, ProofRefusal, Sender, SignerId, VerifiedProof};
 use crate::proof_window::NonceRole;
 use crate::scope::{AccountId, Decision, InventoryId};
