@@ -211,6 +211,38 @@ current running number under the caller's permissions. Any future exchange
 must check the separate [Spurwerk field limits](../docs/plan/02-spurwerk-interface.md#51-data-ownership-and-planned-permissions)
 before sending a value. Never truncate numbers.
 
+## Article search
+
+[010-article-search.sql](010-article-search.sql) upgrades version nine to ten
+for INV-01, INV-02, INV-07, INV-11 and SEC-02. The isolated query takes an
+inventory and a trusted account ID. It checks owner membership on every call.
+Only the migration role runs it in the trial. It uses
+[invoker privileges](https://www.postgresql.org/docs/19/sql-createfunction.html)
+and grants no runtime access. A future service must derive the account from
+the authenticated session and enforce permitted records and fields before
+supporting other roles. Never take the actor from the search form.
+
+Combine optional filters with AND. Match a [literal substring](https://www.postgresql.org/docs/19/functions-string.html)
+of the designation and exact text for manufacturer, manufacturer number,
+GTIN, model number, nominal size and the three object numbers. Preserve case
+and leading zeroes. Pass only a confirmed packaging identifier in its own
+field. Multiple matching variants remain separate. Use the latest detail
+snapshots and require one physical object to meet every object filter.
+Articles without details or stock remain searchable by designation.
+
+Compare gauge in whole micrometres independently of scale. Reduce each
+positive scale pair by its [greatest common divisor](https://www.postgresql.org/docs/19/functions-math.html)
+so 2 to 174 matches 1 to 87 without rounding. A partial pair never matches.
+A reduced term can exceed the [numeric integer range](https://www.postgresql.org/docs/19/datatype-numeric.html).
+Compare the high and low parts in base ten raised to 16,383, the maximum
+fractional precision. For a divisor below one, split before division so that
+both results fit. PostgreSQL 19 references checked on 1 January 2027.
+Each [page](https://www.postgresql.org/docs/19/sql-select.html) returns up to
+100 articles in increasing ID order in this trial. Start after zero and pass
+the last ID with the same inventory and filters for subsequent pages. Restart
+when filters change. Each call reads a fresh statement snapshot at read
+committed isolation. No search terms or results are persisted.
+
 ## Disposable verification
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)
@@ -233,14 +265,15 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through nine. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through ten. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
 [line cases](../crates/postgres-check/sql/inventory-v6-check.sql),
 [warranty cases](../crates/postgres-check/sql/inventory-v7-check.sql),
-[article cases](../crates/postgres-check/sql/inventory-v8-check.sql) and
-[object detail cases](../crates/postgres-check/sql/inventory-v9-check.sql).
+[article cases](../crates/postgres-check/sql/inventory-v8-check.sql),
+[object detail cases](../crates/postgres-check/sql/inventory-v9-check.sql) and
+[search cases](../crates/postgres-check/sql/inventory-v10-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

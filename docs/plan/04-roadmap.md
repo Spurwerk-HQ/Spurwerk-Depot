@@ -254,6 +254,20 @@ the superseded value and a matching wagon in the other inventory.
 Restore the full history and compare notes and timestamps. Check that the
 ownership description cannot change membership.
 
+### Combined article search
+
+For INV-07, INV-11, T01, T07 and T11 [upgrade to version ten](../../migrations/README.md#article-search).
+Find both variants with the same confirmed packaging numbers and preserve
+the minimal building without detail rows. Combine manufacturer, model, nominal
+size, ratio and gauge. Match inventory, serial and running numbers on a single
+current coach. Exclude old numbers and other inventories. Check page boundaries
+and literal punctuation. Revoke ownership between pages and exclude all
+remaining articles. Test unequal ratios and equivalent scales whose reduced
+terms exceed the integer range of numeric. Repeat selected queries and a
+denied read after restore.
+Member-specific grants, saved searches, tags, custom fields, location filters
+and the search interface require separate checks.
+
 ### Inventory recovery reports
 
 For T11 check the [same ordered rows](../../crates/postgres-check/sql/inventory-report.txt)
