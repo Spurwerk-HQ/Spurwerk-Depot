@@ -100,6 +100,14 @@ Also generate property tests for quantity conservation, unique placement, no con
   Repeat with file selection and without a scan. Check cancellation, loss of
   access and recovery. No scan frame may appear among the attachments.
 
+### First inventory migration
+
+For T01, T07 and T11 run [version one](../../migrations/README.md) in both
+disposable profiles. Preserve scoped membership and article identifiers
+across a restore. Reject an unknown member, invalid role, duplicate article
+identity, invalid GTIN and loss of the designated owner. Require rollback
+before testing a clean installation and refusal of a second application.
+
 ### Phone photography
 
 For T06, take photos directly from an open article in Android Chrome and iOS Safari.
