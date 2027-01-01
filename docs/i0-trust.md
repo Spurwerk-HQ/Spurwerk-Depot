@@ -1956,7 +1956,7 @@ exercise a PDF decoder, durable storage or a network transfer.
 ### Initial upload body
 
 An upload can begin with an empty body, a contiguous prefix or the complete
-representation. The [declaration](../crates/media-study/src/upload.rs)
+representation. The [declaration](../crates/media-study/src/uploads/upload.rs)
 checks both grants and the declared total before accepting any bytes.
 Apply the same 1 MiB request limit to creation and append. Only a
 pending creation returns an upload resource. Recover the offset under
@@ -2015,7 +2015,7 @@ and [upload draft 16 §§6, 8, 12 and Appendix B](https://www.ietf.org/archive/i
 on 22 December 2026.
 
 - Both clients send interop version 11 on creation, retrieval of
-  progress, append and cancellation. The [Depot trial](../crates/media-study/src/upload/interim.rs)
+  progress, append and cancellation. The [Depot trial](../crates/media-study/src/uploads/interim.rs)
   accepts a decoded version for creation and append. Missing or
   different values suppress the optional 104. A final decision is
   independent of whether the trial reported progress.
@@ -2069,8 +2069,9 @@ the bytes across a restart.
 ### Lost creation reply
 
 For SYNC-01, SYNC-04 and T09, run
-`cargo test --locked --offline -p spwk-depot-media-study --test upload replay::`.
-The [in-memory record](../crates/media-study/src/upload/replay.rs) borrows
+`cargo test --locked --offline -p spwk-depot-media-study --test upload replay`.
+This covers both `replay::` and `replay_clock::`.
+The [in-memory record](../crates/media-study/src/uploads/replay.rs) borrows
 the first request body. It stores neither a second copy of the file nor
 credentials. The caller reserves one exclusive slot per authenticated
 owner, inventory and operation. The owner represents the instance,
@@ -2108,12 +2109,24 @@ an interrupted body. Recover the latter by checking the accepted offset.
 Verify durable key reservation, concurrent requests, storage, crash
 recovery and actual HTTP responses separately.
 
+### Closed upload resources
+
+The [creation journal](../crates/media-study/src/uploads/replay.rs)
+checks the owner and request before asking the
+[resource](../crates/media-study/src/uploads/upload.rs) for its
+[replay decision](../crates/media-study/src/uploads/upload_replay.rs).
+Only the resource inspects its private staging buffer and last action time.
+The [replay clock tests](../crates/media-study/tests/upload/replay_clock.rs)
+require a retry dated before a cancellation or recorded expiry to be
+denied. At the deadline the cancelled upload still needs reconciliation,
+whereas the expired upload reports expiry. Neither returns a resource ID.
+
 ### Remaining upload lifetime
 
-Corrected 2027-01-01. The [replay check](../crates/media-study/src/upload/replay.rs)
+Corrected 2027-01-01. The [replay check](../crates/media-study/src/uploads/replay.rs)
 returned the unfinished resource without the time left. Use the second
 authorised observation after looking up the original operation.
-[Compute the remaining seconds](../crates/media-study/src/upload/upload_max_age.rs)
+[Compute the remaining seconds](../crates/media-study/src/uploads/upload_max_age.rs)
 when generating each limit for that resource, including creation, progress
 and position replies. Never restart the 24-hour clock. A positive remainder
 below one second gives zero whole seconds. At expiry withhold the resource.

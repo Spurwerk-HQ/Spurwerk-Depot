@@ -8,41 +8,13 @@ use core::time::Duration;
 use spwk_depot_media_study::api::{
     AttachmentId, Bytes, FileGrants, FileTransfer, InventoryId, PieceEnd, RepresentationDigest,
     UploadAccess, UploadAction, UploadDecision, UploadDeclaration, UploadId, UploadKey,
-    UploadMaxAge, UploadMedia, UploadOperation, UploadOwner, UploadPost, UploadRecord,
-    UploadReplay, UploadSubmission,
+    UploadMaxAge, UploadMedia, UploadOperation, UploadOwner, UploadPost, UploadReplay,
+    UploadSubmission,
 };
 
-use super::{DOCUMENT, INSPECTED, access, denied_access, piece, size};
-
-const RESOURCE: UploadId = UploadId(11);
-const COMPLETE: &[u8] = b"secret-fixture";
-
-fn post() -> UploadPost<'static> {
-    UploadPost {
-        operation: UploadOperation(10),
-        declaration: super::creation::declaration(COMPLETE.len()),
-        bytes: COMPLETE,
-        end: PieceEnd::Complete,
-    }
-}
-
-fn first(request: UploadPost<'static>) -> (UploadDecision, UploadRecord<'static>) {
-    let mut slot = None;
-    let UploadSubmission::First(decision) = request
-        .submit(access(), &mut slot, RESOURCE, |bytes| {
-            assert_eq!(bytes, COMPLETE);
-            INSPECTED
-        })
-        .unwrap()
-    else {
-        panic!("expected first request")
-    };
-    (decision, slot.expect("accepted creation"))
-}
-
-fn retry(post: UploadPost<'_>, entry: &UploadRecord<'_>) -> UploadReplay {
-    post.replay(access, |_| Some(entry))
-}
+use super::replay_fixture as fixture;
+use super::replay_fixture::{COMPLETE, RESOURCE};
+use super::{DOCUMENT, INSPECTED};
 
 #[test]
 fn creation_lifetime_is_measured_after_lookup() -> std::io::Result<()> {
@@ -51,12 +23,12 @@ fn creation_lifetime_is_measured_after_lookup() -> std::io::Result<()> {
 
     let request = UploadPost {
         end: PieceEnd::More,
-        ..post()
+        ..fixture::post()
     };
-    let (_, mut entry) = first(request);
+    let (_, mut entry) = fixture::first(request);
     let deadline = Duration::from_hours(24);
     let mut trace = String::new();
-    let mut before = access();
+    let mut before = super::access();
     for (age, seconds) in [
         (Duration::ZERO, 86_400),
         (Duration::from_nanos(1), 86_399),
@@ -64,7 +36,10 @@ fn creation_lifetime_is_measured_after_lookup() -> std::io::Result<()> {
         (deadline.checked_sub(Duration::from_secs(1)).unwrap(), 1),
         (deadline.checked_sub(Duration::from_nanos(1)).unwrap(), 0),
     ] {
-        let after = UploadAccess { age, ..access() };
+        let after = UploadAccess {
+            age,
+            ..super::access()
+        };
         let mut observations = [before, after].into_iter();
         before = after;
         let reply = request.replay(|| observations.next().unwrap(), |_| Some(&entry));
@@ -74,13 +49,16 @@ fn creation_lifetime_is_measured_after_lookup() -> std::io::Result<()> {
         assert_eq!(id, RESOURCE);
         assert_eq!(limit.seconds(), seconds);
         let position = entry.apply(after, UploadAction::Offset, |_| panic!("read"));
-        assert_eq!(position, UploadDecision::Pending(size(COMPLETE.len())));
+        assert_eq!(
+            position,
+            UploadDecision::Pending(super::size(COMPLETE.len()))
+        );
         assert_eq!(UploadMaxAge::remaining(age), Some(limit));
         write!(trace, "{},", limit.seconds()).unwrap();
     }
     let at = UploadAccess {
         age: deadline,
-        ..access()
+        ..super::access()
     };
     let mut crossing = [before, at].into_iter();
     assert_eq!(
@@ -102,38 +80,38 @@ fn repeating_the_first_request_preserves_every_advanced_prefix() {
         let request = UploadPost {
             bytes: &COMPLETE[..initial],
             end: PieceEnd::More,
-            ..post()
+            ..fixture::post()
         };
         for offset in initial..=COMPLETE.len() {
-            let (decision, mut entry) = first(request);
-            assert_eq!(decision, UploadDecision::Pending(size(initial)));
+            let (decision, mut entry) = fixture::first(request);
+            assert_eq!(decision, UploadDecision::Pending(super::size(initial)));
             assert_eq!(
-                retry(request, &entry),
+                fixture::retry(request, &entry),
                 UploadReplay::Pending(RESOURCE, UploadMaxAge::INITIAL)
             );
-            let suffix = piece(initial, &COMPLETE[initial..offset], PieceEnd::More);
+            let suffix = super::piece(initial, &COMPLETE[initial..offset], PieceEnd::More);
             assert_eq!(
-                entry.apply(access(), suffix, |_| panic!("incomplete")),
-                UploadDecision::Pending(size(offset))
+                entry.apply(super::access(), suffix, |_| panic!("incomplete")),
+                UploadDecision::Pending(super::size(offset))
             );
             assert_eq!(
-                retry(request, &entry),
+                fixture::retry(request, &entry),
                 UploadReplay::Pending(RESOURCE, UploadMaxAge::INITIAL)
             );
             assert_eq!(
-                entry.apply(access(), UploadAction::Offset, |_| panic!("read")),
-                UploadDecision::Pending(size(offset))
+                entry.apply(super::access(), UploadAction::Offset, |_| panic!("read")),
+                UploadDecision::Pending(super::size(offset))
             );
-            let last = piece(offset, &COMPLETE[offset..], PieceEnd::Complete);
+            let last = super::piece(offset, &COMPLETE[offset..], PieceEnd::Complete);
             assert_eq!(
-                entry.apply(access(), last, |bytes| {
+                entry.apply(super::access(), last, |bytes| {
                     assert_eq!(bytes, COMPLETE);
                     INSPECTED
                 }),
                 UploadDecision::Verified(COMPLETE.to_vec())
             );
             assert_eq!(
-                entry.apply(access(), last, |_| panic!("duplicate")),
+                entry.apply(super::access(), last, |_| panic!("duplicate")),
                 UploadDecision::Closed
             );
         }
@@ -142,16 +120,19 @@ fn repeating_the_first_request_preserves_every_advanced_prefix() {
 
 #[test]
 fn a_complete_creation_returns_only_the_same_reference_on_replay() {
-    let request = post();
-    let (decision, entry) = first(request);
+    let request = fixture::post();
+    let (decision, entry) = fixture::first(request);
     assert_eq!(decision, UploadDecision::Verified(COMPLETE.to_vec()));
     for _ in 0..3 {
         assert_eq!(
-            retry(request, &entry),
+            fixture::retry(request, &entry),
             UploadReplay::Stored(DOCUMENT.reference)
         );
     }
-    assert_eq!(request.replay(access, |_| None), UploadReplay::Reconcile);
+    assert_eq!(
+        request.replay(super::access, |_| None),
+        UploadReplay::Reconcile
+    );
     let diagnostics = format!("{request:?} {entry:?}");
     assert!(!diagnostics.contains("secret-fixture"));
     assert!(!diagnostics.contains(&format!("{COMPLETE:?}")));
@@ -160,8 +141,8 @@ fn a_complete_creation_returns_only_the_same_reference_on_replay() {
 
 #[test]
 fn the_same_operation_must_match_the_entire_creation() {
-    let request = post();
-    let (_, entry) = first(request);
+    let request = fixture::post();
+    let (_, entry) = fixture::first(request);
     let declaration = request.declaration;
     for changed in [
         UploadPost {
@@ -190,13 +171,13 @@ fn the_same_operation_must_match_the_entire_creation() {
             ..request
         },
     ] {
-        assert_eq!(retry(changed, &entry), UploadReplay::KeyReuse);
+        assert_eq!(fixture::retry(changed, &entry), UploadReplay::KeyReuse);
     }
     for i in 0..COMPLETE.len() {
         let mut bytes = COMPLETE.to_vec();
         bytes[i] ^= 1;
         assert_eq!(
-            retry(
+            fixture::retry(
                 UploadPost {
                     bytes: &bytes,
                     ..request
@@ -206,7 +187,7 @@ fn the_same_operation_must_match_the_entire_creation() {
             UploadReplay::KeyReuse
         );
         assert_eq!(
-            retry(
+            fixture::retry(
                 UploadPost {
                     bytes: &bytes[..i],
                     ..request
@@ -224,7 +205,7 @@ fn the_same_operation_must_match_the_entire_creation() {
             member: &grants,
             pairing: &grants,
         },
-        ..access()
+        ..super::access()
     };
     let changed = UploadPost {
         declaration: UploadDeclaration {
@@ -241,19 +222,19 @@ fn the_same_operation_must_match_the_entire_creation() {
 
 #[test]
 fn check_the_original_grant_before_lookup_and_again_before_disclosure() {
-    let request = post();
-    let (_, entry) = first(request);
+    let request = fixture::post();
+    let (_, entry) = fixture::first(request);
     let key = UploadKey {
-        owner: access().owner,
+        owner: super::access().owner,
         inventory: DOCUMENT.reference.inventory,
         operation: request.operation,
     };
-    for denied in denied_access() {
+    for denied in super::denied_access() {
         let mut calls = 0;
         let result = request.replay(
             || {
                 calls += 1;
-                if calls == 1 { access() } else { denied }
+                if calls == 1 { super::access() } else { denied }
             },
             |observed| {
                 assert_eq!(observed, key);
@@ -263,7 +244,7 @@ fn check_the_original_grant_before_lookup_and_again_before_disclosure() {
         assert_eq!(result, UploadReplay::Denied);
         assert_eq!(calls, 2);
     }
-    for denied in &denied_access()[..2] {
+    for denied in &super::denied_access()[..2] {
         assert_eq!(
             request.replay(|| *denied, |_| panic!("denied lookup")),
             UploadReplay::Denied
@@ -273,18 +254,18 @@ fn check_the_original_grant_before_lookup_and_again_before_disclosure() {
 
 #[test]
 fn a_different_owner_inventory_or_operation_cannot_claim_the_same_result() {
-    let request = post();
-    let (_, entry) = first(request);
+    let request = fixture::post();
+    let (_, entry) = fixture::first(request);
     let foreign = || UploadAccess {
         owner: UploadOwner(80),
-        ..access()
+        ..super::access()
     };
     assert_eq!(
         request.replay(foreign, |_| Some(&entry)),
         UploadReplay::Denied
     );
     assert_eq!(
-        retry(
+        fixture::retry(
             UploadPost {
                 operation: UploadOperation(11),
                 ..request
@@ -301,7 +282,7 @@ fn a_different_owner_inventory_or_operation_cannot_claim_the_same_result() {
             member: &permissions,
             pairing: &permissions,
         },
-        ..access()
+        ..super::access()
     };
     let mut changed = request;
     changed.declaration.request = other;
@@ -314,13 +295,16 @@ fn a_different_owner_inventory_or_operation_cannot_claim_the_same_result() {
 #[test]
 fn retrying_creation_at_the_same_slot_never_processes_a_second_body() {
     for end in [PieceEnd::More, PieceEnd::Complete] {
-        let request = UploadPost { end, ..post() };
+        let request = UploadPost {
+            end,
+            ..fixture::post()
+        };
         let mut slot = None;
         let result = request
-            .submit(access(), &mut slot, RESOURCE, |_| INSPECTED)
+            .submit(super::access(), &mut slot, RESOURCE, |_| INSPECTED)
             .unwrap();
         let original = if end == PieceEnd::More {
-            UploadDecision::Pending(size(COMPLETE.len()))
+            UploadDecision::Pending(super::size(COMPLETE.len()))
         } else {
             UploadDecision::Verified(COMPLETE.to_vec())
         };
@@ -340,7 +324,7 @@ fn retrying_creation_at_the_same_slot_never_processes_a_second_body() {
             (request, confirmed),
         ] {
             let again = next
-                .submit(access(), &mut slot, UploadId(99), |_| {
+                .submit(super::access(), &mut slot, UploadId(99), |_| {
                     panic!("duplicate inspection")
                 })
                 .unwrap();
@@ -354,82 +338,14 @@ fn rejected_creation_makes_no_record() {
     let mut slot = None;
     let incorrect = UploadPost {
         bytes: &[],
-        ..post()
+        ..fixture::post()
     };
     let result = incorrect
-        .submit(access(), &mut slot, RESOURCE, |_| panic!("invalid"))
+        .submit(super::access(), &mut slot, RESOURCE, |_| panic!("invalid"))
         .unwrap();
     assert_eq!(
         result,
         UploadSubmission::First(UploadDecision::LengthMismatch)
     );
     assert!(slot.is_none());
-}
-
-#[test]
-fn the_clock_cannot_reverse_while_fetching_a_receipt() {
-    let request = post();
-    let (_, mut entry) = first(request);
-    let mut ages = [Duration::from_secs(3), Duration::from_secs(2)].into_iter();
-    let current = || UploadAccess {
-        age: ages.next().unwrap(),
-        ..access()
-    };
-    assert_eq!(
-        request.replay(current, |_| Some(&entry)),
-        UploadReplay::Denied
-    );
-    for denied in denied_access() {
-        assert_eq!(
-            entry.apply(denied, UploadAction::Offset, |_| panic!("denied")),
-            UploadDecision::Denied
-        );
-    }
-    assert_eq!(
-        entry.apply(access(), UploadAction::Offset, |_| panic!("verified")),
-        UploadDecision::Closed
-    );
-}
-
-#[test]
-fn a_retry_cannot_renew_or_revive_an_upload() {
-    let request = UploadPost {
-        bytes: b"",
-        end: PieceEnd::More,
-        ..post()
-    };
-    let (_, mut entry) = first(request);
-    let deadline = Duration::from_hours(24);
-    let before = || UploadAccess {
-        age: deadline.checked_sub(Duration::from_nanos(1)).unwrap(),
-        ..access()
-    };
-    let at = || UploadAccess {
-        age: deadline,
-        ..access()
-    };
-    assert_eq!(
-        request.replay(before, |_| Some(&entry)),
-        UploadReplay::Pending(RESOURCE, UploadMaxAge::remaining(before().age).unwrap())
-    );
-    assert_eq!(request.replay(at, |_| Some(&entry)), UploadReplay::Expired);
-    assert_eq!(
-        entry.apply(at(), UploadAction::Offset, |_| panic!("expired")),
-        UploadDecision::Expired
-    );
-    let (_, mut cancelled) = first(request);
-    assert_eq!(
-        cancelled.apply(access(), UploadAction::Cancel, |_| panic!("cancel")),
-        UploadDecision::Cancelled
-    );
-    assert_eq!(retry(request, &cancelled), UploadReplay::Reconcile);
-    assert_eq!(
-        request.replay(at, |_| Some(&cancelled)),
-        UploadReplay::Reconcile
-    );
-    let (_, stored) = first(post());
-    assert_eq!(
-        post().replay(at, |_| Some(&stored)),
-        UploadReplay::Reconcile
-    );
 }

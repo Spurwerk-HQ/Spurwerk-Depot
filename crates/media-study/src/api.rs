@@ -19,12 +19,13 @@ pub use crate::shared_original::{
 };
 pub use crate::study::{FixtureId, InventoryId, Limits, Sample, evaluate};
 pub use crate::study_error::StudyError;
-pub use crate::upload::interim::{UploadInterim, UploadVersion};
-pub use crate::upload::replay::{
-    UploadId, UploadKey, UploadOperation, UploadPost, UploadRecord, UploadReplay, UploadSubmission,
+pub use crate::uploads::interim::{UploadInterim, UploadVersion};
+pub use crate::uploads::replay::{
+    UploadKey, UploadOperation, UploadPost, UploadRecord, UploadSubmission,
 };
-pub use crate::upload::upload_max_age::UploadMaxAge;
-pub use crate::upload::{
+pub use crate::uploads::upload::{
     Inspection, PieceEnd, Upload, UploadAccess, UploadAction, UploadDecision, UploadDeclaration,
     UploadOwner, UploadRefusal,
 };
+pub use crate::uploads::upload_max_age::UploadMaxAge;
+pub use crate::uploads::upload_replay::{UploadId, UploadReplay};

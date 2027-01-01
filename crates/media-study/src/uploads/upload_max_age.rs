@@ -5,7 +5,7 @@
 
 use core::time::Duration;
 
-use super::LIFETIME;
+pub(super) const LIFETIME: Duration = Duration::from_hours(24);
 
 /// Whole seconds advertised for an open resource in the synthetic upload profile.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

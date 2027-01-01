@@ -6,22 +6,18 @@
 use core::fmt;
 
 use super::interim::{UploadInterim, UploadVersion};
-use super::upload_max_age::UploadMaxAge;
-use super::{
-    Inspection, LIFETIME, PieceEnd, Upload, UploadAccess, UploadAction, UploadDecision,
-    UploadDeclaration, UploadOwner, UploadRefusal,
+use super::upload::{
+    Inspection, PieceEnd, Upload, UploadAccess, UploadAction, UploadDecision, UploadDeclaration,
+    UploadOwner, UploadRefusal,
 };
-use crate::delivery::Reference;
+use super::upload_max_age::LIFETIME;
+use super::upload_replay::{UploadId, UploadReplay};
 use crate::file_transfer::Direction;
 use crate::study::InventoryId;
 
 /// Operation number local to one pairing, inventory and generation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct UploadOperation(pub u64);
-
-/// Identity of one unfinished synthetic upload.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct UploadId(pub u64);
 
 /// Scope of a single upload creation in the synthetic journal.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -51,25 +47,6 @@ impl fmt::Debug for UploadPost<'_> {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("UploadPost(..)")
     }
-}
-
-/// Read-only outcome of retrying an upload creation.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[non_exhaustive]
-#[must_use]
-pub enum UploadReplay {
-    /// Query the existing resource within the remaining lifetime of its original grant.
-    Pending(UploadId, UploadMaxAge),
-    /// The original complete request was accepted once in the trial.
-    Stored(Reference),
-    /// The caller or lookup was outside the authorised scope.
-    Denied,
-    /// The same operation number was used for a different request.
-    KeyReuse,
-    /// The unfinished upload reached its original deadline.
-    Expired,
-    /// Stop automatic retries and reconcile with the authoritative result.
-    Reconcile,
 }
 
 /// Only an initial submission can deliver file bytes.
@@ -215,14 +192,7 @@ impl UploadRecord<'_> {
         match &self.state {
             Receipt::Stored if access.age >= LIFETIME => UploadReplay::Reconcile,
             Receipt::Stored => UploadReplay::Stored(self.original.declaration.request.reference),
-            Receipt::Resource(_, upload) if access.age < upload.age => UploadReplay::Denied,
-            Receipt::Resource(_, upload) if upload.staged.is_none() && upload.age < LIFETIME => {
-                UploadReplay::Reconcile
-            }
-            Receipt::Resource(id, _) => match UploadMaxAge::remaining(access.age) {
-                Some(limit) => UploadReplay::Pending(*id, limit),
-                None => UploadReplay::Expired,
-            },
+            Receipt::Resource(id, upload) => upload.replay(*id, access.age),
         }
     }
 

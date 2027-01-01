@@ -15,6 +15,10 @@ mod interim;
 mod media;
 #[path = "upload/replay.rs"]
 mod replay;
+#[path = "upload/replay_clock.rs"]
+mod replay_clock;
+#[path = "upload/replay_fixture.rs"]
+mod replay_fixture;
 
 use core::time::Duration;
 
