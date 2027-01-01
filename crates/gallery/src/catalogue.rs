@@ -55,6 +55,22 @@ impl Language {
 pub(super) struct Message(&'static str);
 
 impl Message {
+    pub(super) const FIND_TAGS: Self = Self("find-tags");
+    pub(super) const FIND_TITLE: Self = Self("find-title");
+    pub(super) const FIND_SAMPLE: Self = Self("find-sample");
+    pub(super) const FIND_INVENTORY: Self = Self("find-inventory");
+    pub(super) const FIND_PRIVATE: Self = Self("find-private");
+    pub(super) const FIND_CLUB: Self = Self("find-club");
+    pub(super) const FIND_QUERY: Self = Self("find-query");
+    pub(super) const FIND_SUBMIT: Self = Self("find-submit");
+    pub(super) const FIND_CLEAR: Self = Self("find-clear");
+    pub(super) const FIND_COUNT: Self = Self("find-count");
+    pub(super) const FIND_ITEM: Self = Self("find-item");
+    pub(super) const FIND_NUMBER: Self = Self("find-number");
+    pub(super) const FIND_BARCODE: Self = Self("find-barcode");
+    pub(super) const FIND_EMPTY: Self = Self("find-empty");
+    pub(super) const FIND_SELECTED: Self = Self("find-selected");
+    pub(super) const FIND_BACK: Self = Self("find-back");
     pub(super) const TRIAL_DRAFT: Self = Self("trial-draft");
     pub(super) const TRIAL_TITLE: Self = Self("trial-title");
     pub(super) const TRIAL_BLANK: Self = Self("trial-blank");

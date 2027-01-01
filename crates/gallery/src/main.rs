@@ -10,6 +10,8 @@ mod catalogue;
 mod fields;
 #[cfg(test)]
 mod filtering;
+mod finder;
+mod finder_view;
 mod inventory;
 mod length_edit;
 mod length_form;
@@ -71,6 +73,11 @@ fn main() -> GalleryResult<()> {
                 .find(|lang| lang.tag() == tag)
                 .ok_or("unknown form language")?;
             let mode = mode.to_str().ok_or("invalid form mode")?;
+            if mode == "--article-search" {
+                let search = finder::Search::read(io::stdin().lock())?;
+                io::stdout().write_all(finder_view::render(language, &search)?.as_bytes())?;
+                return Ok(());
+            }
             if mode == "--wagon-trial" {
                 return rehearsal::run(language, io::stdin().lock(), io::stdout().lock());
             }
@@ -98,7 +105,8 @@ fn main() -> GalleryResult<()> {
                 "usage: spwk-depot-gallery <new directory> | --render <page> | ",
                 "--box-form <language> | --check-box <language> | --phone-pages <new directory> | ",
                 "--keyboard-pages <new directory> | --track-pages <new directory> | ",
-                "--length-{form,check,less,more,down,up} <language> | --wagon-trial <language>"
+                "--length-{form,check,less,more,down,up} <language> | --wagon-trial <language> | ",
+                "--article-search <language>"
             )
             .into());
         }

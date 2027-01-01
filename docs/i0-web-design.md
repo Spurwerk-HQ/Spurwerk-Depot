@@ -767,6 +767,55 @@ text field and chapter 03 light and dark tokens against the unchanged 1c baselin
 on 17 December 2026. A full-page lookup targets the result fragment. Keep a missed
 entry editable and link its visible correction to the field.
 
+## Searching the selected inventory
+
+On 1 January 2027 the owner approved the UI-01 and INV-07 search flow.
+Use the shared Flieder 0.11.3 header, appearance choices, native search
+form and captioned results table. The user chooses an inventory, enters
+a designation or an exact packaging number and can require several tags
+together. Keep all matches separate even if their packaging numbers agree.
+Open details only on an explicit result link. Returning to the results
+keeps the query and filters, focuses the originating link and names the
+selection there. Provide a clear action in the empty state. Honour
+explicit Touch sizing even before a pointer capability report arrives.
+
+Use fictitious inventories in the offline gallery. The signed Flieder
+0.11.3 tag still resolves to `0418f01c`. Keep record text in its original
+language when switching between German and English. Restrict results and
+details to the selected inventory. The gallery stores no selection and
+does not contact a service.
+
+Run the [command tests](../crates/gallery/tests/article_search.rs) with
+`cargo test --locked -p spwk-depot-gallery --test article_search`. For a
+single response, pass `--article-search de-DE` or `--article-search en-GB`
+to the gallery and write two [bounded pairs](../crates/gallery/src/fields.rs)
+to standard input. End each UTF-8 field with a zero byte and close the
+stream. This is a local test entry point, with no HTTP listener.
+
+- Pair one contains the sample inventory key (`private` or `club`) and a
+  literal name fragment or exact article number or GTIN. An empty query
+  finds all variants within the selected inventory and tags.
+- Pair two contains `set` for Set A and `h0` for H0 in that order. Leave
+  unselected fields empty. To clear, pass `clear` and an empty field.
+  Reject unknown keys, controls, missing terminators and trailing bytes.
+- Limit the first field of each pair to 32 bytes and the second to 256.
+  The two inventories use separate article lists and fragment destinations.
+  Neither an empty result nor a sole match opens details automatically.
+
+On 1 January 2027 the temporary offline browser adapter supplied the
+synthetic fields to Rust. It served the response and local gallery assets
+in an isolated browser context with page scripts disabled. Chrome
+159.0.8154.113 and Edge 159.0.4402.78 passed at 320 and 1,280 CSS pixels
+with normal and forced colours. Check names, duplicate results, keyboard
+activation, returning, both tags, language change, switching inventories
+and clearing. For all four size choices with touch, mixed, precise and
+absent input reports, exactly one size status was visible. The return
+link measured at least 48 CSS pixels high with explicit Touch and
+returned focus to the selected article. The field hover cue worked
+with both contrast palettes and with system contrast set to more.
+The form needs an adapter to submit another search. Service
+routes, session permissions and other browser families remain separate.
+
 ## Track quantities by box
 
 On 1 January 2027 the owner approved the following UI-01 flow for LOC-02
