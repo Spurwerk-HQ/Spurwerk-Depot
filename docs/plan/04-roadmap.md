@@ -108,6 +108,13 @@ across a restore. Reject an unknown member, invalid role, duplicate article
 identity, invalid GTIN and loss of the designated owner. Require rollback
 before testing a clean installation and refusal of a second application.
 
+Upgrade to [version two](../../migrations/README.md#physical-objects) in both
+profiles. For T01, T07 and T11 check local ownership of article references,
+exact numbers and one history row per revision. Refuse collisions, stale or
+skipped revisions and unauthorised edits atomically. Restore both the current
+numbers and the complete change history. Retain the editor's attribution
+after a change to storekeeper and reject subsequent renumbering by that member.
+
 ### Phone photography
 
 For T06, take photos directly from an open article in Android Chrome and iOS Safari.
