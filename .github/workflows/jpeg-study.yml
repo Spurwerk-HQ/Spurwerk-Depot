@@ -212,7 +212,7 @@ jobs:
                 if ($LASTEXITCODE -ne 0 -or $target -cne $platform) { throw 'Unexpected decoder platform.' }
                 $arguments = @('--host', $socket, 'run') + $Flags + @($decoder, "/$Program") + $Options
                 docker @arguments > $Result
-              } elseif ($InputFile -ceq 'previews.bin') {
+              } elseif ($InputFile -ceq 'preview.bin') {
                 & ./target/debug/spwk-depot-xtask watch-preview $Engine $decoder $Program @Options > $Result 2> "$Result.stderr"
               } else {
                 & ./target/debug/spwk-depot-xtask watch-preview $Engine $decoder $Program @Options > $Result
@@ -398,9 +398,54 @@ jobs:
             Write-Output "Verified on $platform $Engine $($lines[0])"
           }
 
+          function Test-DepotJxlJobs($Engine, $Codec, $Digest, [byte[]]$Corpus) {
+            $inputPath = "$env:RUNNER_TEMP/preview.bin"
+            $program = "spwk-depot-$Codec-preview"
+            $combined = [byte[]]::new(86400)
+            $offset = $written = 0
+            $timer = [Diagnostics.Stopwatch]::StartNew()
+            foreach ($sample in 'tiny','dark','detail','progressive','metadata','trailer','thumbnail','noise','colour') {
+              $remaining = $Corpus.Length - $offset
+              if ($remaining -lt 4) { throw 'Missing JPEG XL frame header.' }
+              $size = [BitConverter]::ToUInt32($Corpus, $offset)
+              if (!$size -or $size -gt ($remaining - 4)) { throw 'Invalid JPEG XL frame length.' }
+              $length = [int]$size + 4
+              $rgb = "$env:RUNNER_TEMP/$Engine-$Codec-$sample.rgb"
+              $file = [IO.File]::Open($inputPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write)
+              try {
+                try {
+                  $file.Write($Corpus, $offset, $length)
+                  $offset += $length
+                } finally {
+                  $file.Dispose()
+                }
+                Invoke-DepotWorker $Engine $env:RUNNER_TEMP $program 'preview.bin' $rgb @() @()
+              } finally {
+                Remove-Item -LiteralPath $inputPath -ErrorAction Stop
+              }
+              $report = @(Get-Content -LiteralPath "$rgb.stderr")
+              if ($report.Count -ne 1 -or $report[0] -cnotmatch ('^' + $counters)) { throw "Invalid $Codec counters." }
+              $expected = if ($sample -in 'tiny','colour') { 192 } else { 12288 }
+              if ((Get-Item -LiteralPath $rgb).Length -ne $expected) { throw "Unexpected $sample RGB length." }
+              [IO.File]::ReadAllBytes($rgb).CopyTo($combined, $written)
+              $written += $expected
+              Write-Output "Measured on $platform $Engine $Codec sample=$sample rgb_bytes=$expected $($report[0])"
+            }
+            if ($timer.Elapsed.TotalSeconds -ge 120 -or $offset -ne $Corpus.Length -or
+                $written -ne $combined.Length -or [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($combined)) -cne $Digest) {
+              throw "Unexpected $Codec result or deadline."
+            }
+            Write-Output "Verified on $platform $Engine $Codec previews=9 rgb_bytes=$written sha256=$Digest"
+          }
+
           $counters = 'elapsed_us=[1-9][0-9]* cpu_us=[1-9][0-9]* peak_bytes=[1-9][0-9]*$'
           $frames = 'A13709438113A8F7D168400866E05ADBBDB3C76317A65E95DAF9CEB3880D0132'
-          if (!(Test-DepotCopy "$env:RUNNER_TEMP/previews.bin" 794952 $frames)) { throw 'Unexpected JPEG XL inputs.' }
+          $source = "$env:RUNNER_TEMP/previews.bin"
+          if ((Get-Item -LiteralPath $source).Length -ne 794952) { throw 'Unexpected JPEG XL input size.' }
+          $corpus = [IO.File]::ReadAllBytes($source)
+          if ($corpus.Length -ne 794952 -or [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($corpus)) -cne $frames) {
+            throw 'Unexpected JPEG XL inputs.'
+          }
           $decoders = [ordered]@{
             jxl = '762351C208B70B8447F8CFFD4F17BD9FF0F620C01D3456D9916AF2E83E1CCFF1'
             oxideav = 'C1DDE2955E8BD960EB77969C79E9F1871F4A0F706CFB15FB5CDA16B607A6BB38'
@@ -408,13 +453,7 @@ jobs:
           foreach ($engine in 'docker','podman') {
             if ($engine -ceq 'podman') { Test-DepotEnforcement $engine }
             foreach ($codec in $decoders.Keys) {
-              $rgb = "$env:RUNNER_TEMP/$engine-$codec.rgb"
-              Invoke-DepotWorker $engine $env:RUNNER_TEMP "spwk-depot-$codec-preview" 'previews.bin' $rgb @() @()
-              $pixels = $decoders[$codec]
-              if (!(Test-DepotCopy $rgb 86400 $pixels)) { throw "Unexpected $codec preview pixels." }
-              $report = @(Get-Content -LiteralPath "$rgb.stderr")
-              if ($report.Count -ne 1 -or $report[0] -cnotmatch ('^' + $counters)) { throw "Invalid $codec counters." }
-              Write-Output "Verified on $platform $engine $codec previews=9 rgb_bytes=86400 sha256=$pixels $($report[0])"
+              Test-DepotJxlJobs $engine $codec ($decoders[$codec]) $corpus
             }
             $raster = '^raster previews=6 rejected=26 originals=unchanged metadata=stripped '
             Test-DepotPreview $engine 'spwk-depot-raster' '^raster stall ready$' @('--stall-trial')

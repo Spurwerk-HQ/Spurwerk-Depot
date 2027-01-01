@@ -390,7 +390,7 @@ temporary image even on failure. No image, test input or preview is published.
 
 The [OxideAV comparison](i0-jxl-alternatives.md#isolated-rgb-comparison)
 uses a separate binary and output digest with the same JPEG XL input hash and
-resource settings. Only the two JPEG XL images contain a separate input file. The other workers create
+resource settings. Only JPEG XL workers receive a separate input file. The other workers create
 their fixtures in memory. Treat the results as format and resource evidence for
 these inputs. Browser delivery, device coverage and production approval are separate.
 
@@ -453,7 +453,7 @@ worker has no mounts, network access, extra capabilities or writable root.
    a new container without starting it. Record the full container ID.
 2. [Start attached](https://docs.docker.com/reference/cli/docker/container/start/)
    with a monotonic timer on the host. Allow 120 seconds including start
-   and exit for each raster run, nine-image JPEG XL batch or individual
+   and exit for each raster run, individual JPEG XL or
    [HEIF input](i0-heif.md#combined-ci-trial). Run the five HEIF inputs
    serially in separate containers. The two large grids cannot borrow
    time from one another. No worker progress signal can extend the deadline.
@@ -498,9 +498,8 @@ every decoder budget.
 All three workers use [one measurement module](../crates/preview-probe/measurement.rs).
 Check the selected CPU quota and 100,000 µs period, memory ceiling, swap prohibition,
 private cgroup root, task ceiling and single active task at the start and before
-accepting the result. A mismatch fails the trial. Keep each small raster batch
-and each nine-image JPEG XL batch below 120 seconds. Check each HEIF case
-separately against the same deadline. A late result fails even if the pixels match.
+accepting the result. A mismatch fails the trial. Apply the 120-second limit to each
+small raster batch, each JPEG XL image and each HEIF input. A late result fails even if the pixels match.
 The in-process check runs when processing returns. The
 [independent deadline check](#host-deadline-check) also bounds a stalled worker.
 
@@ -517,6 +516,20 @@ Keep JPEG XL statistics separate from the [binary stream](https://learn.microsof
 using PowerShell's two redirections. Check the RGB digest and the single diagnostic
 line independently. Raster and HEIF append counters to their text summaries.
 References checked 17 December 2026.
+
+### Single-image JPEG XL jobs
+
+Corrected 2027-01-01. The earlier nine-image measurements gave a single peak
+for the whole batch. Run the [two decoders](i0-jxl-alternatives.md) separately
+on Docker and rootless Podman. Check the size and SHA-256 of the entire
+synthetic corpus in memory before reading any frame lengths. Give each fresh
+worker one length-prefixed image. Refuse another byte before decoding.
+
+Require fresh counters and exactly 192 bytes of RGB for each 8 × 8 image
+or 12,288 bytes for each reduced 64 × 64 result. Check the concatenated
+pixels against the original digest for that decoder in fixture order.
+Keep the 120-second limit for all nine jobs together as an additional
+check, including staging and removal. Prior batch figures remain historical.
 
 ## Native preview results
 

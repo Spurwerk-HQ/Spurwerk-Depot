@@ -27,6 +27,6 @@ Only the two musl targets include the real decoder. Run the
 It takes no arguments and reads only `/backup.jxl`.
 
 Run [spwk-depot-oxideav-preview](src/bin/spwk-depot-oxideav-preview.rs) without
-arguments in a different worker with only `/previews.bin`. It shares the
+arguments in a fresh worker with one framed image in `/preview.bin`. It shares the
 [stream checks and reduction](../../preview-probe/jxl/src/trial.rs) with the
 reference worker. Discard all output on any failure.

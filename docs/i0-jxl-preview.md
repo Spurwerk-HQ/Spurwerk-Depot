@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 JPEG XL preview trial
 
-> **Doc type:** Living reference — isolated RGB trial verified. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — isolated RGB trial verified. Last reviewed: 2027-01-01.
 
 [Approvals](i0.md#additional-i0-trial-approvals) · [Reconstruction fixtures](i0-jxl.md#eight-inputs-with-metadata-and-noise) · [MED-02–04](plan/01-product-and-inventory.md#34-media-documents-and-extensibility) · [T06](plan/04-roadmap.md#9-verification-plan)
 
@@ -177,10 +177,13 @@ does not clear the dithering table for redistribution.
 The [fixture producer](../crates/jxl-check/src/main.rs) accepts
 `--preview-fixtures` in the approved libjxl worker. It exports the eight
 study samples at effort 7 followed by the colour sample, framed as above.
-Use a fresh image containing just the [decoder](../crates/preview-probe/jxl/src/decode.rs)
-and read-only `/previews.bin`. Check the 794,952 input bytes and 86,400 output
-bytes against both [reference hashes](#rgb-results-and-limits). The exact output
-matched on local Linux amd64 with Docker 29.10.2. Three host tests covered
+Check all 794,952 input bytes before splitting the corpus on the host. For each
+[separate job](i0-ci.md#single-image-jpeg-xl-jobs), use a fresh image containing just
+the [decoder](../crates/preview-probe/jxl/src/decode.rs) and a single read-only
+`/preview.bin`. Check the combined 86,400 output bytes in fixture order. Keep
+both [reference hashes](#rgb-results-and-limits) fixed.
+
+In the earlier batch trial, the exact output matched on local Linux amd64 with Docker 29.10.2. Three host tests covered
 averaging, rounding, row boundaries, dimensions and invalid buffer lengths.
 Both musl builds and Clippy passed. The [two native runs](i0-ci.md#native-preview-results) matched
 the reference bytes for all nine positive samples.

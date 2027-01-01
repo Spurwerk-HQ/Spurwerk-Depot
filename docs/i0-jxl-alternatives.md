@@ -1,6 +1,6 @@
 # JPEG XL preview alternatives
 
-> **Doc type:** Living reference — I0 comparison complete. Last reviewed: 2026-12-28.
+> **Doc type:** Living reference — I0 comparison complete. Last reviewed: 2027-01-01.
 
 [Preview reference](i0-jxl-preview.md) · [Storage decision](i0-jxl.md#storage-decision) · [T06](plan/04-roadmap.md#9-verification-plan)
 
@@ -57,8 +57,8 @@ the [nine framed inputs](i0-jxl-preview.md#rgb-results-and-limits) by length and
 SHA-256 before use. Run each executable without arguments. Keep stderr counters
 separate from stdout pixels. Discard output on any failure.
 
-The shared [reader](../crates/preview-probe/jxl/src/trial.rs) admits 1 byte to
-1 MiB per frame. The [tests](../crates/preview-probe/jxl/src/stream_tests.rs)
+The shared [reader](../crates/preview-probe/jxl/src/trial.rs) admits exactly one
+complete frame of a known fixture length per worker. The [tests](../crates/preview-probe/jxl/src/stream_tests.rs)
 reject missing, partial, excess and failed frames. Each decoder must deliver
 the expected side length as RGB8 before the common area average. The OxideAV
 path caps width, height, area and decoded bytes at the size of that input's

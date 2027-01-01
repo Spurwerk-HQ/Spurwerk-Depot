@@ -19,8 +19,6 @@ pub(super) type Trial<T> = Result<T, Box<dyn Error>>;
 
 pub(super) const CHANNELS: usize = 3;
 pub(super) const MAX_SIDE: usize = 1024;
-const MAX_INPUT: usize = 1 << 20;
-const SIDES: [usize; 9] = [8, 256, 256, 256, 256, 256, 256, MAX_SIDE, 8];
 
 #[cfg(all(
     target_os = "linux",
@@ -37,11 +35,11 @@ pub(super) fn run(decode: fn(&[u8], usize) -> Trial<Vec<u8>>) -> Trial<()> {
         memory_mib: 256,
     };
     if std::env::args_os().len() != 1 {
-        return Err("only the fixed stream is permitted".into());
+        return Err("only the fixed input file is permitted".into());
     }
     let read = |path: &str| fs::read_to_string(path);
     let measurement = LIMITS.start(read)?;
-    let output = previews(File::open("/previews.bin")?, decode)?;
+    let output = preview(File::open("/preview.bin")?, decode)?;
     let report = measurement.finish(read)?;
     writeln!(io::stderr().lock(), "{report}")?;
     let mut out = io::stdout().lock();
@@ -49,25 +47,35 @@ pub(super) fn run(decode: fn(&[u8], usize) -> Trial<Vec<u8>>) -> Trial<()> {
     Ok(out.flush()?)
 }
 
-fn previews(
+// Payload lengths identify the fixtures in the pinned corpus. Both decoders verify dimensions.
+const TINY: usize = 189;
+const DARK: usize = 208;
+const DETAIL: usize = 867;
+const PROGRESSIVE: usize = 872;
+const METADATA: usize = 931;
+const TRAILER: usize = 881;
+const THUMBNAIL: usize = 1148;
+const NOISE: usize = 789_602;
+const COLOUR: usize = 218;
+
+fn preview(
     mut stream: impl Read,
-    mut decode: impl FnMut(&[u8], usize) -> Trial<Vec<u8>>,
+    decode: impl FnOnce(&[u8], usize) -> Trial<Vec<u8>>,
 ) -> Trial<Vec<u8>> {
-    let mut output = Vec::new();
-    for side in SIDES {
-        let mut bytes = [0; 4];
-        stream.read_exact(&mut bytes)?;
-        let size = usize::try_from(u32::from_le_bytes(bytes))?;
-        if !(1..=MAX_INPUT).contains(&size) {
-            return Err("unexpected container size".into());
-        }
-        let mut frame = vec![0; size];
-        stream.read_exact(&mut frame)?;
-        let rgb = decode(&frame, side)?;
-        output.extend(pixels::reduce(&rgb, side)?);
-    }
+    let mut bytes = [0; 4];
+    stream.read_exact(&mut bytes)?;
+    let payload_len = usize::try_from(u32::from_le_bytes(bytes))?;
+    let side = match payload_len {
+        TINY | COLOUR => 8,
+        DARK | DETAIL | PROGRESSIVE | METADATA | TRAILER | THUMBNAIL => 256,
+        NOISE => MAX_SIDE,
+        _ => return Err("unknown JPEG XL fixture length".into()),
+    };
+    let mut frame = vec![0; payload_len];
+    stream.read_exact(&mut frame)?;
     if stream.read(&mut [0])? != 0 {
-        return Err("extra data after the last container".into());
+        return Err("extra data after the fixture".into());
     }
-    Ok(output)
+    let rgb = decode(&frame, side)?;
+    Ok(pixels::reduce(&rgb, side)?)
 }

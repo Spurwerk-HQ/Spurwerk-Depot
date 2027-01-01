@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Networkless preview experiment for a fixed stream of synthetic JPEG XL images.
+//! Networkless preview experiment for a single synthetic JPEG XL image.
 
 #[cfg(any(
     test,
