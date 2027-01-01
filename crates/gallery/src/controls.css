@@ -161,13 +161,17 @@ dd, td { text-align: end; }
 }
 
 .results { background: var(--flieder-panel); }
-.flieder .results :is(th, td) { text-align: center; padding-inline: calc(var(--gap) / 2); }
+.flieder .results :is(th, td) { text-align: center; }
 .flieder .results td:last-child { text-align: end; }
 .results .tools { justify-content: center; }
 .results .tools button { padding-inline: var(--flieder-space-8); }
 .flieder .results label.option { display: inline-flex; justify-content: center; }
-.results tr:has(:checked) { background: var(--flieder-selection); }
 .results tr:has(:checked) td:first-child { border-inline-start: var(--selection-mark); }
+
+@media screen {
+    .flieder .results :is(th, td) { padding-inline: calc(var(--gap) / 2); }
+    .results tr:has(:checked) { background: var(--flieder-selection); }
+}
 
 .vehicles ul { list-style: none; margin: var(--gutter) 0 0; padding: 0; }
 .vehicles li { padding-block: calc(var(--gap) / 2); }

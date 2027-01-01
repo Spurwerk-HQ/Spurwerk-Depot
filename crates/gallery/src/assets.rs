@@ -57,6 +57,28 @@ mod tests {
     use super::{FILES, STYLESHEET};
 
     #[test]
+    fn result_density_and_selection_fill_only_apply_on_screen() {
+        let controls = include_str!("controls.css");
+        let print = include_str!("../assets/publication.css");
+        let layout = include_str!("../assets/layout.css");
+        let (_, screen) = controls
+            .split_once("@media screen {")
+            .expect("screen styles");
+        let (screen, _) = screen.split_once("\n}").expect("end of screen styles");
+        for rule in [
+            ".results :is(th, td) { padding-inline: calc(var(--gap) / 2);",
+            ".results tr:has(:checked) { background: var(--flieder-selection);",
+        ] {
+            assert!(screen.contains(rule), "missing screen rule {rule}");
+            assert_eq!(controls.matches(rule).count(), 1, "duplicate rule {rule}");
+        }
+        assert!(layout.contains("--document-table-x: 8pt;"));
+        assert!(layout.contains("--document-table-y: 6pt;"));
+        assert!(print.contains("padding: var(--document-table-y) var(--document-table-x);"));
+        assert!(print.contains("background-color: var(--flieder-document-stripe);"));
+    }
+
+    #[test]
     fn the_gallery_carries_each_local_font_once_with_the_required_notices() {
         let mut files = BTreeSet::new();
         for &(name, data) in FILES {

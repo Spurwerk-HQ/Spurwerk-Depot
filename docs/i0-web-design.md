@@ -253,6 +253,34 @@ Do not count a static example as a completed interaction.
   UI-04 and UI-05. Include current and previous supported Chrome, Edge, Firefox and Safari,
   Android Chrome, iOS Safari, NVDA, VoiceOver and TalkBack in the release matrix.
 
+### Mapping 4 results on paper
+
+Keep control density and selection fills on screen. In print the document
+palette supplies the background for every row, including selected rows.
+Retain each checked box and the leading mark. Check horizontal padding of
+8 pt and vertical padding of 6 pt on every header and data cell. Use both
+languages, both orientations and all four paper palettes. Return to the
+screen and check that the selection, appearance and density are intact.
+
+Corrected 2027-01-01. Screen styles had reduced horizontal print padding
+to 4 CSS px on a desktop and tinted selected rows with the screen palette.
+The [offline setup](i0-wagon-test.md#local-preparation) used Chrome
+159.0.8154.113 and Edge 159.0.4402.78 on Windows x86-64. Both passed
+these checks independently with Flieder 0.11.3.
+
+- Select the first two rows in each of the four sort orders. Cross both
+  languages, all four density requests, both orientations and the four
+  paper palettes. All 256 tables retained the dividers and row stripes,
+  512 selection marks and the specified padding across 3,840 cells.
+- Check nine views at the available A4 widths of 642 and 971 CSS px.
+  Vary language and density with desktop, simulated touch and hybrid
+  inputs. None of the 432 layouts exceeded the available width.
+- Keep an unsent H0-017 entry in the H0-004 placement form. Cross the six
+  screen choices with both languages, both orientations and every paper
+  palette. Check forced colours and return to screen. All 96 cases kept
+  the draft. The 16 in-memory PDF page boxes from Dimmed matched A4
+  within 0.12 mm. Physical printer checks remain separate.
+
 ### Mapping 3 checks
 
 The 29 December 2026 check used Chrome 159.0.8154.113 and Edge 159.0.4402.78 on
