@@ -113,24 +113,31 @@ impl DecodeJob {
     ///
     /// Rejects an empty surface, expired or regressing time, or any exceeded ceiling.
     pub fn reserve(mut self, surface: Surface, elapsed: Duration) -> Result<Self, DecodeRefusal> {
+        self.charge(surface, elapsed)?;
+        Ok(self)
+    }
+
+    pub(crate) fn charge(
+        &mut self,
+        surface: Surface,
+        elapsed: Duration,
+    ) -> Result<(), DecodeRefusal> {
         self.check_time(elapsed)?;
         if matches!(self.selection, Selection::FirstSurface) && self.usage.decoded.0 != 0 {
             return Err(DecodeRefusal::AdditionalSurface);
         }
-        let bytes = match surface {
+        let (count, bytes) = match surface {
             Surface::Frame(size) => {
                 if self.usage.frames >= self.limits.frames {
                     return Err(DecodeRefusal::Frames);
                 }
-                self.usage.frames.0 += 1;
-                size
+                (&mut self.usage.frames.0, size)
             }
             Surface::Page(size) => {
                 if self.usage.pages >= self.limits.pages {
                     return Err(DecodeRefusal::Pages);
                 }
-                self.usage.pages.0 += 1;
-                size
+                (&mut self.usage.pages.0, size)
             }
         };
         if bytes.0 == 0 {
@@ -139,9 +146,16 @@ impl DecodeJob {
         if bytes.0 > self.limits.decoded.0 - self.usage.decoded.0 {
             return Err(DecodeRefusal::DecodedBytes);
         }
+        *count += 1;
         self.usage.decoded.0 += bytes.0;
         self.elapsed = elapsed;
-        Ok(self)
+        Ok(())
+    }
+
+    pub(crate) fn advance(&mut self, elapsed: Duration) -> Result<(), DecodeRefusal> {
+        self.check_time(elapsed)?;
+        self.elapsed = elapsed;
+        Ok(())
     }
 
     /// Closes the budget after decoding and before publishing the preview.

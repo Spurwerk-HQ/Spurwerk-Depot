@@ -3,6 +3,9 @@
 
 //! Synthetic worker observations for OPS-03 and MED-03.
 
+#[path = "worker/preview.rs"]
+mod preview;
+
 use spwk_depot_preview_policy::api::{
     Bytes, Check, Control, CpuQuota, DeploymentId, Enforcement, Isolation, JobSlot, Limit,
     ObservationSequence, ObservationSource, PreviewRefusal, Processes, UploadLimits, Worker,

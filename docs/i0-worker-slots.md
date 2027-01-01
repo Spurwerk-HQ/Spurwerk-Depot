@@ -1,6 +1,6 @@
 # I0 preview worker reservations
 
-> **Doc type:** Living reference — synthetic trial. Last reviewed: 2026-12-20.
+> **Doc type:** Living reference — synthetic trial. Last reviewed: 2027-01-01.
 
 [Admission](i0-containers.md#worker-admission) ·
 [OPS-03 and MED-03](plan/03-security-and-deployment.md#7-rust-architecture-and-deployment) ·
@@ -40,6 +40,33 @@ On 20 December 2026 all 13 worker tests passed on Windows x86-64. The four addit
 cases reject a replay at completion, substitution of another worker, a different
 deployment and a sequence that regresses or wraps. These checks cover ordering,
 not the elapsed time since measurement.
+
+## A single reservation and decode budget
+
+The [preview job](../crates/preview-policy/src/preview_job.rs) binds a
+reservation to the [first-surface budget](i0.md#first-preview-budget).
+Start it before dispatch. A zero ceiling consumes the initial observation
+and releases the unused slot. Charge the complete frame or page before
+allocation. Supply elapsed time from the same start on every allocation,
+protection check and completion. A check without a new surface advances
+the clock too. A second surface, a regressing sample or reaching the
+120-second deadline invalidates the entire result.
+
+After refusal, stop the worker and keep the job until it has stopped.
+Finish with a fresh observation. A missing protection takes precedence
+over a budget refusal so the operator still learns which control failed.
+Recovery cannot restore the output. The slot becomes available for a
+fresh job after completion. For cancellation without output, drop the
+job only after stop. The caller must enforce termination and verify the
+candidate bytes separately.
+
+On 1 January 2027 the eight [combined cases](../crates/preview-policy/tests/worker/preview.rs)
+passed on Windows x86-64 with Rust 1.101.0, alongside the 13 reservation
+and control tests. They cover the last nanosecond before the deadline,
+loss of protection during and after decoding, contention after refusal
+and reuse with a fresh observation. These are in-memory policy checks.
+The [host deadline check](i0-ci.md#host-deadline-check) exercises
+termination separately.
 
 ## Limits of this evidence
 

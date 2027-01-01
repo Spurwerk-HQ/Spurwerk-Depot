@@ -7,6 +7,7 @@ pub use crate::decoding::{DecodeJob, DecodeLimits, DecodeRefusal, Frames, Pages,
 pub use crate::isolation::{Check, Isolation};
 pub use crate::limit::{CpuQuota, Enforcement, Limit};
 pub use crate::photo_format::{HevcDecoder, PhotoFormat, PreviewPlan};
+pub use crate::preview_job::{JobRefusal, PreviewJob};
 pub use crate::preview_refusal::{Control, PreviewRefusal};
 pub use crate::units::{Bytes, Pixels, Processes};
 pub use crate::upload_limits::{UploadLimits, UploadRefusal};
