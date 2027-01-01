@@ -47,6 +47,25 @@ upstream release, either missing adapter package, changed adapter versions
 or the scanner path. Keyboard interaction results below refer to their
 respective builds.
 
+## Result table focus
+
+On 1 January 2027 the Windows x86-64 [keyboard build](#keyboard-build)
+used Rust 1.101.0, Flieder 0.11.3 and the approved 0.2.131 CLI.
+The `FocusEvent` feature of web-sys 0.3.108 exposes the next focus target.
+The additional imports inspect the event type, current and related
+targets, node type and containment. The module still fetches only its
+sibling WebAssembly file. The lockfile and static export are unchanged.
+
+| Inspected file | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `keys.js` | 25048 | `534d05e2565139586ce365b7675761af413a6867060c199b1f4e58be76ec7212` |
+| `keys_bg.wasm` | 514461 | `0605d03164c7c27f7dd467b804938b7f824fdd5b26d57fef87534abc2cfd6ec6` |
+
+Node.js 26.15.1 and Playwright Core 1.66.1 ran the
+[offline focus checks](i0-web-design.md#leaving-the-results-table)
+with network access blocked, intercepted static assets and no camera
+permission. Keep generated files outside the checkout.
+
 ## Model length keyboard build
 
 On 28 December 2026 the isolated Windows build used Rust 1.101.0 and

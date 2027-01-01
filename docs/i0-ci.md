@@ -190,8 +190,8 @@ before staging the executables for the separate container checks.
 Corrected 2026-12-21. The [first combined keyboard run](https://github.com/Spurwerk-HQ/Spurwerk-Depot/actions/runs/50737929260)
 reported 449 executions on amd64 and 447 on arm64. The explicit arm64
 list omitted the two [row tests](../crates/gallery/keyboard/tests/rows.rs).
-Run the locked keyboard manifest there too. Check both row test names
-in each log. This exercises the pure Rust controller without compiling
+Run the locked keyboard manifest there too. Check all four row test names
+in each log, including [focus exit and search timing](i0-web-design.md#leaving-the-results-table). This exercises the pure Rust controller without compiling
 browser bindings or installing a browser on the Linux runners.
 
 For the [Rust driver](i0-driver.md#repeatable-driver-check), check the approved

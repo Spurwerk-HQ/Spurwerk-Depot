@@ -72,6 +72,8 @@ Open **Vehicle list** or `out/de-DE-results.html` to sort the four vehicles by
 number or length over couplings. Sorting uses micrometres. The gallery displays
 up to three decimal places in millimetres using the selected language.
 Select rows with Space and open the focused vehicle link with Enter. Ticks apply to the current page only.
+In the [keyboard trial](docs/i0-web-design.md#leaving-the-results-table), leaving the
+table clears the number search and range anchor. Ticked vehicles stay selected.
 
 Follow **Wagon dimensions** on the unfiltered first locomotive page, or open
 `out/en-GB-wagon.html` or `out/de-DE-wagon.html`. The width of H0-003 is still

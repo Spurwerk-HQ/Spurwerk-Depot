@@ -3,13 +3,13 @@
 
 //! Optional movement on vehicle links in the native results table.
 
+use std::rc::Rc;
+
 use wasm_bindgen::JsCast;
-use web_sys::{Element, HtmlElement, HtmlInputElement, KeyboardEvent};
+use web_sys::{Element, FocusEvent, HtmlElement, HtmlInputElement, KeyboardEvent, Node};
 
 use crate::Trial;
-use crate::navigation::{Cursor, Motion};
-
-const SEARCH_DELAY_MS: f64 = 1_000.0;
+use crate::navigation::{Motion, Navigation, Table};
 
 struct Row {
     item: HtmlElement,
@@ -20,12 +20,9 @@ struct Row {
 
 struct Results {
     rows: Vec<Row>,
-    cursor: Cursor,
-    query: String,
-    last_key: f64,
 }
 
-pub(super) fn attach(table: &Element) -> Trial<()> {
+fn read_results(table: &Element) -> Trial<Results> {
     let items = table.query_selector_all("tbody tr")?;
     let mut rows = Vec::new();
     for index in 0..items.length() {
@@ -49,44 +46,61 @@ pub(super) fn attach(table: &Element) -> Trial<()> {
             number,
         });
     }
-    let mut results = Results {
-        rows,
-        cursor: Cursor::default(),
-        query: String::new(),
-        last_key: 0.0,
-    };
+    Ok(Results { rows })
+}
+
+pub(super) fn attach(table: &Element) -> Trial<()> {
+    let results = read_results(table)?;
+    let navigation = Rc::new(Table::default());
+    let on_exit = Rc::clone(&navigation);
+    crate::listen(table, "focusout", move |event| {
+        let table = event
+            .current_target()
+            .and_then(|target| target.dyn_into::<Node>().ok());
+        let next = event
+            .dyn_ref::<FocusEvent>()
+            .and_then(FocusEvent::related_target)
+            .and_then(|target| target.dyn_into::<Node>().ok());
+        if !table.is_some_and(|node| node.contains(next.as_ref())) {
+            on_exit.leave();
+        }
+        Ok(())
+    })?;
     crate::listen(table, "keydown", move |event| {
         if let Some(key) = crate::key(event) {
-            results.handle(&key)?;
+            // Finish updating before focus dispatches a synchronous focusout.
+            if let Some(link) = navigation.update(|state| results.handle(&key, state))? {
+                link.focus()?;
+            }
         }
         Ok(())
     })
 }
 
 impl Results {
-    fn handle(&mut self, key: &KeyboardEvent) -> Trial<()> {
+    fn handle(&self, key: &KeyboardEvent, state: &mut Navigation) -> Trial<Option<&HtmlElement>> {
         let Some(target) = key.target() else {
-            return Ok(());
+            return Ok(None);
         };
         let Some(current) = self
             .rows
             .iter()
             .position(|row| row.link.unchecked_ref::<web_sys::EventTarget>() == &target)
         else {
-            self.reset();
-            return Ok(());
+            *state = Navigation::default();
+            return Ok(None);
         };
         let name = key.key();
         if crate::navigation::modifier(&name) {
-            return Ok(());
+            return Ok(None);
         }
         let toggle = key.ctrl_key() || key.meta_key();
         if name == " " {
             key.prevent_default();
             if !key.repeat() {
-                self.select(current, key);
+                self.select(current, key, state);
             }
-            return Ok(());
+            return Ok(None);
         }
         let motion = if key.shift_key() {
             Motion::Extend
@@ -98,46 +112,46 @@ impl Results {
         } else {
             1
         };
-        if let Some(next) = self
+        if let Some(next) = state
             .cursor
             .travel(current, &name, self.rows.len(), page, motion)
         {
-            self.query.clear();
+            state.clear_query();
             key.prevent_default();
             if key.shift_key() {
-                self.extend(next);
+                self.extend(next, state);
             }
-            self.rows.get(next).ok_or("missing result")?.link.focus()?;
-        } else if !toggle && is_number_key(&name) {
-            self.find(&name, key.time_stamp())?;
-        } else {
-            self.reset();
+            return Ok(Some(&self.rows.get(next).ok_or("missing result")?.link));
         }
-        Ok(())
+        if !toggle && is_number_key(&name) {
+            return Ok(state.find(&name, key.time_stamp(), |query| {
+                self.rows
+                    .iter()
+                    .find(|row| row.number.starts_with(query) || row.number.ends_with(query))
+                    .map(|row| &row.link)
+            }));
+        }
+        *state = Navigation::default();
+        Ok(None)
     }
 
-    fn reset(&mut self) {
-        self.query.clear();
-        self.cursor = Cursor::default();
-    }
-
-    fn select(&mut self, current: usize, key: &KeyboardEvent) {
+    fn select(&self, current: usize, key: &KeyboardEvent, state: &mut Navigation) {
         if key.shift_key() {
-            self.extend(current);
+            self.extend(current, state);
         } else {
-            self.reset();
+            *state = Navigation::default();
             if key.ctrl_key() || key.meta_key() {
                 if let Some(row) = self.rows.get(current) {
                     row.checkbox.set_checked(!row.checkbox.checked());
                 }
             } else {
-                self.extend(current);
+                self.extend(current, state);
             }
         }
     }
 
-    fn extend(&self, current: usize) {
-        let selected = self.cursor.selection(current);
+    fn extend(&self, current: usize, state: &Navigation) {
+        let selected = state.cursor.selection(current);
         for (index, row) in self.rows.iter().enumerate() {
             row.checkbox.set_checked(selected.contains(&index));
         }
@@ -155,31 +169,6 @@ impl Results {
             .ok_or("missing document")?;
         usize::try_from(root.client_height() / item.offset_height().max(1))
             .map_err(|_negative| "invalid page size".into())
-    }
-
-    fn find(&mut self, key: &str, time: f64) -> Trial<()> {
-        if time - self.last_key > SEARCH_DELAY_MS {
-            self.query.clear();
-        }
-        self.last_key = time;
-        self.query.push_str(key);
-        self.query.make_ascii_uppercase();
-        let matches = |query: &str| {
-            self.rows
-                .iter()
-                .find(|row| row.number.starts_with(query) || row.number.ends_with(query))
-        };
-        let vehicle = matches(&self.query).or_else(|| {
-            self.query.clear();
-            self.query.push_str(key);
-            self.query.make_ascii_uppercase();
-            matches(&self.query)
-        });
-        if let Some(row) = vehicle {
-            self.cursor = Cursor::default();
-            row.link.focus()?;
-        }
-        Ok(())
     }
 }
 
