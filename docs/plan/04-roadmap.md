@@ -265,7 +265,7 @@ and literal punctuation. Revoke ownership between pages and exclude all
 remaining articles. Test unequal ratios and equivalent scales whose reduced
 terms exceed the integer range of numeric. Repeat selected queries and a
 denied read after restore.
-Member-specific grants, saved searches, tags, custom fields, location filters
+Member-specific grants, saved searches, custom fields, location filters
 and the search interface require separate checks.
 
 ### Lot totals by storage place
@@ -277,6 +277,16 @@ unassigned. Empty B and keep only the occupied place. Check unplaced lots,
 metres and millimetres, repeated identifiers across inventories and denied
 reads. Compare the search and lot results before and after restoring both
 profiles. Service authorisation and delegated views remain separate checks.
+
+### Article tags
+
+For INV-01, INV-07, INV-08, SEC-02, T01, T07 and T11 [upgrade to version twelve](../../migrations/README.md#article-tags).
+Combine current labels with article and object filters before paging.
+Check replacements, removal of all labels, exact case and overlapping IDs
+in different inventories. Reject invalid sets, unauthorised edits and stale
+revisions. Race two editors for the same revision and verify that only the
+winning set survives. Repeat the previous search cases. Restore every revision and
+timestamp in both profiles and repeat allowed and denied searches.
 
 ### Inventory recovery reports
 
