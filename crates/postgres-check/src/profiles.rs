@@ -7,6 +7,7 @@ mod competition;
 mod financial_access;
 pub(super) mod inventory;
 mod migration;
+mod upgrade;
 
 use super::claims::recovery::{self, Recovery};
 use super::cluster::{Cluster, Profile};
