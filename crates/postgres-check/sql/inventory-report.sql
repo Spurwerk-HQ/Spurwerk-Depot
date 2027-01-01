@@ -138,6 +138,9 @@ SELECT field_id, revision, unit, proposed_number
   FROM depot.creation_defaults(1, 10, 'object', 100) ORDER BY field_id;
 SELECT count(*) FROM depot.creation_defaults(1, 10, 'object', 9);
 SELECT count(*) FROM depot.creation_defaults(1, 30, 'object', 100);
+SELECT inventory_id, field_id, revision, number_bounds
+  FROM depot.field_definition WHERE number_bounds IS NOT NULL
+ ORDER BY inventory_id, field_id, revision;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
