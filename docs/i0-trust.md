@@ -2285,6 +2285,22 @@ Competing confirmations run in sequence in memory. Issuer configuration, protoco
 freshness, invitations, database uniqueness, durable revocation and role enforcement still
 need their own checks. No external provider, real address or credential is used.
 
+### Account reactivation
+
+In the synthetic T07 trial only an independently authorised decision can restore a
+suspended account. Advance its revision before accepting new sign-ins. Keep the
+verified address and confirmed methods, including any disabled state. Require a new
+proposal for each unfinished link, even across repeated suspensions. A separate
+account keeps its pending proposal and live sessions. Refuse unknown, active or
+permanently closed accounts.
+
+Check [pending links](../crates/identity-policy/tests/linking.rs) and
+[browser sessions](../crates/identity-policy/tests/sessions.rs). Fresh authentication
+is required for local and linked methods. Reactivation itself grants no membership or
+device access. The caller must enforce administration and current inventory rights,
+verify fresh authentication and discard outstanding provider exchanges.
+The trial uses one in-memory snapshot without provider or service access.
+
 ### Verified address reassignment
 
 In the [six T07 cases](../crates/identity-policy/tests/linking/address.rs) an authenticated
