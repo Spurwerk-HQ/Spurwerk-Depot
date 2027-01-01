@@ -257,6 +257,9 @@
 2|5|Beschriftung
 2|5|Coach lettering
 0
+1|2|1|10|building|scenery|local
+1|2|2|10|scenery|building|local
+1|2|2|building
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local

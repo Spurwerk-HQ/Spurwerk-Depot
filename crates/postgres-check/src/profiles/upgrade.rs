@@ -330,6 +330,19 @@ pub(super) const UPGRADES: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "category history",
+        migration: include_str!("../../../../migrations/031-category-history.sql"),
+        fixture: include_str!("../../sql/inventory-v31-check.sql"),
+        rollback_check: "SELECT version = 30
+            AND to_regclass('depot.category_change') IS NULL
+            AND to_regproc('depot.apply_category_change') IS NULL
+            AND NOT EXISTS (SELECT FROM pg_catalog.pg_attribute
+                WHERE attrelid = 'depot.article'::regclass
+                  AND attname = 'category_revision')
+            FROM depot.schema_version;",
+        after: Some(competition::category),
+    },
 ];
 
 fn check_tags(cluster: &Cluster, source: &str) -> Trial {

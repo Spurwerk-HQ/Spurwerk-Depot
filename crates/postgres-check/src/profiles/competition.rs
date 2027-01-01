@@ -279,3 +279,21 @@ fn check_competing_write(
     let rows = contention::resolve(holder, competitor, competing, Finish::Commit)?;
     output::require_rows(&rows, "")
 }
+
+/// Races a compensating category change against a different replacement.
+///
+/// # Errors
+/// Returns an error if both changes succeed or the sessions fail to contend.
+pub(super) fn category(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        INSERT INTO depot.category_change VALUES (1, 2, 2, 10, 'scenery', 'building')
+        RETURNING revision;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.category_change VALUES (1, 2, 2, 10, 'scenery', 'coach');
+            RAISE EXCEPTION 'a second category consumed the same revision';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, claim, "2", rival)
+}

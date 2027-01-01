@@ -1,6 +1,6 @@
 # Spurwerk Depot | Verification and roadmap
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2027-01-01.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2027-01-02.
 
 [Planning index](../README.md) · [Inventory](01-product-and-inventory.md) · [Joint acceptance](02-spurwerk-interface.md) · [Security](03-security-and-deployment.md)
 
@@ -458,6 +458,13 @@ Compare the current English and German field labels and the original text
 value after renaming. Withdraw a translation and check the fallback.
 Reject duplicate and incomplete translations. Restore all label revisions
 and verify the same results for each profile.
+
+For INV-08, EXT-01, SEC-02, T01, T07 and T11 [upgrade to version thirty-one](../../migrations/README.md#category-history).
+Check an editor change and an owner reversal in the same inventory.
+Change a building to scenery and check the visible search result. Refuse
+a stale category, a skipped revision and a change by a suspended owner.
+Race a compensating change against a different replacement. Verify both
+history rows and the restored category after recovery.
 
 ### Inventory recovery reports
 
