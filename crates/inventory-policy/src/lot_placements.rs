@@ -73,6 +73,7 @@ pub struct LotPlacements<'lot> {
     inventory_id: InventoryId,
     article: ArticleId,
     total: &'lot LotQuantity,
+    unassigned: LotQuantity,
     places: BTreeMap<SlotId, LotQuantity>,
 }
 
@@ -89,12 +90,14 @@ impl<'lot> LotPlacements<'lot> {
         inventory_id: InventoryId,
         article: ArticleId,
         total: &'lot LotQuantity,
+        unassigned: LotQuantity,
         places: BTreeMap<SlotId, LotQuantity>,
     ) -> Self {
         Self {
             inventory_id,
             article,
             total,
+            unassigned,
             places,
         }
     }
@@ -105,9 +108,23 @@ impl<'lot> LotPlacements<'lot> {
         total: &'lot LotQuantity,
         place: SlotId,
     ) -> Self {
-        let mut distribution = Self::from_balances(inventory_id, article, total, BTreeMap::new());
+        let mut distribution =
+            Self::from_balances(inventory_id, article, total, total.zero(), BTreeMap::new());
         distribution.set(place, *total);
         distribution
+    }
+
+    /// Returns the exact unassigned remainder of the complete snapshot for its owner.
+    /// Transfers between places leave this quantity unchanged.
+    #[must_use]
+    pub fn owner_unassigned(
+        &self,
+        inventory: &Inventory<'_>,
+        actor: AccountId,
+    ) -> Option<LotQuantity> {
+        inventory
+            .is_owner(self.inventory_id, actor)
+            .then_some(self.unassigned)
     }
 
     /// Returns the quantity expected during an authorised stocktake, including an exact zero.

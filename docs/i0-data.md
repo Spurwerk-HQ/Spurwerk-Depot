@@ -76,7 +76,12 @@ for the same lot and revision. Require one positive amount per occupied place,
 in the lot's unit and precision. A partial distribution leaves the difference
 unassigned. It cannot be moved out of a box. A duplicate place, foreign lot or
 overdraw invalidates the whole distribution. The caller still resolves the
-revision and eligible places. Capacity, confirmation, the live database adapter
+revision and eligible places. The private owner trial takes the remainder from
+the complete validated snapshot. For example, ten in A and seven in B leave
+three of twenty unassigned. Never subtract only the visible boxes from a
+total. The owner query returns no value for a restricted or ambiguous
+membership, even when every place is empty. Delegated views need their own
+scope checks. Capacity, confirmation, the live database adapter
 and general location search remain separate I2 work.
 
 ### Lot transfers by acquisition

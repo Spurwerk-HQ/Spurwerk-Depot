@@ -113,10 +113,11 @@ impl TrackPage {
         let total = u32::try_from(lot.balance().digits())?;
         let a = u32::try_from(a.digits())?;
         let b = u32::try_from(b.digits())?;
-        let unassigned = total
-            .checked_sub(a)
-            .and_then(|n| n.checked_sub(b))
-            .ok_or("invalid distribution")?;
+        let unassigned = places
+            .owner_unassigned(&inventory, OWNER)
+            .ok_or("distribution unavailable")?
+            .digits()
+            .try_into()?;
         Ok(Counts {
             total,
             a,
