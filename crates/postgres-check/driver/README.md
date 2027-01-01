@@ -9,10 +9,11 @@ the application workspace. The package is unpublished and has no production targ
 ## Inventory readback
 
 On the two approved hosted Linux architectures the inventory job passes the
-same test executable to `--inventory-readback`. It runs the migrations and
-recovery checks before [reading the four databases](src/trial/readback.rs)
-through the local socket in the same disposable container. The local
-`--inventory` mode still needs no driver and runs only the SQL checks.
+same test executable to `--inventory-readback`. In each disposable container
+it runs the migrations and recovery checks before [reading the source and
+its restored copy](src/trial/readback.rs) through the local socket. Each
+profile has a distinct test name. The local `--inventory` mode needs no
+driver and runs only the SQL checks.
 
 ## Build and validate
 

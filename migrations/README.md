@@ -599,8 +599,11 @@ cargo run --locked --offline -p spwk-depot-postgres-check -- docker --inventory
 if ($LASTEXITCODE) { throw 'Inventory migration trial failed.' }
 ```
 
-The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transient
-networkless cluster. It checks refusal of a late write and rollback, installs
+The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a fresh
+networkless cluster per installation profile. Each container has a five-minute
+lifetime. Confirm removal of the bundled cluster before starting the provided
+profile. Require success and confirmed removal for both.
+Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
 versions two through twenty-six. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),

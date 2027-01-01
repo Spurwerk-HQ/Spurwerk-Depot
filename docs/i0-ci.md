@@ -201,8 +201,11 @@ Run the seven guard tests on the host. Execute the ignored transaction case
 only in a dedicated container for each engine. Demand the independent psql
 balance before running the normal profiles in a different cluster.
 For [I1 readback](i0-driver.md#inventory-readback) mount that same executable
-read-only in the separate inventory container. Require exactly one successful
-readback test after SQL verification for each engine.
+read-only in each disposable inventory container. Require exactly one successful
+readback test after SQL verification for each profile on each engine. Check
+the profile-specific test name before proceeding. Require the runner to
+confirm removal first for the bundled profile and then for the provided
+profile. Reject a single combined result or any extra output.
 
 For the [TLS client](i0-driver-tls.md), verify the target and exact package
 revisions, check the locked graph, then lint and compile the native-trial

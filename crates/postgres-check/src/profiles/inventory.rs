@@ -15,19 +15,12 @@ const REPORT: &str = include_str!("../../sql/inventory-report.sql");
 const EXPECTED_ROWS: &str = include_str!("../../sql/inventory-report.txt");
 const CHANGE_TIMES: &str = include_str!("../../sql/inventory-times.sql");
 
-/// Checks both I1 installation profiles on the same isolated cluster.
+/// Checks one I1 installation profile in its own disposable cluster.
 ///
 /// # Errors
 /// Returns an error on unexpected migration, ownership, fixture or recovery results.
-pub(crate) fn run(cluster: &Cluster) -> Trial {
+pub(crate) fn run(cluster: &Cluster, profile: Profile) -> Trial {
     cluster.instance.install_roles(cluster)?;
-    for profile in [Profile::Bundled, Profile::Provided] {
-        check_profile(cluster, profile)?;
-    }
-    Ok(())
-}
-
-fn check_profile(cluster: &Cluster, profile: Profile) -> Trial {
     super::provision(cluster, profile)?;
     let source = profile.source();
     let target = profile.recovery_target();

@@ -23,19 +23,24 @@ const OVERVIEW: &str = "SELECT inventory_id, article_id, lot_id, revision, unit:
     FROM depot.lot_overview($1, $2, $3) ORDER BY lot_id, place_id NULLS FIRST";
 
 #[test]
-#[ignore = "Requires both isolated inventory profiles and their recovery databases."]
-fn owner_lots() -> Trial<()> {
+#[ignore = "Requires the isolated bundled inventory and its recovery database."]
+fn bundled_lots() -> Trial<()> {
+    owner_lots(["inventory", "restored"], 101)
+}
+
+#[test]
+#[ignore = "Requires the isolated provided inventory and its recovery database."]
+fn provided_lots() -> Trial<()> {
+    owner_lots(["provided", "provided_recovery"], 102)
+}
+
+fn owner_lots(databases: [&'static str; 2], marker: i64) -> Trial<()> {
     isolation::require_namespace(env::var_os("SPWK_I0_DISPOSABLE_DRIVER").as_deref())?;
     Builder::new_current_thread()
         .enable_io()
         .build()?
         .block_on(async {
-            for (name, marker) in [
-                ("inventory", 101_i64),
-                ("restored", 101),
-                ("provided", 102),
-                ("provided_recovery", 102),
-            ] {
+            for name in databases {
                 let socket = UnixStream::connect(SOCKET).await?;
                 let (client, driver) = super::open(socket, Database::Readback(name)).await?;
                 let result = check(&client, marker).await;

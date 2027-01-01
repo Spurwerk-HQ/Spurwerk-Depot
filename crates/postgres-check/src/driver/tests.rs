@@ -5,6 +5,7 @@
 
 use super::{Case, Driver, Harness};
 use crate::Check;
+use crate::cluster::Profile;
 use crate::engine::Engine;
 
 #[test]
@@ -109,7 +110,14 @@ fn each_phase_requires_its_own_successful_test() {
     let phases = [
         (Case::PeerTransactions, "trial::peer_transactions"),
         (Case::LostReply, "trial::lost_reply"),
-        (Case::InventoryReadback, "trial::readback::owner_lots"),
+        (
+            Case::InventoryReadback(Profile::Bundled),
+            "trial::readback::bundled_lots",
+        ),
+        (
+            Case::InventoryReadback(Profile::Provided),
+            "trial::readback::provided_lots",
+        ),
         (Case::Initial, "trial::initial"),
         (Case::TlsLostReply, "trial::tls_lost_reply"),
         (Case::Expired, "trial::expired"),

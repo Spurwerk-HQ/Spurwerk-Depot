@@ -11,7 +11,7 @@ use std::fs;
 use std::path::Path;
 
 use crate::Trial;
-use crate::cluster::Cluster;
+use crate::cluster::{Cluster, Profile};
 
 pub(super) const PROGRAM: &str = "/depot-driver";
 const BALANCE: &str = "SELECT quantity, (SELECT count(*) FROM depot.movement),
@@ -128,7 +128,7 @@ fn approved_runner(
 pub(super) enum Case {
     PeerTransactions,
     LostReply,
-    InventoryReadback,
+    InventoryReadback(Profile),
     Initial,
     TlsLostReply,
     Expired,
@@ -140,7 +140,8 @@ impl Case {
         match self {
             Self::PeerTransactions => "trial::peer_transactions",
             Self::LostReply => "trial::lost_reply",
-            Self::InventoryReadback => "trial::readback::owner_lots",
+            Self::InventoryReadback(Profile::Bundled) => "trial::readback::bundled_lots",
+            Self::InventoryReadback(Profile::Provided) => "trial::readback::provided_lots",
             Self::Initial => "trial::initial",
             Self::TlsLostReply => "trial::tls_lost_reply",
             Self::Expired => "trial::expired",
