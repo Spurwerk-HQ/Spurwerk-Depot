@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: The Spurwerk contributors
 
-//! Opt-in I0 driver tests for a disposable PostgreSQL cluster on Linux.
+//! Opt-in socket driver tests for a disposable PostgreSQL cluster on Linux.
 
 #[cfg(test)]
 mod isolation;

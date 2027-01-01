@@ -63,6 +63,21 @@ fn twenty_tracks_in_two_boxes_keep_one_total_and_one_origin() {
     );
     assert_eq!(places.stocktake(&inventory, ACTOR, BOX_A), Some(pieces(7)));
     assert_eq!(places.stocktake(&inventory, ACTOR, BOX_B), Some(pieces(13)));
+    let count = |slot| {
+        places
+            .stocktake(&inventory, ACTOR, slot)
+            .expect("owner")
+            .digits()
+    };
+    let rest = places.owner_unassigned(&inventory, ACTOR).expect("owner");
+    let snapshot = format!(
+        "{}|{}|{}|{}\n",
+        lot.balance().digits(),
+        count(BOX_A),
+        count(BOX_B),
+        rest.digits()
+    );
+    assert_eq!(snapshot, include_str!("lot_placements/readback.txt"));
 }
 
 #[test]

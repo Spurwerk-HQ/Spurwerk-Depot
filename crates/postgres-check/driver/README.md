@@ -1,9 +1,18 @@
-# I0 PostgreSQL driver test
+# PostgreSQL socket driver tests
 
-This workspace holds only the [approved I0 trial](../../../docs/i0-driver.md).
+This workspace holds the [I0 driver trial](../../../docs/i0-driver.md) and
+the isolated [I1 readback](../../../docs/i0-driver.md#inventory-readback).
 It has a separate [lock file](Cargo.lock) and mirrors the [Depot lints](../../../Cargo.toml).
 Its two dependencies are test-only on Linux musl amd64 and arm64. Keep them out of
 the application workspace. The package is unpublished and has no production target.
+
+## Inventory readback
+
+On the two approved hosted Linux architectures the inventory job passes the
+same test executable to `--inventory-readback`. It runs the migrations and
+recovery checks before [reading the four databases](src/trial/readback.rs)
+through the local socket in the same disposable container. The local
+`--inventory` mode still needs no driver and runs only the SQL checks.
 
 ## Build and validate
 

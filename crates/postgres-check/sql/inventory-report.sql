@@ -1,4 +1,8 @@
-SELECT current_database();
+BEGIN READ ONLY;
+SELECT current_database()
+ WHERE current_setting('listen_addresses') = '' AND inet_client_addr() IS NULL
+   AND current_setting('transaction_read_only') = 'on'
+   AND NOT pg_has_role(current_user, 'pg_read_all_settings', 'USAGE');
 SELECT version FROM depot.schema_version;
 SELECT account_id FROM depot.local_account ORDER BY account_id;
 SELECT i.inventory_id, i.lead_id, m.account_id, m.member_role
@@ -87,3 +91,4 @@ SELECT b.inventory_id, b.article_id, b.lot_id, b.revision, b.unit, b.places,
  CROSS JOIN LATERAL depot.lot_overview(a.inventory_id, 10, a.article_id) b
  ORDER BY b.article_id, b.lot_id, b.place_id NULLS FIRST;
 SELECT count(*) FROM depot.lot_overview(1, 30, 3);
+COMMIT;

@@ -4,6 +4,7 @@
 //! Local peer-authenticated stock and reconnection trials in a disposable database.
 
 mod commit_loss;
+mod readback;
 mod receipt_gate;
 
 use std::env;
@@ -116,6 +117,7 @@ fn lost_reply() -> Trial<()> {
 enum Database {
     Empty,
     Inventory,
+    Readback(&'static str),
 }
 
 async fn inventory() -> Trial<(Client, Driver)> {
@@ -130,12 +132,17 @@ async fn open(
     socket: impl AsyncRead + AsyncWrite + Unpin + Send + 'static,
     database: Database,
 ) -> Trial<(Client, Driver)> {
-    let name = match database {
-        Database::Empty => "postgres",
-        Database::Inventory => "inventory",
+    let mut config = Config::new();
+    let (name, role) = match database {
+        Database::Empty => ("postgres", "postgres"),
+        Database::Inventory => ("inventory", "postgres"),
+        Database::Readback(name) => {
+            config.options("-c default_transaction_read_only=on -c search_path=pg_catalog");
+            (name, "depot_owner")
+        }
     };
-    let (client, connection) = Config::new()
-        .user("postgres")
+    let (client, connection) = config
+        .user(role)
         .dbname(name)
         .ssl_mode(SslMode::Disable)
         .connect_raw(socket, NoTls)
@@ -146,7 +153,7 @@ async fn open(
             "SELECT current_setting('server_version_num')::integer,
             current_setting('listen_addresses'), inet_client_addr() IS NULL,
             session_user::text, current_database()::text,
-            current_setting('data_directory'), to_regnamespace('depot') IS NULL,
+            to_regnamespace('depot') IS NULL,
             to_regrole('depot_runtime') IS NULL",
             &[],
         )
@@ -154,12 +161,18 @@ async fn open(
     assert_eq!(row.try_get::<_, i32>(0)?, SERVER_VERSION);
     assert_eq!(row.try_get::<_, &str>(1)?, "");
     assert!(row.try_get::<_, bool>(2)?);
-    assert_eq!(row.try_get::<_, &str>(3)?, "postgres");
+    assert_eq!(row.try_get::<_, &str>(3)?, role);
     assert_eq!(row.try_get::<_, &str>(4)?, name);
-    assert_eq!(row.try_get::<_, &str>(5)?, "/var/lib/postgresql/depot");
     let empty = matches!(database, Database::Empty);
+    assert_eq!(row.try_get::<_, bool>(5)?, empty);
     assert_eq!(row.try_get::<_, bool>(6)?, empty);
-    assert_eq!(row.try_get::<_, bool>(7)?, empty);
+    if !matches!(database, Database::Readback(_)) {
+        let directory = client.query_one("SHOW data_directory", &[]).await?;
+        assert_eq!(
+            directory.try_get::<_, &str>(0)?,
+            "/var/lib/postgresql/depot"
+        );
+    }
     if let Database::Inventory = database {
         client.batch_execute("SET ROLE depot_runtime").await?;
         let role = client.query_one("SELECT current_user::text", &[]).await?;
