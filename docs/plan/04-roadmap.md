@@ -106,6 +106,15 @@ Reject an occupied number without losing either
 lookup. Repeat with matching numbers in another inventory, instance and restore
 generation. A foreign object must be indistinguishable from an absent one.
 
+### Track stock by place
+
+For T02 and T07 [distribute one lot](../i0-data.md#one-lot-in-several-boxes)
+across boxes A and B. Check 10 and 10, then 7 and 13 after moving three.
+Taking eight more from A must fail even though twenty remain in the lot.
+Verify [every split and return](../../crates/inventory-policy/tests/lot_placements.rs)
+for one to twenty tracks, exact measured lengths, per-place stocktake and
+refusal when either endpoint is outside the operator's assignment.
+
 ### Packaging at entry
 
 - T01 in I2. Create an entry from a synthetic EAN-8, an EAN-13 starting

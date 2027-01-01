@@ -52,6 +52,21 @@ The decimal separator belongs to the selected locale. Showing 208.125 mm in en-G
 and 208,125 mm in de-DE keeps the same model value. The number of stored digits
 alone says nothing about measurement accuracy.
 
+### One lot in several boxes
+
+For LOC-02 and LOC-03, twenty interchangeable straight tracks from one
+purchase belong to one lot. A storage place holds a share of that lot.
+Moving three tracks from a box with ten into another with ten changes the
+two counts to seven and thirteen. Both still refer to the same article,
+lot and acquisition. Count the twenty pieces once.
+
+The [offline calculation](../crates/inventory-policy/src/lot_placements.rs)
+borrows the lot and checks movement rights for both places before looking up
+their quantities. Stocktake checks the expected stock right separately.
+The caller supplies eligible places, the authenticated actor and the applicable
+inventory from one trusted snapshot. Capacity, history, persistence, the
+confirmation screen and general location search remain separate I2 work.
+
 ### Lot transfers by acquisition
 
 For INV-03 and T02 each [lot](../crates/inventory-policy/src/stock_lot.rs)
