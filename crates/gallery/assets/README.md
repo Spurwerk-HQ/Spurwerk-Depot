@@ -29,6 +29,10 @@ Keep values out of the [page layout](../src/controls.css).
 
 [Tabler Outline 3.63.0](https://github.com/tabler/tabler-icons/releases/tag/v3.63.0)
 supplies [alert-circle](alert-circle.svg) under its [MIT licence](LICENSE-Tabler.txt).
+On 1 January 2027 the upstream [icon](https://github.com/tabler/tabler-icons/blob/494c26da296605baa5758c1d825faef6f49392ab/icons/outline/alert-circle.svg)
+and licence matched the [cleared 3.56.0 files](https://github.com/tabler/tabler-icons/tree/bad6a483b1a7293061f2c9990fb4d5feb95025f2)
+after normalising line endings. Preserve the SVG namespace for
+[standalone validation](../../../docs/i0-web-design.md#offline-markup-validation).
 The error message carries the meaning. The inline icon is hidden from assistive
 technology. The gallery ships both notices beside the stylesheet.
 

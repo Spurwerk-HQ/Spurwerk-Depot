@@ -135,6 +135,46 @@ box lookups, sixteen checks and four confirmations in both browsers at
 both widths. This targeted DOM check leaves the full Nu validation and
 spoken screen reader checks separate.
 
+### Offline markup validation
+
+Keep the [SVG namespace](https://www.w3.org/TR/SVG2/struct.html#Namespace)
+on the [Tabler error symbol](../crates/gallery/assets/alert-circle.svg).
+The symbol must also work as a standalone XML document. The
+[HTML parser](https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inbody)
+assigns the namespace to inline SVG. The URI identifies the vocabulary.
+It requests no resource. Keep the symbol decorative and the correction
+in text associated with the relevant field. Sources checked on 1 January 2027.
+
+Corrected 2027-01-01. The [Nu Html Checker](https://validator.github.io/validator/docs/vnu.1.html)
+27.1.1 rejected the isolated symbol because its root was outside the SVG
+namespace. The Windows package from 1 January 2027 reported
+[5962af3](https://github.com/validator/validator/tree/5962af33735b9137e048854caa67dbfe346deb56).
+Its MIT licence matched that revision after CRLF conversion. See the
+[one-off tool approval](i0.md#native-code-register). The bundled Java
+25.0.5.1 ran the command-line module locally. No server was started.
+
+- Check the verbose file list against the [reviewed export](i0-ci.md#static-gallery-snapshot).
+  Pass the 62 static HTML files, combined stylesheet and symbol as local paths
+  with `--also-check-css --also-check-svg --verbose --stdout --format json`.
+  All 64 paths occurred once. The only diagnostic was on the standalone SVG.
+  With the namespace restored, `--svg` reported no messages for that file.
+  All 69 static export files matched the original hashes. The inline error
+  state requires form input and is absent from the static pages.
+- In the [Rust test](../crates/gallery/src/length_tests.rs), check the SVG
+  declaration, hidden state and translated correction for five error cases
+  per language. The missing declaration failed before the change. All 56
+  gallery tests passed afterwards.
+- Compare `--check-box` with `H0-018` and `--length-check` with `1/3 in`
+  against `e4eb6db` in both languages. In offline Chrome 159.0.8154.113 and
+  Edge 159.0.4402.78 use 320 CSS px and 1280 CSS px with forced colours.
+  All 16 pairs matched in full-page screenshots and accessibility snapshots.
+  The field retained the rejected input and referenced the visible correction.
+  No resource request for the namespace occurred. Both browsers also passed
+  the [wagon walkthrough](i0-wagon-test.md) in both languages.
+
+This checks the static markup and two interactive error states. It leaves
+spoken feedback, real devices and the remaining browser families open.
+
 ## Vehicle filter and inspector
 
 On 17 December 2026 the upstream system at 2b8eb85 was still current. Apply chapters

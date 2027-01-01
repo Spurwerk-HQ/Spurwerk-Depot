@@ -23,6 +23,10 @@ fn keyboard_corrections_match_the_script_free_response_in_both_languages() {
             let (_, rest) = form.split_once(&prefix).unwrap();
             let (message, _) = rest.split_once('"').unwrap();
             assert_ne!(message, "");
+            let (_, icon) = response.split_once("<svg").expect("inline error symbol");
+            let (root, _) = icon.split_once('>').expect("complete SVG start tag");
+            assert!(root.contains(r#"xmlns="http://www.w3.org/2000/svg""#));
+            assert!(root.contains(r#"aria-hidden="true""#));
             assert!(response.contains(&format!("</svg> {message}</p>")));
         }
     }
