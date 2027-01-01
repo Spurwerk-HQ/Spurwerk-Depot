@@ -83,6 +83,13 @@ SELECT p.inventory_id, p.object_id, d.revision, d.serial_number, d.running_numbe
   FROM depot.physical_object p
   LEFT JOIN depot.current_object_detail d USING (inventory_id, object_id)
  ORDER BY p.inventory_id, p.object_id;
+SELECT inventory_id, fitment_revision FROM depot.inventory ORDER BY inventory_id;
+SELECT inventory_id, component_id, revision, actor_id, host_id, slot, origin
+  FROM depot.fitment_change ORDER BY inventory_id, component_id, revision;
+SELECT inventory_id, component_id, revision, host_id, slot
+  FROM depot.fitment_state ORDER BY inventory_id, component_id;
+SELECT inventory_id, array_agg(object_id ORDER BY object_id)
+  FROM depot.unfitted_object GROUP BY inventory_id ORDER BY inventory_id;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision

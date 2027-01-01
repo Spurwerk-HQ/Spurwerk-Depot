@@ -113,6 +113,21 @@ pub(super) fn set_position(cluster: &Cluster, database: &str) -> Trial {
     check_competing_write(cluster, database, claim, "2", rival)
 }
 
+/// Checks that simultaneous inverse installations cannot close a cycle.
+pub(super) fn fitment(cluster: &Cluster, database: &str) -> Trial {
+    let board = "BEGIN;
+        INSERT INTO depot.fitment_change VALUES (1, 11, 1, 10, 8, 1);
+        SELECT host_id FROM depot.current_fitment WHERE inventory_id = 1 AND component_id = 11;";
+    let inverse = "DO $check$
+        BEGIN
+            INSERT INTO depot.fitment_change VALUES (1, 8, 1, 10, 11, 1);
+            RAISE EXCEPTION 'concurrent installations closed a cycle';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, board, "8", inverse)
+}
+
 fn check_competing_write(
     cluster: &Cluster,
     database: &str,
