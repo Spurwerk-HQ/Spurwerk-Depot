@@ -205,4 +205,13 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "warranty reversal",
+        migration: include_str!("../../../../../migrations/066-undo-warranty.sql"),
+        fixture: include_str!("../../../sql/inventory-v66-check.sql"),
+        rollback_check: "SELECT version = 65
+        AND to_regproc('depot.undo_warranty') IS NULL
+        FROM depot.schema_version;",
+        after: Some(competition::warranty::reversal),
+    },
 ];
