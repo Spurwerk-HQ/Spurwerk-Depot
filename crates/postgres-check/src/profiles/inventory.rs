@@ -120,7 +120,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
     let expected =
-        format!("{database}\n67\n10|t\n20|t\n30|t\n40|f\n50|t\n60|t\n70|t\n{marker}|f\n{rows}");
+        format!("{database}\n68\n10|t\n20|t\n30|t\n40|f\n50|t\n60|t\n70|t\n{marker}|f\n{rows}");
     super::execute(cluster, database, REPORT, &expected)?;
     super::execute(
         cluster,

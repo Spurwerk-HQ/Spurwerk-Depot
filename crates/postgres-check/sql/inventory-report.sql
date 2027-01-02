@@ -57,6 +57,15 @@ SELECT inventory_id, line_id, revision, actor_id, purchase_id, header_revision,
   FROM depot.purchase_line_change ORDER BY inventory_id, line_id, revision;
 SELECT inventory_id, position_id, actor_id, line_id, object_id, acquisition_id, origin
   FROM depot.purchase_position ORDER BY inventory_id, position_id;
+SELECT c.relname, t.tgenabled, t.tgtype = guard.tgtype
+  FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+  JOIN pg_trigger guard ON guard.tgrelid = 'depot.warranty_change'::regclass
+                       AND guard.tgname = t.tgname
+ WHERE c.relnamespace = 'depot'::regnamespace
+   AND c.relname IN ('purchase_change', 'purchase_line_change', 'purchase_position')
+   AND t.tgname = 'protect_record_history'
+   AND t.tgfoid = 'depot.protect_record_history()'::regprocedure
+ ORDER BY c.relname COLLATE "C";
 SELECT target.object_id, p.purchase_id, p.line_id, p.position_id, p.currency, p.price
   FROM (VALUES (1, 10, 7), (1, 10, 8), (2, 20, 7), (2, 20, 8)) target(scope, actor, object_id)
  CROSS JOIN LATERAL depot.object_purchase(target.scope, target.actor, target.object_id) p
