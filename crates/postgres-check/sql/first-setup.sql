@@ -122,3 +122,7 @@ BEGIN
 END;
 $undo$;
 ROLLBACK;
+
+-- Contention starts midway through the synthetic proof window.
+UPDATE depot.setup_proof SET issued_at = clock_timestamp() - interval '5 minutes'
+ WHERE marker = 4 AND revoked_at IS NULL AND consumed_at IS NULL;

@@ -60,6 +60,18 @@ fn suspend_recipient(cluster: &Cluster, database: &str) -> Trial {
 }
 
 fn compete(cluster: &Cluster, database: &str) -> Trial {
+    super::execute(
+        cluster,
+        database,
+        "SELECT EXISTS (SELECT FROM depot.server_head WHERE revision = 0)
+            AND EXISTS (SELECT FROM depot.local_account WHERE account_id = 40 AND NOT active)
+            AND NOT EXISTS (SELECT FROM depot.local_account WHERE account_id IN (50, 60))
+            AND EXISTS (SELECT FROM depot.setup_proof WHERE marker = 4
+                         AND revoked_at IS NULL AND consumed_at IS NULL
+                         AND depot.setup_window(issued_at, clock_timestamp()));",
+        "t",
+    )
+    .map_err(|error| format!("registration preconditions after suspension: {error}"))?;
     let first = "BEGIN;
         DO $claim$ BEGIN PERFORM depot.register_administrator(4, 60); END; $claim$;
         SELECT account_id FROM depot.server_role WHERE active;";
@@ -90,7 +102,8 @@ fn compete(cluster: &Cluster, database: &str) -> Trial {
            JOIN depot.local_account a ON a.account_id = r.account_id AND a.active
            JOIN depot.setup_proof p ON p.consumed_by = r.account_id
            JOIN depot.server_change c ON c.account_id = r.account_id AND c.revision = 1
-          WHERE r.active AND p.marker = 4 AND p.consumed_at = c.changed_at;
+          WHERE r.active AND p.marker = 4 AND p.consumed_at = c.changed_at
+            AND p.consumed_at >= p.issued_at + interval '1 minute';
          SELECT count(*) FROM depot.server_change;
          SELECT count(*) FROM depot.local_account WHERE account_id = 50;
          SELECT count(*) FROM depot.inventory_choices(60);

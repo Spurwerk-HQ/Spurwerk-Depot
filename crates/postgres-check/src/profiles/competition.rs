@@ -28,7 +28,10 @@ pub(super) fn check_competing_write(
 ) -> Trial {
     let mut holder = cluster.login(database, Login::Migration)?;
     holder.write(first)?;
-    output::require_rows(&holder.row()?, expected)?;
+    let row = holder
+        .row()
+        .map_err(|error| format!("first writer reply: {error}"))?;
+    output::require_rows(&row, expected)?;
     let competitor = cluster.login(database, Login::Migration)?;
     let rows = contention::resolve(holder, competitor, competing, Finish::Commit)?;
     output::require_rows(&rows, "")

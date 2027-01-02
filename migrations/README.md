@@ -1414,7 +1414,12 @@ The new administrator has no inventory until a separate choice.
 
 Exercise first registration in the [empty database](../crates/postgres-check/sql/first-setup.sql).
 Check deferred constraints before rolling back and reusing the identifiers.
-Race two registrations. Verify the winning account, grant and proof in a new
+For the contention fixture only, set the pending proof's age to five
+minutes after the rollback trial. Keep the immediate and expiry checks
+separate. After suspension, verify the pending proof, open setup, inactive
+recipient and unused candidate IDs. Race two registrations. Check that the
+consumed proof was at least one minute old and within its ten-minute window.
+Verify the winning account, grant and proof in a new
 session and check that the losing account is absent. Reject a further claim
 by an existing account. Check both profiles with the migration login
 only. No credentials, address, service grant or connection is added.
