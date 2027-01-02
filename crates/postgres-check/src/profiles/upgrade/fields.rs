@@ -115,4 +115,15 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "per-article template values",
+        migration: include_str!("../../../../../migrations/033-template-values.sql"),
+        fixture: include_str!("../../../sql/inventory-v33-check.sql"),
+        rollback_check: "SELECT version = 32
+            AND NOT EXISTS (SELECT FROM pg_catalog.pg_attribute
+                WHERE attrelid = 'depot.record_value'::regclass
+                  AND attname = 'category_revision')
+            FROM depot.schema_version;",
+        after: Some(competition::template_value),
+    },
 ];

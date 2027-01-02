@@ -280,6 +280,28 @@ fn check_competing_write(
     output::require_rows(&rows, "")
 }
 
+/// Checks a pending value against the new category revision after a round trip.
+///
+/// # Errors
+/// Returns an error if the stale value succeeds or the sessions fail to contend.
+pub(super) fn template_value(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        INSERT INTO depot.category_change VALUES (1, 3, 1, 10, 'track', 'scenery');
+        INSERT INTO depot.category_change VALUES (1, 3, 2, 10, 'scenery', 'track')
+        RETURNING revision;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.record_value
+                (inventory_id, field_id, definition_revision, revision, actor_id,
+                 article_id, category_revision, text_value)
+            VALUES (1, 9, 2, 2, 10, 3, 0, 'Code 70');
+            RAISE EXCEPTION 'a pending value used an outdated category';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, claim, "2", rival)
+}
+
 /// Races a compensating category change against a different replacement.
 ///
 /// # Errors
