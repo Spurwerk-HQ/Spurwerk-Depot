@@ -18,6 +18,8 @@
 1|4|Function decoder|decoder||
 1|5|Socket board|component||
 2|1|Wagon|wagon|000-A|0123456789012
+3|1|West coach|coach||00120340
+3|2|West candidate|coach||00120340
 1|7|2|1|w 07
 1|8|2|1|007b
 1|9|1|2|W 07
@@ -112,6 +114,8 @@
 1|4|Function decoder||
 1|5|Socket board||
 2|1|Wagon|0007|45000
+3|1|West coach||
+3|2|West candidate||
 1|{3}
 2|
 3|
@@ -451,6 +455,9 @@ purchase|14|2|Counter|22|1
 23|1|Nickel silver|
 24|1||{2,1}
 0
+0
+0
+2|t|f
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local
