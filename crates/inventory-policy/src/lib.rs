@@ -24,6 +24,7 @@ mod history;
 mod inventory;
 mod lot_placements;
 mod lot_quantity;
+mod lot_share;
 mod object_numbers;
 mod pairing_activity;
 mod pairing_pool;

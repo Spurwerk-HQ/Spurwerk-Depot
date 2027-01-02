@@ -92,6 +92,14 @@ detected revocation. Reconcile a lost acknowledgement with no duplicate movement
 
 Also generate property tests for quantity conservation, unique placement, no containment cycles, money allocation and idempotent retry. Fuzz untrusted parsers with size, count, nesting and time limits. Verify accessibility-tree semantics, keyboard focus, translated layouts, print scale on real paper and scan quality under normal room lighting. Use a fresh independent security review context. Document every skipped platform, physical device or assistive technology test.
 
+### Stock origins after reopening
+
+For INV-03 and T02 [rebuild one combined lot](../i0-data.md#lot-transfers-by-acquisition)
+from separate acquisitions. Reject duplicate, missing, excessive and foreign
+shares. Check the original unit and precision even for equivalent lengths.
+With seven and thirteen pieces, withdrawing eight must succeed only against
+the second purchase. Check both resulting balances.
+
 ### Individual pieces from stock
 
 For T01 and T02 [individualise one unit](../i0-data.md#individual-pieces)

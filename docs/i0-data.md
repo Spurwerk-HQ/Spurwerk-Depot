@@ -93,6 +93,12 @@ Moving the full share into another lot combines stock without losing the
 original link to cost evidence. An exhausted share contributes zero.
 The movement never redistributes the purchase price.
 
+On reopening a combined lot, supply all remaining acquisition shares and
+the total from one authorised revision. The [balance check](../crates/inventory-policy/src/lot_share.rs)
+requires unique acquisitions, positive shares and exact agreement with
+the total. Only an exhausted lot can have no shares. A place may remain
+unassigned even when the acquisition of every piece is known.
+
 The caller supplies distinct lots of interchangeable stock from one authorised
 snapshot and checks condition and ownership. The calculation checks the Depot
 instance, inventory, restore generation, article and lot identities and all four
