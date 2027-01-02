@@ -207,6 +207,11 @@ Run the locked keyboard manifest there too. Check all four row test names
 in each log, including [focus exit and search timing](i0-web-design.md#leaving-the-results-table). This exercises the pure Rust controller without compiling
 browser bindings or installing a browser on the Linux runners.
 
+Run the [I1 router trial](i0.md#in-memory-article-search) through the
+workspace check on AMD64 and the locked gallery router manifest on ARM64.
+Use only synthetic requests. The renderer runs through Cargo offline after
+the main application checks have fetched its dependencies.
+
 For the [Rust driver](i0-driver.md#repeatable-driver-check), check the approved
 lock digest, lint the musl test target and build it with the matching native
 architecture. Select exactly one test executable from [Cargo JSON output](https://doc.rust-lang.org/cargo/reference/external-tools.html#compiler-messages).
