@@ -126,4 +126,18 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::template_value),
     },
+    Upgrade {
+        name: "field options",
+        migration: include_str!("../../../../../migrations/034-field-options.sql"),
+        fixture: include_str!("../../../sql/inventory-v34-check.sql"),
+        rollback_check: "SELECT version = 33
+            AND to_regtype('depot.field_option') IS NULL
+            AND to_regproc('depot.check_field_options') IS NULL
+            AND to_regproc('depot.field_options') IS NULL
+            AND NOT EXISTS (SELECT FROM pg_catalog.pg_attribute
+                WHERE attrelid = 'depot.field_definition'::regclass
+                  AND attname = 'options')
+            FROM depot.schema_version;",
+        after: None,
+    },
 ];

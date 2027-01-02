@@ -481,6 +481,11 @@ only. Race a pending submission against a category round trip. Refuse two
 target IDs before checking value history. Verify a current wagon value
 and a historical track value after recovery.
 
+For EXT-01, SEC-02, T01, T07 and T11 [upgrade to version thirty-four](../../migrations/README.md#field-options).
+Rename and archive options without changing their IDs. Reject removal,
+reuse, duplicates and invalid lists. Verify display order, current labels
+and archive states in two inventories sharing option numbers after recovery.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
