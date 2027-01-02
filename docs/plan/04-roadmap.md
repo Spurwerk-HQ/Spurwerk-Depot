@@ -686,6 +686,12 @@ address, inventory and explicit acceptance. Compete across two inventories
 for the same address. Recover one new account with its verified address and
 one membership. Restore no pending invitations.
 
+For INV-02, INV-08, SEC-02, T01, T07 and T11 [upgrade to version sixty-four](../../migrations/README.md#inventory-number-reversal).
+Restore the exact prior inventory number once. Deny a stale revision,
+a missing grant and an archived object or article. Keep both objects
+unchanged when the former number is occupied. Race the reversal against
+an ordinary edit. Recover all three revisions with their actors.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

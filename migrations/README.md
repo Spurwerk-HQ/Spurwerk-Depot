@@ -1305,6 +1305,30 @@ and [column constraints](https://www.postgresql.org/docs/19/sql-altertable.html)
 checked on 2 January 2027. No mail, real address, credentials or runtime
 access enter the trial.
 
+## Inventory number reversal
+
+[064-undo-renumbering.sql](064-undo-renumbering.sql) upgrades version
+sixty-three to sixty-four for INV-02, INV-08 and SEC-02. Supply the inventory,
+actor, object and expected number revision. The active owner or an editor
+with grants for the article, object and inventory number can undo the latest
+renumbering on an active object of a current article. Return false for stale
+or unavailable records, including an original article behind a merge.
+
+Copy only the preceding number. Append a new local change under the current
+actor. Keep the existing object and article IDs. Leave acquisition details
+on the initial entry. An occupied number produces a uniqueness conflict.
+No partial change survives. Only the trusted migration role exercises this
+operation. No runtime access or new data fields are involved.
+
+At read committed, lock the membership and account, article, required
+grants and object. Recheck visibility after waiting. Ordinary renumbering
+takes the same object lock before reserving a history key. Test the
+[competing revision](../crates/postgres-check/src/profiles/competition/numbers.rs)
+and restore both the current number and the earlier changes. See PostgreSQL
+19 [row locks](https://www.postgresql.org/docs/19/explicit-locking.html)
+and [trigger timing](https://www.postgresql.org/docs/19/sql-createtrigger.html),
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -1358,7 +1382,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through sixty-three. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through sixty-four. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1418,8 +1442,9 @@ versions two through sixty-three. Run the [object cases](../crates/postgres-chec
 [individual piece cases](../crates/postgres-check/sql/inventory-v59-check.sql),
 [installed server cases](../crates/postgres-check/sql/inventory-v60-check.sql),
 [address reservation cases](../crates/postgres-check/sql/inventory-v61-check.sql),
-[invitation cases](../crates/postgres-check/sql/inventory-v62-check.sql) and
-[registration cases](../crates/postgres-check/sql/inventory-v63-check.sql).
+[invitation cases](../crates/postgres-check/sql/inventory-v62-check.sql),
+[registration cases](../crates/postgres-check/sql/inventory-v63-check.sql) and
+[number reversal cases](../crates/postgres-check/sql/inventory-v64-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
