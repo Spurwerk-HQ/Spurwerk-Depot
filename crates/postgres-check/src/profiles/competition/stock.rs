@@ -120,6 +120,29 @@ pub(in crate::profiles) fn undo_merge(cluster: &Cluster, database: &str) -> Tria
     super::check_competing_write(cluster, database, first, "t", rival)
 }
 
+/// Checks that two transactions cannot individualise the same final piece.
+///
+/// # Errors
+/// Returns an error unless the rival waits and loses the revision race.
+pub(in crate::profiles) fn last_piece(cluster: &Cluster, database: &str) -> Trial {
+    let first = "BEGIN;
+        INSERT INTO depot.object_change
+            (inventory_id, object_id, revision, article_id, inventory_number, actor_id,
+             source_lot, lot_revision, acquisition_id)
+        VALUES (2, 8, 1, 1, '008', 20, 7, 2, 41) RETURNING object_id;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.object_change
+                (inventory_id, object_id, revision, article_id, inventory_number, actor_id,
+                 source_lot, lot_revision, acquisition_id)
+            VALUES (2, 9, 1, 1, '009', 20, 7, 2, 41);
+            RAISE EXCEPTION 'final piece withdrawn twice';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, first, "8", rival)
+}
+
 /// Checks competing choices on one reviewed pair of articles.
 ///
 /// # Errors

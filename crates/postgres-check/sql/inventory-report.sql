@@ -29,6 +29,9 @@ SELECT inventory_id, object_id, revision, article_id, inventory_number
 SELECT inventory_id, object_id, revision, article_id, inventory_number, actor_id,
        changed_at IS NOT NULL, origin
   FROM depot.object_change ORDER BY inventory_id, object_id, revision;
+SELECT inventory_id, object_id, source_lot, lot_revision, acquisition_id
+  FROM depot.object_change WHERE source_lot IS NOT NULL
+ ORDER BY inventory_id, object_id;
 SELECT inventory_id, lot_id, revision, article_id, unit, places, digits
   FROM depot.stock_lot ORDER BY inventory_id, lot_id;
 SELECT inventory_id, lot_id, acquisition_id, digits FROM depot.lot_share

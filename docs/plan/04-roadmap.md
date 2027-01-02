@@ -651,6 +651,12 @@ revisions after recovery. Restore declined, absent and ordered values.
 Inspect conflicts on either side under active owner rights. Check that
 later edits or dependent associations prevent a partial reversal.
 
+For INV-02, INV-03, INV-05, INV-08, SEC-02, T01, T02, T07 and T11
+[upgrade to version fifty-nine](../../migrations/README.md#individual-pieces).
+Withdraw a piece from a mixed lot, renumber it and trace the original
+purchase once. Require unassigned stock. Race two accounts or sessions
+for the last piece and recover exactly one object and its acquisition.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

@@ -125,8 +125,9 @@ balance and the selected share decrease by exactly one piece. The origin
 survives renumbering. The caller supplies one authorised snapshot. The
 calculation checks instance, inventory and restore generation. A mismatch,
 occupied identity or number, missing share or measured length leaves both
-structures unchanged. Durable conversion needs
-a single transaction across the lot and object history.
+structures unchanged. The [isolated database trial](../migrations/README.md#individual-pieces)
+checks the same acquisition and records both histories in one transaction.
+Release one piece from storage before withdrawing from a fully placed lot.
 
 ### Exact lot remainders
 

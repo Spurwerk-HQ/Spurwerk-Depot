@@ -104,4 +104,19 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: Some(competition::stock::adopt),
     },
+    Upgrade {
+        name: "individual pieces from stock",
+        migration: include_str!("../../../../../migrations/059-individual-pieces.sql"),
+        fixture: include_str!("../../../sql/inventory-v59-check.sql"),
+        rollback_check: "SELECT version = 58
+        AND to_regproc('depot.reserve_piece') IS NULL
+        AND to_regproc('depot.withdraw_piece') IS NULL
+        AND to_regproc('depot.check_separate_purchase') IS NULL
+        AND NOT EXISTS (SELECT FROM pg_attribute WHERE attname IN
+            ('source_lot', 'lot_revision', 'acquisition_id')
+            AND attrelid = 'depot.object_change'::regclass)
+        AND (SELECT digits FROM depot.stock_lot WHERE inventory_id = 2 AND lot_id = 7) = 1
+        FROM depot.schema_version;",
+        after: Some(competition::stock::last_piece),
+    },
 ];
