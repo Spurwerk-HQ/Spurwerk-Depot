@@ -274,4 +274,13 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: Some(competition::lots::combine_lots),
     },
+    Upgrade {
+        name: "article lookup by session",
+        migration: include_str!("../../../../../migrations/073-session-articles.sql"),
+        fixture: super::SESSION_ARTICLES,
+        rollback_check: "SELECT version = 72
+        AND to_regproc('depot.session_articles') IS NULL
+        FROM depot.schema_version;",
+        after: None,
+    },
 ];
