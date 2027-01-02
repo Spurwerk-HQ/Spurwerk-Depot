@@ -532,6 +532,11 @@ Offer scalar and choice proposals for new components, places and purchases.
 Reject existing records and unauthorised readers. Check prior values and
 the proposals again after recovery.
 
+For EXT-01, SEC-02, T01, T07 and T11 [upgrade to version forty-three](../../migrations/README.md#category-proposals).
+Offer template proposals only for a new article of the chosen category.
+Test changes to categories and defaults, archival, unauthorised readers
+and recovery of ordered choices.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

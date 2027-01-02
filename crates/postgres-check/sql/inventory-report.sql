@@ -208,6 +208,9 @@ SELECT t.kind, d.field_id, d.revision, d.proposed_text, c.field_id, c.option_id
  CROSS JOIN LATERAL depot.creation_defaults(1, 10, t.kind, 100) d
  CROSS JOIN LATERAL depot.creation_choices(1, 10, t.kind, 100) c
  ORDER BY d.field_id, c.field_id;
+SELECT field_id, revision, proposed_text, proposed_options
+  FROM depot.category_proposals(1, 10, 100, 'track') ORDER BY field_id;
+SELECT count(*) FROM depot.category_proposals(1, 10, 3, 'track');
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
