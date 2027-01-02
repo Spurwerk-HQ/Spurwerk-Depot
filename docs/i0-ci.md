@@ -1,6 +1,6 @@
 # I0 continuous integration
 
-> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2027-01-01.
+> **Doc type:** Living reference — first hosted check passed. Last reviewed: 2027-01-02.
 
 The [check workflow](../.github/workflows/check.yml) covers pull requests and pushes to
 `main`. Its only permission is read access to repository contents. Checkout fetches full
@@ -37,6 +37,11 @@ uppercase [SHA-256](https://learn.microsoft.com/en-us/powershell/module/microsof
 two spaces, the exact file name and LF in ordinal file name order.
 The [YAML alias](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)
 keeps the checks identical. Sources checked on 1 January 2027.
+
+On 2 January 2027 the Windows x86-64 export for Flieder 0.12.0 changed
+only `theme.css`. The difference matches the reviewed colour tokens.
+The other 68 files matched byte for byte. Edge rendered the German
+start page and the English results page identically with both stylesheets.
 
 On 1 January 2027 the Windows x86-64 run used Rust 1.101.0 and Flieder
 0.11.3 at Depot `0b998f9`. Changing an English placement confirmation
