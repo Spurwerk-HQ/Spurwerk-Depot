@@ -527,6 +527,11 @@ physical object with the same number. Reject foreign targets, mixed
 payloads and stale definitions. Check competing edits and
 recover the links and purchase revision.
 
+For EXT-01, SEC-02, T01, T07 and T11 [upgrade to version forty-two](../../migrations/README.md#component-place-and-purchase-proposals).
+Offer scalar and choice proposals for new components, places and purchases.
+Reject existing records and unauthorised readers. Check prior values and
+the proposals again after recovery.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

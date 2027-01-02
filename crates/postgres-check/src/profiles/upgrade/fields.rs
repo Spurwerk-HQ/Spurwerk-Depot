@@ -230,4 +230,13 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::fields::record_reference),
     },
+    Upgrade {
+        name: "creation targets",
+        migration: include_str!("../../../../../migrations/042-creation-targets.sql"),
+        fixture: include_str!("../../../sql/inventory-v42-check.sql"),
+        rollback_check: "SELECT version = 41
+            AND NOT EXISTS (SELECT FROM depot.creation_fields(1, 10, 'location', 100))
+            FROM depot.schema_version;",
+        after: None,
+    },
 ];

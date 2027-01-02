@@ -203,6 +203,11 @@ SELECT field_id, revision, source_kind, source_id, reference_kind, destination, 
   FROM depot.record_references(1, 10) ORDER BY field_id, source_id;
 SELECT revision, linked_lot FROM depot.record_value
  WHERE inventory_id = 1 AND field_id = 17 AND article_id = 1 ORDER BY revision;
+SELECT t.kind, d.field_id, d.revision, d.proposed_text, c.field_id, c.option_id
+  FROM (VALUES ('component'::depot.field_target), ('location'), ('purchase')) t(kind)
+ CROSS JOIN LATERAL depot.creation_defaults(1, 10, t.kind, 100) d
+ CROSS JOIN LATERAL depot.creation_choices(1, 10, t.kind, 100) c
+ ORDER BY d.field_id, c.field_id;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
