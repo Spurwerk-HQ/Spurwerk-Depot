@@ -581,6 +581,11 @@ inventories. Race two attempts at the same archive revision. Restore the
 ordered decisions and verify an archived example
 is still absent from normal search results.
 
+For INV-07, SEC-02, T01, T07 and T11 [upgrade to version fifty-two](../../migrations/README.md#compare-duplicate-articles).
+Compare possible duplicates in both directions. Check leading zeroes,
+equivalent scales, field conflicts, archive state and ownership. Reproduce
+the same proposed addition and conflict after recovery.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

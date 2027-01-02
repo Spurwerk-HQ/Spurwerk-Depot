@@ -222,6 +222,8 @@ SELECT count(*) FROM depot.category_proposals(1, 10, 3, 'track');
 SELECT count(*) FROM depot.duplicate_candidates(1, 10, 1);
 SELECT count(*) FROM depot.duplicate_candidates(2, 20, 1);
 SELECT article_id, gtin_match, product_match FROM depot.duplicate_candidates(3, 10, 1);
+SELECT (original).article_id, (destination).article_id, additions, conflicts
+  FROM depot.review_article_merge(3, 10, 1, 2);
 SELECT article_id, revision, previous_tags, proposed_tags
   FROM depot.preview_tags(1, 10, ARRAY[3, 1, 2], 'add', 'Track') WITH ORDINALITY
  ORDER BY ordinality;
