@@ -458,6 +458,9 @@ purchase|14|2|Counter|22|1
 0
 0
 2|t|f
+3|2|{"Set A",Track,Yard}|{"Set A",Track,Yard}
+1|2|{"Set A",模型}|{"Set A",模型,Track}
+2|2|{}|{Track}
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local

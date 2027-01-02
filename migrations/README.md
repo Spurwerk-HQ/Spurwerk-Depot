@@ -838,6 +838,22 @@ Apply these checks before paging by ascending article ID. Use the same
 positive page size limit of 100 as article search. The operation reads
 only. A merge requires a separate confirmation and link preservation.
 
+## Preview tag edits
+
+[045-tag-preview.sql](045-tag-preview.sql) upgrades version forty-four
+to forty-five for INV-07. Show the previous tags, their revision and the
+proposed list for each selected article. Keep the selection order. A first
+list starts with revision zero in the preview. Adding a tag already present
+or removing an absent tag leaves the list unchanged. Compare tags exactly.
+
+For this trial an active owner can review up to one page of 100 distinct
+articles from a single inventory. An invalid or incomplete selection yields
+no rows. The preview never writes. Applying a change requires separate
+confirmation and revalidation of the entire selection.
+
+[PostgreSQL 19 array operations](https://www.postgresql.org/docs/19/functions-array.html)
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -847,7 +863,7 @@ scripts with the numbered files and checks the positions of supplemental
 cases. The [stock](../crates/postgres-check/src/profiles/upgrade/stock.rs),
 [membership](../crates/postgres-check/src/profiles/upgrade/members.rs),
 [custom field](../crates/postgres-check/src/profiles/upgrade/fields.rs)
-and [article matching](../crates/postgres-check/src/profiles/upgrade/matching.rs)
+and [article matching and selection](../crates/postgres-check/src/profiles/upgrade/matching.rs)
 groups form one contiguous sequence.
 
 The [contention harness](../crates/postgres-check/src/profiles/competition.rs)
@@ -883,7 +899,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through forty-four. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through forty-five. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -924,8 +940,9 @@ versions two through forty-four. Run the [object cases](../crates/postgres-check
 [reference destination cases](../crates/postgres-check/sql/inventory-v40-check.sql),
 [record reference cases](../crates/postgres-check/sql/inventory-v41-check.sql),
 [creation target cases](../crates/postgres-check/sql/inventory-v42-check.sql),
-[category proposal cases](../crates/postgres-check/sql/inventory-v43-check.sql) and
-[duplicate article cases](../crates/postgres-check/sql/inventory-v44-check.sql).
+[category proposal cases](../crates/postgres-check/sql/inventory-v43-check.sql),
+[duplicate article cases](../crates/postgres-check/sql/inventory-v44-check.sql) and
+[tag preview cases](../crates/postgres-check/sql/inventory-v45-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
