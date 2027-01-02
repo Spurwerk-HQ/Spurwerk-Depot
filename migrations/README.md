@@ -1155,6 +1155,33 @@ Only the two checked entry points use the internal writer
 and [statement results](https://www.postgresql.org/docs/19/plpgsql-statements.html),
 checked on 2 January 2027.
 
+## Individual pieces
+
+[059-individual-pieces.sql](059-individual-pieces.sql) upgrades fifty-eight
+to fifty-nine for INV-02, INV-03, INV-05 and INV-08. Only the trusted
+migration login tests the active owner's operation. Supply the source lot,
+its next revision and one existing acquisition together on the first
+object change. The change already records the inventory, article, object,
+number, actor, time and origin. Renumbering leaves that first row intact.
+
+Use read committed so the visibility check sees changes committed while
+waiting for the article lock. Reserve the source lot before adding the object.
+Debit the chosen share only after a successful insert. The existing debit checks
+the lot revision and the placement check preserves assigned quantities.
+A missing share, incompatible article, length, occupied number or insufficient
+unassigned balance aborts the operation. When the last piece leaves,
+retain the empty lot and its history. Recover the purchase through the
+original acquisition. Reject a separate purchase position on that object.
+
+The [concurrent trial](../crates/postgres-check/src/profiles/competition/stock.rs)
+waits for the first session to commit. A rival targeting the same last
+piece must fail. Check the surviving object, its initial change and the
+empty source across backup and restore. See PostgreSQL 19
+[trigger timing](https://www.postgresql.org/docs/19/sql-createtrigger.html),
+[visibility](https://www.postgresql.org/docs/19/trigger-datachanges.html)
+and [conflict handling](https://www.postgresql.org/docs/19/sql-insert.html),
+checked on 2 January 2027. Runtime access remains closed.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -1208,7 +1235,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through fifty-eight. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through fifty-nine. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1263,8 +1290,9 @@ versions two through fifty-eight. Run the [object cases](../crates/postgres-chec
 [merge choice cases](../crates/postgres-check/sql/inventory-v54-check.sql),
 [article identity cases](../crates/postgres-check/sql/inventory-v55-check.sql),
 [association undo cases](../crates/postgres-check/sql/inventory-v56-check.sql),
-[article lock cases](../crates/postgres-check/sql/inventory-v57-check.sql) and
-[confirmed choice cases](../crates/postgres-check/sql/inventory-v58-check.sql).
+[article lock cases](../crates/postgres-check/sql/inventory-v57-check.sql),
+[confirmed choice cases](../crates/postgres-check/sql/inventory-v58-check.sql) and
+[individual piece cases](../crates/postgres-check/sql/inventory-v59-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
