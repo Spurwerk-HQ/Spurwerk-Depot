@@ -746,6 +746,15 @@ access to a filter. The old session must stop and a fresh session must
 hide the affected search without changing another inventory. Repeat with
 synthetic sessions after recovery.
 
+For INV-03, INV-08, SEC-02, T02, T07 and T11 [upgrade to version seventy-two](../../migrations/README.md#whole-stock-lots).
+Combine seven and thirteen pieces with three from the first purchase in
+the destination. Restore both lot revisions, ten and thirteen pieces by
+origin and one history row per transferred share. Reject stale revisions,
+inaccessible stock, occupied sources, mixed units and incomplete precision.
+Fail the second history insert and check both lots and their shares.
+Have two sessions choose different destinations for one source. Require
+the second to wait and reject its stale movement after the first commits.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

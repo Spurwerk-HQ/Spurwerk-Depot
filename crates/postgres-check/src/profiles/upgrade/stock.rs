@@ -27,7 +27,7 @@ pub(super) const STEPS: &[Upgrade] = &[
         rollback_check: "SELECT version = 2 AND to_regclass('depot.stock_lot') IS NULL
             AND to_regclass('depot.lot_share') IS NULL AND to_regclass('depot.lot_change') IS NULL
             FROM depot.schema_version;",
-        after: Some(competition::stock::returns),
+        after: Some(competition::lots::returns),
     },
     Upgrade {
         name: "purchases",
@@ -44,7 +44,7 @@ pub(super) const STEPS: &[Upgrade] = &[
         rollback_check: "SELECT version = 4 AND to_regclass('depot.storage_place') IS NULL
         AND to_regclass('depot.placement') IS NULL AND to_regclass('depot.placement_change') IS NULL
             FROM depot.schema_version;",
-        after: Some(competition::stock::placement),
+        after: Some(competition::lots::placement),
     },
     Upgrade {
         name: "purchase lines",
