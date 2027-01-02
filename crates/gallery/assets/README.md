@@ -6,20 +6,22 @@ The gallery exports one copy of each required file per directory.
 govern reuse. Files and embedded font metadata checked on 30 December 2026.
 On 31 December 2026 we checked the 0.11.3 table paper token and the unchanged fonts.
 
+On 2 January 2027 we checked the neutral feedback tokens and paired styles against 0.12.0.
+
 ## CSS and icons
 
-Use [Flieder 0.11.3](https://github.com/greluc/flieder/tree/v0.11.3)
-at `0418f01c0f25187670a8cb895409c57147a91dec6c93d2023f036e49cbadc76e`.
+Use [Flieder 0.12.0](https://github.com/greluc/flieder/tree/v0.12.0)
+at `20b60ff2c46bb496c7b4cbdf5cf09fc5e867ece67543cbb4d73e5ed2a790defc`.
 The [MIT licence](LICENSE-Flieder.txt) covers the four CSS files.
 [Spacing](layout.css) and [print styles](publication.css) come from
 `documents/site` at the same revision. Apply the publication rules only
 in print. The illustrative article layout is separate.
-[Tokens](tokens-radio.css) use [the exported CSS](https://github.com/greluc/flieder/blob/v0.11.3/web/tokens-radio.css)
+[Tokens](tokens-radio.css) use [the exported CSS](https://github.com/greluc/flieder/blob/v0.12.0/web/tokens-radio.css)
 with the SPDX header. Set `data-flieder-forced-colors="system-screen"`
 and `data-flieder-page="a4"` on the root. The device palette applies to
 System on screen. Light print uses white paper. Allow browser overrides.
 [Components](flieder.css) use
-[the web rules](https://github.com/greluc/flieder/blob/v0.11.3/web/flieder.css)
+[the web rules](https://github.com/greluc/flieder/blob/v0.12.0/web/flieder.css)
 with local font paths and System focus colours. The [adapter](../src/theme.css)
 owns the input rules, effective control sizes and Dimmed.
 Start at Comfortable. Use Touch on confirmed touch-only devices and as the
@@ -38,7 +40,7 @@ technology. The gallery ships both notices beside the stylesheet.
 
 ## Local typography
 
-[Flieder’s Noto Sans](https://github.com/greluc/flieder/blob/v0.11.3/crates/flieder-egui/assets/noto-sans/README.md)
+[Flieder’s Noto Sans](https://github.com/greluc/flieder/blob/v0.12.0/crates/flieder-egui/assets/noto-sans/README.md)
 matches [Spurwerk’s copies](https://github.com/Spurwerk-HQ/Spurwerk/tree/76d7ee0c846f3b031c46842e170895b43bdc1b98017865153421b5810939a0fa/crates/theme/fonts)
 byte for byte. Keep the unmodified files and [OFL 1.1](OFL.txt) together.
 The releases are [Noto Sans 2.015](https://github.com/notofonts/latin-greek-cyrillic/releases/tag/NotoSans-v2.015)

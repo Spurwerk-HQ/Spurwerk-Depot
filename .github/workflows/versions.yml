@@ -174,8 +174,8 @@ jobs:
               $key = "$name@$locked"
               if ($exceptions.ContainsKey($key)) {
                 $adapterPin = $Path -ceq 'crates/gallery/keyboard/Cargo.lock' -and
-                  $packages -cmatch '^name = "flieder-web"\r?\nversion = "0\.11\.3"' -and
-                  $packages -cmatch '^name = "flieder-design"\r?\nversion = "0\.11\.3"'
+                  $packages -cmatch '^name = "flieder-web"\r?\nversion = "0\.12\.0"' -and
+                  $packages -cmatch '^name = "flieder-design"\r?\nversion = "0\.12\.0"'
                 if ($latest -cne $exceptions[$key] -or (!$adapterPin -and (Test-CompatibleUpdate $locked $versions))) {
                   $review.Add("$Path - review the exception for $key, upstream $latest.")
                 } else {
