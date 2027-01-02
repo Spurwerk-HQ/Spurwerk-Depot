@@ -5,6 +5,9 @@
 
 #![cfg(test)]
 
+#[path = "stock_lots/restore.rs"]
+mod restore;
+
 use spwk_depot_inventory_policy::api::LotUnit::{Metre, Millimetre, Piece};
 use spwk_depot_inventory_policy::api::{
     ArticleId, Generation, IndividualisationError, InstanceId, InventoryId, InventoryNumber,

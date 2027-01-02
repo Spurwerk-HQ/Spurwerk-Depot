@@ -30,6 +30,7 @@ pub use crate::history::{Activity, FormerMember, HistoryActor, HistoryEntry};
 pub use crate::inventory::Inventory;
 pub use crate::lot_placements::{LotPlacements, PlacementError, PlacementPreview};
 pub use crate::lot_quantity::{LotQuantity, LotUnit, QuantityError};
+pub use crate::lot_share::{LotKey, LotShare, OriginError, OriginId, OriginRow, PlacementRow};
 pub use crate::object_numbers::{
     IndividualisationError, InventoryNumber, NumberError, ObjectKey, ObjectNumbers,
 };
@@ -52,5 +53,5 @@ pub use crate::scope::{
     Role, SlotId,
 };
 pub use crate::stock_grant::{StockAction, StockGrant};
-pub use crate::stock_lot::{LotKey, OriginId, PlacementRow, StockLot, TransferError};
+pub use crate::stock_lot::{StockLot, TransferError};
 pub use crate::warranty::WarrantyOffer;

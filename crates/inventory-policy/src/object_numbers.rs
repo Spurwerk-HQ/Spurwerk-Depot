@@ -9,8 +9,9 @@ use std::collections::BTreeMap;
 
 use crate::authority::{Generation, InstanceId};
 use crate::lot_quantity::{LotQuantity, LotUnit, QuantityError};
+use crate::lot_share::OriginId;
 use crate::scope::{ArticleId, InventoryId, RecordId};
-use crate::stock_lot::{OriginId, StockLot};
+use crate::stock_lot::StockLot;
 
 /// A physical object resolved in a specific restore generation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
