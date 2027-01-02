@@ -73,6 +73,14 @@ searches. Confirmed on 1 January 2027.
 
 **Quantity example.** Buy twelve straights, reserve four for a layout, install three of the four and leave one reserved on the shelf. The report shows twelve owned, nine physically in storage, three installed, one reserved and eight freely available. A drawing of a fourth straight makes no stock movement.
 
+On 2 January 2027 the owner confirmed the INV-07 duplicate workflow.
+Choose the destination within the current inventory. Retain matching
+values and propose a source value when the destination field is empty.
+Require a separate choice for each pair of conflicting values. Until
+confirmation both articles remain independent. Preserve both histories
+and all existing links. Keep destination permissions unchanged. Access to
+the original alone must never expose the destination or grant access to it.
+
 ### 3.2 Railway details, functions and compatibility
 
 | ID | Priority · milestone | Requirement and acceptance example |

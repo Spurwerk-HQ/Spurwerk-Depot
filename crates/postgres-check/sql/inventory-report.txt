@@ -473,6 +473,7 @@ purchase|14|2|Counter|22|1
 0
 0
 2|t|f
+1|2|{tags}|{designation}
 3|2|{"Set A",Track,Yard}|{"Set A",Track,Yard}
 1|2|{"Set A",模型}|{"Set A",模型,Track}
 2|2|{}|{Track}
