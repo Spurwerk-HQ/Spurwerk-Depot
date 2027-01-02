@@ -167,4 +167,15 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "component designation",
+        migration: include_str!("../../../../../migrations/037-component-designation.sql"),
+        fixture: include_str!("../../../sql/inventory-v37-check.sql"),
+        rollback_check: "SELECT version = 36
+            AND to_regclass('depot.component_designation') IS NULL
+            AND to_regproc('depot.check_component_revision') IS NULL
+            AND to_regproc('depot.components') IS NULL
+            FROM depot.schema_version;",
+        after: Some(competition::designate_component),
+    },
 ];

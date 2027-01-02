@@ -337,3 +337,20 @@ pub(super) fn record_selection(cluster: &Cluster, database: &str) -> Trial {
         $check$;";
     check_competing_write(cluster, database, archive, "2", stale)
 }
+
+/// Checks that a spare part can be designated only once.
+///
+/// # Errors
+/// Returns an error if both claims succeed or the sessions fail to contend.
+pub(super) fn designate_component(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        INSERT INTO depot.component_designation VALUES (1, 12, 1, 10) RETURNING object_id;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.component_designation VALUES (1, 12, 1, 10);
+            RAISE EXCEPTION 'concurrent designation duplicated a component';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, claim, "12", rival)
+}
