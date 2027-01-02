@@ -595,3 +595,19 @@ pair-joined = Articles merged
 pair-links = Both histories and existing links are retained. Access rights stay the same.
 # Restart the synthetic duplicate trial.
 pair-reset = Restart example
+# Heading for a blocked reversal of an adopted designation.
+pair-blocked-name = Undo blocked by changes to the designation
+# Heading for a blocked reversal of an adopted number.
+pair-blocked-number = Undo blocked by changes to the article number
+# Link after adopting the source designation.
+pair-later-name = Simulate later edits to the designation
+# Link after adopting the source number.
+pair-later-number = Simulate later edits to the article number
+# Field value at confirmation. $value is the article revision at that time.
+pair-then = At merge · Revision { $value }
+# Current field value. $value is the latest article revision.
+pair-now = Current · Revision { $value }
+# Explain the source conflict without offering a forced reversal.
+pair-changed = The source changed after the merge. Both articles remain linked.
+# Explain why an identical destination value still blocks reversal.
+pair-returned = The destination returned to the same value after two edits. The newer revision prevents undo.

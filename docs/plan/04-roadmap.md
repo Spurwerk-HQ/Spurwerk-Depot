@@ -174,6 +174,9 @@ Check the common GTIN, explicit designation choice and optional number
 with leading zeroes. Try all four outcomes in both languages. Require
 a preview before confirmation, allow correction and cancel to the separate
 pair. Test keyboard navigation and forced colours at narrow and wide sizes.
+For INV-08, simulate a later correction for each adopted field. Compare
+the source change and the matching destination values at distinct revisions.
+Preserve the conflict on a language switch. Offer no forced reversal.
 
 ### Packaging at entry
 
