@@ -100,6 +100,15 @@ shares. Check the original unit and precision even for equivalent lengths.
 With seven and thirteen pieces, withdrawing eight must succeed only against
 the second purchase. Check both resulting balances.
 
+For a whole-lot merge, combine seven and thirteen pieces with three
+already in the destination from the first purchase. Check ten and
+thirteen pieces by origin and an empty source. Vary the source shares
+from one to seven and one to thirteen pieces, with zero to three pieces
+each from a shared and a separate acquisition in the target. Rebuild both
+expected lots and compare all 1,456 combinations. Reject a whole-millimetre
+total with half-millimetre shares if the target only accepts whole
+millimetres. Neither lot may change on refusal.
+
 ### Individual pieces from stock
 
 For T01 and T02 [individualise one unit](../i0-data.md#individual-pieces)
