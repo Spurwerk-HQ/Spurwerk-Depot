@@ -670,6 +670,13 @@ original address. Race two reservations, then check owner and revision
 before backup and after recovery. Keep an unconfirmed account with an
 advanced revision in the report. Refuse deletion for both account states.
 
+For SEC-01, SEC-02, SEC-03, T07 and T11 [upgrade to version sixty-two](../../migrations/README.md#inventory-invitations).
+Accept an invitation only for the chosen inventory and the current confirmed
+address of the intended account. Reject expiry at exactly 48 hours and race
+two acceptances. Race acceptance against replacement and require no pending
+invitation for an admitted member. Check pending and accepted invitations separately after
+loss of authority. Restore memberships without pending invitations.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

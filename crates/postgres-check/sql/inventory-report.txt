@@ -28,6 +28,7 @@
 20|3|West|viewer
 30|1|Privat 駅|storekeeper
 30|2|Club|viewer
+30|3|West|viewer
 1|10|10|owner
 1|10|20|viewer
 1|10|30|storekeeper
@@ -36,6 +37,7 @@
 2|20|30|viewer
 3|10|10|owner
 3|10|20|viewer
+3|10|30|viewer
 1|1|Coach|coach|000-A|00120340
 1|2|Gebäude 駅|building||
 1|3|Straight|track||

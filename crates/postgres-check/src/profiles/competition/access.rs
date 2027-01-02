@@ -9,6 +9,55 @@ use crate::output;
 use crate::profiles;
 use crate::session::Login;
 
+/// Requires a contested invitation to admit the recipient once.
+///
+/// # Errors
+/// Returns an error if both claims succeed or the sessions fail to contend.
+pub(in crate::profiles) fn invitation(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        DO $claim$ BEGIN
+            PERFORM depot.accept_invitation(3, 30,
+                (SELECT invitation_id FROM depot.invitation WHERE inventory_id = 3));
+        END; $claim$;
+        SELECT member_role FROM depot.membership WHERE inventory_id = 3 AND account_id = 30;";
+    let rival = "DO $rival$
+        DECLARE
+            ticket uuid;
+        BEGIN
+            SELECT invitation_id INTO STRICT ticket FROM depot.invitation WHERE inventory_id = 3;
+            BEGIN
+                PERFORM depot.accept_invitation(3, 30, ticket);
+                RAISE EXCEPTION 'invitation used twice';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+        END;
+        $rival$;";
+    super::check_competing_write(cluster, database, claim, "viewer", rival)?;
+    profiles::execute(
+        cluster,
+        database,
+        "BEGIN;
+         DELETE FROM depot.membership WHERE inventory_id = 3 AND account_id = 30;
+         DO $issue$ BEGIN PERFORM depot.invite_member(3, 10, 30, 300, 2, 'viewer'); END; $issue$;
+         COMMIT;",
+        "",
+    )?;
+    let replace = "DO $replace$
+        BEGIN
+            PERFORM depot.invite_member(3, 10, 30, 300, 2, 'owner');
+            RAISE EXCEPTION 'replaced an accepted invitation';
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
+        END;
+        $replace$;";
+    super::check_competing_write(cluster, database, claim, "viewer", replace)?;
+    profiles::execute(
+        cluster,
+        database,
+        "SELECT inventory_id, recipient_id FROM depot.invitation;",
+        "2|10",
+    )
+}
+
 /// Checks that two accounts cannot reserve the same confirmed address.
 ///
 /// # Errors
