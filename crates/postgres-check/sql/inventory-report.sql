@@ -189,6 +189,11 @@ SELECT inventory_id, object_id, object_revision, actor_id, origin
   FROM depot.component_designation ORDER BY inventory_id, object_id;
 SELECT component_id FROM depot.components(1, 10) ORDER BY component_id;
 SELECT count(*) FROM depot.record_values(1, 20) WHERE field_id = 12;
+SELECT inventory_id, field_id, record_id, revision, place_id, purchase_id, purchase_revision
+  FROM depot.record_value WHERE place_id IS NOT NULL OR purchase_id IS NOT NULL
+ ORDER BY inventory_id, field_id, record_id, revision;
+SELECT field_id, revision, text_value FROM depot.place_values(1, 10, 1);
+SELECT field_id, revision, text_value FROM depot.purchase_values(1, 10, 1);
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision

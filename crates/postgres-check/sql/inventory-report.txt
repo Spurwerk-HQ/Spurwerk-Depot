@@ -220,6 +220,8 @@
 1|10|3|10|article|choice|Finish||1|f|f|f|local
 1|11|1|10|object|choices|Roof details||1|f|f|f|local
 1|12|1|10|component|text|Pad marking||1|f|f|f|local
+1|13|1|10|location|text|Shelf||1|f|f|f|local
+1|14|1|10|purchase|text|Shop reference||1|f|f|f|local
 2|1|1|20|purchase|money|Extra charge||1|f|f|f|local
 2|2|1|20|article|text|Club label||1|f|f|f|local
 2|2|2|20|article|text|Club label||1|f|t|f|local
@@ -238,6 +240,8 @@
 1|10|3
 1|11|1
 1|12|1
+1|13|1
+1|14|1
 2|1|1
 2|2|2
 2|9|2
@@ -252,6 +256,8 @@
 1|10|3|Finish
 1|11|1|Roof details
 1|12|1|Pad marking
+1|13|1|Shelf
+1|14|1|Shop reference
 2|1|1|Extra charge
 2|9|2|Club note
 2|10|2|Fittings
@@ -271,6 +277,9 @@
 1|12|11|1|1|10||11|L||||||f|local
 1|12|12|1|1|10||12|AUX2||||||f|local
 1|12|12|2|1|10||12|AUX4||||||f|local
+1|13|1|1|1|10|||Upper||||||f|local
+1|13|1|2|1|10|||Lower||||||f|local
+1|14|1|1|1|10|||Receipt A||||||f|local
 2|2|1|1|1|20|1||Club||||||f|local
 2|9|1|1|2|20|1||Club wagon||||||f|local
 2|10|1|1|1|20|1||||||||f|local
@@ -353,6 +362,11 @@
 11
 12
 0
+1|13|1|1|1||
+1|13|1|2|1||
+1|14|1|1||1|3
+13|2|Lower
+14|1|Receipt A
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local

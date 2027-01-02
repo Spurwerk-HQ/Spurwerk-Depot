@@ -141,3 +141,25 @@ pub(in crate::profiles) fn component_value(cluster: &Cluster, database: &str) ->
         $check$;";
     super::check_competing_write(cluster, database, claim, "2", rival)
 }
+
+/// Checks that a place field retains one winning edit.
+///
+/// # Errors
+/// Returns an error if both changes succeed or the sessions fail to contend.
+pub(in crate::profiles) fn place_value(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        INSERT INTO depot.record_value
+            (inventory_id, field_id, definition_revision, revision, actor_id, place_id, text_value)
+        VALUES (1, 13, 1, 2, 10, 1, 'Lower') RETURNING revision;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.record_value
+                (inventory_id, field_id, definition_revision, revision, actor_id,
+                 place_id, text_value)
+            VALUES (1, 13, 1, 2, 10, 1, 'Middle');
+            RAISE EXCEPTION 'concurrent place edits shared a revision';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, claim, "2", rival)
+}
