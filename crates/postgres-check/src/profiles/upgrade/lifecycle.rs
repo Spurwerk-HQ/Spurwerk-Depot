@@ -29,4 +29,16 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "duplicate association",
+        migration: include_str!("../../../../../migrations/053-article-merge.sql"),
+        fixture: include_str!("../../../sql/inventory-v53-check.sql"),
+        rollback_check: "SELECT version = 52
+        AND to_regclass('depot.article_merge') IS NULL
+        AND to_regclass('depot.readable_article') IS NULL
+        AND to_regclass('depot.readable_merge') IS NULL
+        AND to_regproc('depot.confirm_article_merge') IS NULL
+        FROM depot.schema_version;",
+        after: Some(competition::stock::merge_articles),
+    },
 ];

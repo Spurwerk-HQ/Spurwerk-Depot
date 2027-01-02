@@ -7,6 +7,26 @@ use crate::Trial;
 use crate::cluster::Cluster;
 use crate::profiles;
 
+/// Checks simultaneous confirmations with opposite destinations.
+///
+/// # Errors
+/// Returns an error if both writes succeed or the sessions fail to contend.
+pub(in crate::profiles) fn merge_articles(cluster: &Cluster, database: &str) -> Trial {
+    let first = "BEGIN;
+        SELECT depot.confirm_article_merge(3, 10, depot.review_article_merge(3, 10, 3, 4));";
+    let rival = "DO $check$
+        DECLARE
+            reverse depot.merge_review := depot.review_article_merge(3, 10, 4, 3);
+        BEGIN
+            IF reverse IS NOT DISTINCT FROM NULL
+               OR depot.confirm_article_merge(3, 10, reverse) IS DISTINCT FROM false THEN
+                RAISE EXCEPTION 'opposite decision must be refused after waiting';
+            END IF;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, first, "t", rival)
+}
+
 /// Checks two attempts to archive the same individual object at one revision.
 ///
 /// # Errors
