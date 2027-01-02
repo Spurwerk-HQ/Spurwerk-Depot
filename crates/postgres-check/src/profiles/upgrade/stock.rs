@@ -27,7 +27,7 @@ pub(super) const STEPS: &[Upgrade] = &[
         rollback_check: "SELECT version = 2 AND to_regclass('depot.stock_lot') IS NULL
             AND to_regclass('depot.lot_share') IS NULL AND to_regclass('depot.lot_change') IS NULL
             FROM depot.schema_version;",
-        after: Some(competition::returns),
+        after: Some(competition::stock::returns),
     },
     Upgrade {
         name: "purchases",
@@ -44,7 +44,7 @@ pub(super) const STEPS: &[Upgrade] = &[
         rollback_check: "SELECT version = 4 AND to_regclass('depot.storage_place') IS NULL
         AND to_regclass('depot.placement') IS NULL AND to_regclass('depot.placement_change') IS NULL
             FROM depot.schema_version;",
-        after: Some(competition::placement),
+        after: Some(competition::stock::placement),
     },
     Upgrade {
         name: "purchase lines",
@@ -121,5 +121,5 @@ pub(super) const STEPS: &[Upgrade] = &[
 
 fn check_tags(cluster: &Cluster, source: &str) -> Trial {
     crate::profiles::execute(cluster, source, SEARCH_CASES, "")?;
-    competition::tags(cluster, source)
+    competition::stock::tags(cluster, source)
 }

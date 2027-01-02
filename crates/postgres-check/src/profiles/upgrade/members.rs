@@ -16,7 +16,7 @@ pub(super) const STEPS: &[Upgrade] = &[
             AND to_regproc('depot.create_private_inventory') IS NULL
             AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'depot.inventory'::regclass
                             AND attname = 'display_name') FROM depot.schema_version;",
-        after: Some(competition::starts),
+        after: Some(competition::access::starts),
     },
     Upgrade {
         name: "account activation",
@@ -25,7 +25,7 @@ pub(super) const STEPS: &[Upgrade] = &[
         rollback_check: "SELECT version = 14 AND to_regclass('depot.active_membership') IS NULL
         AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'depot.local_account'::regclass
                             AND attname = 'active') FROM depot.schema_version;",
-        after: Some(competition::suspension),
+        after: Some(competition::access::suspension),
     },
     Upgrade {
         name: "original set",
@@ -34,7 +34,7 @@ pub(super) const STEPS: &[Upgrade] = &[
         rollback_check: "SELECT version = 15 AND to_regclass('depot.group_change') IS NULL
             AND to_regclass('depot.object_group') IS NULL AND to_regtype('depot.group_kind') IS NULL
             AND to_regproc('depot.apply_group_change') IS NULL FROM depot.schema_version;",
-        after: Some(competition::set_position),
+        after: Some(competition::stock::set_position),
     },
     Upgrade {
         name: "train order",
@@ -56,7 +56,7 @@ pub(super) const STEPS: &[Upgrade] = &[
             AND to_regproc('depot.apply_fitment_change') IS NULL
             AND NOT EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'depot.inventory'::regclass
                             AND attname = 'fitment_revision') FROM depot.schema_version;",
-        after: Some(competition::fitment),
+        after: Some(competition::stock::fitment),
     },
     Upgrade {
         name: "search order",
@@ -73,7 +73,7 @@ pub(super) const STEPS: &[Upgrade] = &[
         rollback_check: "SELECT version = 19 AND to_regclass('depot.saved_search') IS NULL
             AND to_regproc('depot.private_searches') IS NULL
             AND to_regproc('depot.run_saved_search') IS NULL FROM depot.schema_version;",
-        after: Some(competition::saved_search),
+        after: Some(competition::access::saved_search),
     },
     Upgrade {
         name: "field delegation",
@@ -85,7 +85,7 @@ pub(super) const STEPS: &[Upgrade] = &[
             AND to_regclass('depot.field_designer') IS NULL
             AND to_regproc('depot.apply_definition_grant') IS NULL
             FROM depot.schema_version;",
-        after: Some(competition::delegation),
+        after: Some(competition::access::delegation),
     },
     Upgrade {
         name: "search grants",
@@ -99,7 +99,7 @@ pub(super) const STEPS: &[Upgrade] = &[
             AND to_regproc('depot.apply_search_grant') IS NULL
             AND to_regproc('depot.require_search_predecessor') IS NULL
             FROM depot.schema_version;",
-        after: Some(competition::search_grant),
+        after: Some(competition::access::search_grant),
     },
     Upgrade {
         name: "scoped article search",
@@ -121,6 +121,6 @@ pub(super) const STEPS: &[Upgrade] = &[
             AND to_regproc('depot.saved_filter_fields') IS NULL
             AND to_regproc('depot.require_search_access') IS NULL
             FROM depot.schema_version;",
-        after: Some(competition::member_search),
+        after: Some(competition::access::member_search),
     },
 ];

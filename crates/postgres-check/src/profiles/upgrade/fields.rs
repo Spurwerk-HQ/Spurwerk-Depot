@@ -21,7 +21,7 @@ pub(super) const STEPS: &[Upgrade] = &[
             AND to_regproc('depot.require_field_designer') IS NULL
             AND to_regproc('depot.apply_field_definition') IS NULL
             FROM depot.schema_version;",
-        after: Some(competition::field_definition),
+        after: Some(competition::fields::field_definition),
     },
     Upgrade {
         name: "record values",
@@ -34,7 +34,7 @@ pub(super) const STEPS: &[Upgrade] = &[
             AND to_regproc('depot.check_record_value') IS NULL
             AND to_regproc('depot.record_values') IS NULL
             FROM depot.schema_version;",
-        after: Some(competition::record_value),
+        after: Some(competition::fields::record_value),
     },
     Upgrade {
         name: "charge precision",
@@ -100,7 +100,7 @@ pub(super) const STEPS: &[Upgrade] = &[
                 WHERE attrelid = 'depot.article'::regclass
                   AND attname = 'category_revision')
             FROM depot.schema_version;",
-        after: Some(competition::category),
+        after: Some(competition::fields::category),
     },
     Upgrade {
         name: "category templates",
@@ -124,7 +124,7 @@ pub(super) const STEPS: &[Upgrade] = &[
                 WHERE attrelid = 'depot.record_value'::regclass
                   AND attname = 'category_revision')
             FROM depot.schema_version;",
-        after: Some(competition::template_value),
+        after: Some(competition::fields::template_value),
     },
     Upgrade {
         name: "field options",
@@ -152,7 +152,7 @@ pub(super) const STEPS: &[Upgrade] = &[
                 WHERE attrelid = 'depot.record_value'::regclass
                   AND attname = 'option_ids')
             FROM depot.schema_version;",
-        after: Some(competition::record_selection),
+        after: Some(competition::fields::record_selection),
     },
     Upgrade {
         name: "option defaults",
@@ -176,7 +176,7 @@ pub(super) const STEPS: &[Upgrade] = &[
             AND to_regproc('depot.check_component_revision') IS NULL
             AND to_regproc('depot.components') IS NULL
             FROM depot.schema_version;",
-        after: Some(competition::designate_component),
+        after: Some(competition::stock::designate_component),
     },
     Upgrade {
         name: "component values",
@@ -185,6 +185,6 @@ pub(super) const STEPS: &[Upgrade] = &[
         rollback_check: "SELECT version = 37
             AND to_regproc('depot.matches_record_target') IS NULL
             FROM depot.schema_version;",
-        after: Some(competition::component_value),
+        after: Some(competition::fields::component_value),
     },
 ];

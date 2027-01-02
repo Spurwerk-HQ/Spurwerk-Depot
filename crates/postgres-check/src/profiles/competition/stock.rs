@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: The Spurwerk contributors
+
+//! Concurrent changes to stock, composition and installation.
+
+use crate::Trial;
+use crate::cluster::Cluster;
+use crate::profiles;
+
+/// Checks a race between two withdrawals from the same lot.
+///
+/// # Errors
+/// Returns an error if the sessions fail to contend or produce unexpected results.
+pub(in crate::profiles) fn returns(cluster: &Cluster, database: &str) -> Trial {
+    let withdrawal = "BEGIN;
+         INSERT INTO depot.lot_change VALUES (1, 7, 1, 41, 7, 4, 'piece', 0, 2, 10, 8, 4);
+         SELECT digits FROM depot.stock_lot WHERE inventory_id = 1 AND lot_id = 8;";
+    let competing_split = "DO $check$
+        BEGIN
+            INSERT INTO depot.lot_change VALUES (1, 8, 1, 41, 11, 1, 'piece', 0, 2, 10, 8, 4);
+            RAISE EXCEPTION 'duplicate withdrawal';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, withdrawal, "2", competing_split)
+}
+
+/// Checks a lot split against a simultaneous placement.
+///
+/// # Errors
+/// Returns an error if the sessions fail to contend or produce unexpected results.
+pub(in crate::profiles) fn placement(cluster: &Cluster, database: &str) -> Trial {
+    let placement = "BEGIN;
+         INSERT INTO depot.placement_change VALUES (1, 9, 3, 10, NULL, 1, 250, 'measure');
+         SELECT digits FROM depot.placement WHERE inventory_id = 1 AND lot_id = 9;";
+    let split = "DO $check$
+        BEGIN
+            INSERT INTO depot.lot_change VALUES (1, 9, 2, 43, 12, 1, 'm', 3, 250, 10, 9, 3);
+            RAISE EXCEPTION 'split accepted stale lot revision';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, placement, "250", split)
+}
+
+/// Checks a single winning tag revision.
+///
+/// # Errors
+/// Returns an error if the sessions fail to contend or produce unexpected results.
+pub(in crate::profiles) fn tags(cluster: &Cluster, database: &str) -> Trial {
+    profiles::execute(
+        cluster,
+        database,
+        "UPDATE depot.membership SET member_role = 'editor'
+          WHERE inventory_id = 1 AND account_id = 30;",
+        "",
+    )?;
+    let edit = "BEGIN;
+        INSERT INTO depot.article_tags VALUES (1, 3, 2, 30, ARRAY['Set A', 'Track', 'Yard'])
+        RETURNING revision;";
+    let competing_edit = "DO $check$
+        BEGIN
+            INSERT INTO depot.article_tags VALUES (1, 3, 2, 10, ARRAY['Other']);
+            RAISE EXCEPTION 'concurrent tag edit replaced the winner';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;
+        UPDATE depot.membership SET member_role = 'storekeeper'
+          WHERE inventory_id = 1 AND account_id = 30;";
+    super::check_competing_write(cluster, database, edit, "2", competing_edit)
+}
+
+/// Checks competing claims to a corrected set position.
+///
+/// # Errors
+/// Returns an error if the sessions fail to contend or produce unexpected results.
+pub(in crate::profiles) fn set_position(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        INSERT INTO depot.group_change VALUES (1, 'original_set', 8, 3, 10, 5, 2)
+        RETURNING slot;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.group_change VALUES (1, 'original_set', 9, 1, 10, 5, 2);
+            RAISE EXCEPTION 'set position claimed twice';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, claim, "2", rival)
+}
+
+/// Checks that simultaneous inverse installations cannot close a cycle.
+///
+/// # Errors
+/// Returns an error if the sessions fail to contend or produce unexpected results.
+pub(in crate::profiles) fn fitment(cluster: &Cluster, database: &str) -> Trial {
+    let board = "BEGIN;
+        INSERT INTO depot.fitment_change VALUES (1, 11, 1, 10, 8, 1);
+        SELECT host_id FROM depot.current_fitment WHERE inventory_id = 1 AND component_id = 11;";
+    let inverse = "DO $check$
+        BEGIN
+            INSERT INTO depot.fitment_change VALUES (1, 8, 1, 10, 11, 1);
+            RAISE EXCEPTION 'concurrent installations closed a cycle';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, board, "8", inverse)
+}
+
+/// Checks that a spare part can be designated only once.
+///
+/// # Errors
+/// Returns an error if both claims succeed or the sessions fail to contend.
+pub(in crate::profiles) fn designate_component(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        INSERT INTO depot.component_designation VALUES (1, 12, 1, 10) RETURNING object_id;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.component_designation VALUES (1, 12, 1, 10);
+            RAISE EXCEPTION 'concurrent designation duplicated a component';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, claim, "12", rival)
+}
