@@ -354,3 +354,25 @@ pub(super) fn designate_component(cluster: &Cluster, database: &str) -> Trial {
         $check$;";
     check_competing_write(cluster, database, claim, "12", rival)
 }
+
+/// Checks that two edits cannot replace the same component value revision.
+///
+/// # Errors
+/// Returns an error if both changes succeed or the sessions fail to contend.
+pub(super) fn component_value(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        INSERT INTO depot.record_value
+            (inventory_id, field_id, definition_revision, revision, actor_id, object_id, text_value)
+        VALUES (1, 12, 1, 2, 10, 12, 'AUX4') RETURNING revision;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.record_value
+                (inventory_id, field_id, definition_revision, revision, actor_id,
+                 object_id, text_value)
+            VALUES (1, 12, 1, 2, 10, 12, 'AUX5');
+            RAISE EXCEPTION 'concurrent component edits shared a revision';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, claim, "2", rival)
+}

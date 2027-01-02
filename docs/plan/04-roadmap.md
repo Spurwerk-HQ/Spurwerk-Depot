@@ -482,6 +482,13 @@ stock and membership boundaries including a former owner. Verify that
 renumbering and refitting preserve the original designation. Recover the
 object revision and designation without duplicating stock.
 
+For EXT-01, INV-06, INV-08, SEC-02, T01, T07 and T11 [upgrade to version thirty-eight](../../migrations/README.md#component-values).
+Record values on a spare part, an installed board and a removed decoder.
+Check the original value immediately after installation and keep it off
+both hosts after refitting. Reject a second edit to the same revision.
+Check history, clearing, membership removal and recovery. Repeat article,
+category and object edits after the target check changes.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

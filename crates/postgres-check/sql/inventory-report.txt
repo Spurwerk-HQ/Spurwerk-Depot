@@ -217,6 +217,7 @@
 1|10|2|10|article|choice|Finish||1|f|f|f|local
 1|10|3|10|article|choice|Finish||1|f|f|f|local
 1|11|1|10|object|choices|Roof details||1|f|f|f|local
+1|12|1|10|component|text|Pad marking||1|f|f|f|local
 2|1|1|20|purchase|money|Extra charge||1|f|f|f|local
 2|2|1|20|article|text|Club label||1|f|f|f|local
 2|2|2|20|article|text|Club label||1|f|t|f|local
@@ -234,6 +235,7 @@
 1|9|2
 1|10|3
 1|11|1
+1|12|1
 2|1|1
 2|2|2
 2|9|2
@@ -247,6 +249,7 @@
 1|9|2|Rail section
 1|10|3|Finish
 1|11|1|Roof details
+1|12|1|Pad marking
 2|1|1|Extra charge
 2|9|2|Club note
 2|10|2|Fittings
@@ -262,6 +265,10 @@
 1|6|7|1|1|10||7|||||||f|local
 1|9|3|1|2|10|3||Code 83||||||f|local
 1|10|1|1|2|10|1||||||||f|local
+1|12|10|1|1|10||10|F1||||||f|local
+1|12|11|1|1|10||11|L||||||f|local
+1|12|12|1|1|10||12|AUX2||||||f|local
+1|12|12|2|1|10||12|AUX4||||||f|local
 2|2|1|1|1|20|1||Club||||||f|local
 2|9|1|1|2|20|1||Club wagon||||||f|local
 2|10|1|1|1|20|1||||||||f|local
@@ -272,6 +279,9 @@
 3|Lighting|1|1||8||||no|||
 4|Issued|1|1|1||||||2024-02-29||
 5|List price|1|1|1|||||||80.50|EUR
+12|Pad marking|1|1||10|F1||||||
+12|Pad marking|1|1||11|L||||||
+12|Pad marking|1|1||12|AUX4||||||
 0
 1
 9|1|1|Club note|Club wagon
@@ -340,6 +350,7 @@
 10
 11
 12
+0
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local
