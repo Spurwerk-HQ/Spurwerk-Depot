@@ -49,4 +49,13 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::stock::tag_undo),
     },
+    Upgrade {
+        name: "search custom measurements",
+        migration: include_str!("../../../../../migrations/048-measurement-search.sql"),
+        fixture: include_str!("../../../sql/inventory-v48-check.sql"),
+        rollback_check: "SELECT version = 47
+            AND to_regproc('depot.measurement_matches') IS NULL
+            FROM depot.schema_version;",
+        after: None,
+    },
 ];

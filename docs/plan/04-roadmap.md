@@ -558,6 +558,11 @@ Restore ordered tags, undo a clear and reverse a first assignment without
 erasing history. Keep a concurrent replacement and reject a repeated undo.
 Check the compensating revision and the other article after recovery.
 
+For INV-07, EXT-01, SEC-02, T01, T07 and T11 [upgrade to version forty-eight](../../migrations/README.md#search-custom-measurements).
+Find exact measurements across definition revisions. Check units, bounds,
+pagination, identical article IDs, permissions and withdrawn searchability.
+Exclude storage and purchase fields. Recover both rotor diameter matches.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

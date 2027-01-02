@@ -222,6 +222,9 @@ SELECT article_id, revision, previous_tags, proposed_tags
  ORDER BY ordinality;
 SELECT inventory_id, article_id, revision, tags
   FROM depot.current_article_tags WHERE inventory_id = 3 ORDER BY article_id;
+SELECT record_id, article_id
+  FROM depot.measurement_matches(1, 10, 1, 'mm', '[12.5,12.75]') WITH ORDINALITY
+ ORDER BY ordinality;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
