@@ -296,6 +296,12 @@
 1|13|1|1|1|10|||Upper||||||f|local
 1|13|1|2|1|10|||Lower||||||f|local
 1|14|1|1|1|10|||Receipt A||||||f|local
+1|15|1|1|2|10|1||||||||f|local
+1|16|1|1|1|10|1||||||||f|local
+1|17|1|1|1|10|1||||||||f|local
+1|17|1|2|1|10|1||||||||f|local
+1|18|1|1|1|10|1||||||||f|local
+1|19|1|1|1|10|1||||||||f|local
 2|2|1|1|1|20|1||Club||||||f|local
 2|9|1|1|2|20|1||Club wagon||||||f|local
 2|10|1|1|1|20|1||||||||f|local
@@ -394,6 +400,13 @@
 17|1|Reserve|lot
 18|1|Shelf|location
 19|1|Invoice|purchase
+15|1|article|1|article|2|
+16|1|article|1|object|7|
+17|2|article|1|lot|11|
+18|1|article|1|location|1|
+19|1|article|1|purchase|1|3
+1|7
+2|11
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local

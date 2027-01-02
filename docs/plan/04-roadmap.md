@@ -521,6 +521,12 @@ Keep unbound definitions intact and test all five destination kinds.
 Check conflicting changes and coincident field IDs in two inventories.
 Recover the original revision and its explicit binding.
 
+For EXT-01, INV-08, SEC-02, T01, T07 and T11 [upgrade to version forty-one](../../migrations/README.md#record-references).
+Exercise all five same-inventory destinations, including a lot and a
+physical object with the same number. Reject foreign targets, mixed
+payloads and stale definitions. Check competing edits and
+recover the links and purchase revision.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

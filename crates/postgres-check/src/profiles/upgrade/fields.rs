@@ -215,4 +215,19 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "record references",
+        migration: include_str!("../../../../../migrations/041-record-references.sql"),
+        fixture: include_str!("../../../sql/inventory-v41-check.sql"),
+        rollback_check: "SELECT version = 40
+            AND to_regproc('depot.record_references') IS NULL
+            AND to_regproc('depot.current_field_payloads') IS NULL
+            AND to_regproc('depot.current_record_values') IS NOT NULL
+            AND NOT EXISTS (SELECT FROM pg_catalog.pg_attribute
+                WHERE attrelid = 'depot.record_value'::regclass
+                  AND attname IN ('linked_article', 'linked_object', 'linked_place',
+                                  'linked_purchase', 'linked_header', 'linked_lot'))
+            FROM depot.schema_version;",
+        after: Some(competition::fields::record_reference),
+    },
 ];
