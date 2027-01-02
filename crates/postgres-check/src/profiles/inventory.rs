@@ -21,7 +21,8 @@ const CHANGE_TIMES: &str = include_str!("../../sql/inventory-times.sql");
 /// Returns an error on unexpected migration, ownership, fixture or recovery results.
 pub(crate) fn run(cluster: &Cluster, profile: Profile) -> Trial {
     cluster.instance.install_roles(cluster)?;
-    super::provision(cluster, profile)?;
+    super::setup::check(cluster, profile).map_err(|error| format!("fresh setup: {error}"))?;
+    super::provision_closed(cluster, Database::Source(profile))?;
     let source = profile.source();
     let target = profile.recovery_target();
     let archive = match profile {
@@ -41,7 +42,8 @@ pub(crate) fn run(cluster: &Cluster, profile: Profile) -> Trial {
     verify_neighbour(cluster, source, neighbour)?;
     let previous = live_marker(cluster, source)?;
     let mut dump = snapshot::dump(cluster, profile, archive);
-    dump.arg("--exclude-table-data=depot.browser_session");
+    dump.arg("--exclude-table-data=depot.browser_session")
+        .arg("--exclude-table-data=depot.setup_proof");
     Step::Dump.verified(&dump.output()?)?;
     roles::create_closed(cluster, Database::Recovery(profile))?;
     let neighbour = prepare_neighbour(cluster, profile, target, 29)?;
@@ -49,8 +51,9 @@ pub(crate) fn run(cluster: &Cluster, profile: Profile) -> Trial {
     super::execute(
         cluster,
         target,
-        "SELECT count(*) FROM depot.browser_session;",
-        "0",
+        "SELECT count(*) FROM depot.browser_session;
+         SELECT count(*) FROM depot.setup_proof;",
+        "0\n0",
     )?;
     super::execute(
         cluster,
@@ -115,7 +118,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
     let expected =
-        format!("{database}\n59\n10|t\n20|t\n30|t\n40|f\n50|t\n60|t\n{marker}|f\n{rows}");
+        format!("{database}\n60\n10|t\n20|t\n30|t\n40|f\n50|t\n60|t\n{marker}|f\n{rows}");
     super::execute(cluster, database, REPORT, &expected)?;
     super::execute(
         cluster,
@@ -126,6 +129,6 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
          SELECT has_schema_privilege('depot_runtime', 'depot', 'USAGE');
          SELECT count(*), bool_or(has_function_privilege('depot_runtime', oid, 'EXECUTE'))
            FROM pg_catalog.pg_proc WHERE pronamespace = 'depot'::regnamespace;",
-        "40|t\nf\n94|f",
+        "41|t\nf\n100|f",
     )
 }

@@ -119,4 +119,20 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: Some(competition::stock::last_piece),
     },
+    Upgrade {
+        name: "local administrator setup",
+        migration: include_str!("../../../../../migrations/060-local-setup.sql"),
+        fixture: include_str!("../../../sql/inventory-v60-check.sql"),
+        rollback_check: "SELECT version = 59
+        AND to_regclass('depot.setup_proof') IS NULL
+        AND to_regproc('depot.setup_window') IS NULL
+        AND to_regproc('depot.lock_setup') IS NULL
+        AND to_regproc('depot.issue_setup') IS NULL
+        AND to_regproc('depot.revoke_setup') IS NULL
+        AND to_regproc('depot.finish_setup') IS NULL
+        AND to_regproc('depot.require_setup') IS NULL
+        AND (SELECT revision FROM depot.server_head) = 3
+        FROM depot.schema_version;",
+        after: None,
+    },
 ];

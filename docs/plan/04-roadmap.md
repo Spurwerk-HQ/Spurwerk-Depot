@@ -657,6 +657,12 @@ Withdraw a piece from a mixed lot, renumber it and trace the original
 purchase once. Require unassigned stock. Race two accounts or sessions
 for the last piece and recover exactly one object and its acquisition.
 
+For SEC-01, SEC-02, T07 and T11 [upgrade to version sixty](../../migrations/README.md#local-administrator-setup).
+Install the whole schema separately without historical accounts. Reject
+direct claims, revoked or replaced proofs and the exact ten-minute boundary.
+Roll back a claim and race two local accounts for the same proof. Preserve
+existing roles through upgrades. Recover no setup markers.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
