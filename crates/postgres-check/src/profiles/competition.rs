@@ -11,6 +11,7 @@ use crate::session::Login;
 
 pub(super) mod access;
 pub(super) mod fields;
+pub(super) mod lots;
 pub(super) mod numbers;
 pub(super) mod stock;
 pub(super) mod warranty;

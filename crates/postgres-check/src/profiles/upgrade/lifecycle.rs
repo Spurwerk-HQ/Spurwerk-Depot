@@ -117,7 +117,7 @@ pub(super) const STEPS: &[Upgrade] = &[
             AND attrelid = 'depot.object_change'::regclass)
         AND (SELECT digits FROM depot.stock_lot WHERE inventory_id = 2 AND lot_id = 7) = 1
         FROM depot.schema_version;",
-        after: Some(competition::stock::last_piece),
+        after: Some(competition::lots::last_piece),
     },
     Upgrade {
         name: "local administrator setup",
@@ -264,5 +264,14 @@ pub(super) const STEPS: &[Upgrade] = &[
         AND to_regproc('depot.session_search_results') IS NULL
         FROM depot.schema_version;",
         after: None,
+    },
+    Upgrade {
+        name: "whole stock lots",
+        migration: include_str!("../../../../../migrations/072-combine-lots.sql"),
+        fixture: include_str!("../../../sql/inventory-v72-check.sql"),
+        rollback_check: "SELECT version = 71
+        AND to_regproc('depot.combine_lots') IS NULL
+        FROM depot.schema_version;",
+        after: Some(competition::lots::combine_lots),
     },
 ];

@@ -1173,7 +1173,7 @@ unassigned balance aborts the operation. When the last piece leaves,
 retain the empty lot and its history. Recover the purchase through the
 original acquisition. Reject a separate purchase position on that object.
 
-The [concurrent trial](../crates/postgres-check/src/profiles/competition/stock.rs)
+The [concurrent trial](../crates/postgres-check/src/profiles/competition/lots.rs)
 waits for the first session to commit. A rival targeting the same last
 piece must fail. Check the surviving object, its initial change and the
 empty source across backup and restore. See PostgreSQL 19
@@ -1466,6 +1466,34 @@ See PostgreSQL 19 [lateral evaluation](https://www.postgresql.org/docs/19/querie
 and [function attributes](https://www.postgresql.org/docs/19/sql-createfunction.html),
 checked on 2 January 2027.
 
+## Whole stock lots
+
+[072-combine-lots.sql](072-combine-lots.sql) upgrades version seventy-one
+to seventy-two for INV-03, INV-08 and SEC-02. The migration login acts
+for an active inventory owner with a visible article in this isolated
+test. The caller confirms interchangeability, condition and ownership
+before submitting both reviewed revisions. Release all source placements
+first. Keep placements at the destination unchanged.
+
+Lock the active membership, article and both lots in that order. Lock
+lots in ascending identifier order. Use the existing [stock movements](#stock-lots)
+for every acquisition, starting with the supplied change ID and taking
+consecutive IDs in acquisition order. Each movement advances both lot
+revisions. A conflicting ID, failed conversion or rejected movement rolls
+back the entire call. Neither a share nor its price is redistributed.
+
+The [combination cases](../crates/postgres-check/sql/inventory-v72-check.sql)
+mirror the [Rust calculation](../docs/i0-data.md#lot-transfers-by-acquisition).
+Compare the two acquisition balances and the empty source before backup
+and after recovery, including both history entries and their timestamps.
+Rehearse the combination at a savepoint. Restore the initial balances
+and [race two destinations](../crates/postgres-check/src/profiles/competition/lots.rs).
+Only the first may receive the stock or add history.
+
+See PostgreSQL 19 [row locks](https://www.postgresql.org/docs/19/explicit-locking.html)
+and [integer division](https://www.postgresql.org/docs/19/functions-math.html),
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -1482,7 +1510,8 @@ groups form one contiguous sequence.
 
 The [contention harness](../crates/postgres-check/src/profiles/competition.rs)
 checks the blocking session and validates the result. Its cases cover
-[stock and fitments](../crates/postgres-check/src/profiles/competition/stock.rs),
+[stock lots](../crates/postgres-check/src/profiles/competition/lots.rs),
+[articles and fitments](../crates/postgres-check/src/profiles/competition/stock.rs),
 [access and searches](../crates/postgres-check/src/profiles/competition/access.rs)
 and [custom fields](../crates/postgres-check/src/profiles/competition/fields.rs).
 
@@ -1519,7 +1548,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through seventy-one. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through seventy-two. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1587,8 +1616,9 @@ versions two through seventy-one. Run the [object cases](../crates/postgres-chec
 [object purchase cases](../crates/postgres-check/sql/inventory-v67-check.sql),
 [purchase history cases](../crates/postgres-check/sql/inventory-v68-check.sql),
 [first account cases](../crates/postgres-check/sql/inventory-v69-check.sql),
-[session inventory cases](../crates/postgres-check/sql/inventory-v70-check.sql) and
-[session search cases](../crates/postgres-check/sql/inventory-v71-check.sql).
+[session inventory cases](../crates/postgres-check/sql/inventory-v70-check.sql),
+[session search cases](../crates/postgres-check/sql/inventory-v71-check.sql) and
+[combination cases](../crates/postgres-check/sql/inventory-v72-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
