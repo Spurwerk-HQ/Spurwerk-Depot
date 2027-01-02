@@ -738,6 +738,14 @@ Resolve a synthetic browser session to its own memberships. Test two
 inventories with the same name, pagination, changed membership, expiry
 and logout. Loading choices must leave the inactivity deadline unchanged.
 
+For INV-07, SEC-01, SEC-02, SEC-04, T01, T07 and T11 [upgrade to version seventy-one](../../migrations/README.md#private-searches-by-session).
+List only the current member's searches in the chosen inventory. Use the
+same search numbers for different members and inventories. Check page
+limits and ordering, stale revisions, masked fields and expiry. Remove
+access to a filter. The old session must stop and a fresh session must
+hide the affected search without changing another inventory. Repeat with
+synthetic sessions after recovery.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
