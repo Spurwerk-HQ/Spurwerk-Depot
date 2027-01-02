@@ -1214,6 +1214,33 @@ See PostgreSQL 19 [clock readings](https://www.postgresql.org/docs/19/functions-
 and [dump exclusions](https://www.postgresql.org/docs/19/app-pgdump.html),
 checked on 2 January 2027.
 
+## Confirmed addresses
+
+[061-confirmed-address.sql](061-confirmed-address.sql) upgrades sixty to
+sixty-one for SEC-01, SEC-03 and SEC-04. The trusted migration login models
+a local account change with an independently verified synthetic address
+number. The application role remains closed. Address verification, external
+identity providers and permanent account closure are separate work.
+
+Keep existing accounts unconfirmed until their first reservation. Start
+at revision zero before confirmation. Count first confirmation and every
+reactivation, even before an account has a reservation. The
+[Rust account model](../crates/identity-policy/src/accounts.rs) counts
+from an already confirmed snapshot. Compare revisions only within their
+own account and source. Preserve account numbers even without a confirmed
+address. Reject deletion and truncation to prevent reuse of stale evidence.
+Lock the account and check the expected revision at read committed. The
+same address leaves the revision and sessions intact. A different address
+ends the sessions and advances the revision. Keep a suspended account's
+reservation and advance the revision on reactivation. Check exclusive
+ownership in a [two-session race](../crates/postgres-check/src/profiles/competition/access.rs)
+and recover the exact reservations and revisions.
+
+See PostgreSQL 19 [unique constraints](https://www.postgresql.org/docs/19/ddl-constraints.html),
+[row locks](https://www.postgresql.org/docs/19/explicit-locking.html)
+and [trigger timing](https://www.postgresql.org/docs/19/sql-createtrigger.html),
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -1267,7 +1294,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through sixty. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through sixty-one. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1324,8 +1351,9 @@ versions two through sixty. Run the [object cases](../crates/postgres-check/sql/
 [association undo cases](../crates/postgres-check/sql/inventory-v56-check.sql),
 [article lock cases](../crates/postgres-check/sql/inventory-v57-check.sql),
 [confirmed choice cases](../crates/postgres-check/sql/inventory-v58-check.sql),
-[individual piece cases](../crates/postgres-check/sql/inventory-v59-check.sql) and
-[installed server cases](../crates/postgres-check/sql/inventory-v60-check.sql).
+[individual piece cases](../crates/postgres-check/sql/inventory-v59-check.sql),
+[installed server cases](../crates/postgres-check/sql/inventory-v60-check.sql) and
+[address reservation cases](../crates/postgres-check/sql/inventory-v61-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

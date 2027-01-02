@@ -1,3 +1,7 @@
+10|100|1
+20|200|3
+30|300|2
+50||1
 1|article|1|1|10|t|local
 1|article|1|2|10|f|local
 1|object|8|1|10|t|local

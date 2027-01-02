@@ -2329,6 +2329,13 @@ revision. Confirmation requires the same account, address and revision. A differ
 owner needs a fresh proposal and confirmation. Confirmed issuer and subject pairs
 stay with their original account.
 
+The [database trial](../migrations/README.md#confirmed-addresses) uses
+synthetic address numbers. An invitation for an existing account must
+match its confirmed address and revision. An address change and a later
+return invalidate that invitation. Loss of the inviting owner's role
+or suspension ends pending invitations immediately. Existing memberships
+survive. Invitation lifecycle checks remain separate.
+
 Checked [OIDC Core 1.0 §5.7](https://openid.net/specs/openid-connect-core-1_0.html#ClaimStability)
 and the [OWASP address change guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html#changing-a-users-registered-email-address)
 on 23 December 2026. Run `cargo test --locked --offline -p spwk-depot-identity-policy --test linking address::`.
@@ -2560,6 +2567,7 @@ storage positions and originals. Treat authentication and recovery material as s
 | Isolated Rust client to PostgreSQL 19.0 | Fixed `127.0.0.1:5432` inside the same disposable networkless cluster. Both profiles, ephemeral authorities, synthetic role certificates, login and session metadata, rotation and refusals. The bundled profile also permits one synthetic reservation, observation of the committed stock and replay after a lost reply using the runtime role. No DNS, external connections, host ports or private key export. | Approved 2026-12-17 by @greluc only for the [isolated Rust TLS trial](i0-driver-tls.md) on both hosted Linux architectures and both reviewed CI engines until the end of I0. @greluc approved the T09 reservation on 21 December 2026 within the same boundary. |
 | Isolated I1 [Rust inventory readback](i0-driver.md#inventory-readback) | Synthetic profile markers, inventory and member IDs, article search, lot totals, place balances and denied reads. Restricted migration login over the disposable PostgreSQL 19.0 Unix socket in read-only mode. The launcher checks the captured test output in memory and logs only status. | Approved 1 January 2027 for the unchanged musl test driver on both hosted Linux architectures in the two networkless engine trials. No service grant, new dependencies or external access. |
 | Isolated I1 server administration | Synthetic account, grant or withdrawal, responsible account, time and revision. | Approved 2 January 2027 for local setup, role changes, last active administrator protection and restore in both disposable PostgreSQL socket profiles. No implicit inventory access, real sign-in or service grants. |
+| Isolated I1 confirmed address | Local account, unique synthetic address number and revision. | Approved 2 January 2027 for both disposable PostgreSQL socket profiles. Model an authenticated and separately verified change. Reserve through suspension. Require fresh evidence after reactivation or address change. No real address, provider, invitation delivery or network access. |
 | Isolated I1 local setup | Synthetic proof marker, issue time, ten-minute lifetime, revocation, consumption and receiving account. | Approved 2 January 2027 for both disposable PostgreSQL socket profiles. Only the trusted migration login models local administration. Replacement invalidates the previous proof. Grant and consumption commit together. Exclude proof data from recovery. No real secret, sign-in, service or network connection. |
 | Isolated I1 browser sessions | Synthetic session ID, account, creation, last confirmed action and revocation. | Approved 2 January 2027 for the same two isolated profiles. Check expiry after 60 idle minutes or 12 hours total and immediate invalidation on account and permission changes. No real credentials, cookies or network connections. |
 | Isolated I1 article identity history | Inventory, article, previous and new designation, manufacturer number and GTIN, responsible owner, time, local origin and revision. | Approved 2 January 2027 for synthetic changes and compensating entries in both disposable PostgreSQL socket profiles. Retain the exact previous identifiers. No real records or synchronisation. |

@@ -5,6 +5,8 @@ SELECT current_database()
    AND NOT pg_has_role(current_user, 'pg_read_all_settings', 'USAGE');
 SELECT version FROM depot.schema_version;
 SELECT account_id, active FROM depot.local_account ORDER BY account_id;
+SELECT account_id, verified_address, address_revision FROM depot.local_account
+ WHERE verified_address IS NOT NULL OR address_revision > 0 ORDER BY account_id;
 SELECT inventory_id, kind, record_id, revision, actor_id, archived, origin
   FROM depot.archive_change ORDER BY inventory_id, kind, record_id, revision;
 SELECT inventory_id, kind, record_id, revision
