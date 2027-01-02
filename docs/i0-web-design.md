@@ -1,21 +1,21 @@
 # Spurwerk Depot | Web design mapping
 
-> **Doc type:** Living reference — I0 mapping 4. Last reviewed: 2027-01-01.
+> **Doc type:** Living reference — I0 mapping 4. Last reviewed: 2027-01-02.
 
 [Planning index](README.md) · [Web application](plan/01-product-and-inventory.md#4-web-application) · [Verification plan](plan/04-roadmap.md#9-verification-plan)
 
 ## Scope and baseline
 
-UI-01 maps [Flieder 0.11.3](https://github.com/greluc/flieder/blob/v0.11.3/docs/design/README.md)
+UI-01 maps [Flieder 0.12.0](https://github.com/greluc/flieder/blob/v0.12.0/docs/design/README.md)
 to Rust-rendered HTML under [ADR-0007](adr/0007-flieder-web.md). Follow the
-[brand handbook](https://github.com/greluc/flieder/blob/v0.11.3/brand/handbook.md)
+[brand handbook](https://github.com/greluc/flieder/blob/v0.12.0/brand/handbook.md)
 for writing and publication. Recheck the version and assets before UI work.
 Record changed mappings, affected gallery cases and results together.
 
-On 31 December 2026 we checked the signed 0.11.3 tag. The
+On 2 January 2027 we checked the signed 0.12.0 tag. The
 [shared styles](../crates/gallery/assets/README.md) include the independent
 print palettes, both A4 orientations and screen-only device colours.
-Follow [Design D](https://github.com/greluc/flieder/blob/v0.11.3/docs/design/workspaces.md).
+Follow [Design D](https://github.com/greluc/flieder/blob/v0.12.0/docs/design/workspaces.md).
 [ADR-0010](adr/0010-flieder-workspaces.md) adopts mapping 4 for navigation,
 actions, surfaces and input. Preserve Dimmed and physical label calibration.
 
@@ -42,7 +42,7 @@ may be used. Include the applicable notices in every export.
 
 ## Visual mapping
 
-Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.11.3/web/README.md)
+Use the [Flieder web contract](https://github.com/greluc/flieder/blob/v0.12.0/web/README.md)
 and [these local assets](../crates/gallery/assets/README.md).
 The [reviewed input adapter](i0-bindings.md#flieder-0100) runs inside the
 existing keyboard module. Static pages keep their manual choices. Printed
@@ -770,7 +770,7 @@ entry editable and link its visible correction to the field.
 ## Searching the selected inventory
 
 On 1 January 2027 the owner approved the UI-01 and INV-07 search flow.
-Use the shared Flieder 0.11.3 header, appearance choices, native search
+Use the shared Flieder 0.12.0 header, appearance choices, native search
 form and captioned results table. The user chooses an inventory, enters
 a designation or an exact packaging number and can require several tags
 together. Keep all matches separate even if their packaging numbers agree.
@@ -780,7 +780,7 @@ selection there. Provide a clear action in the empty state. Honour
 explicit Touch sizing even before a pointer capability report arrives.
 
 Use fictitious inventories in the offline gallery. The signed Flieder
-0.11.3 tag still resolves to `0418f01c`. Keep record text in its original
+0.12.0 tag still resolves to `20b60ff2`. Keep record text in its original
 language when switching between German and English. Restrict results and
 details to the selected inventory. The gallery stores no selection and
 does not contact a service.
