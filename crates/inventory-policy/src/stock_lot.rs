@@ -156,6 +156,43 @@ impl StockLot {
         origin: OriginId,
         movement: LotQuantity,
     ) -> Result<(), TransferError> {
+        self.require_compatible(target)?;
+
+        let incoming = target.balance.credit(movement)?;
+        let received = target.origin_balance(origin).credit(movement)?;
+        self.withdraw(origin, movement)?;
+        target.origins.insert(origin, received);
+        target.balance = incoming;
+        Ok(())
+    }
+
+    /// Moves all remaining shares after the caller confirms interchangeability.
+    /// Use one authorised snapshot and release all source placements before merging.
+    ///
+    /// # Errors
+    /// Leaves both lots unchanged if their identities conflict, the source is empty
+    /// or the destination cannot represent the total and every share exactly.
+    pub fn merge_into(&mut self, target: &mut Self) -> Result<(), TransferError> {
+        self.require_compatible(target)?;
+        if self.origins.is_empty() {
+            return Err(QuantityError::ZeroMovement.into());
+        }
+
+        let incoming = target.balance.credit(self.balance)?;
+        // An exact total can still hide fractional shares at the destination precision.
+        let mut credits = Vec::with_capacity(self.origins.len());
+        for (&origin, &share) in &self.origins {
+            credits.push((origin, target.origin_balance(origin).credit(share)?));
+        }
+
+        target.origins.extend(credits);
+        target.balance = incoming;
+        self.origins.clear();
+        self.balance = self.balance.zero();
+        Ok(())
+    }
+
+    fn require_compatible(&self, target: &Self) -> Result<(), TransferError> {
         if self.key.instance != target.key.instance
             || self.key.inventory != target.key.inventory
             || self.key.generation != target.key.generation
@@ -164,12 +201,6 @@ impl StockLot {
         {
             return Err(TransferError::IncompatibleLots);
         }
-
-        let incoming = target.balance.credit(movement)?;
-        let received = target.origin_balance(origin).credit(movement)?;
-        self.withdraw(origin, movement)?;
-        target.origins.insert(origin, received);
-        target.balance = incoming;
         Ok(())
     }
 

@@ -5,6 +5,8 @@
 
 #![cfg(test)]
 
+#[path = "stock_lots/merge.rs"]
+mod merge;
 #[path = "stock_lots/restore.rs"]
 mod restore;
 
@@ -296,6 +298,10 @@ fn reject_aliases_and_mismatched_article_or_inventory_scopes() {
         let mut target = StockLot::new(other, SECOND, pieces(3));
         assert_eq!(
             source.transfer_to(&mut target, FIRST, pieces(1)),
+            Err(TransferError::IncompatibleLots)
+        );
+        assert_eq!(
+            source.merge_into(&mut target),
             Err(TransferError::IncompatibleLots)
         );
         assert_eq!(source, StockLot::new(key(1), FIRST, pieces(1)));
