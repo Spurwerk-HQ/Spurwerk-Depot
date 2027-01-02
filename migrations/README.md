@@ -822,6 +822,22 @@ An existing article never receives a proposal, even when changing to a
 matching category. Editing a template preserves every chosen value and
 leaves blank fields empty.
 
+## Duplicate article candidates
+
+[044-duplicate-candidates.sql](044-duplicate-candidates.sql) upgrades
+version forty-three to forty-four for INV-07. Identify possible duplicates
+of one visible article in the selected inventory. Match the exact GTIN or
+both the current manufacturer and its article number. Keep leading zeroes.
+A matching designation, incomplete key or historical manufacturer alone
+cannot identify a candidate. Two matching keys still give a single row.
+
+Return the visible candidate ID and one flag per matching reason. A false
+flag means there is no visible match on that key. Require current article
+access on both sides and read permission for every part of each key.
+Apply these checks before paging by ascending article ID. Use the same
+positive page size limit of 100 as article search. The operation reads
+only. A merge requires a separate confirmation and link preservation.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -829,8 +845,9 @@ each numbered migration with its cases, rollback proof and any extra
 checks needed before the next step. A Rust test compares the embedded
 scripts with the numbered files and checks the positions of supplemental
 cases. The [stock](../crates/postgres-check/src/profiles/upgrade/stock.rs),
-[membership](../crates/postgres-check/src/profiles/upgrade/members.rs)
-and [custom field](../crates/postgres-check/src/profiles/upgrade/fields.rs)
+[membership](../crates/postgres-check/src/profiles/upgrade/members.rs),
+[custom field](../crates/postgres-check/src/profiles/upgrade/fields.rs)
+and [article matching](../crates/postgres-check/src/profiles/upgrade/matching.rs)
 groups form one contiguous sequence.
 
 The [contention harness](../crates/postgres-check/src/profiles/competition.rs)
@@ -866,7 +883,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through forty-three. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through forty-four. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -906,8 +923,9 @@ versions two through forty-three. Run the [object cases](../crates/postgres-chec
 [place and purchase value cases](../crates/postgres-check/sql/inventory-v39-check.sql),
 [reference destination cases](../crates/postgres-check/sql/inventory-v40-check.sql),
 [record reference cases](../crates/postgres-check/sql/inventory-v41-check.sql),
-[creation target cases](../crates/postgres-check/sql/inventory-v42-check.sql) and
-[category proposal cases](../crates/postgres-check/sql/inventory-v43-check.sql).
+[creation target cases](../crates/postgres-check/sql/inventory-v42-check.sql),
+[category proposal cases](../crates/postgres-check/sql/inventory-v43-check.sql) and
+[duplicate article cases](../crates/postgres-check/sql/inventory-v44-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

@@ -211,6 +211,9 @@ SELECT t.kind, d.field_id, d.revision, d.proposed_text, c.field_id, c.option_id
 SELECT field_id, revision, proposed_text, proposed_options
   FROM depot.category_proposals(1, 10, 100, 'track') ORDER BY field_id;
 SELECT count(*) FROM depot.category_proposals(1, 10, 3, 'track');
+SELECT count(*) FROM depot.duplicate_candidates(1, 10, 1);
+SELECT count(*) FROM depot.duplicate_candidates(2, 20, 1);
+SELECT article_id, gtin_match, product_match FROM depot.duplicate_candidates(3, 10, 1);
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
