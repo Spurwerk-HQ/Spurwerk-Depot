@@ -359,6 +359,12 @@ Keep mapping 4, the wasm32-only input adapter and the existing keyboard
 entry point. Pair the web tokens with the publication styles from this tag.
 The two packages add no new dependencies, build scripts or native code.
 
+The [daily check](../.github/workflows/versions.yml) recognises the
+keyboard exception only with both Flieder packages at 0.12.0. The
+[trial lock inventory](../crates/xtask/trial-locks.sha256) covers the
+reviewed graph. Only those two versions and their checksums changed.
+The adapter still requires wasm-bindgen 0.2.131 and web-sys 0.3.108.
+
 | Package | Registry SHA-256 |
 | --- | --- |
 | [flieder-web](https://crates.io/crates/flieder-web/0.12.0) | `e29486b04cd8d1de1125bc0da11d960cf65af93ac1250357deb40da38b672f30` |
