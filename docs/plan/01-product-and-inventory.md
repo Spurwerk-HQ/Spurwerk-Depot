@@ -1,6 +1,6 @@
 # Spurwerk Depot | Product and inventory
 
-> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2027-01-01.
+> **Doc type:** Living plan — owner-approved scope. Last reviewed: 2027-01-02.
 
 [Planning index](../README.md) · [Spurwerk interface](02-spurwerk-interface.md) · [Acceptance tests](04-roadmap.md)
 
@@ -157,6 +157,14 @@ format decision.
 | EXT-01 | M · I1 | The inventory owner can create fields on a category, article, object, component, location or purchase. Only the owner can grant this right to individual members of that inventory. A member who leaves and returns needs a new grant. Support text, number with unit, amount with currency, date, yes/no/unknown, single or multiple choices and references. Set validation, visibility, translation, order, searchability and optional defaults. Keep stable IDs through renames. |
 | EXT-02 | M · I3 | Version definitions and category templates. Preview migration errors before changing type, retain previous values, archive used fields and export definitions with data. Example — add a fan diameter in mm to one locomotive series and find all fitted examples over a chosen value. A field never grants permission to private information. |
 | EXT-03 | M · I3 | Add a capability group, label renderer, codec, importer or synchronisation adapter through a narrow interface with common tests. Keep rules and templates declarative. Reserve arbitrary scripts and uploaded plug-ins for a separate decision. |
+
+**Component and reference fields (EXT-01).** A physical object may be
+marked as a component before its first installation.
+Keep component values with that object through removal and installation in
+another host. A reference field declares one target kind. Allow articles,
+physical objects, storage places, purchases and stock lots within the same
+inventory. Require current read access to both ends of a reference. Withhold
+even the target ID when the target is inaccessible. Confirmed on 2 January 2027.
 
 **Custom fields (EXT-01).** A default is a proposal when creating a record.
 Changing the default leaves every earlier value and every empty field on

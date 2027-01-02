@@ -498,6 +498,12 @@ multiple choice across recovery and isolate two inventories of one owner.
 Change or withdraw the proposal without filling
 existing blanks or replacing earlier selections.
 
+For EXT-01, INV-06, SEC-02, T01, T07 and T11 [upgrade to version thirty-seven](../../migrations/README.md#component-designation).
+Mark a spare decoder before fitting it. Check competing designations,
+stock and membership boundaries including a former owner. Verify that
+renumbering and refitting preserve the original designation. Recover the
+object revision and designation without duplicating stock.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

@@ -31,5 +31,7 @@ SELECT extract(epoch FROM changed_at) FROM depot.record_value
  ORDER BY inventory_id, field_id, record_id, revision;
 SELECT extract(epoch FROM changed_at) FROM depot.fitment_change
  ORDER BY inventory_id, component_id, revision;
+SELECT extract(epoch FROM changed_at) FROM depot.component_designation
+ ORDER BY inventory_id, object_id;
 SELECT extract(epoch FROM changed_at) FROM depot.category_change
  ORDER BY inventory_id, article_id, revision;
