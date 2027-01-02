@@ -163,3 +163,26 @@ pub(in crate::profiles) fn place_value(cluster: &Cluster, database: &str) -> Tri
         $check$;";
     super::check_competing_write(cluster, database, claim, "2", rival)
 }
+
+/// Verifies that two edits cannot replace the same link revision.
+///
+/// # Errors
+/// Returns an error if both changes succeed or the sessions fail to contend.
+pub(in crate::profiles) fn record_reference(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        INSERT INTO depot.record_value
+            (inventory_id, field_id, definition_revision, revision, actor_id,
+             article_id, linked_lot)
+        VALUES (1, 17, 1, 2, 10, 1, 11) RETURNING revision;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.record_value
+                (inventory_id, field_id, definition_revision, revision, actor_id,
+                 article_id, linked_lot)
+            VALUES (1, 17, 1, 2, 10, 1, 8);
+            RAISE EXCEPTION 'concurrent reference edits shared a revision';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, claim, "2", rival)
+}

@@ -199,6 +199,10 @@ SELECT inventory_id, field_id, revision, reference_kind
  ORDER BY inventory_id, field_id, revision;
 SELECT field_id, revision, label, reference_kind
   FROM depot.reference_fields(1, 10, 'en-GB') ORDER BY field_id;
+SELECT field_id, revision, source_kind, source_id, reference_kind, destination, linked_header
+  FROM depot.record_references(1, 10) ORDER BY field_id, source_id;
+SELECT revision, linked_lot FROM depot.record_value
+ WHERE inventory_id = 1 AND field_id = 17 AND article_id = 1 ORDER BY revision;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
