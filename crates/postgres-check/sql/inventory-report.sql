@@ -217,6 +217,9 @@ SELECT article_id, gtin_match, product_match FROM depot.duplicate_candidates(3, 
 SELECT article_id, revision, previous_tags, proposed_tags
   FROM depot.preview_tags(1, 10, ARRAY[3, 1, 2], 'add', 'Track') WITH ORDINALITY
  ORDER BY ordinality;
+SELECT article_id, revision, previous_tags, proposed_tags
+  FROM depot.preview_tags(3, 10, ARRAY[2, 1], 'remove', 'West') WITH ORDINALITY
+ ORDER BY ordinality;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
