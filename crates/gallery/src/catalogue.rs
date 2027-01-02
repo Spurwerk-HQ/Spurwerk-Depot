@@ -9,6 +9,8 @@ use unic_langid::LanguageIdentifier;
 
 use super::GalleryResult;
 
+pub(super) use crate::html::escape_html;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Language {
     English,
@@ -55,6 +57,27 @@ impl Language {
 pub(super) struct Message(&'static str);
 
 impl Message {
+    pub(super) const PAIR_SAMPLE: Self = Self("pair-sample");
+    pub(super) const PAIR_COMPARE: Self = Self("pair-compare");
+    pub(super) const PAIR_SOURCE: Self = Self("pair-source");
+    pub(super) const PAIR_TARGET: Self = Self("pair-target");
+    pub(super) const PAIR_SAME: Self = Self("pair-same");
+    pub(super) const PAIR_NAME: Self = Self("pair-name");
+    pub(super) const PAIR_KEEP: Self = Self("pair-keep");
+    pub(super) const PAIR_TAKE: Self = Self("pair-take");
+    pub(super) const PAIR_NUMBER: Self = Self("pair-number");
+    pub(super) const PAIR_ADD: Self = Self("pair-add");
+    pub(super) const PAIR_SKIP: Self = Self("pair-skip");
+    pub(super) const PAIR_EMPTY: Self = Self("pair-empty");
+    pub(super) const PAIR_PENDING: Self = Self("pair-pending");
+    pub(super) const PAIR_OPEN: Self = Self("pair-open");
+    pub(super) const PAIR_PREVIEW: Self = Self("pair-preview");
+    pub(super) const PAIR_CHANGE: Self = Self("pair-change");
+    pub(super) const PAIR_CANCEL: Self = Self("pair-cancel");
+    pub(super) const PAIR_CONFIRM: Self = Self("pair-confirm");
+    pub(super) const PAIR_JOINED: Self = Self("pair-joined");
+    pub(super) const PAIR_LINKS: Self = Self("pair-links");
+    pub(super) const PAIR_RESET: Self = Self("pair-reset");
     pub(super) const FIND_TAGS: Self = Self("find-tags");
     pub(super) const FIND_TITLE: Self = Self("find-title");
     pub(super) const FIND_SAMPLE: Self = Self("find-sample");
@@ -295,6 +318,13 @@ impl Catalogue {
         self.format(message, Some(&args))
     }
 
+    pub(super) fn merge_label(&self, source: &str, target: &str) -> GalleryResult<String> {
+        let mut args = FluentArgs::new();
+        args.set("source", source);
+        args.set("target", target);
+        self.format(Message::PAIR_CONFIRM, Some(&args))
+    }
+
     pub(super) fn with_value(&self, message: Message, value: u32) -> GalleryResult<String> {
         let mut args = FluentArgs::new();
         args.set("value", value);
@@ -329,21 +359,6 @@ impl Catalogue {
     }
 }
 
-pub(super) fn escape_html(text: &str) -> String {
-    let mut escaped = String::with_capacity(text.len());
-    for character in text.chars() {
-        match character {
-            '&' => escaped.push_str("&amp;"),
-            '<' => escaped.push_str("&lt;"),
-            '>' => escaped.push_str("&gt;"),
-            '"' => escaped.push_str("&quot;"),
-            '\'' => escaped.push_str("&#39;"),
-            other => escaped.push(other),
-        }
-    }
-    escaped
-}
-
 #[cfg(test)]
 mod tests {
     use std::collections::BTreeSet;
@@ -372,10 +387,5 @@ mod tests {
         let [english, german] = keys;
         assert!(!english.is_empty());
         assert_eq!(english, german);
-    }
-
-    #[test]
-    fn text_cannot_supply_markup_or_attributes() {
-        assert_eq!(super::escape_html("<&>\"'"), "&lt;&amp;&gt;&quot;&#39;");
     }
 }

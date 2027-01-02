@@ -767,6 +767,45 @@ text field and chapter 03 light and dark tokens against the unchanged 1c baselin
 on 17 December 2026. A full-page lookup targets the result fragment. Keep a missed
 entry editable and link its visible correction to the field.
 
+## Reviewing duplicate articles
+
+On 2 January 2027 the owner approved the UI-01 comparison for INV-07
+and the blocked undo view for INV-08. Show the source and destination
+together, with the destination labelled throughout. Group shared values
+once. Suggest a missing value and offer to keep the destination empty.
+Require a separate choice for each conflict with no preselection. Retain
+the other choices on every selection and language change.
+
+Open a preview only after every decision. Show the resulting destination
+values before the only confirmation button. Offer correction and
+cancellation. On cancellation both articles remain separate. Use local
+sample pages, existing Flieder controls and no scripts or service.
+A blocked undo must identify the article, the adopted and current values
+and both revisions, including a return to the same value. Offer no override.
+
+On 2 January 2027 we verified the signed Flieder 0.12.0 tag
+at `20b60ff2`. Both Noto Sans files, layout and publication styles matched
+the tag. All three font digests matched the [asset register](../crates/gallery/assets/README.md).
+The two adapted styles retain their licence headers, local font paths
+and System focus override.
+
+For the [offline trial](../README.md#offline-duplicate-review) start with
+A-017 and A-024. Both carry GTIN 00120340. Only the source has article
+number 000-73. The [local pages](../crates/gallery/src/duplicate_page.rs)
+cover each partial choice, the four previews and their simulated results.
+All sample text stays in the gallery. No request goes to PostgreSQL.
+
+On 2 January 2027 Chrome 159.0.8154.113 and Edge 159.0.4402.78 on Windows
+passed the keyboard checks in German and English, each at 320 and 1,280
+CSS pixels with and without forced colours. Node.js 26.15.1 and Playwright
+Core 1.66.1 opened the local files with page scripts and networking disabled.
+Both browsers displayed the selection marker and underline and exposed both
+article IDs in the names of the confirmation form and button. The tests
+covered preview, correction, cancellation and confirmation.
+In print, show only the selected options. Hide unanswered choice sections
+and interactive alternatives.
+Physical assistive technology and service integration remain separate.
+
 ## Searching the selected inventory
 
 On 1 January 2027 the owner approved the UI-01 and INV-07 search flow.

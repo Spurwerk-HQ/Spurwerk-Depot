@@ -203,25 +203,38 @@ jobs:
       - &gallery-export
         name: Compare the complete offline gallery with the reviewed snapshot
         run: |
+          function Test-GalleryExport([string]$Directory, [string]$Snapshot) {
+            $files = Get-ChildItem -LiteralPath $Directory -Force -ErrorAction Stop
+            $hashes = [Collections.Generic.SortedDictionary[string,string]]::new([StringComparer]::Ordinal)
+            foreach ($file in $files) {
+              if ($file.PSIsContainer -or $file.LinkType -or $file.Name -cnotmatch '\A[A-Za-z0-9-]+\.[a-z]+\z') {
+                throw 'Expected flat gallery files.'
+              }
+              $hash = Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256 -ErrorAction Stop
+              $hashes.Add($file.Name, $hash.Hash)
+            }
+            $rows = foreach ($name in $hashes.Keys) { "$($hashes[$name])  $name" }
+            $actual = ($rows -join "`n") + "`n"
+            $expected = Get-Content -LiteralPath $Snapshot -Raw -ErrorAction Stop
+            if (![string]::Equals($actual, $expected, [StringComparison]::Ordinal)) {
+              throw 'Gallery export differs from the reviewed snapshot.'
+            }
+            Write-Output "Verified all $($hashes.Count) files against $Snapshot on $env:RUNNER_ARCH."
+          }
+
+          $duplicates = Join-Path $env:RUNNER_TEMP 'duplicate-export'
+          $snapshot = 'crates/gallery/tests/duplicates.sha256'
+          cargo run --locked --offline -p spwk-depot-gallery -- --duplicate-pages $duplicates
+          if ($LASTEXITCODE -ne 0) { throw 'Duplicate comparison export failed.' }
+          Test-GalleryExport $duplicates $snapshot
+          cargo run --locked --offline -p spwk-depot-gallery -- --duplicate-pages $duplicates
+          if ($LASTEXITCODE -ne 1) { throw 'Expected refusal of an existing directory.' }
+          Test-GalleryExport $duplicates $snapshot
+
           $export = Join-Path $env:RUNNER_TEMP 'gallery-export'
           cargo run --locked --offline -p spwk-depot-gallery -- $export
           if ($LASTEXITCODE -ne 0) { throw 'Gallery export failed.' }
-          $files = Get-ChildItem -LiteralPath $export -Force -ErrorAction Stop
-          $hashes = [Collections.Generic.SortedDictionary[string,string]]::new([StringComparer]::Ordinal)
-          foreach ($file in $files) {
-            if ($file.PSIsContainer -or $file.LinkType -or $file.Name -cnotmatch '\A[A-Za-z0-9-]+\.[a-z]+\z') {
-              throw 'Expected flat gallery files.'
-            }
-            $hash = Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256 -ErrorAction Stop
-            $hashes.Add($file.Name, $hash.Hash)
-          }
-          $rows = foreach ($name in $hashes.Keys) { "$($hashes[$name])  $name" }
-          $actual = ($rows -join "`n") + "`n"
-          $expected = Get-Content -LiteralPath 'crates/gallery/tests/export.sha256' -Raw -ErrorAction Stop
-          if (![string]::Equals($actual, $expected, [StringComparison]::Ordinal)) {
-            throw 'Gallery export differs from the reviewed snapshot.'
-          }
-          Write-Output "Verified all $($hashes.Count) gallery files on $env:RUNNER_ARCH."
+          Test-GalleryExport $export 'crates/gallery/tests/export.sha256'
 
       - &musl-targets
         name: Require both musl targets

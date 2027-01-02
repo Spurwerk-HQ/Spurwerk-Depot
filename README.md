@@ -44,6 +44,20 @@ The gallery renders one response per submission. It includes a private and
 a club example, exact packaging numbers, combined tags and links to details.
 The command uses synthetic data and starts no web service.
 
+### Offline duplicate review
+
+Generate the [article comparison](docs/i0-web-design.md#reviewing-duplicate-articles)
+in a fresh directory.
+
+```powershell
+cargo run --locked -p spwk-depot-gallery -- --duplicate-pages duplicates
+```
+
+Open `duplicates/en-GB-duplicates.html` or `duplicates/de-DE-duplicates.html`.
+Choose the name for A-024 and decide whether to add the article number
+from A-017. Review the resulting article, change the choices or cancel.
+Confirmation displays a simulated result. The sample writes no inventory data.
+
 ### Offline track transfers
 
 Generate the [two-box example](docs/i0-web-design.md#track-quantities-by-box)

@@ -231,3 +231,25 @@ find-back = Zurück zur Trefferliste
 
 find-tags = Alle gewählten Schlagwörter
 find-selected = Ausgewählt
+
+pair-sample = Beispielinventar · Änderungen werden nicht gespeichert
+pair-compare = Artikel vergleichen
+pair-source = Quellartikel { $value }
+pair-target = Zielartikel { $value }
+pair-same = Übereinstimmende Angaben
+pair-name = Bezeichnung auswählen
+pair-keep = { $value } behalten
+pair-take = { $value } übernehmen
+pair-number = Vorgeschlagene Ergänzung
+pair-add = Artikelnummer { $value } ergänzen
+pair-skip = Artikelnummer leer lassen
+pair-empty = Leer
+pair-pending = Wähle die Bezeichnung und entscheide über die Artikelnummer, um die Vorschau zu öffnen.
+pair-open = Vorschau öffnen
+pair-preview = Zielartikel prüfen
+pair-change = Auswahl ändern
+pair-cancel = Abbrechen und getrennt lassen
+pair-confirm = { $source } in { $target } übernehmen
+pair-joined = Artikel zusammengeführt
+pair-links = Beide Verläufe und alle Verknüpfungen bleiben erhalten. Zugriffsrechte bleiben unverändert.
+pair-reset = Beispiel neu starten
