@@ -547,6 +547,12 @@ Exercise adding and removing tags across a selection without changing stock.
 Reject partial results, repeated IDs and lost membership. Verify proposed
 and unchanged tag lists after recovery.
 
+For INV-07, INV-08, SEC-02, T01, T07 and T11 [upgrade to version forty-six](../../migrations/README.md#confirm-tag-edits).
+Confirm one complete tag review. Check unchanged rows, stale and altered
+selections, lost authority and a concurrent edit on an initially untagged
+article. Reject a newer revision even when its tags match. Require fresh
+snapshots and recover the two confirmed revisions and competing write.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

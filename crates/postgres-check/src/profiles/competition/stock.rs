@@ -122,3 +122,31 @@ pub(in crate::profiles) fn designate_component(cluster: &Cluster, database: &str
         $check$;";
     super::check_competing_write(cluster, database, claim, "12", rival)
 }
+
+/// Checks a change to an unchanged preview row while confirmation waits.
+///
+/// # Errors
+/// Returns an error if either session bypasses the common article lock.
+pub(in crate::profiles) fn tag_confirmation(cluster: &Cluster, database: &str) -> Trial {
+    let edit = "BEGIN;
+        INSERT INTO depot.article_tags VALUES (1, 4, 1, 10, ARRAY['Race'])
+        RETURNING revision;";
+    let competing_edit = "DO $check$
+        DECLARE
+            reviewed depot.tag_review;
+        BEGIN
+            reviewed := depot.review_tags(1, 10, ARRAY[4, 3], 'remove', 'Track');
+            IF reviewed IS NULL OR (reviewed.items[1]).revision IS DISTINCT FROM 0 THEN
+                RAISE EXCEPTION 'expected an untagged article';
+            END IF;
+            IF depot.confirm_tags(1, 10, reviewed) IS NOT NULL THEN
+                RAISE EXCEPTION 'accepted a stale selection';
+            END IF;
+            IF (SELECT revision FROM depot.current_article_tags
+                 WHERE inventory_id = 1 AND article_id = 3) IS DISTINCT FROM 2 THEN
+                RAISE EXCEPTION 'partially applied stale selection';
+            END IF;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, edit, "1", competing_edit)
+}
