@@ -13,7 +13,11 @@ pub(super) mod access;
 pub(super) mod fields;
 pub(super) mod stock;
 
-fn check_competing_write(
+/// Commits the first open transaction after a competing write waits on its lock.
+///
+/// # Errors
+/// Fails unless the first statement returns one expected row and its rival finishes silently.
+pub(super) fn check_competing_write(
     cluster: &Cluster,
     database: &str,
     first: &str,

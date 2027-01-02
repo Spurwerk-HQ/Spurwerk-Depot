@@ -8,6 +8,7 @@ mod financial_access;
 mod installer;
 pub(super) mod inventory;
 mod migration;
+mod setup;
 mod upgrade;
 
 use super::claims::recovery::{self, Recovery};
@@ -31,10 +32,10 @@ const HISTORY: &str = "SELECT m.generation, m.pairing, m.member, m.article, m.re
 
 pub(super) fn run(cluster: &Cluster) -> Trial<Recovery> {
     cluster.instance.install_roles(cluster)?;
-    provision(cluster, Profile::Provided)?;
+    provision_closed(cluster, Database::Source(Profile::Provided))?;
     let provided = existing_database(cluster)?;
 
-    provision(cluster, Profile::Bundled)?;
+    provision_closed(cluster, Database::Source(Profile::Bundled))?;
     migrate(cluster, Profile::Bundled)?;
     Ok(provided)
 }
@@ -45,10 +46,10 @@ fn execute(cluster: &Cluster, database: &str, sql: &str, expected: &str) -> Tria
     output::require_rows(&migration.finish()?, expected)
 }
 
-fn provision(cluster: &Cluster, profile: Profile) -> Trial {
-    roles::create_closed(cluster, Database::Source(profile))?;
+fn provision_closed(cluster: &Cluster, database: Database) -> Trial {
+    roles::create_closed(cluster, database)?;
     cluster.expect(
-        profile.source(),
+        database.name(),
         "REVOKE CREATE ON SCHEMA public FROM PUBLIC;
         CREATE SCHEMA depot AUTHORIZATION depot_owner;",
         "",

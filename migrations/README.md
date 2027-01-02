@@ -1182,6 +1182,38 @@ empty source across backup and restore. See PostgreSQL 19
 and [conflict handling](https://www.postgresql.org/docs/19/sql-insert.html),
 checked on 2 January 2027. Runtime access remains closed.
 
+## Local administrator setup
+
+[060-local-setup.sql](060-local-setup.sql) upgrades fifty-nine to sixty
+for SEC-01 and SEC-02. Existing administrators retain their history.
+The first grant requires a consumed proof for that account. The trusted
+migration login supplies positive synthetic numbers in this trial. They
+are fixtures only. Generating, protecting and privately delivering a
+real setup secret require separate review.
+
+Issue, replacement, revocation and completion lock the same server head
+at read committed. Completion locks the recipient first, in the same order
+as suspension. The grant and proof share a timestamp sampled after locking. A replacement
+revokes any pending proof. Accept a proof from issue until strictly
+before its ten-minute deadline. Completion records the account and consumption
+time and grants the initial role in one transaction. An invalid account
+or a rollback leaves the proof available until expiry or revocation.
+
+The [clean installation](../crates/postgres-check/src/profiles/setup.rs)
+uses the closed recovery target before the ordinary upgrade and restore
+trial. Apply all migrations without earlier test records. Run the
+[first setup cases](../crates/postgres-check/sql/first-setup.sql) and
+race a claim against suspension and two claims against each other. Check
+that an unrelated private inventory stays hidden from the administrator.
+Seal and rename the database. Keep setup rows out
+of dumps. Verify that a revoked synthetic marker stays out of recovery.
+
+See PostgreSQL 19 [clock readings](https://www.postgresql.org/docs/19/functions-datetime.html),
+[unique indexes](https://www.postgresql.org/docs/19/sql-createindex.html),
+[transaction isolation](https://www.postgresql.org/docs/19/transaction-iso.html)
+and [dump exclusions](https://www.postgresql.org/docs/19/app-pgdump.html),
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -1235,7 +1267,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through fifty-nine. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through sixty. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1291,8 +1323,9 @@ versions two through fifty-nine. Run the [object cases](../crates/postgres-check
 [article identity cases](../crates/postgres-check/sql/inventory-v55-check.sql),
 [association undo cases](../crates/postgres-check/sql/inventory-v56-check.sql),
 [article lock cases](../crates/postgres-check/sql/inventory-v57-check.sql),
-[confirmed choice cases](../crates/postgres-check/sql/inventory-v58-check.sql) and
-[individual piece cases](../crates/postgres-check/sql/inventory-v59-check.sql).
+[confirmed choice cases](../crates/postgres-check/sql/inventory-v58-check.sql),
+[individual piece cases](../crates/postgres-check/sql/inventory-v59-check.sql) and
+[installed server cases](../crates/postgres-check/sql/inventory-v60-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
