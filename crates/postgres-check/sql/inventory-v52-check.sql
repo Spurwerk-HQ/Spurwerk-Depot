@@ -8,6 +8,9 @@ BEGIN
     compared := depot.review_article_merge(3, 10, 1, 2);
     IF (compared.original).article_id IS DISTINCT FROM 1
        OR (compared.destination).article_id IS DISTINCT FROM 2
+       OR (compared.destination).tag_revision IS DISTINCT FROM 2
+       OR (compared.destination).archive_revision IS DISTINCT FROM 2
+       OR (compared.destination).tags IS NOT NULL
        OR (compared.original).tags IS DISTINCT FROM ARRAY['West']::depot.article_text[]
        OR compared.additions IS DISTINCT FROM ARRAY['tags']::depot.merge_field[]
        OR compared.conflicts IS DISTINCT FROM ARRAY['designation']::depot.merge_field[] THEN

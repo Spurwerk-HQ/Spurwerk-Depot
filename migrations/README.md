@@ -998,7 +998,8 @@ as the candidate search. Return both snapshots including the latest
 category, detail, tag and archive revisions. List proposed additions and
 individual conflicts in a stable field order. An empty tag list is absent.
 Compare ordered tags as one field, product codes as text and scale ratios
-in reduced form.
+in reduced form. Check that clearing tags and restoring the article both
+retain their revision numbers even when no tags are visible.
 
 This read-only comparison covers the built-in catalogue fields. It
 provides no authority to write. Check custom values, current rights and
