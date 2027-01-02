@@ -607,6 +607,13 @@ stops a waiting edit. Reject stale comparisons even after
 the previous identifiers return. Compare the identity changes, timestamps
 and current revision before and after restoring both disposable profiles.
 
+For INV-07, INV-08, SEC-02, T01, T07 and T11 [upgrade to version fifty-six](../../migrations/README.md#reverse-an-article-association).
+Race two reversals of one confirmed link. Check that the original object
+is searchable under its own article after recovery. Keep the destination
+hidden from a reader who lacks permission and reject stale retries.
+Restore a second, active association alongside the reversed pair. Check
+that only the owner can follow it and find its object under the destination.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

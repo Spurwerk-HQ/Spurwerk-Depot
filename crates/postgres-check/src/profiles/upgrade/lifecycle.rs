@@ -64,4 +64,17 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: Some(competition::stock::change_identity),
     },
+    Upgrade {
+        name: "undo article associations",
+        migration: include_str!("../../../../../migrations/056-undo-association.sql"),
+        fixture: include_str!("../../../sql/inventory-v56-check.sql"),
+        rollback_check: "SELECT version = 55
+        AND to_regclass('depot.active_article_merge') IS NULL
+        AND to_regproc('depot.undo_article_merge') IS NULL
+        AND to_regproc('depot.lock_article_pair') IS NULL
+        AND to_regproc('depot.guard_merge_revision') IS NULL
+        AND depot.merge_destination(3, 10, 3) = 4
+        FROM depot.schema_version;",
+        after: Some(competition::stock::undo_merge),
+    },
 ];

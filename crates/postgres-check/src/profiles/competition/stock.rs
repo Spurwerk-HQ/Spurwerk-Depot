@@ -51,6 +51,22 @@ fn check_archived_identity(cluster: &Cluster, database: &str) -> Trial {
     super::check_competing_write(cluster, database, withdrawal, "1", correction)
 }
 
+/// Checks that simultaneous reversals restore the original article exactly once.
+///
+/// # Errors
+/// Returns an error if both writes succeed or the sessions fail to contend.
+pub(in crate::profiles) fn undo_merge(cluster: &Cluster, database: &str) -> Trial {
+    let first = "BEGIN; SELECT depot.undo_article_merge(3, 10, 3, 4, 1);";
+    let rival = "DO $check$
+        BEGIN
+            IF depot.undo_article_merge(3, 10, 3, 4, 1) IS DISTINCT FROM false THEN
+                RAISE EXCEPTION 'a second reversal succeeded';
+            END IF;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, first, "t", rival)
+}
+
 /// Checks simultaneous confirmations with opposite destinations.
 ///
 /// # Errors
