@@ -13,6 +13,7 @@ pub(super) mod access;
 pub(super) mod fields;
 pub(super) mod numbers;
 pub(super) mod stock;
+pub(super) mod warranty;
 
 /// Commits the first open transaction after a competing write waits on its lock.
 ///

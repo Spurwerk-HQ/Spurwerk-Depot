@@ -284,6 +284,11 @@ Check both endpoints, a leap day, equal dates and moved or cleared reminders.
 Reject attempts to rewrite history. Verify that only active owners of the
 selected inventory can read its calendar, including after a role change.
 
+For INV-05, INV-08, SEC-02, T01, T07 and T11 [upgrade to version sixty-six](../../migrations/README.md#warranty-reversal).
+Reverse the latest warranty correction once. Compare restored terms,
+provider, target, extension and reminder with the prior values. Verify
+the responsible owner, competing requests and recovery of all revisions.
+
 ### Article detail recovery
 
 For T01, T07 and T11 [upgrade to version eight](../../migrations/README.md#article-details).
