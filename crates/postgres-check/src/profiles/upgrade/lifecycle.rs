@@ -77,4 +77,14 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: Some(competition::stock::undo_merge),
     },
+    Upgrade {
+        name: "article history lock order",
+        migration: include_str!("../../../../../migrations/057-article-locks.sql"),
+        fixture: include_str!("../../../sql/inventory-v57-check.sql"),
+        rollback_check: "SELECT version = 56
+        AND to_regproc('depot.lock_tag_article') IS NOT NULL
+        AND to_regproc('depot.lock_change_article') IS NULL
+        FROM depot.schema_version;",
+        after: Some(competition::stock::article_order),
+    },
 ];

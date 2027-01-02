@@ -614,6 +614,11 @@ hidden from a reader who lacks permission and reject stale retries.
 Restore a second, active association alongside the reversed pair. Check
 that only the owner can follow it and find its object under the destination.
 
+For INV-07, INV-08, T01 and T11 [upgrade to version fifty-seven](../../migrations/README.md#lock-articles-before-writing-history).
+For identity, category, detail and tag changes, hold both articles and
+observe a second session waiting. Verify that the holder can still write
+the same revision. Roll both transactions back before checking recovery.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

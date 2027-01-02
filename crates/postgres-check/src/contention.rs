@@ -45,15 +45,27 @@ pub(super) enum Finish {
 
 /// Releases an open transaction only after its competitor waits on it.
 pub(super) fn resolve(
+    holder: Session,
+    contender: Session,
+    statement: &str,
+    finish: Finish,
+) -> Trial<String> {
+    resolve_after(holder, contender, statement, finish, |_| Ok(()))
+}
+
+/// Runs a final operation on the locked rows while the second session waits.
+pub(super) fn resolve_after(
     mut holder: Session,
     mut contender: Session,
     statement: &str,
     finish: Finish,
+    operation: impl FnOnce(&mut Session) -> Trial,
 ) -> Trial<String> {
     contender.write("SELECT pg_backend_pid();")?;
     let pid = contender.row()?.parse()?;
     contender.write(statement)?;
     wait_for_contention(&mut holder, pid)?;
+    operation(&mut holder)?;
     holder.write(match finish {
         Finish::Commit => "COMMIT;",
         Finish::Rollback => "ROLLBACK;",
