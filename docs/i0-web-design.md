@@ -767,6 +767,29 @@ text field and chapter 03 light and dark tokens against the unchanged 1c baselin
 on 17 December 2026. A full-page lookup targets the result fragment. Keep a missed
 entry editable and link its visible correction to the field.
 
+## Local setup
+
+Start the SEC-01 exercise with a choice between a valid local proof and
+an expired one. Never request a real value in the gallery. A valid example
+opens the review of the first administrator. Identify the sample account,
+explain the absence of inventory access and require explicit confirmation.
+Offer cancellation and expiry through that review. Neither outcome grants
+a role. Restart with a fresh example.
+
+Only after confirmation offer a separate private inventory. Skipping it
+keeps the administrator role. Creating it adds ownership only there.
+Show the result of either choice. Keep the current step on a language
+change. Return focus to the new heading after an action. Use native
+navigation and the existing inspector layout without scripts or storage.
+
+On 2 January 2027 Chrome 159.0.8154.113 and Edge 159.0.4402.78 on Windows
+completed the [offline exercise](../README.md#offline-local-setup) in
+English and German at 320 and 1,280 CSS pixels with normal and forced
+colours. Enter followed the actions. Each result heading received focus.
+Tab reached the first link with a visible outline. Print kept the outcome
+and omitted navigation. No page scripts, network or devices were used.
+Real sign-in and assistive technology checks remain separate.
+
 ## Reviewing duplicate articles
 
 On 2 January 2027 the owner approved the UI-01 comparison for INV-07

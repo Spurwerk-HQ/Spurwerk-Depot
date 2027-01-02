@@ -1,3 +1,54 @@
+# Banner identifying every page of the local setup exercise.
+setup-sample = Local setup · Practice only · Nothing is saved
+# First step of local setup.
+setup-proof = 1. Check the one-time code
+# Heading for the simulated code check.
+setup-local = Code from the server
+# Only simulated code checks are possible here.
+setup-instructions = A code issued locally on the server is valid once for ten minutes. Try a sample result below.
+# Continue using a valid example code.
+setup-valid = Use valid sample code
+# Exercise the expired state before confirming the administrator.
+setup-expire = Simulate expiry
+# Leave the exercise before any account is created.
+setup-cancel = Cancel setup
+# Second step of local setup.
+setup-review = 2. Confirm the first administrator
+# Name of the fictional local account.
+setup-account = Local account · Demo 01
+# Explain the separate server and inventory roles.
+setup-rights = Demo 01 can manage this server and its users. This role grants no inventory access. Confirmation uses up the code.
+# Confirm the first local administrator.
+setup-confirm = Confirm Demo 01
+# Optional step after confirmation.
+setup-inventory = 3. Decide whether to create an inventory
+# Acknowledge administrator confirmation before the inventory decision.
+setup-ready = Demo 01 is the server administrator
+# Optional private inventory with separate owner rights.
+setup-offer = Create a private inventory for Demo 01 to manage, or skip this step and keep just the server role.
+# Explicitly add a private inventory.
+setup-create = Create private inventory
+# Keep only the confirmed administrator role.
+setup-skip = Skip for now
+# Title when the code expires.
+setup-expired = Code expired
+# Explain how to proceed after expiry.
+setup-retry = Request a new code locally on the server to try again.
+# Title after cancellation.
+setup-cancelled = Setup cancelled
+# Result of cancellation or expiry.
+setup-unchanged = No account or inventory created
+# Outcome of leaving the practice flow early.
+setup-discard = The example has ended. You can start again with a fresh code.
+# Completion title after either inventory choice.
+setup-done = Setup complete
+# Summary of the server-only outcome.
+setup-server = Demo 01 is a server administrator with no inventory access. You can create an inventory later.
+# Summary of the private inventory outcome.
+setup-private = Demo 01 administers the server and owns the new private inventory. Other inventories remain private.
+# Begin another independent example.
+setup-restart = Restart exercise
+
 # Title of the sample track article.
 track-article = Straight track · H0
 # Scope of this offline trial.

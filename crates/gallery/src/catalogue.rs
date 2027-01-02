@@ -57,6 +57,31 @@ impl Language {
 pub(super) struct Message(&'static str);
 
 impl Message {
+    pub(super) const SETUP_SAMPLE: Self = Self("setup-sample");
+    pub(super) const SETUP_PROOF: Self = Self("setup-proof");
+    pub(super) const SETUP_LOCAL: Self = Self("setup-local");
+    pub(super) const SETUP_INSTRUCTIONS: Self = Self("setup-instructions");
+    pub(super) const SETUP_VALID: Self = Self("setup-valid");
+    pub(super) const SETUP_EXPIRE: Self = Self("setup-expire");
+    pub(super) const SETUP_CANCEL: Self = Self("setup-cancel");
+    pub(super) const SETUP_REVIEW: Self = Self("setup-review");
+    pub(super) const SETUP_ACCOUNT: Self = Self("setup-account");
+    pub(super) const SETUP_RIGHTS: Self = Self("setup-rights");
+    pub(super) const SETUP_CONFIRM: Self = Self("setup-confirm");
+    pub(super) const SETUP_INVENTORY: Self = Self("setup-inventory");
+    pub(super) const SETUP_READY: Self = Self("setup-ready");
+    pub(super) const SETUP_OFFER: Self = Self("setup-offer");
+    pub(super) const SETUP_CREATE: Self = Self("setup-create");
+    pub(super) const SETUP_SKIP: Self = Self("setup-skip");
+    pub(super) const SETUP_EXPIRED: Self = Self("setup-expired");
+    pub(super) const SETUP_RETRY: Self = Self("setup-retry");
+    pub(super) const SETUP_CANCELLED: Self = Self("setup-cancelled");
+    pub(super) const SETUP_UNCHANGED: Self = Self("setup-unchanged");
+    pub(super) const SETUP_DISCARD: Self = Self("setup-discard");
+    pub(super) const SETUP_DONE: Self = Self("setup-done");
+    pub(super) const SETUP_SERVER: Self = Self("setup-server");
+    pub(super) const SETUP_PRIVATE: Self = Self("setup-private");
+    pub(super) const SETUP_RESTART: Self = Self("setup-restart");
     pub(super) const PAIR_SAMPLE: Self = Self("pair-sample");
     pub(super) const PAIR_COMPARE: Self = Self("pair-compare");
     pub(super) const PAIR_SOURCE: Self = Self("pair-source");
@@ -368,32 +393,4 @@ impl Catalogue {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::collections::BTreeSet;
-
-    use super::Language;
-
-    #[test]
-    fn catalogues_have_matching_keys_and_context_for_translators() {
-        let keys = Language::ALL.map(|language| {
-            let mut messages = BTreeSet::new();
-            let mut previous = "";
-            for line in language.resource().lines() {
-                if let Some((id, _)) = line.split_once(" = ")
-                    && !id.starts_with(char::is_whitespace)
-                    && !id.starts_with('#')
-                {
-                    if language == Language::English {
-                        assert!(previous.starts_with("# "), "missing context for {id}");
-                    }
-                    assert!(messages.insert(id));
-                }
-                previous = line;
-            }
-            messages
-        });
-        let [english, german] = keys;
-        assert!(!english.is_empty());
-        assert_eq!(english, german);
-    }
-}
+mod tests;

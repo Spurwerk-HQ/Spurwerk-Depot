@@ -27,8 +27,10 @@ Include 31 HTML pages per language, one stylesheet, three fonts and three
 licence texts. Names must match exactly. Reject directories and links.
 Check the [duplicate comparison snapshot](../crates/gallery/tests/duplicates.sha256)
 separately, including all 19 pages per language and seven shared files.
-Repeat that export to the same directory. Require refusal and an unchanged
-snapshot. No gallery files leave the runner.
+Check the [local setup snapshot](../crates/gallery/tests/setup.sha256)
+with seven pages per language and the same seven assets. Repeat both
+exports into their respective directories. Require refusal and unchanged
+snapshots. No gallery files leave the runner.
 
 For an intentional change, run the step locally in PowerShell 7 with
 `RUNNER_TEMP` pointing to an empty private task directory. Inspect

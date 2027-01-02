@@ -222,14 +222,19 @@ jobs:
             Write-Output "Verified all $($hashes.Count) files against $Snapshot on $env:RUNNER_ARCH."
           }
 
-          $duplicates = Join-Path $env:RUNNER_TEMP 'duplicate-export'
-          $snapshot = 'crates/gallery/tests/duplicates.sha256'
-          cargo run --locked --offline -p spwk-depot-gallery -- --duplicate-pages $duplicates
-          if ($LASTEXITCODE -ne 0) { throw 'Duplicate comparison export failed.' }
-          Test-GalleryExport $duplicates $snapshot
-          cargo run --locked --offline -p spwk-depot-gallery -- --duplicate-pages $duplicates
-          if ($LASTEXITCODE -ne 1) { throw 'Expected refusal of an existing directory.' }
-          Test-GalleryExport $duplicates $snapshot
+          function Test-GalleryExercise([string]$Option, [string]$Name) {
+            $directory = Join-Path $env:RUNNER_TEMP "$Name-export"
+            $snapshot = "crates/gallery/tests/$Name.sha256"
+            cargo run --locked --offline -p spwk-depot-gallery -- $Option $directory
+            if ($LASTEXITCODE -ne 0) { throw "Gallery export failed for $Name." }
+            Test-GalleryExport $directory $snapshot
+            cargo run --locked --offline -p spwk-depot-gallery -- $Option $directory
+            if ($LASTEXITCODE -ne 1) { throw 'Expected refusal of an existing directory.' }
+            Test-GalleryExport $directory $snapshot
+          }
+
+          Test-GalleryExercise '--duplicate-pages' 'duplicates'
+          Test-GalleryExercise '--setup-pages' 'setup'
 
           $export = Join-Path $env:RUNNER_TEMP 'gallery-export'
           cargo run --locked --offline -p spwk-depot-gallery -- $export
