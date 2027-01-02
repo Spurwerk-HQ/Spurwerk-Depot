@@ -245,4 +245,13 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "session inventory selection",
+        migration: include_str!("../../../../../migrations/070-session-inventories.sql"),
+        fixture: include_str!("../../../sql/inventory-v70-check.sql"),
+        rollback_check: "SELECT version = 69
+        AND to_regproc('depot.session_inventories') IS NULL
+        FROM depot.schema_version;",
+        after: None,
+    },
 ];

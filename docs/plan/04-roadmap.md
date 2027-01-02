@@ -724,6 +724,11 @@ Check that suspension leaves setup open with one pending proof and both
 candidate IDs free. Run the race with a synthetic proof aged five minutes
 and check its age on consumption. Exercise expiry separately.
 
+For SEC-01, SEC-02, SEC-04, T01 and T07 [upgrade to version seventy](../../migrations/README.md#inventory-selection-by-session).
+Resolve a synthetic browser session to its own memberships. Test two
+inventories with the same name, pagination, changed membership, expiry
+and logout. Loading choices must leave the inactivity deadline unchanged.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
