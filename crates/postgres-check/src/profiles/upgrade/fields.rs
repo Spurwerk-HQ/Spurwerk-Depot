@@ -140,4 +140,18 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "record selections",
+        migration: include_str!("../../../../../migrations/035-record-options.sql"),
+        fixture: include_str!("../../../sql/inventory-v35-check.sql"),
+        rollback_check: "SELECT version = 34
+            AND to_regproc('depot.selected_options') IS NULL
+            AND to_regproc('depot.valid_selection') IS NULL
+            AND to_regproc('depot.latest_record_values') IS NULL
+            AND NOT EXISTS (SELECT FROM pg_catalog.pg_attribute
+                WHERE attrelid = 'depot.record_value'::regclass
+                  AND attname = 'option_ids')
+            FROM depot.schema_version;",
+        after: Some(competition::record_selection),
+    },
 ];

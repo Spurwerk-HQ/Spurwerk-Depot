@@ -319,3 +319,26 @@ pub(super) fn category(cluster: &Cluster, database: &str) -> Trial {
         $check$;";
     check_competing_write(cluster, database, claim, "2", rival)
 }
+
+/// Checks that a queued selection cannot use a concurrently archived option.
+///
+/// # Errors
+/// Returns an error if the stale selection succeeds or the sessions fail to contend.
+pub(super) fn record_selection(cluster: &Cluster, database: &str) -> Trial {
+    let archive = "BEGIN;
+        INSERT INTO depot.field_definition
+            (inventory_id, field_id, revision, actor_id, target, kind, label, options)
+        VALUES (1, 6, 2, 10, 'object', 'choice', 'Livery',
+                ARRAY[ROW(0, 'Green', true)::depot.field_option]) RETURNING revision;";
+    let stale = "DO $check$
+        BEGIN
+            INSERT INTO depot.record_value
+                (inventory_id, field_id, definition_revision, revision, actor_id,
+                 object_id, option_ids)
+            VALUES (1, 6, 1, 1, 10, 8, ARRAY[0]);
+            RAISE EXCEPTION 'a pending selection used a retired option';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+        $check$;";
+    check_competing_write(cluster, database, archive, "2", stale)
+}

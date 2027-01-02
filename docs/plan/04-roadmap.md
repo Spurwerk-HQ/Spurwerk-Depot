@@ -486,6 +486,12 @@ Rename and archive options without changing their IDs. Reject removal,
 reuse, duplicates and invalid lists. Verify display order, current labels
 and archive states in two inventories sharing option numbers after recovery.
 
+For EXT-01, INV-08, SEC-02, T01, T07 and T11 [upgrade to version thirty-five](../../migrations/README.md#recorded-choices).
+Record single and multiple choices. Rename one option and archive another.
+Check earlier article and object selections through recovery. Queue a
+selection during archival and refuse the stale write. Reject retired IDs, stale
+definitions, ambiguous payloads and edits by a field designer.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

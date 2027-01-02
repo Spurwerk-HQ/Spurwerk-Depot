@@ -175,6 +175,12 @@ SELECT revision, option_id, label, archived
   FROM depot.field_options(1, 10, 10) WITH ORDINALITY ORDER BY ordinality;
 SELECT revision, option_id, label, archived
   FROM depot.field_options(2, 20, 10) WITH ORDINALITY ORDER BY ordinality;
+SELECT inventory_id, field_id, record_id, revision, option_ids FROM depot.record_value
+ WHERE option_ids IS NOT NULL ORDER BY inventory_id, field_id, record_id, revision;
+SELECT field_id, article_id, object_id, revision, definition_revision, option_id, label, archived
+  FROM depot.selected_options(1, 10) WITH ORDINALITY ORDER BY ordinality;
+SELECT field_id, article_id, object_id, revision, definition_revision, option_id, label, archived
+  FROM depot.selected_options(2, 20) WITH ORDINALITY ORDER BY ordinality;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
