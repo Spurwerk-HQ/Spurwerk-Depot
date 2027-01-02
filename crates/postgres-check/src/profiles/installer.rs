@@ -38,10 +38,14 @@ pub(super) fn install(cluster: &Cluster, source: &str, marker: u32) -> Trial {
 
 fn apply(step: &Upgrade, cluster: &Cluster, database: &str) -> Trial {
     check_precommit_failure(cluster, database, step.migration)?;
-    super::execute(cluster, database, step.rollback_check, "t")?;
-    super::execute(cluster, database, step.migration, "")?;
+    let mut verified = cluster.login(database, Login::Migration)?;
+    verified.write(step.rollback_check)?;
+    verified.reset_migration(&["t"])?;
+    verified.write(step.migration)?;
+    verified.reset_migration(&[])?;
     refuse_repeat(cluster, database, step.migration)?;
-    super::execute(cluster, database, step.fixture, "")?;
+    verified.write(step.fixture)?;
+    crate::output::require_rows(&verified.finish()?, "")?;
     if let Some(check) = step.after {
         check(cluster, database)?;
     }

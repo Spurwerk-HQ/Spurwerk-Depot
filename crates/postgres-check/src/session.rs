@@ -12,6 +12,7 @@ use super::cluster::Cluster;
 use super::output::{Step, require_rows};
 
 mod login;
+mod peer;
 
 pub(super) use login::Login;
 
@@ -26,15 +27,9 @@ impl Cluster {
     }
 
     pub(super) fn login(&self, database: &str, login: Login) -> Trial<Session> {
-        let role = login.role();
-        let mut session = self.open_session(database, role)?;
-        session.write(
-            "RESET ROLE;
-             SELECT session_user, current_user, system_user, current_setting('is_superuser');",
-        )?;
-        if session.row()? != format!("{role}|{role}|peer:postgres|off") {
-            return Err("expected a restricted peer login".into());
-        }
+        let mut session = self.open_session(database, login.role())?;
+        session.write("RESET ROLE;")?;
+        session.check_peer(login, &[])?;
         Ok(session)
     }
 
@@ -79,13 +74,36 @@ impl Session {
         Ok(())
     }
 
+    fn check_peer(&mut self, login: Login, expected: &[&str]) -> Trial {
+        self.write(peer::IDENTITY)?;
+        peer::verify(|| self.read_reply(), login, expected)
+    }
+
+    /// Ends a migration step and verifies its complete output and fresh session state.
+    ///
+    /// # Errors
+    /// Fails if the transaction remains open, output differs or peer identity is wrong.
+    pub(super) fn reset_migration(&mut self, expected: &[&str]) -> Trial {
+        self.write("DISCARD ALL;")?;
+        self.check_peer(Login::Migration, expected)
+    }
+
     pub(super) fn row(&mut self) -> Trial<String> {
+        let line = self.read_reply()?;
+        if line.len() == line.trim().len() {
+            return Ok(line);
+        }
+        Ok(line.trim().to_owned())
+    }
+
+    fn read_reply(&mut self) -> Trial<String> {
         let mut line = String::new();
         if self.replies.read_line(&mut line)? == 0 {
             let status = self.child.wait()?;
             return Err(format!("session ended before the expected result ({status})").into());
         }
-        Ok(line.trim().to_owned())
+        line.truncate(line.trim_end_matches(['\r', '\n']).len());
+        Ok(line)
     }
 }
 

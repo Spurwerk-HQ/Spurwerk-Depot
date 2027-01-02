@@ -1031,7 +1031,13 @@ checks the blocking session and validates the result. Its cases cover
 and [custom fields](../crates/postgres-check/src/profiles/competition/fields.rs).
 
 The [installer](../crates/postgres-check/src/profiles/installer.rs) runs
-the ordered list. The profile runner handles database setup, isolation
+the ordered list. Each upgrade after the initial schema uses separate
+logins for the failed write and for the refused repeat. A third login
+checks rollback, runs the successful migration and exercises its fixtures.
+Between these steps [discard session state](https://www.postgresql.org/docs/19/sql-discard.html)
+and check the complete output followed by the restricted peer identity.
+An open transaction prevents the reset. PostgreSQL 19 checked on
+2 January 2027. The profile runner handles database setup, isolation
 and recovery.
 
 On 1 January 2027 the owner approved the [restricted test tools](../docs/i0.md#postgresql-test-tools)

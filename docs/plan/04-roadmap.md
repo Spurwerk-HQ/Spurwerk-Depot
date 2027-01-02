@@ -586,6 +586,11 @@ Compare possible duplicates in both directions. Check leading zeroes,
 equivalent scales, field conflicts, archive state and ownership. Reproduce
 the same proposed addition and conflict after recovery.
 
+For T01 and T11, keep each isolated profile within the five-minute
+lifetime. Check exact result boundaries and restricted peer identities
+between steps that reuse an installer session. Keep expected failures
+and contention checks on independent connections.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
