@@ -542,6 +542,11 @@ Check exact product keys, current manufacturer, overlapping matches and
 access changes on both sides. Page through a synthetic collection with
 over 100 candidates. Keep all three inventories separate after recovery.
 
+For INV-07, INV-08, SEC-02, T01, T07 and T11 [upgrade to version forty-five](../../migrations/README.md#preview-tag-edits).
+Exercise adding and removing tags across a selection without changing stock.
+Reject partial results, repeated IDs and lost membership. Verify proposed
+and unchanged tag lists after recovery.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
