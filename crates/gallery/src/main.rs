@@ -36,6 +36,9 @@ mod rehearsal;
 mod rehearsal_tests;
 mod results;
 mod sample;
+mod setup;
+#[cfg(test)]
+mod setup_tests;
 mod track_page;
 #[cfg(test)]
 mod track_tests;
@@ -55,6 +58,9 @@ type GalleryResult<T> = Result<T, Box<dyn Error>>;
 fn main() -> GalleryResult<()> {
     let mut args = env::args_os().skip(1);
     let destination = match (args.next(), args.next(), args.next()) {
+        (Some(mode), Some(path), None) if mode == "--setup-pages" => {
+            return setup::export(Path::new(&path));
+        }
         (Some(mode), Some(path), None) if mode == "--duplicate-pages" => {
             return duplicate_view::export(Path::new(&path));
         }
@@ -114,7 +120,8 @@ fn main() -> GalleryResult<()> {
                 "--box-form <language> | --check-box <language> | --phone-pages <new directory> | ",
                 "--keyboard-pages <new directory> | --track-pages <new directory> | ",
                 "--length-{form,check,less,more,down,up} <language> | --wagon-trial <language> | ",
-                "--article-search <language> | --duplicate-pages <new directory>"
+                "--article-search <language> | --duplicate-pages <new directory> | ",
+                "--setup-pages <new directory>"
             )
             .into());
         }

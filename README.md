@@ -44,6 +44,19 @@ The gallery renders one response per submission. It includes a private and
 a club example, exact packaging numbers, combined tags and links to details.
 The command uses synthetic data and starts no web service.
 
+### Offline local setup
+
+Generate the [setup exercise](docs/i0-web-design.md#local-setup) in a new directory.
+
+```powershell
+cargo run --locked -p spwk-depot-gallery -- --setup-pages setup
+```
+
+Open `setup/en-GB-setup.html` or `setup/de-DE-setup.html`. Try the valid
+sample code, review Demo 01 and confirm the first administrator. Choose
+whether to create a private inventory. Restart to try cancellation or
+expiry. No real code, account or running server is involved.
+
 ### Offline duplicate review
 
 Generate the [article comparison](docs/i0-web-design.md#reviewing-duplicate-articles)

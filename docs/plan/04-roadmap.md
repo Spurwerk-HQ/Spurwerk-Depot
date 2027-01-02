@@ -662,6 +662,9 @@ Install the whole schema separately without historical accounts. Reject
 direct claims, revoked or replaced proofs and the exact ten-minute boundary.
 Roll back a claim and race two local accounts for the same proof. Preserve
 existing roles through upgrades. Recover no setup markers.
+For UI-01, UI-02 and UI-04 exercise [local setup](../i0-web-design.md#local-setup)
+in both languages. Check expiry and cancellation before confirmation,
+then compare both outcomes of the separate private inventory choice.
 
 For SEC-01, SEC-03, SEC-04, T07 and T11 [upgrade to version sixty-one](../../migrations/README.md#confirmed-addresses).
 Keep a verified address reserved during suspension. Advance the revision
