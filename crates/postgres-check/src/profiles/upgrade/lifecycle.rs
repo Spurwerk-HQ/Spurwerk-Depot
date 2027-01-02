@@ -41,4 +41,14 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: Some(competition::stock::merge_articles),
     },
+    Upgrade {
+        name: "individual merge choices",
+        migration: include_str!("../../../../../migrations/054-merge-choices.sql"),
+        fixture: include_str!("../../../sql/inventory-v54-check.sql"),
+        rollback_check: "SELECT version = 53
+        AND to_regtype('depot.merge_choice') IS NULL
+        AND to_regproc('depot.propose_article_merge') IS NULL
+        FROM depot.schema_version;",
+        after: None,
+    },
 ];

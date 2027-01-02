@@ -270,4 +270,8 @@ SELECT inventory_id, original_id, destination_id, actor_id, revision, origin,
 SELECT article_id FROM depot.search_articles(3, 10, item_number => '0080');
 SELECT depot.merge_destination(3, 20, 3) IS NULL,
        NOT EXISTS (SELECT FROM depot.search_articles(3, 20, item_number => '0080'));
+SELECT designation, tags FROM depot.propose_article_merge(
+    3, 10, depot.review_article_merge(3, 10, 1, 2),
+    ARRAY[('tags', 'original'), ('designation', 'destination')]::depot.merge_choice[]
+);
 COMMIT;
