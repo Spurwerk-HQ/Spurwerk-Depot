@@ -553,6 +553,11 @@ selections, lost authority and a concurrent edit on an initially untagged
 article. Reject a newer revision even when its tags match. Require fresh
 snapshots and recover the two confirmed revisions and competing write.
 
+For INV-07, INV-08, SEC-02, T01, T07 and T11 [upgrade to version forty-seven](../../migrations/README.md#undo-one-tag-edit).
+Restore ordered tags, undo a clear and reverse a first assignment without
+erasing history. Keep a concurrent replacement and reject a repeated undo.
+Check the compensating revision and the other article after recovery.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

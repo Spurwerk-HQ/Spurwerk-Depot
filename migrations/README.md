@@ -875,6 +875,24 @@ PostgreSQL 19 [row locks](https://www.postgresql.org/docs/19/explicit-locking.ht
 and [composite comparisons](https://www.postgresql.org/docs/19/functions-comparisons.html)
 checked on 2 January 2027.
 
+## Undo one tag edit
+
+[047-undo-tag-edit.sql](047-undo-tag-edit.sql) upgrades version forty-six
+to forty-seven for INV-08. An active owner can reverse the selected latest
+tag revision of one article. Copy the ordered list from its predecessor,
+or use an empty list for the first assignment. Attribute the new revision
+to the owner performing the undo. Other articles keep their assignments.
+
+The caller supplies the expected tag revision within the selected inventory.
+A successful undo returns its new revision. At [read committed](https://www.postgresql.org/docs/19/transaction-iso.html#XACT-READ-COMMITTED)
+unavailable edits and stale requests return null. Use the revision key to
+[refuse a collision](https://www.postgresql.org/docs/19/sql-insert.html)
+even if the other writer commits while the undo waits. At stronger isolation
+a concurrent write can raise a serialisation failure. On SQLSTATE 40001
+[retry the whole transaction](https://www.postgresql.org/docs/19/mvcc-serialization-failure-handling.html)
+within the retry budget, retaining the requested revision and rechecking
+access. PostgreSQL 19 checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -920,7 +938,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through forty-six. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through forty-seven. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -963,8 +981,9 @@ versions two through forty-six. Run the [object cases](../crates/postgres-check/
 [creation target cases](../crates/postgres-check/sql/inventory-v42-check.sql),
 [category proposal cases](../crates/postgres-check/sql/inventory-v43-check.sql),
 [duplicate article cases](../crates/postgres-check/sql/inventory-v44-check.sql),
-[tag preview cases](../crates/postgres-check/sql/inventory-v45-check.sql) and
-[tag confirmation cases](../crates/postgres-check/sql/inventory-v46-check.sql).
+[tag preview cases](../crates/postgres-check/sql/inventory-v45-check.sql),
+[tag confirmation cases](../crates/postgres-check/sql/inventory-v46-check.sql) and
+[tag undo cases](../crates/postgres-check/sql/inventory-v47-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

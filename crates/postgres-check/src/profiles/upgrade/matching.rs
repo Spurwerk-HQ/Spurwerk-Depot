@@ -40,4 +40,13 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::stock::tag_confirmation),
     },
+    Upgrade {
+        name: "undo one tag edit",
+        migration: include_str!("../../../../../migrations/047-undo-tag-edit.sql"),
+        fixture: include_str!("../../../sql/inventory-v47-check.sql"),
+        rollback_check: "SELECT version = 46
+            AND to_regproc('depot.undo_tag_edit') IS NULL
+            FROM depot.schema_version;",
+        after: Some(competition::stock::tag_undo),
+    },
 ];

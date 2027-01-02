@@ -150,3 +150,21 @@ pub(in crate::profiles) fn tag_confirmation(cluster: &Cluster, database: &str) -
         $check$;";
     super::check_competing_write(cluster, database, edit, "1", competing_edit)
 }
+
+/// Checks that a concurrent replacement takes precedence over a stale undo.
+///
+/// # Errors
+/// Returns an error if the undo succeeds or the sessions fail to contend.
+pub(in crate::profiles) fn tag_undo(cluster: &Cluster, database: &str) -> Trial {
+    let edit = "BEGIN;
+        INSERT INTO depot.article_tags VALUES (1, 4, 2, 10, ARRAY['Replacement'])
+        RETURNING revision;";
+    let undo = "DO $check$
+        BEGIN
+            IF depot.undo_tag_edit(1, 10, 4, 1) IS NOT NULL THEN
+                RAISE EXCEPTION 'undo overwrote a concurrent edit';
+            END IF;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, edit, "2", undo)
+}
