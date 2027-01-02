@@ -278,6 +278,12 @@ circular extensions, changed targets, unauthorised actors and reversed dates.
 Check that a non-owner receives the same denial for a missing parent and a
 duplicate revision.
 
+For INV-05, INV-08, SEC-02, T01, T07 and T11 [upgrade to version sixty-five](../../migrations/README.md#warranty-calendar).
+Recover the original and extended warranty reminders in date order.
+Check both endpoints, a leap day, equal dates and moved or cleared reminders.
+Reject attempts to rewrite history. Verify that only active owners of the
+selected inventory can read its calendar, including after a role change.
+
 ### Article detail recovery
 
 For T01, T07 and T11 [upgrade to version eight](../../migrations/README.md#article-details).

@@ -70,6 +70,9 @@ SELECT count(*) FROM depot.purchase_subtotals(1, 30);
 SELECT inventory_id, warranty_id, revision, actor_id, kind, provider, object_id,
        purchase_id, acquisition_id, extends_id, starts, ends, terms, evidence_ref, reminder, origin
   FROM depot.warranty_change ORDER BY inventory_id, warranty_id, revision;
+SELECT warranty_id, revision, reminder
+  FROM depot.warranty_reminders(1, 10, '2026-01-01', '2028-01-31')
+ ORDER BY reminder, warranty_id;
 SELECT inventory_id, article_id, revision, actor_id, manufacturer, model_number,
        nominal_size, scale_model, scale_original, gauge_um, source_ref, notes, origin
   FROM depot.article_detail ORDER BY inventory_id, article_id, revision;
