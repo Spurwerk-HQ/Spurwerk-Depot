@@ -469,7 +469,8 @@ history rows and the restored category after recovery.
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
-with every numbered migration and its fixture. The [installer](../../crates/postgres-check/src/profiles/installer.rs)
+with every numbered migration and its fixture across all groups. Check
+which steps require additional sessions. The [installer](../../crates/postgres-check/src/profiles/installer.rs)
 runs the rollback, repeat and contention cases at their declared versions
 before taking the snapshot. Run the bundled and provided inventory migrations
 in separate disposable containers. A failed check or unconfirmed removal

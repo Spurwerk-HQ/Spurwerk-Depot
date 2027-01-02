@@ -3,7 +3,7 @@
 
 //! Installation and rollback checks in the disposable inventory profiles.
 
-use super::upgrade::{CHECKS, MIGRATION, UPGRADES, Upgrade};
+use super::upgrade::{self, CHECKS, MIGRATION, Upgrade};
 use crate::Trial;
 use crate::cluster::Cluster;
 use crate::session::{Login, Response};
@@ -30,7 +30,7 @@ pub(super) fn install(cluster: &Cluster, source: &str, marker: u32) -> Trial {
         "SELECT version FROM depot.schema_version;",
         "1",
     )?;
-    for step in UPGRADES {
+    for step in upgrade::all() {
         apply(step, cluster, source).map_err(|error| format!("{}: {error}", step.name))?;
     }
     Ok(())
