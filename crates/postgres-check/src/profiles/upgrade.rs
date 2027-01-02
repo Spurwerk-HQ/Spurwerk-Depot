@@ -3,6 +3,7 @@
 
 //! Ordered inventory migrations with per-version rollback and recovery fixtures.
 
+mod administration;
 mod fields;
 mod matching;
 mod members;
@@ -32,9 +33,15 @@ pub(super) struct Upgrade {
 
 /// Returns every forward migration in the order used by the installer.
 pub(super) fn all() -> impl Iterator<Item = &'static Upgrade> {
-    [stock::STEPS, members::STEPS, fields::STEPS, matching::STEPS]
-        .into_iter()
-        .flatten()
+    [
+        stock::STEPS,
+        members::STEPS,
+        fields::STEPS,
+        matching::STEPS,
+        administration::STEPS,
+    ]
+    .into_iter()
+    .flatten()
 }
 
 #[cfg(test)]
@@ -52,7 +59,7 @@ mod tests {
             checked,
             [
                 3, 5, 12, 13, 14, 15, 16, 18, 20, 21, 22, 24, 25, 26, 31, 33, 35, 37, 38, 39, 41,
-                46, 47
+                46, 47, 49
             ]
         );
     }

@@ -563,6 +563,11 @@ Find exact measurements across definition revisions. Check units, bounds,
 pagination, identical article IDs, permissions and withdrawn searchability.
 Exclude storage and purchase fields. Recover both rotor diameter matches.
 
+For SEC-01, SEC-02, T07 and T11 [upgrade to version forty-nine](../../migrations/README.md#server-administration).
+Check initial setup, role changes, suspension and reactivation without
+implicit inventory access. Race a withdrawal against both a suspension
+and another withdrawal. Retain an active administrator. Restore the complete server role history and effective grants.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

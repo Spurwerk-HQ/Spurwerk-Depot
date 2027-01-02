@@ -5,6 +5,9 @@ SELECT current_database()
    AND NOT pg_has_role(current_user, 'pg_read_all_settings', 'USAGE');
 SELECT version FROM depot.schema_version;
 SELECT account_id, active FROM depot.local_account ORDER BY account_id;
+SELECT revision FROM depot.server_head;
+SELECT revision, account_id, actor_id, granted FROM depot.server_change ORDER BY revision;
+SELECT account_id, active FROM depot.server_role ORDER BY account_id;
 SELECT (SELECT count(*) FROM depot.search_articles(1, 40)),
        (SELECT count(*) FROM depot.lot_overview(1, 40, 3)),
        (SELECT count(*) FROM depot.purchase_subtotals(1, 40));
