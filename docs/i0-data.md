@@ -1,6 +1,6 @@
 # Spurwerk Depot | I0 field dictionary and storage lifecycle
 
-> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2027-01-01.
+> **Doc type:** Living reference — approved logical model for I0. Last reviewed: 2027-01-02.
 
 [Inventory requirements](plan/01-product-and-inventory.md) · [Decisions](adr/README.md) · [I0 evidence](i0.md) · [Acceptance tests](plan/04-roadmap.md)
 
@@ -80,7 +80,14 @@ revision and eligible places. The private owner trial takes the remainder from
 the complete validated snapshot. For example, ten in A and seven in B leave
 three of twenty unassigned. Never subtract only the visible boxes from a
 total. The owner query returns no value for a restricted or ambiguous
-membership, even when every place is empty. Delegated views need their own
+membership, even when every place is empty.
+
+An owner can preview assigning a quantity to a place or releasing it
+back to the unassigned remainder before splitting a lot. Recheck ownership
+and recalculate on the current complete snapshot before applying either
+change. Preserve the lot total, acquisition shares and stored precision.
+The caller still checks the lot revision and eligible places. A preview
+confers no authority. Delegated views need their own
 scope checks. Capacity, confirmation, the live database adapter
 and general location search remain separate I2 work.
 

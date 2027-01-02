@@ -143,7 +143,14 @@ Move all stock from B to A. Refuse to withdraw unassigned stock from A.
 Check the owner remainder across all 231 distributions of up to twenty
 tracks between two boxes, including empty places. Test both directions.
 Compare 420 valid transfers with the corresponding previews and refuse all
-42 attempts from an empty source. Withhold the owner result when a member
+42 attempts from an empty source. Start with twenty unassigned tracks,
+place ten in each box and release three from the second. Require ten,
+seven and three without changing the acquisition. Reject revoked rights
+between preview and application, inexact length conversions and overdraw.
+For every distribution try every positive assignment to either box and
+release it again. Verify both previews and all three balances in each
+of the 3,080 round trips, including occupied destinations.
+Withhold the owner result when a member
 can see only one box.
 Preserve 0.500 m and 0.250 m in their original precision. Keep stocktake and
 movement rights scoped to the inventory. Reject duplicated places, mixed

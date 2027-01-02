@@ -50,13 +50,38 @@ impl Error for PlacementError {
     }
 }
 
-/// Proposed balances for two named places, without authority to commit them.
+/// Direction of a movement between a named place and the unassigned balance.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum RemainderMove {
+    /// Place unassigned stock at the selected location.
+    AssignTo(SlotId),
+    /// Return placed stock to the unassigned balance.
+    ReleaseFrom(SlotId),
+}
+
+/// Proposed source and destination balances without authority to commit them.
 #[derive(Clone, Copy)]
 pub struct PlacementPreview {
     /// Source stock after the proposed movement.
     pub source_after: LotQuantity,
     /// Destination stock after the proposed movement.
     pub destination_after: LotQuantity,
+}
+
+impl PlacementPreview {
+    fn between(
+        source: LotQuantity,
+        destination: LotQuantity,
+        amount: LotQuantity,
+    ) -> Result<Self, PlacementError> {
+        Ok(Self {
+            source_after: source.debit(amount).map_err(PlacementError::Quantity)?,
+            destination_after: destination
+                .credit(amount)
+                .map_err(PlacementError::Quantity)?,
+        })
+    }
 }
 
 impl fmt::Debug for PlacementPreview {
@@ -139,6 +164,53 @@ impl<'lot> LotPlacements<'lot> {
         (decision == Decision::Allow).then(|| self.held(place))
     }
 
+    /// Previews assigning or releasing stock on a complete owner snapshot.
+    ///
+    /// # Errors
+    /// Requires a unique current owner. Rejects zero, excessive, incompatible
+    /// or inexact amounts after checking access.
+    pub fn preview_remainder(
+        &self,
+        inventory: &Inventory<'_>,
+        actor: AccountId,
+        movement: RemainderMove,
+        amount: LotQuantity,
+    ) -> Result<PlacementPreview, PlacementError> {
+        let rest = self
+            .owner_unassigned(inventory, actor)
+            .ok_or(PlacementError::Unavailable)?;
+        let (from, to) = match movement {
+            RemainderMove::AssignTo(place) => (rest, self.held(place)),
+            RemainderMove::ReleaseFrom(place) => (self.held(place), rest),
+        };
+        PlacementPreview::between(from, to, amount)
+    }
+
+    /// Rechecks and applies an assignment or release for the current inventory owner.
+    ///
+    /// # Errors
+    /// Leaves both balances unchanged on refusal or an invalid amount.
+    pub fn move_remainder(
+        &mut self,
+        inventory: &Inventory<'_>,
+        actor: AccountId,
+        movement: RemainderMove,
+        amount: LotQuantity,
+    ) -> Result<(), PlacementError> {
+        let preview = self.preview_remainder(inventory, actor, movement, amount)?;
+        match movement {
+            RemainderMove::AssignTo(place) => {
+                self.set(place, preview.destination_after);
+                self.unassigned = preview.source_after;
+            }
+            RemainderMove::ReleaseFrom(place) => {
+                self.set(place, preview.source_after);
+                self.unassigned = preview.destination_after;
+            }
+        }
+        Ok(())
+    }
+
     /// Previews a movement between named places without modifying either balance.
     ///
     /// # Errors
@@ -196,18 +268,7 @@ impl<'lot> LotPlacements<'lot> {
         if from == to {
             return Err(PlacementError::SamePlace);
         }
-        let remaining = self
-            .held(from)
-            .debit(amount)
-            .map_err(PlacementError::Quantity)?;
-        let received = self
-            .held(to)
-            .credit(amount)
-            .map_err(PlacementError::Quantity)?;
-        Ok(PlacementPreview {
-            source_after: remaining,
-            destination_after: received,
-        })
+        PlacementPreview::between(self.held(from), self.held(to), amount)
     }
 
     fn held(&self, place: SlotId) -> LotQuantity {
