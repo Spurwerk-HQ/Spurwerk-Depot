@@ -264,4 +264,10 @@ EXECUTE required_tags(1, 10, '007', 'Historic', 'Yard');
 EXECUTE required_tags(1, 10, '007', 'Track', 'Historic');
 EXECUTE required_tags(1, 20, '007', 'Track', 'Yard');
 DEALLOCATE required_tags;
+SELECT inventory_id, original_id, destination_id, actor_id, revision, origin,
+       depot.merge_destination(inventory_id, actor_id, original_id)
+  FROM depot.article_merge ORDER BY inventory_id, original_id;
+SELECT article_id FROM depot.search_articles(3, 10, item_number => '0080');
+SELECT depot.merge_destination(3, 20, 3) IS NULL,
+       NOT EXISTS (SELECT FROM depot.search_articles(3, 20, item_number => '0080'));
 COMMIT;

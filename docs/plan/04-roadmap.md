@@ -591,6 +591,11 @@ lifetime. Check exact result boundaries and restricted peer identities
 between steps that reuse an installer session. Keep expected failures
 and contention checks on independent connections.
 
+For INV-07, SEC-02, T01, T07 and T11 [upgrade to version fifty-three](../../migrations/README.md#confirm-matching-duplicates).
+Check stale and repeated decisions, opposite confirmations, unchanged
+permissions and link visibility after recovery. Keep additions, conflicts
+and custom values outside this matching-only confirmation.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
