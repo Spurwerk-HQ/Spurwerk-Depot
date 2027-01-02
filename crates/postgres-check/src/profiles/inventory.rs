@@ -4,6 +4,7 @@
 //! I1 application schema in independent disposable databases.
 
 use super::installer;
+use super::upgrade;
 use crate::Trial;
 use crate::cluster::{Cluster, Profile};
 use crate::output::{self, Step};
@@ -67,6 +68,9 @@ pub(crate) fn run(cluster: &Cluster, profile: Profile) -> Trial {
         return Err("session marker reused after recovery".into());
     }
     verify(cluster, target, marker)?;
+    for cases in [upgrade::SESSION_INVENTORIES, upgrade::SESSION_SEARCHES] {
+        super::execute(cluster, target, cases, "")?;
+    }
     super::execute(cluster, target, CHANGE_TIMES, &history_times)?;
     verify_neighbour(cluster, target, neighbour)
 }
@@ -120,7 +124,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
     let expected =
-        format!("{database}\n70\n10|t\n20|t\n30|t\n40|f\n50|t\n60|t\n70|t\n{marker}|f\n{rows}");
+        format!("{database}\n71\n10|t\n20|t\n30|t\n40|f\n50|t\n60|t\n70|t\n{marker}|f\n{rows}");
     super::execute(cluster, database, REPORT, &expected)?;
     super::execute(
         cluster,
@@ -131,6 +135,6 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
          SELECT has_schema_privilege('depot_runtime', 'depot', 'USAGE');
          SELECT count(*), bool_or(has_function_privilege('depot_runtime', oid, 'EXECUTE'))
            FROM pg_catalog.pg_proc WHERE pronamespace = 'depot'::regnamespace;",
-        "42|t\nf\n123|f",
+        "42|t\nf\n126|f",
     )
 }

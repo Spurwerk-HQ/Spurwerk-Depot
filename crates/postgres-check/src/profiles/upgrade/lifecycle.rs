@@ -248,9 +248,20 @@ pub(super) const STEPS: &[Upgrade] = &[
     Upgrade {
         name: "session inventory selection",
         migration: include_str!("../../../../../migrations/070-session-inventories.sql"),
-        fixture: include_str!("../../../sql/inventory-v70-check.sql"),
+        fixture: super::SESSION_INVENTORIES,
         rollback_check: "SELECT version = 69
         AND to_regproc('depot.session_inventories') IS NULL
+        FROM depot.schema_version;",
+        after: None,
+    },
+    Upgrade {
+        name: "private searches by session",
+        migration: include_str!("../../../../../migrations/071-session-searches.sql"),
+        fixture: super::SESSION_SEARCHES,
+        rollback_check: "SELECT version = 70
+        AND to_regproc('depot.session_actor') IS NULL
+        AND to_regproc('depot.session_searches') IS NULL
+        AND to_regproc('depot.session_search_results') IS NULL
         FROM depot.schema_version;",
         after: None,
     },
