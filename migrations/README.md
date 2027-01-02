@@ -1424,6 +1424,24 @@ session and check that the losing account is absent. Reject a further claim
 by an existing account. Check both profiles with the migration login
 only. No credentials, address, service grant or connection is added.
 
+## Inventory selection by session
+
+[070-session-inventories.sql](070-session-inventories.sql) upgrades version
+sixty-nine to seventy for SEC-01, SEC-02 and SEC-04. The trusted migration
+login models a background read with a synthetic browser marker. Derive the
+account from that session and use its current active memberships. There is
+no separate account argument. Use the existing page bounds and cursor.
+
+The [session cases](../crates/postgres-check/sql/inventory-v70-check.sql)
+keep identically named inventories separate. A missing, expired or revoked
+session returns no choices. A change to membership requires a fresh session.
+Listing inventories never updates the last confirmed action. Session rows
+remain excluded from recovery. No cookie, sign-in or service grant is added.
+
+See PostgreSQL 19 [statement time](https://www.postgresql.org/docs/19/functions-datetime.html#FUNCTIONS-DATETIME-CURRENT)
+and [statement snapshots](https://www.postgresql.org/docs/19/xfunc-volatility.html),
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -1477,7 +1495,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through sixty-nine. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through seventy. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1543,8 +1561,9 @@ versions two through sixty-nine. Run the [object cases](../crates/postgres-check
 [warranty calendar cases](../crates/postgres-check/sql/inventory-v65-check.sql),
 [warranty reversal cases](../crates/postgres-check/sql/inventory-v66-check.sql),
 [object purchase cases](../crates/postgres-check/sql/inventory-v67-check.sql),
-[purchase history cases](../crates/postgres-check/sql/inventory-v68-check.sql) and
-[first account cases](../crates/postgres-check/sql/inventory-v69-check.sql).
+[purchase history cases](../crates/postgres-check/sql/inventory-v68-check.sql),
+[first account cases](../crates/postgres-check/sql/inventory-v69-check.sql) and
+[session inventory cases](../crates/postgres-check/sql/inventory-v70-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
