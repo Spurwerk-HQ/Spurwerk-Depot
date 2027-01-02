@@ -912,6 +912,27 @@ PostgreSQL 19 [numeric ranges](https://www.postgresql.org/docs/19/rangetypes.htm
 and [range functions](https://www.postgresql.org/docs/19/functions-range.html)
 checked on 2 January 2027.
 
+## Server administration
+
+[049-server-administration.sql](049-server-administration.sql) upgrades
+forty-eight to forty-nine for SEC-01 and SEC-02. Only the migration role in
+the disposable profiles exercises setup. An authorised local operator
+supplies the first active account as both actor and recipient. There is no
+public claim operation. Subsequent changes require an active administrator,
+the next server revision and a real change of role. Suspended accounts
+retain their assignments until withdrawal. A server role conveys no
+inventory membership.
+
+The validated revision bounds the grants visible to each change in a batch.
+Role changes and account activation updates serialise on the same row.
+After either statement at least one active administrator must remain once
+setup has completed. Compare grants, actors, timestamps, the validated
+revision and effective roles after recovery. See PostgreSQL 19
+[trigger visibility](https://www.postgresql.org/docs/19/trigger-datachanges.html),
+[row locking](https://www.postgresql.org/docs/19/explicit-locking.html)
+and [exception diagnostics](https://www.postgresql.org/docs/19/plpgsql-control-structures.html#PLPGSQL-EXCEPTION-DIAGNOSTICS),
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -920,8 +941,9 @@ checks needed before the next step. A Rust test compares the embedded
 scripts with the numbered files and checks the positions of supplemental
 cases. The [stock](../crates/postgres-check/src/profiles/upgrade/stock.rs),
 [membership](../crates/postgres-check/src/profiles/upgrade/members.rs),
-[custom field](../crates/postgres-check/src/profiles/upgrade/fields.rs)
-and [article matching and selection](../crates/postgres-check/src/profiles/upgrade/matching.rs)
+[custom field](../crates/postgres-check/src/profiles/upgrade/fields.rs),
+[article matching and selection](../crates/postgres-check/src/profiles/upgrade/matching.rs)
+and [administration](../crates/postgres-check/src/profiles/upgrade/administration.rs)
 groups form one contiguous sequence.
 
 The [contention harness](../crates/postgres-check/src/profiles/competition.rs)
@@ -957,7 +979,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through forty-eight. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through forty-nine. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1002,8 +1024,9 @@ versions two through forty-eight. Run the [object cases](../crates/postgres-chec
 [duplicate article cases](../crates/postgres-check/sql/inventory-v44-check.sql),
 [tag preview cases](../crates/postgres-check/sql/inventory-v45-check.sql),
 [tag confirmation cases](../crates/postgres-check/sql/inventory-v46-check.sql),
-[tag undo cases](../crates/postgres-check/sql/inventory-v47-check.sql) and
-[measurement search cases](../crates/postgres-check/sql/inventory-v48-check.sql).
+[tag undo cases](../crates/postgres-check/sql/inventory-v47-check.sql),
+[measurement search cases](../crates/postgres-check/sql/inventory-v48-check.sql) and
+[server administration cases](../crates/postgres-check/sql/inventory-v49-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

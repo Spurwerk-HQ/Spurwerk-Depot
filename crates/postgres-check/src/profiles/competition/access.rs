@@ -7,6 +7,42 @@ use crate::Trial;
 use crate::cluster::Cluster;
 use crate::profiles;
 
+/// Checks competing suspensions and withdrawals of the last active administrators.
+///
+/// # Errors
+/// Returns an error if a rival fails for the wrong reason or the sessions fail to contend.
+pub(in crate::profiles) fn administrators(cluster: &Cluster, database: &str) -> Trial {
+    let rival = |revision: u8| {
+        format!(
+            "DO $check$
+        DECLARE
+            violated text;
+        BEGIN
+            INSERT INTO depot.server_change VALUES ({revision}, 60, 60, false);
+            RAISE EXCEPTION 'last administrator removed';
+        EXCEPTION WHEN check_violation THEN
+            GET STACKED DIAGNOSTICS violated = CONSTRAINT_NAME;
+            IF violated IS DISTINCT FROM 'active_server_administrator' THEN
+                RAISE;
+            END IF;
+        END;
+        $check$;"
+        )
+    };
+    let suspend = "BEGIN;
+        UPDATE depot.local_account SET active = false WHERE account_id = 50 RETURNING active;";
+    super::check_competing_write(cluster, database, suspend, "f", &rival(3))?;
+    profiles::execute(
+        cluster,
+        database,
+        "UPDATE depot.local_account SET active = true WHERE account_id = 50;",
+        "",
+    )?;
+    let withdraw = "BEGIN;
+        INSERT INTO depot.server_change VALUES (3, 50, 50, false) RETURNING revision;";
+    super::check_competing_write(cluster, database, withdraw, "3", &rival(4))
+}
+
 /// Checks competing claims to one private inventory ID.
 ///
 /// # Errors
