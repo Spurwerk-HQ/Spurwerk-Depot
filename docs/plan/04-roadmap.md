@@ -619,6 +619,12 @@ For identity, category, detail and tag changes, hold both articles and
 observe a second session waiting. Verify that the holder can still write
 the same revision. Roll both transactions back before checking recovery.
 
+For INV-07, INV-08, SEC-02, T01, T07 and T11 [upgrade to version fifty-eight](../../migrations/README.md#adopt-and-reverse-built-in-values).
+Race competing decisions and compare the selected sides and changed
+revisions after recovery. Restore declined, absent and ordered values.
+Inspect conflicts on either side under active owner rights. Check that
+later edits or dependent associations prevent a partial reversal.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

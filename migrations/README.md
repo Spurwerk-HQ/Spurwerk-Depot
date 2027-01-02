@@ -1112,6 +1112,49 @@ See PostgreSQL 19 [trigger behaviour](https://www.postgresql.org/docs/19/trigger
 and [function renaming](https://www.postgresql.org/docs/19/sql-alterfunction.html),
 checked on 2 January 2027.
 
+## Adopt and reverse built-in values
+
+[058-adopt-choices.sql](058-adopt-choices.sql) upgrades fifty-seven to
+fifty-eight for INV-07 and INV-08. The trusted migration login supplies
+the current owner and a reviewed comparison to `confirm_resolved_merge`.
+Check both locked records and the full set of choices before writing.
+Require the next matching history entry for category and revision edits.
+Test later corrections at both ends, including a return to the adopted
+category. Compare an active association, its source revisions and the
+proposed compensation on both sides of backup and restore.
+The three-argument confirmation still requires an exact match.
+Keep records with custom values separate pending their own review.
+
+Record each explicit decision on the association. Link it to the resulting
+revision of each changed group. Use the existing identity, category,
+catalogue detail and ordered tag histories. Keep those histories append-only.
+An empty group can be restored by a new revision with absent details or
+an empty list of tags. A declined addition leaves its group unchanged.
+
+Use `merge_conflicts` for the specified active association and revision.
+Restrict inspection to an owner with both visible endpoints. Compare the
+source and destination revisions for each affected group. Show the
+expected and current values of that group, including an explicit return
+to an earlier value. Count further associations involving the destination
+and custom data that could be affected by a category change. Report those
+counts separately from the changed groups.
+
+Check the active association in `merge_reversal`. Only the current owner
+with both endpoints can see the proposal. Require the exact selected
+revision of each affected group and stop on later changes, even when
+the displayed values match again. Stop before changing a category if
+custom data has since been assigned to the destination. Leave all values
+and links intact for review on a conflict. For a valid undo, append the
+compensating revisions and the reversal in one transaction. Preserve
+unaffected groups and both articles' permissions.
+
+Only the two checked entry points use the internal writer
+`record_merge_outcome`. No runtime access is granted. See PostgreSQL 19
+[composite types](https://www.postgresql.org/docs/19/sql-createtype.html),
+[function replacement](https://www.postgresql.org/docs/19/sql-createfunction.html)
+and [statement results](https://www.postgresql.org/docs/19/plpgsql-statements.html),
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -1165,7 +1208,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through fifty-seven. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through fifty-eight. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1219,8 +1262,9 @@ versions two through fifty-seven. Run the [object cases](../crates/postgres-chec
 [duplicate association cases](../crates/postgres-check/sql/inventory-v53-check.sql),
 [merge choice cases](../crates/postgres-check/sql/inventory-v54-check.sql),
 [article identity cases](../crates/postgres-check/sql/inventory-v55-check.sql),
-[association undo cases](../crates/postgres-check/sql/inventory-v56-check.sql) and
-[article lock cases](../crates/postgres-check/sql/inventory-v57-check.sql).
+[association undo cases](../crates/postgres-check/sql/inventory-v56-check.sql),
+[article lock cases](../crates/postgres-check/sql/inventory-v57-check.sql) and
+[confirmed choice cases](../crates/postgres-check/sql/inventory-v58-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

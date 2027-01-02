@@ -87,4 +87,21 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: Some(competition::stock::article_order),
     },
+    Upgrade {
+        name: "adopt reviewed article choices",
+        migration: include_str!("../../../../../migrations/058-adopt-choices.sql"),
+        fixture: include_str!("../../../sql/inventory-v58-check.sql"),
+        rollback_check: "SELECT version = 57
+        AND to_regproc('depot.guard_category_change') IS NULL
+        AND to_regproc('depot.confirm_resolved_merge') IS NULL
+        AND to_regproc('depot.record_merge_outcome') IS NULL
+        AND to_regproc('depot.merge_conflicts') IS NULL
+        AND to_regtype('depot.merge_part') IS NULL
+        AND to_regproc('depot.merge_reversal') IS NULL
+        AND NOT EXISTS (SELECT FROM pg_attribute WHERE attname = 'decisions'
+                         AND attrelid = 'depot.article_merge'::regclass)
+        AND depot.merge_destination(3, 10, 5) = 6
+        FROM depot.schema_version;",
+        after: Some(competition::stock::adopt),
+    },
 ];

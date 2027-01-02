@@ -120,6 +120,40 @@ pub(in crate::profiles) fn undo_merge(cluster: &Cluster, database: &str) -> Tria
     super::check_competing_write(cluster, database, first, "t", rival)
 }
 
+/// Checks competing choices on one reviewed pair of articles.
+///
+/// # Errors
+/// Returns an error if both writes succeed or the sessions fail to contend.
+pub(in crate::profiles) fn adopt(cluster: &Cluster, database: &str) -> Trial {
+    let first = "BEGIN;
+        SELECT depot.confirm_resolved_merge(3, 10, depot.review_article_merge(3, 10, 7, 8),
+            ARRAY[('designation', 'destination'), ('product_number', 'original'),
+                   ('tags', 'original')]
+                ::depot.merge_choice[]);";
+    let rival = "DO $check$
+        DECLARE
+            reviewed depot.merge_review := depot.review_article_merge(3, 10, 7, 8);
+        BEGIN
+            IF reviewed IS NOT DISTINCT FROM NULL THEN
+                RAISE EXCEPTION 'missing comparison';
+            END IF;
+            IF depot.confirm_resolved_merge(3, 10, reviewed,
+                ARRAY[('designation', 'original'), ('product_number', 'destination'),
+                       ('tags', 'destination')]
+                    ::depot.merge_choice[]) IS DISTINCT FROM false THEN
+                RAISE EXCEPTION 'competing article choices accepted';
+            END IF;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, first, "t", rival)?;
+    profiles::execute(
+        cluster,
+        database,
+        "SELECT depot.undo_article_merge(3, 10, 7, 8, 1);",
+        "t",
+    )
+}
+
 /// Checks simultaneous confirmations with opposite destinations.
 ///
 /// # Errors
