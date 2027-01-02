@@ -178,4 +178,13 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::designate_component),
     },
+    Upgrade {
+        name: "component values",
+        migration: include_str!("../../../../../migrations/038-component-values.sql"),
+        fixture: include_str!("../../../sql/inventory-v38-check.sql"),
+        rollback_check: "SELECT version = 37
+            AND to_regproc('depot.matches_record_target') IS NULL
+            FROM depot.schema_version;",
+        after: Some(competition::component_value),
+    },
 ];

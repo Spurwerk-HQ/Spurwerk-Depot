@@ -736,6 +736,15 @@ each. A designation leaves the object available until installation. Removing
 it from its host preserves its identity. The disposable profiles restrict
 the combined list to active owners.
 
+## Component values
+
+[038-component-values.sql](038-component-values.sql) upgrades version
+thirty-seven to thirty-eight for EXT-01, INV-06 and INV-08. A component
+field uses the object ID of a designated or previously fitted part. Only
+active owners may read and write values in the disposable profiles. Keep
+the value with the component when installing it, moving it to another host
+or removing it. Use a new revision to clear an earlier value.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -773,7 +782,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through thirty-seven. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through thirty-eight. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -807,8 +816,9 @@ versions two through thirty-seven. Run the [object cases](../crates/postgres-che
 [template value cases](../crates/postgres-check/sql/inventory-v33-check.sql),
 [field option cases](../crates/postgres-check/sql/inventory-v34-check.sql),
 [record selection cases](../crates/postgres-check/sql/inventory-v35-check.sql),
-[choice default cases](../crates/postgres-check/sql/inventory-v36-check.sql) and
-[component designation cases](../crates/postgres-check/sql/inventory-v37-check.sql).
+[choice default cases](../crates/postgres-check/sql/inventory-v36-check.sql),
+[component designation cases](../crates/postgres-check/sql/inventory-v37-check.sql) and
+[component value cases](../crates/postgres-check/sql/inventory-v38-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
