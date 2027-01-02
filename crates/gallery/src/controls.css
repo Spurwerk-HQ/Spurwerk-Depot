@@ -238,6 +238,15 @@ dd, td { text-align: end; }
 }
 .vehicles a[aria-current] strong { text-decoration-thickness: var(--flieder-shape-focus); }
 
+.choices [aria-current] {
+    border-inline-start: var(--selection-mark);
+    padding-inline: var(--flieder-space-8);
+    text-decoration-line: underline;
+}
+@media screen {
+    .choices [aria-current] { background: var(--flieder-selection); }
+}
+
 .lookup { max-inline-size: calc(2 * var(--panel-min)); }
 .field-frame {
     display: grid;
@@ -290,6 +299,8 @@ dd, td { text-align: end; }
 
 @media print {
     .skip, .masthead, nav { display: none; }
+    .pair-choice:not(:has([aria-current])), .flieder .pair-choice nav a { display: none; }
+    .pair-choice nav { display: block; }
     .data { overflow: visible; }
     tr, .metrics > div { break-inside: avoid; }
     h1, h2, caption { break-after: avoid; }

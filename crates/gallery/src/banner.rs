@@ -8,6 +8,24 @@ use std::fmt::Write;
 use super::GalleryResult;
 use super::catalogue::{Catalogue, Language, Message};
 
+pub(super) fn inspector(
+    language: Language,
+    catalogue: &Catalogue,
+    title: Message,
+    sample: Message,
+    destination: impl Fn(Language) -> String,
+) -> GalleryResult<String> {
+    let mut html = start(language, catalogue, title, destination)?;
+    write!(
+        html,
+        r#"<header class="intro"><p class="eyebrow">{}</p>
+<h1 id="result" tabindex="-1">{}</h1></header><div class="movement inspector">"#,
+        catalogue.text(sample)?,
+        catalogue.text(title)?
+    )?;
+    Ok(html)
+}
+
 pub(super) fn start(
     language: Language,
     catalogue: &Catalogue,

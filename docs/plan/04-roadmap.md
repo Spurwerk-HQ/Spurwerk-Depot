@@ -167,6 +167,14 @@ H0 together and expect only the first coach. Change to the club collection,
 check the empty state and clear the filters. Only the club coach appears.
 Do not start a service or use real inventory data in this trial.
 
+### Duplicate decisions in the offline gallery
+
+For INV-07, UI-01, UI-02 and T01 [compare two articles](../i0-web-design.md#reviewing-duplicate-articles).
+Check the common GTIN, explicit designation choice and optional number
+with leading zeroes. Try all four outcomes in both languages. Require
+a preview before confirmation, allow correction and cancel to the separate
+pair. Test keyboard navigation and forced colours at narrow and wide sizes.
+
 ### Packaging at entry
 
 - T01 in I2. Create an entry from a synthetic EAN-8, an EAN-13 starting

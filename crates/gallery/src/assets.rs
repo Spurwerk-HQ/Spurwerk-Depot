@@ -7,6 +7,28 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
+use crate::GalleryResult;
+use crate::catalogue::Language;
+
+pub(super) fn export_pages<P: Copy, I: Iterator<Item = P>>(
+    directory: &Path,
+    pages: impl Fn() -> I,
+    name: impl Fn(P, Language) -> String,
+    render: impl Fn(Language, P) -> GalleryResult<String>,
+) -> GalleryResult<()> {
+    fs::create_dir(directory)?;
+    for language in Language::ALL {
+        for page in pages() {
+            fs::write(
+                directory.join(name(page, language)),
+                render(language, page)?,
+            )?;
+        }
+    }
+    export(directory)?;
+    Ok(())
+}
+
 pub(super) const STYLESHEET: &str = concat!(
     include_str!("../assets/tokens-radio.css"),
     include_str!("../assets/flieder.css"),

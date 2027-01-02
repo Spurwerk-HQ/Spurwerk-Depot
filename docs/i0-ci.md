@@ -25,13 +25,19 @@ to a fresh runner directory. Compare every file with the
 [reviewed Windows snapshot](../crates/gallery/tests/export.sha256).
 Include 31 HTML pages per language, one stylesheet, three fonts and three
 licence texts. Names must match exactly. Reject directories and links.
-No gallery files leave the runner.
+Check the [duplicate comparison snapshot](../crates/gallery/tests/duplicates.sha256)
+separately, including all 17 pages per language and seven shared files.
+Repeat that export to the same directory. Require refusal and an unchanged
+snapshot. No gallery files leave the runner.
 
 For an intentional change, run the step locally in PowerShell 7 with
 `RUNNER_TEMP` pointing to an empty private task directory. Inspect
-the files that differ and their rendered results. To prepare a candidate
-use the step through the assignment of `$actual` and write that string to
-a separate file with `[IO.File]::WriteAllText`. Compare it with the tracked
+the files that differ and their rendered results. To prepare a candidate,
+copy `Test-GalleryExport` locally. In that copy replace the comparison
+after the assignment of `$actual` with
+`[IO.File]::WriteAllText($Snapshot, $actual)`. Run the intended export
+once and call the local function with the export directory and a new
+candidate path in the task directory. Compare it with the tracked
 snapshot before updating it alongside the relevant change. The rows use
 uppercase [SHA-256](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/get-filehash),
 two spaces, the exact file name and LF in ordinal file name order.

@@ -4,7 +4,6 @@
 //! Local stock overview, transfer preview and confirmed sample balances.
 
 use std::fmt::Write;
-use std::fs;
 use std::path::Path;
 
 use crate::GalleryResult;
@@ -14,15 +13,7 @@ use crate::catalogue::{Catalogue, Language, Message};
 use crate::track_page::{Counts, Direction, PER_BOX, TrackPage};
 
 pub(super) fn export(directory: &Path) -> GalleryResult<()> {
-    fs::create_dir(directory)?;
-    for language in Language::ALL {
-        for state in TrackPage::all() {
-            let html = render(language, state)?;
-            fs::write(directory.join(state.name(language)), html)?;
-        }
-    }
-    assets::export(directory)?;
-    Ok(())
+    assets::export_pages(directory, TrackPage::all, TrackPage::name, render)
 }
 
 fn direction(way: Direction) -> Message {
@@ -42,13 +33,12 @@ pub(super) fn render(language: Language, state: TrackPage) -> GalleryResult<Stri
         TrackPage::Review(..) => Message::TRACK_REVIEW,
         TrackPage::Result(..) => Message::TRACK_DONE,
     };
-    let mut html = banner::start(language, &catalogue, title, |choice| state.name(choice))?;
-    write!(
-        html,
-        r#"<header class="intro"><p class="eyebrow">{}</p>
-<h1 id="result" tabindex="-1">{}</h1></header><div class="movement inspector">"#,
-        text(Message::TRACK_SAMPLE)?,
-        text(title)?
+    let mut html = banner::inspector(
+        language,
+        &catalogue,
+        title,
+        Message::TRACK_SAMPLE,
+        |locale| state.name(locale),
     )?;
     balances(&mut html, &catalogue, &counts, state)?;
     match state {

@@ -552,3 +552,46 @@ find-back = Back to results
 find-tags = All selected tags
 # Visible and spoken cue on the result link targeted on return from details.
 find-selected = Selected
+
+# Header indicating the offline preview uses fictitious articles.
+pair-sample = Sample inventory · No changes are saved
+# Heading for the initial comparison of two potential duplicates.
+pair-compare = Compare articles
+# Source heading. $value is the sample article ID.
+pair-source = Source article { $value }
+# Destination heading. $value is the sample article ID.
+pair-target = Target article { $value }
+# Shared fields in the article comparison.
+pair-same = Matching details
+# Choice of designation for the target.
+pair-name = Choose the designation
+# Keep the destination designation. $value is the article name.
+pair-keep = Keep { $value }
+# Adopt the source designation. $value is the article name.
+pair-take = Use { $value }
+# Offer the missing manufacturer article number.
+pair-number = Suggested addition
+# Adopt the manufacturer article number. $value is the complete identifier.
+pair-add = Add article number { $value }
+# Decline the manufacturer article number.
+pair-skip = Leave article number blank
+# Value for an absent manufacturer number.
+pair-empty = Empty
+# Instruction when one or both decisions are missing.
+pair-pending = Choose a designation and decide whether to add the article number to open the preview.
+# Go to the preview after completing both choices.
+pair-open = Open preview
+# Heading before confirmation.
+pair-preview = Review the target article
+# Return to the choices without losing the selections.
+pair-change = Change choices
+# Discard all choices and leave the records separate.
+pair-cancel = Cancel and keep separate
+# Confirmation button. $source and $target are article IDs in merge order.
+pair-confirm = Merge { $source } into { $target }
+# Heading after simulated confirmation.
+pair-joined = Articles merged
+# Explanation of the result for a duplicate pair.
+pair-links = Both histories and existing links are retained. Access rights stay the same.
+# Restart the synthetic duplicate trial.
+pair-reset = Restart example

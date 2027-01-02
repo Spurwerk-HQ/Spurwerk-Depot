@@ -7,11 +7,16 @@ mod assets;
 mod banner;
 mod boxes;
 mod catalogue;
+mod duplicate_page;
+#[cfg(test)]
+mod duplicate_tests;
+mod duplicate_view;
 mod fields;
 #[cfg(test)]
 mod filtering;
 mod finder;
 mod finder_view;
+mod html;
 mod inventory;
 mod length_edit;
 mod length_form;
@@ -41,7 +46,7 @@ use std::env;
 use std::error::Error;
 use std::fs;
 use std::io::{self, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use page::Page;
 
@@ -50,14 +55,17 @@ type GalleryResult<T> = Result<T, Box<dyn Error>>;
 fn main() -> GalleryResult<()> {
     let mut args = env::args_os().skip(1);
     let destination = match (args.next(), args.next(), args.next()) {
+        (Some(mode), Some(path), None) if mode == "--duplicate-pages" => {
+            return duplicate_view::export(Path::new(&path));
+        }
         (Some(mode), Some(path), None) if mode == "--track-pages" => {
-            return track_view::export(std::path::Path::new(&path));
+            return track_view::export(Path::new(&path));
         }
         (Some(mode), Some(path), None) if mode == "--phone-pages" => {
-            return boxes::export(std::path::Path::new(&path), boxes::Sheets::Phone);
+            return boxes::export(Path::new(&path), boxes::Sheets::Phone);
         }
         (Some(mode), Some(path), None) if mode == "--keyboard-pages" => {
-            return boxes::export(std::path::Path::new(&path), boxes::Sheets::Keyboard);
+            return boxes::export(Path::new(&path), boxes::Sheets::Keyboard);
         }
         (Some(mode), Some(name), None) if mode == "--render" => {
             let page = name
@@ -106,7 +114,7 @@ fn main() -> GalleryResult<()> {
                 "--box-form <language> | --check-box <language> | --phone-pages <new directory> | ",
                 "--keyboard-pages <new directory> | --track-pages <new directory> | ",
                 "--length-{form,check,less,more,down,up} <language> | --wagon-trial <language> | ",
-                "--article-search <language>"
+                "--article-search <language> | --duplicate-pages <new directory>"
             )
             .into());
         }
