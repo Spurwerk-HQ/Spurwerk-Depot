@@ -22,6 +22,8 @@ pub(super) const CHECKS: &str = include_str!("../../sql/inventory-v1-check.sql")
 pub(super) const SESSION_INVENTORIES: &str = include_str!("../../sql/inventory-v70-check.sql");
 /// Private search checks before and after database recovery.
 pub(super) const SESSION_SEARCHES: &str = include_str!("../../sql/inventory-v71-check.sql");
+/// Direct lookup checks before and after database recovery.
+pub(super) const SESSION_ARTICLES: &str = include_str!("../../sql/inventory-v73-check.sql");
 
 /// A single version and the checks that must pass before continuing.
 pub(super) struct Upgrade {

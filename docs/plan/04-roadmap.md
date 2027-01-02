@@ -755,6 +755,12 @@ Fail the second history insert and check both lots and their shares.
 Have two sessions choose different destinations for one source. Require
 the second to wait and reject its stale movement after the first commits.
 
+For INV-07, INV-11, SEC-01, SEC-02, SEC-04, T01, T07 and T11 [upgrade to version seventy-three](../../migrations/README.md#direct-article-lookup-by-session).
+Look up a confirmed packaging number with duplicate matches in one
+inventory. Keep exact identifiers, filter permissions and result order
+when reading another page. Recheck the session after a change of rights
+and repeat the synthetic cases after recovery. No scan or booking runs.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

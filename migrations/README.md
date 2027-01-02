@@ -1494,6 +1494,32 @@ See PostgreSQL 19 [row locks](https://www.postgresql.org/docs/19/explicit-lockin
 and [integer division](https://www.postgresql.org/docs/19/functions-math.html),
 checked on 2 January 2027.
 
+## Direct article lookup by session
+
+[073-session-articles.sql](073-session-articles.sql) upgrades version
+seventy-two to seventy-three for INV-07, INV-11, SEC-01, SEC-02 and SEC-04.
+Use the session marker and selected inventory on every page. The actor
+comes from the [current session](#private-searches-by-session).
+Apply the existing [member search rules](#member-searches) directly,
+without saving a search or recording activity. A missing or inactive
+session yields no rows.
+
+Use null for unused scalar filters. Supply both [scale terms](#article-search)
+or neither. Omit [required tags](#article-tags) or pass an empty array
+to search without tags. A partial scale or an explicit null tag array
+returns no matches.
+
+Keep the confirmed manufacturer number or GTIN in its own filter.
+Return all permitted matches in the requested order across pages,
+including duplicates. A grant on a merged source makes neither the
+source nor its destination searchable by itself. After reversal the
+original grant applies again. Selection and stock changes remain separate.
+Only the migration login runs the [lookup cases](../crates/postgres-check/sql/inventory-v73-check.sql)
+in the disposable profiles. Recreate synthetic sessions after recovery.
+
+See PostgreSQL 19 [lateral evaluation and ordinality](https://www.postgresql.org/docs/19/queries-table-expressions.html#QUERIES-TABLEFUNCTIONS),
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -1548,7 +1574,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through seventy-two. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through seventy-three. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1617,8 +1643,9 @@ versions two through seventy-two. Run the [object cases](../crates/postgres-chec
 [purchase history cases](../crates/postgres-check/sql/inventory-v68-check.sql),
 [first account cases](../crates/postgres-check/sql/inventory-v69-check.sql),
 [session inventory cases](../crates/postgres-check/sql/inventory-v70-check.sql),
-[session search cases](../crates/postgres-check/sql/inventory-v71-check.sql) and
-[combination cases](../crates/postgres-check/sql/inventory-v72-check.sql).
+[session search cases](../crates/postgres-check/sql/inventory-v71-check.sql),
+[combination cases](../crates/postgres-check/sql/inventory-v72-check.sql) and
+[lookup cases](../crates/postgres-check/sql/inventory-v73-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
