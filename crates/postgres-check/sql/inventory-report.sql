@@ -57,6 +57,10 @@ SELECT inventory_id, line_id, revision, actor_id, purchase_id, header_revision,
   FROM depot.purchase_line_change ORDER BY inventory_id, line_id, revision;
 SELECT inventory_id, position_id, actor_id, line_id, object_id, acquisition_id, origin
   FROM depot.purchase_position ORDER BY inventory_id, position_id;
+SELECT target.object_id, p.purchase_id, p.line_id, p.position_id, p.currency, p.price
+  FROM (VALUES (1, 10, 7), (1, 10, 8), (2, 20, 7), (2, 20, 8)) target(scope, actor, object_id)
+ CROSS JOIN LATERAL depot.object_purchase(target.scope, target.actor, target.object_id) p
+ ORDER BY target.scope, target.object_id;
 SELECT inventory_id, purchase_id, currency, sum(price), count(*) - count(price)
   FROM depot.current_line_price
  GROUP BY inventory_id, purchase_id, currency

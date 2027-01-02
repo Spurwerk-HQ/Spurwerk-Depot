@@ -1367,6 +1367,25 @@ See PostgreSQL 19 [conflict handling](https://www.postgresql.org/docs/19/sql-ins
 and [read committed](https://www.postgresql.org/docs/19/transaction-iso.html),
 checked on 2 January 2027.
 
+## Original charge of an object
+
+[067-object-purchase.sql](067-object-purchase.sql) upgrades version sixty-six
+to sixty-seven for INV-02, INV-03, INV-05 and SEC-02. An active owner at
+read committed can trace one object in the selected inventory. The first
+object revision identifies a direct purchase or the acquisition of a piece
+from stock. Follow the latter even after splitting the lot or renumbering
+the object. A missing position or an object excluded from the current
+inventory search returns no row. Restoring an archived record reveals the
+same position to the owner.
+
+Return the purchase, line and position IDs and the latest full line price
+in its recorded currency and precision. A missing price stays unknown.
+Different members of a set can report the same charge. Use the existing
+[subtotals](#purchase-subtotals) for totals. Never sum the per-object results
+or treat a line price as a cost allocation. The trial uses synthetic data
+with the migration role only. Receipt references, documents and exchange
+remain outside this lookup.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -1420,7 +1439,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through sixty-six. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through sixty-seven. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1483,8 +1502,9 @@ versions two through sixty-six. Run the [object cases](../crates/postgres-check/
 [invitation cases](../crates/postgres-check/sql/inventory-v62-check.sql),
 [registration cases](../crates/postgres-check/sql/inventory-v63-check.sql),
 [number reversal cases](../crates/postgres-check/sql/inventory-v64-check.sql),
-[warranty calendar cases](../crates/postgres-check/sql/inventory-v65-check.sql) and
-[warranty reversal cases](../crates/postgres-check/sql/inventory-v66-check.sql).
+[warranty calendar cases](../crates/postgres-check/sql/inventory-v65-check.sql),
+[warranty reversal cases](../crates/postgres-check/sql/inventory-v66-check.sql) and
+[object purchase cases](../crates/postgres-check/sql/inventory-v67-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
