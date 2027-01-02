@@ -7,6 +7,8 @@
 1|object|12|1|10|t|local
 3|article|2|1|10|t|local
 3|article|2|2|10|f|local
+3|article|4|1|10|t|local
+3|article|4|2|10|f|local
 1|object|12|1
 0
 3
@@ -552,3 +554,5 @@ purchase|14|2|Counter|22|1
 4
 t|t
 West candidate|{West}
+3|4|1|10|Rail||12345670|Rail|007|12345670|local|2
+3|4|2|10|Rail|007|12345670|Rail||12345670|local|2

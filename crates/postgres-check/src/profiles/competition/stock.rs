@@ -7,6 +7,50 @@ use crate::Trial;
 use crate::cluster::Cluster;
 use crate::profiles;
 
+/// Checks competing corrections and withdrawal from the active catalogue.
+///
+/// # Errors
+/// Returns an error if both writes succeed or the sessions fail to contend.
+pub(in crate::profiles) fn change_identity(cluster: &Cluster, database: &str) -> Trial {
+    let first = "BEGIN;
+        INSERT INTO depot.article_identity_change
+        VALUES (3, 4, 1, 10, 'Rail', NULL, '12345670', 'Rail', '007', '12345670')
+        RETURNING revision;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.article_identity_change
+            VALUES (3, 4, 1, 10, 'Rail', NULL, '12345670', 'Rail', '7', '12345670');
+            RAISE EXCEPTION 'concurrent correction overwrote the first';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, first, "1", rival)?;
+    check_archived_identity(cluster, database)?;
+    profiles::execute(
+        cluster,
+        database,
+        "INSERT INTO depot.archive_change VALUES (3, 'article', 4, 2, 10, false);
+         INSERT INTO depot.article_identity_change
+         VALUES (3, 4, 2, 10, 'Rail', '007', '12345670', 'Rail', NULL, '12345670');",
+        "",
+    )
+}
+
+fn check_archived_identity(cluster: &Cluster, database: &str) -> Trial {
+    let withdrawal = "BEGIN;
+        INSERT INTO depot.archive_change VALUES (3, 'article', 4, 1, 10, true)
+        RETURNING revision;";
+    let correction = "DO $check$
+        BEGIN
+            INSERT INTO depot.article_identity_change
+            VALUES (3, 4, 2, 10, 'Rail', '007', '12345670', 'Rail', '7', '12345670');
+            RAISE EXCEPTION 'correction survived concurrent archive';
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, withdrawal, "1", correction)
+}
+
 /// Checks simultaneous confirmations with opposite destinations.
 ///
 /// # Errors

@@ -81,6 +81,13 @@ confirmation both articles remain independent. Preserve both histories
 and all existing links. Keep destination permissions unchanged. Access to
 the original alone must never expose the destination or grant access to it.
 
+The owner also confirmed INV-08 for duplicate resolution on 2 January 2027.
+Record the choice for each field and the old and new designation,
+manufacturer number and GTIN with the actor, time, origin and revision.
+Undo restores the separate records and links. Before reversing adopted
+values, check the affected revisions and present any later changes for
+review. Neither confirmation nor undo changes permissions.
+
 ### 3.2 Railway details, functions and compatibility
 
 | ID | Priority · milestone | Requirement and acceptance example |

@@ -1051,6 +1051,26 @@ See PostgreSQL 19 [composite types](https://www.postgresql.org/docs/19/sql-creat
 and [array operations](https://www.postgresql.org/docs/19/functions-array.html),
 checked on 2 January 2027.
 
+## Record article identity corrections
+
+[055-article-identity.sql](055-article-identity.sql) upgrades fifty-four
+to fifty-five for INV-07 and INV-08. An active owner supplies the exact
+previous and new designation, manufacturer number and GTIN. Preserve
+leading zeroes and distinguish absent identifiers. The first change has
+revision one. Each subsequent change must follow the current revision.
+
+The migration login tests local corrections at Read Committed. Check
+the article after obtaining its row lock and refuse a hidden source or
+archived record. Keep the history append-only and update the current
+article in the same transaction. Compare the identity revision in each
+duplicate review so a correction followed by a reversal still invalidates
+the earlier proposal. No runtime role receives access.
+
+See PostgreSQL 19 [row locks](https://www.postgresql.org/docs/19/explicit-locking.html),
+[triggers](https://www.postgresql.org/docs/19/sql-createtrigger.html) and
+[view replacement](https://www.postgresql.org/docs/19/sql-createview.html),
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -1104,7 +1124,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through fifty-four. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through fifty-five. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1155,8 +1175,9 @@ versions two through fifty-four. Run the [object cases](../crates/postgres-check
 [browser session cases](../crates/postgres-check/sql/inventory-v50-check.sql),
 [record archive cases](../crates/postgres-check/sql/inventory-v51-check.sql),
 [duplicate comparison cases](../crates/postgres-check/sql/inventory-v52-check.sql),
-[duplicate association cases](../crates/postgres-check/sql/inventory-v53-check.sql) and
-[merge choice cases](../crates/postgres-check/sql/inventory-v54-check.sql).
+[duplicate association cases](../crates/postgres-check/sql/inventory-v53-check.sql),
+[merge choice cases](../crates/postgres-check/sql/inventory-v54-check.sql) and
+[article identity cases](../crates/postgres-check/sql/inventory-v55-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
