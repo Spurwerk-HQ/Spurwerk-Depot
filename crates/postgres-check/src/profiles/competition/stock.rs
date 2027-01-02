@@ -5,7 +5,60 @@
 
 use crate::Trial;
 use crate::cluster::Cluster;
+use crate::contention::{self, Finish};
+use crate::output;
 use crate::profiles;
+use crate::session::Login;
+
+/// Checks that an ordinary edit waits before reserving a history revision.
+///
+/// # Errors
+/// Returns an error if the holder cannot finish its edit while the other session waits.
+pub(in crate::profiles) fn article_order(cluster: &Cluster, database: &str) -> Trial {
+    for (insert, expected) in [
+        (
+            "INSERT INTO depot.article_identity_change
+         VALUES (3, 4, 3, 10, 'Rail', NULL, '12345670', 'Rail', '009', '12345670')",
+            "1|3",
+        ),
+        (
+            "INSERT INTO depot.category_change VALUES (3, 4, 1, 10, 'track', 'curve')",
+            "1|1",
+        ),
+        (
+            "INSERT INTO depot.article_detail
+             (inventory_id, article_id, revision, actor_id, model_number)
+         VALUES (3, 4, 1, 10, '009')",
+            "1|1",
+        ),
+        (
+            "INSERT INTO depot.article_tags (inventory_id, article_id, revision, actor_id, tags)
+         VALUES (3, 4, 1, 10, ARRAY['Curve'])",
+            "1|1",
+        ),
+    ] {
+        let statement = format!(
+            "WITH written AS ({insert} RETURNING revision)
+             SELECT count(*), max(revision) FROM written;"
+        );
+        let mut holder = cluster.login(database, Login::Migration)?;
+        holder.write("BEGIN; SELECT depot.lock_article_pair(3, 10, 3, 4);")?;
+        output::require_rows(&holder.row()?, "t")?;
+        let editor = cluster.login(database, Login::Migration)?;
+        let rows = contention::resolve_after(
+            holder,
+            editor,
+            &format!("BEGIN; {statement} ROLLBACK;"),
+            Finish::Rollback,
+            |session| {
+                session.write(&statement)?;
+                output::require_rows(&session.row()?, expected)
+            },
+        )?;
+        output::require_rows(&rows, expected)?;
+    }
+    Ok(())
+}
 
 /// Checks competing corrections and withdrawal from the active catalogue.
 ///
