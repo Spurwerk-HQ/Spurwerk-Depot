@@ -51,4 +51,17 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "article identity history",
+        migration: include_str!("../../../../../migrations/055-article-identity.sql"),
+        fixture: include_str!("../../../sql/inventory-v55-check.sql"),
+        rollback_check: "SELECT version = 54
+        AND to_regclass('depot.article_identity_change') IS NULL
+        AND to_regproc('depot.apply_article_identity') IS NULL
+        AND to_regproc('depot.guard_article_identity') IS NULL
+        AND NOT EXISTS (SELECT FROM pg_attribute WHERE attname = 'identity_revision'
+                         AND attrelid IN ('depot.article'::regclass, 'depot.merge_input'::regclass))
+        FROM depot.schema_version;",
+        after: Some(competition::stock::change_identity),
+    },
 ];

@@ -601,6 +601,12 @@ Check mixed choices, declined additions, intact scale ratios and stale
 reviews. Compare the selected designation and tags after recovery.
 This read-only proposal leaves the two originals unchanged.
 
+For INV-07, INV-08, SEC-02, T01, T07 and T11 [upgrade to version fifty-five](../../migrations/README.md#record-article-identity-corrections).
+Race two corrections to one article and check that an intervening archive
+stops a waiting edit. Reject stale comparisons even after
+the previous identifiers return. Compare the identity changes, timestamps
+and current revision before and after restoring both disposable profiles.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

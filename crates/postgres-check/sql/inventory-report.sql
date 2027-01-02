@@ -274,4 +274,9 @@ SELECT designation, tags FROM depot.propose_article_merge(
     3, 10, depot.review_article_merge(3, 10, 1, 2),
     ARRAY[('tags', 'original'), ('designation', 'destination')]::depot.merge_choice[]
 );
+SELECT h.inventory_id, h.article_id, h.revision, h.actor_id, h.previous_designation,
+       h.previous_number, h.previous_gtin, h.designation, h.manufacturer_number, h.gtin,
+       h.origin, a.identity_revision
+  FROM depot.article_identity_change h JOIN depot.article a USING (inventory_id, article_id)
+ ORDER BY h.inventory_id, h.article_id, h.revision;
 COMMIT;
