@@ -663,6 +663,13 @@ direct claims, revoked or replaced proofs and the exact ten-minute boundary.
 Roll back a claim and race two local accounts for the same proof. Preserve
 existing roles through upgrades. Recover no setup markers.
 
+For SEC-01, SEC-03, SEC-04, T07 and T11 [upgrade to version sixty-one](../../migrations/README.md#confirmed-addresses).
+Keep a verified address reserved during suspension. Advance the revision
+on reactivation and every address change, including a return to the
+original address. Race two reservations, then check owner and revision
+before backup and after recovery. Keep an unconfirmed account with an
+advanced revision in the report. Refuse deletion for both account states.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

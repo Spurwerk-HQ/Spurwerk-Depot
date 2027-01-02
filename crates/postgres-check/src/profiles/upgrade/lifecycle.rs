@@ -135,4 +135,17 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "confirmed address reservations",
+        migration: include_str!("../../../../../migrations/061-confirmed-address.sql"),
+        fixture: include_str!("../../../sql/inventory-v61-check.sql"),
+        rollback_check: "SELECT version = 60
+        AND to_regproc('depot.confirm_address') IS NULL
+        AND to_regproc('depot.guard_address') IS NULL
+        AND NOT EXISTS (SELECT FROM pg_attribute WHERE attname IN
+            ('verified_address', 'address_revision')
+            AND attrelid = 'depot.local_account'::regclass)
+        FROM depot.schema_version;",
+        after: Some(competition::access::addresses),
+    },
 ];

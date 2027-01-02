@@ -9,6 +9,24 @@ use crate::output;
 use crate::profiles;
 use crate::session::Login;
 
+/// Checks that two accounts cannot reserve the same confirmed address.
+///
+/// # Errors
+/// Returns an error if both claims succeed or the sessions fail to contend.
+pub(in crate::profiles) fn addresses(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        DO $claim$ BEGIN PERFORM depot.confirm_address(10, 0, 100); END; $claim$;
+        SELECT account_id FROM depot.local_account WHERE verified_address = 100;";
+    let rival = "DO $rival$
+        BEGIN
+            PERFORM depot.confirm_address(50, 1, 100);
+            RAISE EXCEPTION 'shared address reservation';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $rival$;";
+    super::check_competing_write(cluster, database, claim, "10", rival)
+}
+
 /// Checks competing suspensions and withdrawals of the last active administrators.
 ///
 /// # Errors
