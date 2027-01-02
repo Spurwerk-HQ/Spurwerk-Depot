@@ -183,6 +183,11 @@ H0 together and expect only the first coach. Change to the club collection,
 check the empty state and clear the filters. Only the club coach appears.
 Do not start a service or use real inventory data in this trial.
 
+For INV-07, UI-02 and T01 [submit synthetic forms through the router](../i0.md#in-memory-article-search).
+Verify both languages, duplicate GTINs, tag intersection, clearing the
+filters in the club inventory and escaped text. Require empty error
+responses for unsupported routes, methods, media and invalid fields.
+
 ### Duplicate decisions in the offline gallery
 
 For INV-07, UI-01, UI-02 and T01 [compare two articles](../i0-web-design.md#reviewing-duplicate-articles).

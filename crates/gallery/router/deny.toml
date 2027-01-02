@@ -1,0 +1,19 @@
+[advisories]
+yanked = "deny"
+
+[bans]
+multiple-versions-include-dev = true
+wildcards = "deny"
+
+[licenses]
+include-dev = true
+allow = ["MIT", "Apache-2.0", "GPL-3.0-or-later"]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+
+[[licenses.exceptions]]
+name = "matchit"
+version = "=0.8.4"
+allow = ["BSD-3-Clause"]

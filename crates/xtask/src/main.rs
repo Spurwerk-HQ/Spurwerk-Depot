@@ -91,9 +91,13 @@ const TLS_TRIAL: &str = "crates/postgres-check/tls-driver/Cargo.toml";
 
 const LABEL_TRIAL: &str = "fuzz/Cargo.toml";
 
-const ISOLATED_MANIFESTS: [(&str, &str); 9] = [
+const ISOLATED_MANIFESTS: [(&str, &str); 10] = [
     (CAMERA_TRIAL, "deny.toml"),
     (KEYBOARD_TRIAL, "deny.toml"),
+    (
+        "crates/gallery/router/Cargo.toml",
+        "crates/gallery/router/deny.toml",
+    ),
     ("crates/postgres-check/driver/Cargo.toml", "deny.toml"),
     (TLS_TRIAL, "crates/postgres-check/tls-driver/deny.toml"),
     ("crates/jxl-check/independent/Cargo.toml", "deny.toml"),
@@ -300,6 +304,7 @@ fn only_reviewed_trials_add_exact_licence_exceptions() {
 
     let jxl = ["jxl", "jxl_macros", "jxl_simd", "jxl_transforms"]
         .map(|name| (name, "0.8.0", "BSD-3-Clause"));
+    let router = [("matchit", "0.8.4", "BSD-3-Clause")];
     let tls = [
         ("ring", "0.17.14", "ISC"),
         ("rustls-webpki", "0.103.17", "ISC"),
@@ -312,6 +317,7 @@ fn only_reviewed_trials_add_exact_licence_exceptions() {
         .filter(|(_, policy)| *policy != "deny.toml");
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for (trial, packages) in [
+        ("crates/gallery/router", router.as_slice()),
         ("crates/postgres-check/tls-driver", tls.as_slice()),
         ("crates/preview-probe/jxl", jxl.as_slice()),
         ("fuzz", label.as_slice()),
@@ -323,7 +329,7 @@ fn only_reviewed_trials_add_exact_licence_exceptions() {
         for licence in ["BSD-3-Clause", "ISC", "NCSA"] {
             assert!(!expected.contains(licence));
         }
-        if trial == "fuzz" {
+        if matches!(trial, "fuzz" | "crates/gallery/router") {
             expected = expected.replace("\"Unicode-3.0\", ", "");
         }
         for (name, version, licence) in packages {
