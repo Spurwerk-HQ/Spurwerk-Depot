@@ -9,6 +9,61 @@ use crate::output;
 use crate::profiles;
 use crate::session::Login;
 
+/// Checks simultaneous registration for one confirmed address across inventories.
+///
+/// # Errors
+/// Returns an error if both accounts register or the transactions fail to contend.
+pub(in crate::profiles) fn registration(cluster: &Cluster, database: &str) -> Trial {
+    let claim = "BEGIN;
+        DO $claim$ BEGIN
+            PERFORM depot.register_invited(3, 70, 700,
+                (SELECT invitation_id FROM depot.invitation
+                  WHERE inventory_id = 3 AND verified_address = 700));
+        END; $claim$;
+        SELECT account_id FROM depot.local_account WHERE verified_address = 700;";
+    let rival = "DO $rival$
+        DECLARE
+            ticket uuid;
+        BEGIN
+            SELECT invitation_id INTO STRICT ticket FROM depot.invitation
+             WHERE inventory_id = 1 AND verified_address = 700;
+            BEGIN
+                PERFORM depot.register_invited(1, 71, 700, ticket);
+                RAISE EXCEPTION 'created a second account';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+        END;
+        $rival$;";
+    super::check_competing_write(cluster, database, claim, "70", rival)?;
+    competing_confirmation(cluster, database)
+}
+
+fn competing_confirmation(cluster: &Cluster, database: &str) -> Trial {
+    let issue = "BEGIN;
+        DO $issue$ BEGIN PERFORM depot.invite_address(3, 10, 720, 'viewer'); END; $issue$;
+        SELECT verified_address FROM depot.invitation WHERE verified_address = 720;";
+    let confirm = "DO $confirm$ BEGIN
+        PERFORM depot.confirm_address(50, 1, 720);
+        PERFORM depot.confirm_address(50, 2, 501);
+    END; $confirm$;";
+    super::check_competing_write(cluster, database, issue, "720", confirm)?;
+    let reserve = "BEGIN;
+        DO $reserve$ BEGIN PERFORM depot.confirm_address(50, 3, 730); END; $reserve$;
+        SELECT verified_address FROM depot.local_account WHERE account_id = 50;";
+    let invite = "DO $invite$ BEGIN
+        PERFORM depot.invite_address(3, 10, 730, 'viewer');
+        RAISE EXCEPTION 'invited a reserved address';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END; $invite$;";
+    super::check_competing_write(cluster, database, reserve, "730", invite)?;
+    profiles::execute(
+        cluster,
+        database,
+        "SELECT verified_address FROM depot.invitation WHERE recipient_id IS NULL;",
+        "710",
+    )
+}
+
 /// Requires a contested invitation to admit the recipient once.
 ///
 /// # Errors
