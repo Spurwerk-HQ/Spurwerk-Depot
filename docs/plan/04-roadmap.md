@@ -715,6 +715,15 @@ a missing grant and an archived object or article. Keep both objects
 unchanged when the former number is occupied. Race the reversal against
 an ordinary edit. Recover all three revisions with their actors.
 
+For SEC-01, SEC-02, T01, T07 and T11 [upgrade to version sixty-nine](../../migrations/README.md#first-account-registration).
+Register the first local administrator in an empty installation. Verify
+that a refused or competing claim leaves no account, an existing account
+cannot be claimed through registration and the private inventory remains
+a separate choice. Keep setup closed on a previously configured server.
+Check that suspension leaves setup open with one pending proof and both
+candidate IDs free. Run the race with a synthetic proof aged five minutes
+and check its age on consumption. Exercise expiry separately.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

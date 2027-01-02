@@ -62,9 +62,13 @@ pub(super) fn resolve_after(
     operation: impl FnOnce(&mut Session) -> Trial,
 ) -> Trial<String> {
     contender.write("SELECT pg_backend_pid();")?;
-    let pid = contender.row()?.parse()?;
+    let pid = contender
+        .row()
+        .map_err(|error| format!("contender identity: {error}"))?
+        .parse()?;
     contender.write(statement)?;
-    wait_for_contention(&mut holder, pid)?;
+    wait_for_contention(&mut holder, pid)
+        .map_err(|error| format!("contention observation: {error}"))?;
     operation(&mut holder)?;
     holder.write(match finish {
         Finish::Commit => "COMMIT;",

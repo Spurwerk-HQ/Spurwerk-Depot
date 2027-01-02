@@ -236,4 +236,13 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "local administrator registration",
+        migration: include_str!("../../../../../migrations/069-register-administrator.sql"),
+        fixture: include_str!("../../../sql/inventory-v69-check.sql"),
+        rollback_check: "SELECT version = 68
+        AND to_regproc('depot.register_administrator') IS NULL
+        FROM depot.schema_version;",
+        after: None,
+    },
 ];

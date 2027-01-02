@@ -1,5 +1,33 @@
 BEGIN;
 SET LOCAL search_path = pg_catalog;
+DO $registration$
+BEGIN
+    PERFORM depot.issue_setup(1);
+    BEGIN
+        PERFORM depot.register_administrator(2, 10);
+        RAISE EXCEPTION 'invalid proof registered an administrator';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    IF EXISTS (SELECT FROM depot.local_account) THEN
+        RAISE EXCEPTION 'failed registration left account data';
+    END IF;
+    PERFORM depot.register_administrator(1, 10);
+    IF NOT EXISTS (SELECT FROM depot.local_account WHERE account_id = 10 AND active)
+       OR NOT EXISTS (SELECT FROM depot.server_role WHERE account_id = 10 AND active)
+       OR EXISTS (SELECT FROM depot.inventory_choices(10)) THEN
+        RAISE EXCEPTION 'expected a new administrator without an inventory';
+    END IF;
+    PERFORM depot.create_private_inventory(1, 10, 'Home');
+    IF (SELECT member_role FROM depot.inventory_choices(10)) IS DISTINCT FROM 'owner' THEN
+        RAISE EXCEPTION 'expected a separate private inventory';
+    END IF;
+END;
+$registration$;
+SET CONSTRAINTS ALL IMMEDIATE;
+ROLLBACK;
+
+BEGIN;
+SET LOCAL search_path = pg_catalog;
 INSERT INTO depot.local_account (account_id, active) VALUES (10, true), (20, true), (30, false), (40, true);
 DO $setup$
 BEGIN
@@ -48,6 +76,13 @@ BEGIN
     END LOOP;
 
     PERFORM depot.issue_setup(4);
+    FOREACH candidate IN ARRAY ARRAY[10, 30] LOOP
+        BEGIN
+            PERFORM depot.register_administrator(4, candidate);
+            RAISE EXCEPTION 'existing account claimed by registration';
+        EXCEPTION WHEN insufficient_privilege THEN NULL;
+        END;
+    END LOOP;
     BEGIN
         PERFORM depot.issue_setup(1);
         RAISE EXCEPTION 'reused a previous proof';
@@ -87,3 +122,7 @@ BEGIN
 END;
 $undo$;
 ROLLBACK;
+
+-- Contention starts midway through the synthetic proof window.
+UPDATE depot.setup_proof SET issued_at = clock_timestamp() - interval '5 minutes'
+ WHERE marker = 4 AND revoked_at IS NULL AND consumed_at IS NULL;
