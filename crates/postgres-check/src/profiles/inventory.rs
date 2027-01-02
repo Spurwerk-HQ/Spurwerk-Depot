@@ -39,10 +39,28 @@ pub(crate) fn run(cluster: &Cluster, profile: Profile) -> Trial {
     verify(cluster, source, marker)?;
     let history_times = change_times(cluster, source)?;
     verify_neighbour(cluster, source, neighbour)?;
-    Step::Dump.verified(&snapshot::dump(cluster, profile, archive).output()?)?;
+    let previous = live_marker(cluster, source)?;
+    let mut dump = snapshot::dump(cluster, profile, archive);
+    dump.arg("--exclude-table-data=depot.browser_session");
+    Step::Dump.verified(&dump.output()?)?;
     roles::create_closed(cluster, Database::Recovery(profile))?;
     let neighbour = prepare_neighbour(cluster, profile, target, 29)?;
     Step::Restore.verified(&cluster.restore(profile, archive)?)?;
+    super::execute(
+        cluster,
+        target,
+        "SELECT count(*) FROM depot.browser_session;",
+        "0",
+    )?;
+    super::execute(
+        cluster,
+        target,
+        "INSERT INTO depot.browser_session VALUES (DEFAULT, 60, now(), now());",
+        "",
+    )?;
+    if live_marker(cluster, target)? == previous {
+        return Err("session marker reused after recovery".into());
+    }
     verify(cluster, target, marker)?;
     super::execute(cluster, target, CHANGE_TIMES, &history_times)?;
     verify_neighbour(cluster, target, neighbour)
@@ -72,6 +90,19 @@ fn verify_neighbour(cluster: &Cluster, database: &str, marker: Option<u32>) -> T
     Ok(())
 }
 
+fn live_marker(cluster: &Cluster, database: &str) -> Trial<String> {
+    let mut migration = cluster.login(database, Login::Migration)?;
+    migration.write(
+        "SELECT session_id FROM depot.browser_session WHERE account_id = 60
+           AND depot.session_active(account_id, session_id, created_at + interval '1 second');",
+    )?;
+    let marker = migration.finish()?;
+    if marker.lines().count() != 1 {
+        return Err("expected one live session for recovery".into());
+    }
+    Ok(marker)
+}
+
 fn change_times(cluster: &Cluster, database: &str) -> Trial<String> {
     let mut migration = cluster.login(database, Login::Migration)?;
     migration.write(CHANGE_TIMES)?;
@@ -84,7 +115,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
     let expected =
-        format!("{database}\n49\n10|t\n20|t\n30|t\n40|f\n50|t\n60|t\n{marker}|f\n{rows}");
+        format!("{database}\n50\n10|t\n20|t\n30|t\n40|f\n50|t\n60|t\n{marker}|f\n{rows}");
     super::execute(cluster, database, REPORT, &expected)?;
     super::execute(
         cluster,
@@ -95,6 +126,6 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
          SELECT has_schema_privilege('depot_runtime', 'depot', 'USAGE');
          SELECT count(*), bool_or(has_function_privilege('depot_runtime', oid, 'EXECUTE'))
            FROM pg_catalog.pg_proc WHERE pronamespace = 'depot'::regnamespace;",
-        "36|t\nf\n69|f",
+        "37|t\nf\n75|f",
     )
 }
