@@ -516,6 +516,11 @@ Give a storage place and purchase the same local number. Read their fields
 independently, test member removal and reject mixed targets. Repeat a
 competing edit and recover the original key, purchase revision and history.
 
+For EXT-01, SEC-02, T01, T07 and T11 [upgrade to version forty](../../migrations/README.md#reference-destinations).
+Keep unbound definitions intact and test all five destination kinds.
+Check conflicting changes and coincident field IDs in two inventories.
+Recover the original revision and its explicit binding.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
