@@ -7,6 +7,24 @@ use crate::Trial;
 use crate::cluster::Cluster;
 use crate::profiles;
 
+/// Checks two attempts to archive the same individual object at one revision.
+///
+/// # Errors
+/// Returns an error if both writes succeed or the sessions fail to contend.
+pub(in crate::profiles) fn archive(cluster: &Cluster, database: &str) -> Trial {
+    let first = "BEGIN;
+        INSERT INTO depot.archive_change VALUES (1, 'object', 12, 1, 10, true)
+        RETURNING revision;";
+    let rival = "DO $check$
+        BEGIN
+            INSERT INTO depot.archive_change VALUES (1, 'object', 12, 1, 10, true);
+            RAISE EXCEPTION 'duplicate archive decision';
+        EXCEPTION WHEN unique_violation THEN NULL;
+        END;
+        $check$;";
+    super::check_competing_write(cluster, database, first, "1", rival)
+}
+
 /// Checks a race between two withdrawals from the same lot.
 ///
 /// # Errors

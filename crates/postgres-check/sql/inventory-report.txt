@@ -1,3 +1,14 @@
+1|article|1|1|10|t|local
+1|article|1|2|10|f|local
+1|object|8|1|10|t|local
+1|object|8|2|10|f|local
+1|object|8|3|10|t|local
+1|object|8|4|10|f|local
+1|object|12|1|10|t|local
+3|article|2|1|10|t|local
+3|article|2|2|10|f|local
+1|object|12|1
+0
 3
 1|50|50|t
 2|60|50|t
@@ -341,7 +352,6 @@
 5|List price|1|1|1|||||||80.50|EUR
 12|Pad marking|1|2||10|F1||||||
 12|Pad marking|1|2||11|L||||||
-12|Pad marking|1|2||12|AUX4||||||
 0
 1
 9|1|1|Club note|Club wagon
