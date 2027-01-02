@@ -1,6 +1,8 @@
 SELECT extract(epoch FROM changed_at)
   FROM depot.object_change ORDER BY inventory_id, object_id, revision;
 SELECT extract(epoch FROM changed_at) FROM depot.server_change ORDER BY revision;
+SELECT extract(epoch FROM changed_at) FROM depot.archive_change
+ ORDER BY inventory_id, kind, record_id, revision;
 SELECT extract(epoch FROM changed_at) FROM depot.lot_change ORDER BY inventory_id, change_id;
 SELECT extract(epoch FROM changed_at) FROM depot.purchase_change
  ORDER BY inventory_id, purchase_id, revision;

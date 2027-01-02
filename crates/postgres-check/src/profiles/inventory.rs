@@ -115,7 +115,7 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
         .strip_suffix('\n')
         .ok_or("missing report newline")?;
     let expected =
-        format!("{database}\n50\n10|t\n20|t\n30|t\n40|f\n50|t\n60|t\n{marker}|f\n{rows}");
+        format!("{database}\n51\n10|t\n20|t\n30|t\n40|f\n50|t\n60|t\n{marker}|f\n{rows}");
     super::execute(cluster, database, REPORT, &expected)?;
     super::execute(
         cluster,
@@ -126,6 +126,6 @@ fn verify(cluster: &Cluster, database: &str, marker: u32) -> Trial {
          SELECT has_schema_privilege('depot_runtime', 'depot', 'USAGE');
          SELECT count(*), bool_or(has_function_privilege('depot_runtime', oid, 'EXECUTE'))
            FROM pg_catalog.pg_proc WHERE pronamespace = 'depot'::regnamespace;",
-        "37|t\nf\n75|f",
+        "38|t\nf\n75|f",
     )
 }

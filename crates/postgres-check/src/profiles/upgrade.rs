@@ -5,6 +5,7 @@
 
 mod administration;
 mod fields;
+mod lifecycle;
 mod matching;
 mod members;
 mod stock;
@@ -39,6 +40,7 @@ pub(super) fn all() -> impl Iterator<Item = &'static Upgrade> {
         fields::STEPS,
         matching::STEPS,
         administration::STEPS,
+        lifecycle::STEPS,
     ]
     .into_iter()
     .flatten()
@@ -59,7 +61,7 @@ mod tests {
             checked,
             [
                 3, 5, 12, 13, 14, 15, 16, 18, 20, 21, 22, 24, 25, 26, 31, 33, 35, 37, 38, 39, 41,
-                46, 47, 49, 50
+                46, 47, 49, 50, 51
             ]
         );
     }

@@ -965,6 +965,30 @@ different live marker on fresh issue. Check PostgreSQL 19
 and [transaction isolation](https://www.postgresql.org/docs/19/transaction-iso.html),
 checked on 2 January 2027.
 
+## Record archives
+
+[051-record-archives.sql](051-record-archives.sql) upgrades fifty to
+fifty-one for INV-07 and INV-08. An active inventory owner appends a local
+decision with actor and time for one article or individual object. The first
+revision archives, the next restores. Each later revision requires its
+predecessor and alternates the decision. Repeated and skipped revisions
+fail. The original rows, numbers, links and field history stay in place.
+Server role and archive decisions share an append-only trigger function.
+Race two writes for the same object and verify the sole decision on recovery.
+
+Ordinary searches omit archived articles before paging or duplicate
+matching. Archiving an object hides its number and measurements from those
+searches. Its article and other examples remain available. Archiving the
+article also hides its examples without modifying their own archive state.
+Restoring the article therefore keeps individually archived examples hidden.
+The active field list follows the same scope. Existing owner checks on the
+underlying history still apply.
+
+See PostgreSQL 19 [generated columns](https://www.postgresql.org/docs/19/ddl-generated-columns.html),
+[foreign keys](https://www.postgresql.org/docs/19/ddl-constraints.html)
+and [view replacement](https://www.postgresql.org/docs/19/sql-createview.html),
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -974,8 +998,9 @@ scripts with the numbered files and checks the positions of supplemental
 cases. The [stock](../crates/postgres-check/src/profiles/upgrade/stock.rs),
 [membership](../crates/postgres-check/src/profiles/upgrade/members.rs),
 [custom field](../crates/postgres-check/src/profiles/upgrade/fields.rs),
-[article matching and selection](../crates/postgres-check/src/profiles/upgrade/matching.rs)
-and [administration](../crates/postgres-check/src/profiles/upgrade/administration.rs)
+[article matching and selection](../crates/postgres-check/src/profiles/upgrade/matching.rs),
+[administration](../crates/postgres-check/src/profiles/upgrade/administration.rs)
+and [record lifecycle](../crates/postgres-check/src/profiles/upgrade/lifecycle.rs)
 groups form one contiguous sequence.
 
 The [contention harness](../crates/postgres-check/src/profiles/competition.rs)
@@ -1011,7 +1036,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through fifty. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through fifty-one. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1058,8 +1083,9 @@ versions two through fifty. Run the [object cases](../crates/postgres-check/sql/
 [tag confirmation cases](../crates/postgres-check/sql/inventory-v46-check.sql),
 [tag undo cases](../crates/postgres-check/sql/inventory-v47-check.sql),
 [measurement search cases](../crates/postgres-check/sql/inventory-v48-check.sql),
-[server administration cases](../crates/postgres-check/sql/inventory-v49-check.sql) and
-[browser session cases](../crates/postgres-check/sql/inventory-v50-check.sql).
+[server administration cases](../crates/postgres-check/sql/inventory-v49-check.sql),
+[browser session cases](../crates/postgres-check/sql/inventory-v50-check.sql) and
+[record archive cases](../crates/postgres-check/sql/inventory-v51-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

@@ -574,6 +574,13 @@ logout and revocation after changes to access. Reject stale snapshots and
 caller-supplied markers. Race issue against membership and run independent
 grants in parallel. Restore no sessions and issue a distinct fresh marker.
 
+For INV-07, INV-08, SEC-02, T01, T07 and T11 [upgrade to version fifty-one](../../migrations/README.md#record-archives).
+Archive and restore articles and individual objects independently. Check
+numbers, measurements, duplicate candidates, stored links and scope across
+inventories. Race two attempts at the same archive revision. Restore the
+ordered decisions and verify an archived example
+is still absent from normal search results.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
