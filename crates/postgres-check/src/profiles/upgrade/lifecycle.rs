@@ -193,4 +193,16 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: Some(competition::numbers::reversal),
     },
+    Upgrade {
+        name: "warranty reminder calendar",
+        migration: include_str!("../../../../../migrations/065-warranty-reminders.sql"),
+        fixture: include_str!("../../../sql/inventory-v65-check.sql"),
+        rollback_check: "SELECT version = 64
+        AND to_regproc('depot.warranty_reminders') IS NULL
+        AND NOT EXISTS (SELECT FROM pg_trigger
+            WHERE tgrelid = 'depot.warranty_change'::regclass
+              AND tgname = 'protect_record_history')
+        FROM depot.schema_version;",
+        after: None,
+    },
 ];
