@@ -6,7 +6,7 @@
 use std::collections::BTreeSet;
 
 use crate::catalogue::Language;
-use crate::duplicate_page::{Choices, DuplicatePage, Side};
+use crate::duplicate_page::{AdoptedField, Choices, DuplicatePage, Side};
 use crate::duplicate_view;
 
 fn page(language: Language, state: DuplicatePage) -> String {
@@ -100,6 +100,65 @@ fn confirmation_follows_the_preview_and_preserves_every_choice() {
 }
 
 #[test]
+fn only_adopted_fields_offer_a_blocked_reversal_example() {
+    for name in Side::ALL {
+        for number in Side::ALL {
+            for language in Language::ALL {
+                let result = page(language, DuplicatePage::Joined(Choices { name, number }));
+                for (field, decision) in [("name", name), ("number", number)] {
+                    let file = format!("{}-duplicates-blocked-{field}.html", language.tag());
+                    assert_eq!(
+                        result.contains(&format!("href=\"{file}#result\"")),
+                        decision == Side::Source
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn later_edits_block_reversal_even_if_the_target_value_matches_again() {
+    for (field, original, changed) in [
+        ("name", "Rungenwagen H0", "Rungenwagen H0 kurz"),
+        ("number", "000-73", "000-74"),
+    ] {
+        for language in Language::ALL {
+            let file = format!("{}-duplicates-blocked-{field}.html", language.tag());
+            let state = DuplicatePage::all()
+                .find(|state| state.file(language) == file)
+                .expect("blocked reversal page");
+            let html = page(language, state);
+            let (_, articles) = html.split_once("A-017").expect("source");
+            let (source, target) = articles.split_once("A-024").expect("destination");
+            for (record, before, now, first, last) in [
+                (source, original, changed, 1, 2),
+                (target, original, original, 2, 4),
+            ] {
+                let values = record
+                    .split("<dd>")
+                    .skip(1)
+                    .map(|part| part.split_once("</dd>").expect("value").0)
+                    .collect::<Vec<_>>();
+                assert_eq!(values, [before, now]);
+                let plain = record.replace(['\u{2068}', '\u{2069}'], "");
+                let (_, after_first) = plain
+                    .split_once(&format!("Revision {first}</dt><dd>{before}</dd>"))
+                    .expect("revision and value at confirmation");
+                assert!(after_first.contains(&format!("Revision {last}</dt><dd>{now}</dd>")));
+            }
+            assert!(!html.contains("<form"));
+            let (_, main) = html.split_once(r#"id="result""#).expect("result");
+            assert_eq!(main.matches("<a ").count(), 1);
+            assert!(main.contains(&format!(
+                "href=\"{}#result\"",
+                DuplicatePage::START.file(language)
+            )));
+        }
+    }
+}
+
+#[test]
 fn local_navigation_covers_every_page_with_both_languages() {
     let mut files = BTreeSet::new();
     for state in DuplicatePage::all() {
@@ -117,6 +176,6 @@ fn local_navigation_covers_every_page_with_both_languages() {
     let complete = Side::ALL.len().pow(2);
     assert_eq!(
         files.len(),
-        Language::ALL.len() * (comparisons + 2 * complete)
+        Language::ALL.len() * (comparisons + 2 * complete + AdoptedField::ALL.len())
     );
 }

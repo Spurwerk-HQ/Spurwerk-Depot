@@ -793,6 +793,12 @@ For the [offline trial](../README.md#offline-duplicate-review) start with
 A-017 and A-024. Both carry GTIN 00120340. Only the source has article
 number 000-73. The [local pages](../crates/gallery/src/duplicate_page.rs)
 cover each partial choice, the four previews and their simulated results.
+After confirmation, offer the blocked reversal example only for a
+designation or article number copied from the source. In each example
+the source changes between revisions 1 and 2. At the destination two
+edits return to the value recorded in revision 2. Show that same value
+at revision 4 and explain why undo remains blocked. Only a restart of
+the sample is available. Switching languages preserves the affected field.
 All sample text stays in the gallery. No request goes to PostgreSQL.
 
 On 2 January 2027 Chrome 159.0.8154.113 and Edge 159.0.4402.78 on Windows
@@ -801,7 +807,9 @@ CSS pixels with and without forced colours. Node.js 26.15.1 and Playwright
 Core 1.66.1 opened the local files with page scripts and networking disabled.
 Both browsers displayed the selection marker and underline and exposed both
 article IDs in the names of the confirmation form and button. The tests
-covered preview, correction, cancellation and confirmation.
+covered preview, correction, cancellation and confirmation. Both blocked
+examples retained their revision pairs across language changes. The
+print view kept the field values and omitted simulation and restart links.
 In print, show only the selected options. Hide unanswered choice sections
 and interactive alternatives.
 Physical assistive technology and service integration remain separate.

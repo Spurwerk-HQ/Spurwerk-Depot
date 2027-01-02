@@ -10,7 +10,7 @@ use crate::GalleryResult;
 use crate::assets;
 use crate::banner;
 use crate::catalogue::{Catalogue, Language, Message};
-use crate::duplicate_page::{Choices, DuplicatePage, Side};
+use crate::duplicate_page::{AdoptedField, Choices, DuplicatePage, Side};
 
 const GTIN: &str = "00120340";
 const SOURCE_NUMBER: &str = "000-73";
@@ -27,6 +27,8 @@ pub(super) fn render(language: Language, page: DuplicatePage) -> GalleryResult<S
         DuplicatePage::Compare(..) => Message::PAIR_COMPARE,
         DuplicatePage::Preview(_) => Message::PAIR_PREVIEW,
         DuplicatePage::Joined(_) => Message::PAIR_JOINED,
+        DuplicatePage::Blocked(AdoptedField::Name) => Message::PAIR_BLOCKED_NAME,
+        DuplicatePage::Blocked(AdoptedField::Number) => Message::PAIR_BLOCKED_NUMBER,
     };
     let html = banner::inspector(
         language,
@@ -47,16 +49,10 @@ pub(super) fn render(language: Language, page: DuplicatePage) -> GalleryResult<S
             view.target(choices)?;
             view.confirmation(choices)?;
         }
-        DuplicatePage::Joined(choices) => {
-            view.target(choices)?;
-            write!(
-                view.html,
-                "<section><h2>{}</h2><p>{}</p>",
-                view.catalogue.with_text(Message::PAIR_SOURCE, SOURCE)?,
-                view.catalogue.text(Message::PAIR_LINKS)?
-            )?;
-            view.link(DuplicatePage::START, Message::PAIR_RESET)?;
-            view.html.push_str("</section>");
+        DuplicatePage::Joined(choices) => view.joined(choices)?,
+        DuplicatePage::Blocked(field) => {
+            view.blocked(field)?;
+            view.examples(None)?;
         }
     }
     view.html.push_str("</div></main></body></html>\n");
@@ -134,6 +130,78 @@ impl Comparison {
         Ok(())
     }
 
+    fn joined(&mut self, choices: Choices) -> GalleryResult<()> {
+        self.target(choices)?;
+        write!(
+            self.html,
+            "<section><h2>{}</h2><p>{}</p>",
+            self.catalogue.with_text(Message::PAIR_SOURCE, SOURCE)?,
+            self.catalogue.text(Message::PAIR_LINKS)?
+        )?;
+        self.html.push_str("</section>");
+        self.examples(Some(choices))
+    }
+
+    fn examples(&mut self, choices: Option<Choices>) -> GalleryResult<()> {
+        self.html.push_str(r#"<nav aria-labelledby="result">"#);
+        if choices.is_some_and(|c| c.name == Side::Source) {
+            self.link(
+                DuplicatePage::Blocked(AdoptedField::Name),
+                Message::PAIR_LATER_NAME,
+            )?;
+        }
+        if choices.is_some_and(|c| c.number == Side::Source) {
+            self.link(
+                DuplicatePage::Blocked(AdoptedField::Number),
+                Message::PAIR_LATER_NUMBER,
+            )?;
+        }
+        self.link(DuplicatePage::START, Message::PAIR_RESET)?;
+        self.html.push_str("</nav>");
+        Ok(())
+    }
+
+    fn blocked(&mut self, field: AdoptedField) -> GalleryResult<()> {
+        let (original, corrected) = match field {
+            AdoptedField::Name => (Side::Source.designation(), "Rungenwagen H0 kurz"),
+            AdoptedField::Number => (SOURCE_NUMBER, "000-74"),
+        };
+        self.conflict(Side::Source, original, corrected)?;
+        self.conflict(Side::Target, original, original)
+    }
+
+    fn conflict(&mut self, side: Side, original: &str, current: &str) -> GalleryResult<()> {
+        let (heading, reason) = match side {
+            Side::Source => (
+                self.catalogue.with_text(Message::PAIR_SOURCE, SOURCE)?,
+                Message::PAIR_CHANGED,
+            ),
+            Side::Target => (
+                self.catalogue.with_text(Message::PAIR_TARGET, TARGET)?,
+                Message::PAIR_RETURNED,
+            ),
+        };
+        let [initial, latest] = side.revisions();
+        write!(
+            self.html,
+            r#"<section><h2>{heading}</h2><dl class="metrics">"#
+        )?;
+        self.value(
+            &self.catalogue.with_value(Message::PAIR_THEN, initial)?,
+            original,
+        )?;
+        self.value(
+            &self.catalogue.with_value(Message::PAIR_NOW, latest)?,
+            current,
+        )?;
+        write!(
+            self.html,
+            "</dl><p>{}</p></section>",
+            self.catalogue.text(reason)?
+        )?;
+        Ok(())
+    }
+
     fn open_choices(&mut self, title: Message, anchor: &str) -> GalleryResult<()> {
         write!(
             self.html,
@@ -200,11 +268,11 @@ impl Comparison {
     }
 
     fn metric(&mut self, label: Message, value: &str) -> GalleryResult<()> {
-        write!(
-            self.html,
-            "<div><dt>{}</dt><dd>{value}</dd></div>",
-            self.catalogue.text(label)?
-        )?;
+        self.value(&self.catalogue.text(label)?, value)
+    }
+
+    fn value(&mut self, label: &str, value: &str) -> GalleryResult<()> {
+        write!(self.html, "<div><dt>{label}</dt><dd>{value}</dd></div>")?;
         Ok(())
     }
 

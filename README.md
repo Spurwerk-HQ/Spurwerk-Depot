@@ -56,7 +56,10 @@ cargo run --locked -p spwk-depot-gallery -- --duplicate-pages duplicates
 Open `duplicates/en-GB-duplicates.html` or `duplicates/de-DE-duplicates.html`.
 Choose the name for A-024 and decide whether to add the article number
 from A-017. Review the resulting article, change the choices or cancel.
-Confirmation displays a simulated result. The sample writes no inventory data.
+Confirmation displays a simulated result. For each value taken from A-017,
+follow the link to simulate later edits. Compare both revisions on each
+article. Restart the example to try another choice. The sample writes no
+inventory data.
 
 ### Offline track transfers
 

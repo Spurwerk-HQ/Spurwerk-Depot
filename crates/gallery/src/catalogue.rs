@@ -78,6 +78,14 @@ impl Message {
     pub(super) const PAIR_JOINED: Self = Self("pair-joined");
     pub(super) const PAIR_LINKS: Self = Self("pair-links");
     pub(super) const PAIR_RESET: Self = Self("pair-reset");
+    pub(super) const PAIR_BLOCKED_NAME: Self = Self("pair-blocked-name");
+    pub(super) const PAIR_BLOCKED_NUMBER: Self = Self("pair-blocked-number");
+    pub(super) const PAIR_LATER_NAME: Self = Self("pair-later-name");
+    pub(super) const PAIR_LATER_NUMBER: Self = Self("pair-later-number");
+    pub(super) const PAIR_THEN: Self = Self("pair-then");
+    pub(super) const PAIR_NOW: Self = Self("pair-now");
+    pub(super) const PAIR_CHANGED: Self = Self("pair-changed");
+    pub(super) const PAIR_RETURNED: Self = Self("pair-returned");
     pub(super) const FIND_TAGS: Self = Self("find-tags");
     pub(super) const FIND_TITLE: Self = Self("find-title");
     pub(super) const FIND_SAMPLE: Self = Self("find-sample");

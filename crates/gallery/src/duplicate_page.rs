@@ -22,6 +22,15 @@ impl Side {
         }
     }
 
+    /// Returns the fixture revisions at confirmation and after subsequent edits.
+    #[must_use]
+    pub(super) const fn revisions(self) -> [u32; 2] {
+        match self {
+            Self::Source => [1, 2],
+            Self::Target => [2, 4],
+        }
+    }
+
     #[must_use]
     const fn key(self) -> &'static str {
         match self {
@@ -38,10 +47,21 @@ pub(super) struct Choices {
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
+pub(super) enum AdoptedField {
+    Name,
+    Number,
+}
+
+impl AdoptedField {
+    pub(super) const ALL: [Self; 2] = [Self::Name, Self::Number];
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) enum DuplicatePage {
     Compare(Option<Side>, Option<Side>),
     Preview(Choices),
     Joined(Choices),
+    Blocked(AdoptedField),
 }
 
 impl DuplicatePage {
@@ -54,18 +74,28 @@ impl DuplicatePage {
                 .into_iter()
                 .map(move |number| Self::Compare(name, number))
         });
-        comparisons.chain(Side::ALL.into_iter().flat_map(|name| {
+        let results = Side::ALL.into_iter().flat_map(|name| {
             Side::ALL.into_iter().flat_map(move |number| {
                 let choices = Choices { name, number };
                 [Self::Preview(choices), Self::Joined(choices)]
             })
-        }))
+        });
+        comparisons
+            .chain(results)
+            .chain(AdoptedField::ALL.map(Self::Blocked))
     }
 
     #[must_use]
     pub(super) fn file(self, language: Language) -> String {
         let tag = language.tag();
         let (stage, name, number) = match self {
+            Self::Blocked(field) => {
+                let key = match field {
+                    AdoptedField::Name => "name",
+                    AdoptedField::Number => "number",
+                };
+                return format!("{tag}-duplicates-blocked-{key}.html");
+            }
             Self::Compare(None, None) => return format!("{tag}-duplicates.html"),
             Self::Compare(name, number) => ("compare", name, number),
             Self::Preview(c) => ("preview", Some(c.name), Some(c.number)),

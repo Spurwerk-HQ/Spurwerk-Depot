@@ -26,7 +26,7 @@ to a fresh runner directory. Compare every file with the
 Include 31 HTML pages per language, one stylesheet, three fonts and three
 licence texts. Names must match exactly. Reject directories and links.
 Check the [duplicate comparison snapshot](../crates/gallery/tests/duplicates.sha256)
-separately, including all 17 pages per language and seven shared files.
+separately, including all 19 pages per language and seven shared files.
 Repeat that export to the same directory. Require refusal and an unchanged
 snapshot. No gallery files leave the runner.
 
