@@ -148,4 +148,20 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: Some(competition::access::addresses),
     },
+    Upgrade {
+        name: "private invitations",
+        migration: include_str!("../../../../../migrations/062-invitations.sql"),
+        fixture: include_str!("../../../sql/inventory-v62-check.sql"),
+        rollback_check: "SELECT version = 61
+        AND to_regclass('depot.invitation') IS NULL
+        AND to_regproc('depot.invitation_window') IS NULL
+        AND to_regproc('depot.lock_invitation') IS NULL
+        AND to_regproc('depot.invite_member') IS NULL
+        AND to_regproc('depot.accept_invitation') IS NULL
+        AND to_regproc('depot.revoke_invitation') IS NULL
+        AND to_regproc('depot.end_account_invitations') IS NULL
+        AND to_regproc('depot.end_owner_invitations') IS NULL
+        FROM depot.schema_version;",
+        after: Some(competition::access::invitation),
+    },
 ];

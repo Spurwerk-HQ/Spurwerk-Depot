@@ -1241,6 +1241,38 @@ See PostgreSQL 19 [unique constraints](https://www.postgresql.org/docs/19/ddl-co
 and [trigger timing](https://www.postgresql.org/docs/19/sql-createtrigger.html),
 checked on 2 January 2027.
 
+## Inventory invitations
+
+[062-invitations.sql](062-invitations.sql) upgrades sixty-one to sixty-two
+for SEC-01, SEC-02 and SEC-03. The trusted migration login models a local
+owner inviting an existing account by a confirmed synthetic address.
+The recipient sees no additional inventory until explicit acceptance.
+The marker only identifies the invitation. Require a matching account,
+address revision, inventory and current owner on acceptance.
+
+Allow one pending invitation per recipient and inventory. Replacement
+changes its marker. An owner may revoke it. The exclusive deadline falls
+48 hours after issue. Check the deadline after obtaining the pending row.
+Consume it in the same transaction that inserts the intended membership.
+Keep all other memberships. A change of address or suspension ends pending
+invitations to the recipient. Removing or suspending an inviting owner
+ends that owner's pending invitations. Accepted memberships remain.
+
+Check all four roles against membership and refuse unknown roles. Race
+acceptance against another acceptance and against a replacement in
+[independent sessions](../crates/postgres-check/src/profiles/competition/access.rs).
+Recheck membership after writing a replacement so a concurrent acceptance
+cannot leave another pending invitation.
+Restore the accepted membership and exclude pending records from dumps.
+First account registration, authenticated services and delivery of
+invitations remain separate. There is no mail or external connection.
+
+See PostgreSQL 19 [UUID functions](https://www.postgresql.org/docs/19/functions-uuid.html),
+[replacement](https://www.postgresql.org/docs/19/sql-insert.html),
+[deletion](https://www.postgresql.org/docs/19/sql-delete.html) and
+[trigger timing](https://www.postgresql.org/docs/19/sql-createtrigger.html),
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -1294,7 +1326,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through sixty-one. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through sixty-two. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1352,8 +1384,9 @@ versions two through sixty-one. Run the [object cases](../crates/postgres-check/
 [article lock cases](../crates/postgres-check/sql/inventory-v57-check.sql),
 [confirmed choice cases](../crates/postgres-check/sql/inventory-v58-check.sql),
 [individual piece cases](../crates/postgres-check/sql/inventory-v59-check.sql),
-[installed server cases](../crates/postgres-check/sql/inventory-v60-check.sql) and
-[address reservation cases](../crates/postgres-check/sql/inventory-v61-check.sql).
+[installed server cases](../crates/postgres-check/sql/inventory-v60-check.sql),
+[address reservation cases](../crates/postgres-check/sql/inventory-v61-check.sql) and
+[invitation cases](../crates/postgres-check/sql/inventory-v62-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
