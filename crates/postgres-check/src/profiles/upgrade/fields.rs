@@ -187,4 +187,18 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::fields::component_value),
     },
+    Upgrade {
+        name: "place and purchase values",
+        migration: include_str!("../../../../../migrations/039-place-purchase-values.sql"),
+        fixture: include_str!("../../../sql/inventory-v39-check.sql"),
+        rollback_check: "SELECT version = 38
+            AND to_regproc('depot.place_values') IS NULL
+            AND to_regproc('depot.purchase_values') IS NULL
+            AND to_regproc('depot.current_record_values') IS NULL
+            AND NOT EXISTS (SELECT FROM pg_catalog.pg_attribute
+                WHERE attrelid = 'depot.record_value'::regclass
+                  AND attname IN ('place_id', 'purchase_id', 'purchase_revision'))
+            FROM depot.schema_version;",
+        after: Some(competition::fields::place_value),
+    },
 ];

@@ -511,6 +511,11 @@ both hosts after refitting. Reject a second edit to the same revision.
 Check history, clearing, membership removal and recovery. Repeat article,
 category and object edits after the target check changes.
 
+For EXT-01, INV-08, SEC-02, T01, T07 and T11 [upgrade to version thirty-nine](../../migrations/README.md#place-and-purchase-values).
+Give a storage place and purchase the same local number. Read their fields
+independently, test member removal and reject mixed targets. Repeat a
+competing edit and recover the original key, purchase revision and history.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
