@@ -571,8 +571,8 @@ A missing entry is distinct from an explicit answer. Withhold archived
 fields and cleared values from current results. Restrict reads and writes
 to active inventory owners in this trial. Definition rights convey no value
 access. See [measurement bounds](#measurement-bounds) for range checks.
-Other targets, member grants, choices, references and search still require
-separate checks.
+See [recorded choices](#recorded-choices) for selections. Choice defaults,
+additional targets, member grants, references and search need separate checks.
 
 ## Charge precision
 
@@ -690,6 +690,22 @@ Checked the PostgreSQL 19 [array functions](https://www.postgresql.org/docs/19/f
 and [ordinal positions](https://www.postgresql.org/docs/19/queries-table-expressions.html)
 on 2 January 2027.
 
+## Recorded choices
+
+[035-record-options.sql](035-record-options.sql) upgrades version
+thirty-four to thirty-five for EXT-01 and INV-08. A single choice requires
+one current option. A multiple choice requires at least one current option
+and no duplicates. Use stable IDs from the field selected in this inventory.
+The current definition must still match when recording a new selection.
+
+Read the label and archive state from the latest definition. Keep the
+original selection order and its definition revision. A separate clear
+leaves earlier revisions in history. Scalar fields and choices share the
+same current record and category checks. Only active owners read and
+write values in these profiles. Checked the PostgreSQL 19
+[constraint catalogue](https://www.postgresql.org/docs/19/catalog-pg-constraint.html)
+on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -724,7 +740,7 @@ The [runner](../crates/postgres-check/src/profiles/inventory.rs) uses a transien
 networkless cluster. It checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through thirty-four. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through thirty-five. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -755,8 +771,9 @@ versions two through thirty-four. Run the [object cases](../crates/postgres-chec
 [field translation cases](../crates/postgres-check/sql/inventory-v30-check.sql),
 [category history cases](../crates/postgres-check/sql/inventory-v31-check.sql),
 [category template cases](../crates/postgres-check/sql/inventory-v32-check.sql),
-[template value cases](../crates/postgres-check/sql/inventory-v33-check.sql) and
-[field option cases](../crates/postgres-check/sql/inventory-v34-check.sql).
+[template value cases](../crates/postgres-check/sql/inventory-v33-check.sql),
+[field option cases](../crates/postgres-check/sql/inventory-v34-check.sql) and
+[record selection cases](../crates/postgres-check/sql/inventory-v35-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
