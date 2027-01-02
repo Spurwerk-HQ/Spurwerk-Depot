@@ -810,6 +810,18 @@ Keep the active owner check and the original definition revision for
 each existing value. A proposal only appears before creation. Category
 templates require a separate check against the intended category.
 
+## Category proposals
+
+[043-category-proposals.sql](043-category-proposals.sql) upgrades version
+forty-two to forty-three for EXT-01. The active owner selects a category
+for a new article. Return only current proposals matching that category
+and keep the option order from the template. The general creation call
+without a category cannot offer template values.
+
+An existing article never receives a proposal, even when changing to a
+matching category. Editing a template preserves every chosen value and
+leaves blank fields empty.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -854,7 +866,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through forty-two. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through forty-three. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -893,8 +905,9 @@ versions two through forty-two. Run the [object cases](../crates/postgres-check/
 [component value cases](../crates/postgres-check/sql/inventory-v38-check.sql),
 [place and purchase value cases](../crates/postgres-check/sql/inventory-v39-check.sql),
 [reference destination cases](../crates/postgres-check/sql/inventory-v40-check.sql),
-[record reference cases](../crates/postgres-check/sql/inventory-v41-check.sql) and
-[creation target cases](../crates/postgres-check/sql/inventory-v42-check.sql).
+[record reference cases](../crates/postgres-check/sql/inventory-v41-check.sql),
+[creation target cases](../crates/postgres-check/sql/inventory-v42-check.sql) and
+[category proposal cases](../crates/postgres-check/sql/inventory-v43-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

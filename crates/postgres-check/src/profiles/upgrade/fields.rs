@@ -239,4 +239,14 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "category proposals",
+        migration: include_str!("../../../../../migrations/043-category-proposals.sql"),
+        fixture: include_str!("../../../sql/inventory-v43-check.sql"),
+        rollback_check: "SELECT version = 42
+            AND to_regproc('depot.category_proposals') IS NULL
+            AND to_regproc('depot.eligible_creation_fields') IS NULL
+            FROM depot.schema_version;",
+        after: None,
+    },
 ];
