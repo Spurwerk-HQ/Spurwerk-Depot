@@ -183,4 +183,14 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: Some(competition::access::registration),
     },
+    Upgrade {
+        name: "inventory number reversal",
+        migration: include_str!("../../../../../migrations/064-undo-renumbering.sql"),
+        fixture: include_str!("../../../sql/inventory-v64-check.sql"),
+        rollback_check: "SELECT version = 63
+        AND to_regproc('depot.lock_renumbering') IS NULL
+        AND to_regproc('depot.undo_renumbering') IS NULL
+        FROM depot.schema_version;",
+        after: Some(competition::numbers::reversal),
+    },
 ];
