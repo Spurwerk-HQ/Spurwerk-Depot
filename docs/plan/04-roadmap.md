@@ -275,6 +275,11 @@ and that an unpriced purchase differs from a free one. Check zero, two and
 three decimal places. Recover direct positions and a renumbered individual
 linked through its acquisition.
 
+For INV-05, INV-08, T01 and T11 [upgrade to version sixty-eight](../../migrations/README.md#preserve-purchase-history).
+Refuse attempts to overwrite or delete original headers, line prices and
+positions. Append a correction and verify that the previous price remains
+available and the object still references the same position.
+
 ### Warranty recovery
 
 For T01, T07 and T11 [upgrade to version seven](../../migrations/README.md#warranties).

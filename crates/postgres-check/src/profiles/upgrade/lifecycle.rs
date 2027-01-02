@@ -223,4 +223,17 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: None,
     },
+    Upgrade {
+        name: "purchase history protection",
+        migration: include_str!("../../../../../migrations/068-protect-purchase-history.sql"),
+        fixture: include_str!("../../../sql/inventory-v68-check.sql"),
+        rollback_check: "SELECT version = 67
+        AND NOT EXISTS (SELECT FROM pg_trigger
+            WHERE tgrelid IN ('depot.purchase_change'::regclass,
+                              'depot.purchase_line_change'::regclass,
+                              'depot.purchase_position'::regclass)
+              AND tgname = 'protect_record_history')
+        FROM depot.schema_version;",
+        after: None,
+    },
 ];
