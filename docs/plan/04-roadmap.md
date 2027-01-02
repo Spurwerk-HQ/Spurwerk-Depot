@@ -568,6 +568,12 @@ Check initial setup, role changes, suspension and reactivation without
 implicit inventory access. Race a withdrawal against both a suspension
 and another withdrawal. Retain an active administrator. Restore the complete server role history and effective grants.
 
+For SEC-01, SEC-02, SEC-04, T07 and T11 [upgrade to version fifty](../../migrations/README.md#browser-session-storage).
+Check both exclusive expiry boundaries, confirmed activity, account isolation,
+logout and revocation after changes to access. Reject stale snapshots and
+caller-supplied markers. Race issue against membership and run independent
+grants in parallel. Restore no sessions and issue a distinct fresh marker.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

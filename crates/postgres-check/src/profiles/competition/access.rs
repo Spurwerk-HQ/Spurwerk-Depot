@@ -5,7 +5,9 @@
 
 use crate::Trial;
 use crate::cluster::Cluster;
+use crate::output;
 use crate::profiles;
+use crate::session::Login;
 
 /// Checks competing suspensions and withdrawals of the last active administrators.
 ///
@@ -41,6 +43,66 @@ pub(in crate::profiles) fn administrators(cluster: &Cluster, database: &str) -> 
     let withdraw = "BEGIN;
         INSERT INTO depot.server_change VALUES (3, 50, 50, false) RETURNING revision;";
     super::check_competing_write(cluster, database, withdraw, "3", &rival(4))
+}
+
+/// Checks that a new membership ends a session issued while the grant waits.
+///
+/// # Errors
+/// Returns an error if the session survives the grant or the writes do not contend.
+pub(in crate::profiles) fn sessions(cluster: &Cluster, database: &str) -> Trial {
+    compatible_grants(cluster, database)?;
+    stale_snapshot(cluster, database)?;
+    let sign_in = "BEGIN;
+        INSERT INTO depot.browser_session VALUES (DEFAULT, 50, now(), now()) RETURNING account_id;";
+    let grant = "INSERT INTO depot.membership VALUES (1, 50, 'viewer');";
+    super::check_competing_write(cluster, database, sign_in, "50", grant)?;
+    profiles::execute(
+        cluster,
+        database,
+        "SELECT bool_and(revoked) FROM depot.browser_session WHERE account_id = 50;
+         DELETE FROM depot.membership WHERE inventory_id = 1 AND account_id = 50;",
+        "t",
+    )
+}
+
+fn compatible_grants(cluster: &Cluster, database: &str) -> Trial {
+    let mut definition = cluster.login(database, Login::Migration)?;
+    definition.write(
+        "BEGIN;
+         INSERT INTO depot.definition_grant_change VALUES (1, 20, 3, 10, true) RETURNING revision;",
+    )?;
+    output::require_rows(&definition.row()?, "3")?;
+    profiles::execute(
+        cluster,
+        database,
+        "BEGIN;
+         INSERT INTO depot.search_grant_change VALUES (1, 20, 7, 10, true, NULL, NULL, 'maker');
+         ROLLBACK;",
+        "",
+    )?;
+    definition.write("ROLLBACK;")?;
+    output::require_rows(&definition.finish()?, "")
+}
+
+fn stale_snapshot(cluster: &Cluster, database: &str) -> Trial {
+    let mut reader = cluster.login(database, Login::Migration)?;
+    reader.write(
+        "BEGIN ISOLATION LEVEL REPEATABLE READ;
+         SELECT count(*) FROM depot.browser_session WHERE account_id = 30 AND NOT revoked;",
+    )?;
+    output::require_rows(&reader.row()?, "1")?;
+    profiles::execute(
+        cluster,
+        database,
+        "UPDATE depot.browser_session SET revoked = true WHERE account_id = 30 AND NOT revoked;",
+        "",
+    )?;
+    reader.write(
+        "SELECT depot.session_active(account_id, session_id, created_at)
+           FROM depot.browser_session WHERE account_id = 30 AND NOT revoked;
+         ROLLBACK;",
+    )?;
+    output::require_rows(&reader.finish()?, "f")
 }
 
 /// Checks competing claims to one private inventory ID.

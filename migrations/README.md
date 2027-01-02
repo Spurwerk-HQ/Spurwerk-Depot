@@ -933,6 +933,38 @@ revision and effective roles after recovery. See PostgreSQL 19
 and [exception diagnostics](https://www.postgresql.org/docs/19/plpgsql-control-structures.html#PLPGSQL-EXCEPTION-DIAGNOSTICS),
 checked on 2 January 2027.
 
+## Browser session storage
+
+[050-browser-sessions.sql](050-browser-sessions.sql) upgrades forty-nine to
+fifty for SEC-01, SEC-02 and SEC-04. PostgreSQL generates a fresh
+UUID for each synthetic session. Refuse caller-supplied markers, including
+deleted ones. The migration role supplies a trusted monotonic fixture
+clock. No marker authenticates a request. Record the start as the first
+confirmed action. Only a confirmed and authorised action may advance the
+stored time. Background reads call
+`session_active` without changing either deadline. Reject use at 60 idle
+minutes or 12 hours from creation, whichever comes first.
+
+Revocation is final for a marker. Serialise issue and invalidation on the
+affected account at read committed. Refuse access checks, session issue,
+refresh and revocation at other isolation levels. Shared invalidation locks
+allow separate grants without an account lock upgrade. Activation changes,
+server role changes,
+membership changes, field delegation and search grant changes end that
+account's sessions. Require fresh evidence for any replacement. The
+[sign-in and rotation trial](../docs/i0-trust.md#browser-session-trial)
+covers identity policy separately. This fixture has no service grants,
+cookie handling, real identifiers or sign-in methods.
+
+Keep the schema but exclude all session rows from inventory dumps. Check
+for a live marker before the dump, an empty table on recovery and a
+different live marker on fresh issue. Check PostgreSQL 19
+[UUID generation](https://www.postgresql.org/docs/19/functions-uuid.html),
+[dump filtering](https://www.postgresql.org/docs/19/app-pgdump.html),
+[time arithmetic](https://www.postgresql.org/docs/19/functions-datetime.html)
+and [transaction isolation](https://www.postgresql.org/docs/19/transaction-iso.html),
+checked on 2 January 2027.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -979,7 +1011,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through forty-nine. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through fifty. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1025,8 +1057,9 @@ versions two through forty-nine. Run the [object cases](../crates/postgres-check
 [tag preview cases](../crates/postgres-check/sql/inventory-v45-check.sql),
 [tag confirmation cases](../crates/postgres-check/sql/inventory-v46-check.sql),
 [tag undo cases](../crates/postgres-check/sql/inventory-v47-check.sql),
-[measurement search cases](../crates/postgres-check/sql/inventory-v48-check.sql) and
-[server administration cases](../crates/postgres-check/sql/inventory-v49-check.sql).
+[measurement search cases](../crates/postgres-check/sql/inventory-v48-check.sql),
+[server administration cases](../crates/postgres-check/sql/inventory-v49-check.sql) and
+[browser session cases](../crates/postgres-check/sql/inventory-v50-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
