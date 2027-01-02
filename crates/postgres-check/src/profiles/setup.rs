@@ -61,26 +61,40 @@ fn suspend_recipient(cluster: &Cluster, database: &str) -> Trial {
 
 fn compete(cluster: &Cluster, database: &str) -> Trial {
     let first = "BEGIN;
-        DO $claim$ BEGIN PERFORM depot.finish_setup(4, 10); END; $claim$;
+        DO $claim$ BEGIN PERFORM depot.register_administrator(4, 60); END; $claim$;
         SELECT account_id FROM depot.server_role WHERE active;";
     let rival = "DO $rival$
         BEGIN
-            PERFORM depot.finish_setup(4, 20);
+            PERFORM depot.register_administrator(4, 50);
             RAISE EXCEPTION 'proof used twice';
         EXCEPTION WHEN insufficient_privilege THEN NULL;
         END;
         $rival$;";
-    super::competition::check_competing_write(cluster, database, first, "10", rival)?;
+    super::competition::check_competing_write(cluster, database, first, "60", rival)?;
+    super::execute(
+        cluster,
+        database,
+        "DO $repeat$
+         BEGIN
+             PERFORM depot.finish_setup(4, 20);
+             RAISE EXCEPTION 'proof reused for an existing account';
+         EXCEPTION WHEN insufficient_privilege THEN NULL;
+         END;
+         $repeat$;",
+        "",
+    )?;
     super::execute(
         cluster,
         database,
         "SELECT r.account_id FROM depot.server_role r
+           JOIN depot.local_account a ON a.account_id = r.account_id AND a.active
            JOIN depot.setup_proof p ON p.consumed_by = r.account_id
            JOIN depot.server_change c ON c.account_id = r.account_id AND c.revision = 1
           WHERE r.active AND p.marker = 4 AND p.consumed_at = c.changed_at;
          SELECT count(*) FROM depot.server_change;
-         SELECT count(*) FROM depot.inventory_choices(10);
+         SELECT count(*) FROM depot.local_account WHERE account_id = 50;
+         SELECT count(*) FROM depot.inventory_choices(60);
          SELECT inventory_id FROM depot.inventory_choices(20);",
-        "10\n1\n0\n1",
+        "60\n1\n0\n0\n1",
     )
 }
