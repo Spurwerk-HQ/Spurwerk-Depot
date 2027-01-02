@@ -1,6 +1,6 @@
 # I0 generated browser bindings
 
-> **Doc type:** Living reference — isolated trial. Last reviewed: 2027-01-01.
+> **Doc type:** Living reference — isolated trial. Last reviewed: 2027-01-02.
 
 [Label readback](i0-labels.md) · [I0 evidence](i0.md) ·
 [Browser requirements](plan/01-product-and-inventory.md) · [T05](plan/04-roadmap.md)
@@ -35,7 +35,7 @@ confirmation. No real camera, network listener or physical test.
 ### Flieder keyboard exception
 
 Cargo rejected 0.2.132 together with
-[flieder-web 0.11.3](https://github.com/greluc/flieder/tree/v0.11.3).
+[flieder-web 0.12.0](https://github.com/greluc/flieder/tree/v0.12.0).
 It requires wasm-bindgen 0.2.131 and web-sys 0.3.108 exactly. Keep the
 four wasm-bindgen packages and keyboard CLI at 0.2.131 and js-sys and
 web-sys at 0.3.108 in this trial alone. The owner approved this until
@@ -349,6 +349,20 @@ export unchanged. No separate input script or request is needed.
 In Chrome and Edge both languages passed the 12 page history cases and 12
 lifetime event cases. On the first touch without a capability report the
 input grew from 36 to 48 CSS pixels. Recheck on physical touch devices.
+
+## Flieder 0.12.0
+
+On 2 January 2027 the original files in both registry packages matched
+the [signed release](https://github.com/greluc/flieder/tree/v0.12.0)
+at `20b60ff2c46bb496c7b4cbdf5cf09fc5e867ece67543cbb4d73e5ed2a790defc`. Use the MIT option for both packages.
+Keep mapping 4, the wasm32-only input adapter and the existing keyboard
+entry point. Pair the web tokens with the publication styles from this tag.
+The two packages add no new dependencies, build scripts or native code.
+
+| Package | Registry SHA-256 |
+| --- | --- |
+| [flieder-web](https://crates.io/crates/flieder-web/0.12.0) | `e29486b04cd8d1de1125bc0da11d960cf65af93ac1250357deb40da38b672f30` |
+| [flieder-design](https://crates.io/crates/flieder-design/0.12.0) | `1f2b684e64ca0d14f05b9630524d0d8e034a9fcdc2f259cd959e421d0a760092` |
 
 ## Flieder 0.11.3
 
