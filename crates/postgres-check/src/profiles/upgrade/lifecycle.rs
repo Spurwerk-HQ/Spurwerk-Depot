@@ -164,4 +164,23 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: Some(competition::access::invitation),
     },
+    Upgrade {
+        name: "registration by invitation",
+        migration: include_str!("../../../../../migrations/063-invited-registration.sql"),
+        fixture: include_str!("../../../sql/inventory-v63-check.sql"),
+        rollback_check: "SELECT version = 62
+        AND to_regclass('depot.one_registration') IS NULL
+        AND to_regproc('depot.lock_address') IS NULL
+        AND to_regproc('depot.require_unclaimed') IS NULL
+        AND to_regproc('depot.end_registration') IS NULL
+        AND to_regproc('depot.require_inviter') IS NULL
+        AND to_regproc('depot.consume_invitation') IS NULL
+        AND to_regproc('depot.invite_address') IS NULL
+        AND to_regproc('depot.register_invited') IS NULL
+        AND (SELECT count(*) FROM pg_attribute WHERE attname IN
+            ('recipient_id', 'address_revision') AND attnotnull
+            AND attrelid = 'depot.invitation'::regclass) = 2
+        FROM depot.schema_version;",
+        after: Some(competition::access::registration),
+    },
 ];

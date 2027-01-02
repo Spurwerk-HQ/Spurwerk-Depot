@@ -677,6 +677,12 @@ two acceptances. Race acceptance against replacement and require no pending
 invitation for an admitted member. Check pending and accepted invitations separately after
 loss of authority. Restore memberships without pending invitations.
 
+For SEC-01, SEC-02, SEC-03, T07 and T11 [upgrade to version sixty-three](../../migrations/README.md#invited-registration).
+Issue an invitation without opening an account. Require the exact confirmed
+address, inventory and explicit acceptance. Compete across two inventories
+for the same address. Recover one new account with its verified address and
+one membership. Restore no pending invitations.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)

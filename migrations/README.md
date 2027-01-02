@@ -1264,14 +1264,46 @@ acceptance against another acceptance and against a replacement in
 Recheck membership after writing a replacement so a concurrent acceptance
 cannot leave another pending invitation.
 Restore the accepted membership and exclude pending records from dumps.
-First account registration, authenticated services and delivery of
-invitations remain separate. There is no mail or external connection.
+See [invited registration](#invited-registration) for a new account.
+Authenticated services and delivery remain separate. There is no mail
+or external connection.
 
 See PostgreSQL 19 [UUID functions](https://www.postgresql.org/docs/19/functions-uuid.html),
 [replacement](https://www.postgresql.org/docs/19/sql-insert.html),
 [deletion](https://www.postgresql.org/docs/19/sql-delete.html) and
 [trigger timing](https://www.postgresql.org/docs/19/sql-createtrigger.html),
 checked on 2 January 2027.
+
+## Invited registration
+
+[063-invited-registration.sql](063-invited-registration.sql) upgrades
+sixty-two to sixty-three for SEC-01, SEC-02 and SEC-03. Issue a registration
+invitation for an unclaimed synthetic address. Leave recipient and address
+revision empty together. Only the trusted migration login models separate
+address verification and explicit acceptance. Check the original owner,
+inventory, marker and 48-hour deadline. Commit the new active account,
+first address reservation and chosen membership together. Both invitation
+paths share the active owner check and the atomic time-limited claim.
+
+Serialise issue, acceptance and address confirmation even when there is
+no account row to lock. Reserve negative single-key PostgreSQL transaction
+locks for positive synthetic address numbers. Recheck availability after
+waiting at read committed. The first reservation ends every outstanding
+registration invitation for that address across inventories. Releasing
+the address cannot restore them. Require a fresh invitation for an
+existing account. The same exclusion from dumps covers both kinds.
+
+Race two claims in [different inventories](../crates/postgres-check/src/profiles/competition/access.rs).
+Hold a new invitation open while an existing account confirms the same
+address. Release the address and check that only the unrelated invitation
+remains pending in the source database. Reverse the order and require
+issue to wait and reject a newly claimed address. Recover the winning
+account, reservation and membership. See PostgreSQL 19
+[transaction locks](https://www.postgresql.org/docs/19/explicit-locking.html),
+[locking functions](https://www.postgresql.org/docs/19/functions-admin.html#FUNCTIONS-ADVISORY-LOCKS)
+and [column constraints](https://www.postgresql.org/docs/19/sql-altertable.html),
+checked on 2 January 2027. No mail, real address, credentials or runtime
+access enter the trial.
 
 ## Disposable verification
 
@@ -1326,7 +1358,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through sixty-two. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through sixty-three. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -1385,8 +1417,9 @@ versions two through sixty-two. Run the [object cases](../crates/postgres-check/
 [confirmed choice cases](../crates/postgres-check/sql/inventory-v58-check.sql),
 [individual piece cases](../crates/postgres-check/sql/inventory-v59-check.sql),
 [installed server cases](../crates/postgres-check/sql/inventory-v60-check.sql),
-[address reservation cases](../crates/postgres-check/sql/inventory-v61-check.sql) and
-[invitation cases](../crates/postgres-check/sql/inventory-v62-check.sql).
+[address reservation cases](../crates/postgres-check/sql/inventory-v61-check.sql),
+[invitation cases](../crates/postgres-check/sql/inventory-v62-check.sql) and
+[registration cases](../crates/postgres-check/sql/inventory-v63-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).
