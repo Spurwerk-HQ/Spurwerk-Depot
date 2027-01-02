@@ -268,6 +268,13 @@ purchased origin across two lots. Recover the superseded EUR 12.00 but exclude i
 from the subtotal. Require EUR 20.000 and JPY 123 separately for the same purchase.
 Keep the unpriced line separate from a free one.
 
+For INV-02, INV-03, INV-05, SEC-02, T01, T07 and T11 [upgrade to version sixty-seven](../../migrations/README.md#original-charge-of-an-object).
+Trace an individual object to its purchase position, including after a
+split and renumbering. Verify that set members report one common line
+and that an unpriced purchase differs from a free one. Check zero, two and
+three decimal places. Recover direct positions and a renumbered individual
+linked through its acquisition.
+
 ### Warranty recovery
 
 For T01, T07 and T11 [upgrade to version seven](../../migrations/README.md#warranties).

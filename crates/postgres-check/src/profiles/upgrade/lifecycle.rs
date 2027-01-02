@@ -214,4 +214,13 @@ pub(super) const STEPS: &[Upgrade] = &[
         FROM depot.schema_version;",
         after: Some(competition::warranty::reversal),
     },
+    Upgrade {
+        name: "original object charge",
+        migration: include_str!("../../../../../migrations/067-object-purchase.sql"),
+        fixture: include_str!("../../../sql/inventory-v67-check.sql"),
+        rollback_check: "SELECT version = 66
+        AND to_regproc('depot.object_purchase') IS NULL
+        FROM depot.schema_version;",
+        after: None,
+    },
 ];
