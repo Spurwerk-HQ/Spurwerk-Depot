@@ -285,4 +285,13 @@ SELECT h.inventory_id, h.article_id, h.revision, h.actor_id, h.previous_designat
        h.origin, a.identity_revision
   FROM depot.article_identity_change h JOIN depot.article a USING (inventory_id, article_id)
  ORDER BY h.inventory_id, h.article_id, h.revision;
+SELECT h.inventory_id, h.original_id, h.revision, c.field, c.side, h.identity_edit,
+       h.category_edit, h.detail_edit, h.tag_edit, h.source_identity, h.source_category,
+       h.source_detail, h.source_tags, h.link_count
+  FROM depot.article_merge h LEFT JOIN LATERAL unnest(h.decisions) c ON true
+ WHERE h.identity_edit IS NOT NULL OR h.category_edit IS NOT NULL OR h.detail_edit IS NOT NULL
+    OR h.tag_edit IS NOT NULL OR cardinality(h.decisions) > 0
+ ORDER BY h.inventory_id, h.original_id, h.revision, c.field;
+SELECT depot.merge_destination(3, 10, 9), designation, category, model_number
+  FROM depot.merge_reversal(3, 10, 9, 10, 1);
 COMMIT;
