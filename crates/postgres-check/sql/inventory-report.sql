@@ -177,6 +177,10 @@ SELECT field_id, article_id, object_id, revision, definition_revision, option_id
   FROM depot.selected_options(1, 10) WITH ORDINALITY ORDER BY ordinality;
 SELECT field_id, article_id, object_id, revision, definition_revision, option_id, label, archived
   FROM depot.selected_options(2, 20) WITH ORDINALITY ORDER BY ordinality;
+SELECT inventory_id, field_id, revision, proposed_options FROM depot.field_definition
+ WHERE proposed_options IS NOT NULL ORDER BY inventory_id, field_id, revision;
+SELECT field_id, revision, option_id, option_label
+  FROM depot.creation_choices(1, 10, 'object', 100) WITH ORDINALITY ORDER BY ordinality;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision

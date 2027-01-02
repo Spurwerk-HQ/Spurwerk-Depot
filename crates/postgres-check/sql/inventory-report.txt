@@ -213,6 +213,7 @@
 1|10|1|30|article|choice|Finish||1|f|f|f|local
 1|10|2|10|article|choice|Finish||1|f|f|f|local
 1|10|3|10|article|choice|Finish||1|f|f|f|local
+1|11|1|10|object|choices|Roof details||1|f|f|f|local
 2|1|1|20|purchase|money|Extra charge||1|f|f|f|local
 2|2|1|20|article|text|Club label||1|f|f|f|local
 2|2|2|20|article|text|Club label||1|f|t|f|local
@@ -229,6 +230,7 @@
 1|8|2
 1|9|2
 1|10|3
+1|11|1
 2|1|1
 2|2|2
 2|9|2
@@ -241,6 +243,7 @@
 1|6|2|Livery
 1|9|2|Rail section
 1|10|3|Finish
+1|11|1|Roof details
 2|1|1|Extra charge
 2|9|2|Club note
 2|10|2|Fittings
@@ -308,6 +311,8 @@
 1|10|3|4|Gloss|t
 1|10|3|2|Satin|f
 1|10|3|8|Silk|f
+1|11|1|1|Cable|f
+1|11|1|2|Vent|f
 2|10|1|4|Rails|f
 2|10|1|7|Ladder|f
 2|10|2|4|Rails|t
@@ -325,6 +330,9 @@
 10|1||1|2|7|Flat|t
 10|1||1|1|7|Steps|f
 10|1||1|1|4|Rails|t
+1|11|1|{2,1}
+11|1|2|Vent
+11|1|1|Cable
 1|original_set|7|1|10|5|1|local
 1|original_set|8|1|10|5|2|local
 1|original_set|8|2|30|||local

@@ -470,6 +470,12 @@ Check earlier article and object selections through recovery. Queue a
 selection during archival and refuse the stale write. Reject retired IDs, stale
 definitions, ambiguous payloads and edits by a field designer.
 
+For EXT-01, SEC-02, T01, T07 and T11 [upgrade to version thirty-six](../../migrations/README.md#choice-defaults).
+Propose current options only for a new article or object. Check an ordered
+multiple choice across recovery and isolate two inventories of one owner.
+Change or withdraw the proposal without filling
+existing blanks or replacing earlier selections.
+
 ### Inventory recovery reports
 
 For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profiles/upgrade.rs)
