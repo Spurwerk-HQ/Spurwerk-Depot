@@ -517,7 +517,9 @@ For T11 compare the [ordered upgrade list](../../crates/postgres-check/src/profi
 with every numbered migration and its fixture across all groups. Check
 which steps require additional sessions. The [installer](../../crates/postgres-check/src/profiles/installer.rs)
 runs the rollback, repeat and contention cases at their declared versions
-before taking the snapshot. Run the bundled and provided inventory migrations
+before taking the snapshot. Verify that every competing write still uses
+the [shared harness](../../crates/postgres-check/src/profiles/competition.rs)
+in both disposable profiles. Run the bundled and provided inventory migrations
 in separate disposable containers. A failed check or unconfirmed removal
 stops the sequence. Require both profiles to pass for T11.
 

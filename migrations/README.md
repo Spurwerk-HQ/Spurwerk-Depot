@@ -755,6 +755,13 @@ cases. The [stock](../crates/postgres-check/src/profiles/upgrade/stock.rs),
 [membership](../crates/postgres-check/src/profiles/upgrade/members.rs)
 and [custom field](../crates/postgres-check/src/profiles/upgrade/fields.rs)
 groups form one contiguous sequence.
+
+The [contention harness](../crates/postgres-check/src/profiles/competition.rs)
+checks the blocking session and validates the result. Its cases cover
+[stock and fitments](../crates/postgres-check/src/profiles/competition/stock.rs),
+[access and searches](../crates/postgres-check/src/profiles/competition/access.rs)
+and [custom fields](../crates/postgres-check/src/profiles/competition/fields.rs).
+
 The [installer](../crates/postgres-check/src/profiles/installer.rs) runs
 the ordered list. The profile runner handles database setup, isolation
 and recovery.
