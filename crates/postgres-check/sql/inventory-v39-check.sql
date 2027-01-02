@@ -143,3 +143,10 @@ BEGIN
 END;
 $changed$;
 ROLLBACK;
+
+BEGIN;
+SET LOCAL search_path = pg_catalog;
+INSERT INTO depot.field_definition
+    (inventory_id, field_id, revision, actor_id, target, kind, label)
+VALUES (1, 15, 1, 10, 'article', 'reference', 'Replacement');
+COMMIT;

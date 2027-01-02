@@ -201,4 +201,18 @@ pub(super) const STEPS: &[Upgrade] = &[
             FROM depot.schema_version;",
         after: Some(competition::fields::place_value),
     },
+    Upgrade {
+        name: "reference destinations",
+        migration: include_str!("../../../../../migrations/040-reference-kinds.sql"),
+        fixture: include_str!("../../../sql/inventory-v40-check.sql"),
+        rollback_check: "SELECT version = 39
+            AND to_regtype('depot.reference_kind') IS NULL
+            AND to_regproc('depot.reference_fields') IS NULL
+            AND to_regproc('depot.check_reference_kind') IS NULL
+            AND NOT EXISTS (SELECT FROM pg_catalog.pg_attribute
+                WHERE attrelid = 'depot.field_definition'::regclass
+                  AND attname = 'reference_kind')
+            FROM depot.schema_version;",
+        after: None,
+    },
 ];

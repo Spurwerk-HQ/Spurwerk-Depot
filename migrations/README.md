@@ -762,6 +762,19 @@ The [generated record key](https://www.postgresql.org/docs/19/sql-altertable.htm
 is stored. Extending its expression rewrites the table and requires fresh
 statistics. Checked against PostgreSQL 19 on 2 January 2027.
 
+## Reference destinations
+
+[040-reference-kinds.sql](040-reference-kinds.sql) upgrades version
+thirty-nine to forty for EXT-01. The field target describes where a value
+belongs. Its reference kind describes the destination of a link. Choose
+one of article, physical object, stock lot, storage place or purchase.
+
+Preserve a definition without a destination from an earlier version. An
+active revision requires an explicit choice. Once assigned, keep that
+choice through renaming and archival. The list of usable reference fields
+uses the current translated labels and requires an active inventory owner.
+It supplies no linked values or access to destination records.
+
 ## Disposable verification
 
 The [upgrade list](../crates/postgres-check/src/profiles/upgrade.rs) pairs
@@ -806,7 +819,7 @@ profile. Require success and confirmed removal for both.
 Each profile checks refusal of a late write and rollback, installs
 version one, runs [synthetic cases](../crates/postgres-check/sql/inventory-v1-check.sql)
 and rejects reapplication. Repeat rollback and reapplication checks for
-versions two through thirty-nine. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
+versions two through forty. Run the [object cases](../crates/postgres-check/sql/inventory-v2-check.sql),
 [lot cases](../crates/postgres-check/sql/inventory-v3-check.sql),
 [purchase cases](../crates/postgres-check/sql/inventory-v4-check.sql),
 [placement cases](../crates/postgres-check/sql/inventory-v5-check.sql),
@@ -842,8 +855,9 @@ versions two through thirty-nine. Run the [object cases](../crates/postgres-chec
 [record selection cases](../crates/postgres-check/sql/inventory-v35-check.sql),
 [choice default cases](../crates/postgres-check/sql/inventory-v36-check.sql),
 [component designation cases](../crates/postgres-check/sql/inventory-v37-check.sql),
-[component value cases](../crates/postgres-check/sql/inventory-v38-check.sql) and
-[place and purchase value cases](../crates/postgres-check/sql/inventory-v39-check.sql).
+[component value cases](../crates/postgres-check/sql/inventory-v38-check.sql),
+[place and purchase value cases](../crates/postgres-check/sql/inventory-v39-check.sql) and
+[reference destination cases](../crates/postgres-check/sql/inventory-v40-check.sql).
 Run the [ordered report](../crates/postgres-check/sql/inventory-report.sql)
 before backup and after recovery. Compare the database name, schema version,
 account IDs and profile marker, then every [expected row](../crates/postgres-check/sql/inventory-report.txt).

@@ -194,6 +194,11 @@ SELECT inventory_id, field_id, record_id, revision, place_id, purchase_id, purch
  ORDER BY inventory_id, field_id, record_id, revision;
 SELECT field_id, revision, text_value FROM depot.place_values(1, 10, 1);
 SELECT field_id, revision, text_value FROM depot.purchase_values(1, 10, 1);
+SELECT inventory_id, field_id, revision, reference_kind
+  FROM depot.field_definition WHERE kind = 'reference'
+ ORDER BY inventory_id, field_id, revision;
+SELECT field_id, revision, label, reference_kind
+  FROM depot.reference_fields(1, 10, 'en-GB') ORDER BY field_id;
 SELECT inventory_id, kind, object_id, revision, actor_id, group_id, slot, origin
   FROM depot.group_change ORDER BY inventory_id, kind, object_id, revision;
 SELECT inventory_id, kind, group_id, slot, object_id, revision
